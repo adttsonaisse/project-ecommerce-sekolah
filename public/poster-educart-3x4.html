@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>Poster EduCart 3:4</title>
+<style>
+  :root {
+    --primary-50: #EFF8FF;
+    --primary-100: #D9EEFF;
+    --primary-500: #0080FF;
+    --primary-600: #006FE0;
+    --primary-700: #0059B8;
+    --primary-900: #0A3F76;
+    --slate-50: #F8FAFC;
+    --slate-100: #F1F5F9;
+    --slate-200: #E2E8F0;
+    --slate-400: #94A3B8;
+    --slate-500: #64748B;
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --slate-800: #1E293B;
+    --slate-900: #0F172A;
+    --white: #FFFFFF;
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.10);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0B1220;
+    font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+  .poster {
+    width: 1200px;
+    height: 1600px;
+    background: var(--slate-50);
+    border-radius: 24px;
+    overflow: hidden;
+    padding: 64px 64px 56px 64px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .poster::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 10px;
+    background: var(--primary-600);
+  }
+  .header { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand img { width: 64px; height: 64px; border-radius: 14px; background: var(--white); }
+  .brand-name { font-size: 34px; font-weight: 800; color: var(--slate-900); letter-spacing: -0.5px; }
+  .brand-sub { font-size: 18px; font-weight: 500; color: var(--slate-500); }
+  .chip {
+    font-size: 20px; font-weight: 600; color: var(--primary-900);
+    background: var(--primary-100);
+    border-radius: 6px;
+    padding: 12px 20px;
+  }
+  h1 {
+    margin-top: 40px;
+    font-size: 76px;
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    color: var(--slate-900);
+  }
+  h1 .accent { color: var(--primary-600); }
+  .subcopy {
+    margin-top: 20px;
+    font-size: 26px;
+    line-height: 1.55;
+    color: var(--slate-600);
+    max-width: 880px;
+  }
+  .hero { display: flex; gap: 28px; margin-top: 34px; }
+  .product-card {
+    flex: 1.35;
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .product-media {
+    background: var(--slate-100);
+    height: 212px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+  }
+  .tile {
+    width: 102px; height: 102px;
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 35px; font-weight: 800; color: var(--white);
+  }
+  .tile.t1 { background: var(--primary-500); }
+  .tile.t2 { background: var(--slate-800); }
+  .tile.t3 { background: var(--primary-700); }
+  .product-body { padding: 22px 26px 24px 26px; }
+  .product-badge {
+    display: inline-block;
+    font-size: 17px; font-weight: 700; color: var(--primary-700);
+    background: var(--primary-50);
+    border: 1px solid var(--primary-100);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-bottom: 14px;
+  }
+  .product-name { font-size: 30px; font-weight: 700; color: var(--slate-900); }
+  .product-meta { margin-top: 8px; font-size: 21px; color: var(--slate-500); }
+  .product-price { margin-top: 10px; font-size: 34px; font-weight: 800; color: var(--slate-900); }
+  .product-note { margin-top: 6px; font-size: 19px; color: var(--slate-400); }
+  .side-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .side-item {
+    display: flex; align-items: center; gap: 18px;
+    padding: 17px 8px;
+    border-bottom: 2px dashed var(--slate-200);
+  }
+  .side-item:first-child { border-top: 2px dashed var(--slate-200); }
+  .side-dot { width: 58px; height: 58px; border-radius: 14px; background: var(--white); border: 1px solid var(--slate-200); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .side-dot svg { width: 30px; height: 30px; stroke: var(--primary-600); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .side-text { font-size: 24px; font-weight: 600; color: var(--slate-800); }
+  .side-sub { font-size: 19px; color: var(--slate-500); margin-top: 2px; }
+  .receipt {
+    margin-top: 28px;
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 18px;
+    padding: 24px 28px;
+    box-shadow: var(--shadow-md);
+  }
+  .receipt-title { font-size: 22px; font-weight: 700; color: var(--slate-800); margin-bottom: 18px; }
+  .steps { display: flex; flex-direction: column; }
+  .step {
+    display: flex; gap: 20px; align-items: flex-start;
+    padding: 9px 0;
+    border-top: 2px dashed var(--slate-200);
+  }
+  .step-num {
+    font-size: 20px; font-weight: 800; color: var(--white);
+    background: var(--slate-800);
+    border-radius: 8px;
+    min-width: 52px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step p { font-size: 23px; line-height: 1.45; color: var(--slate-700); padding-top: 4px; }
+  .step p b { color: var(--slate-900); }
+  .trx {
+    margin-top: 16px;
+    background: var(--slate-900);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 21px;
+    color: var(--slate-100);
+  }
+  .cta-row { display: flex; gap: 20px; margin-top: 26px; }
+  .btn-primary {
+    flex: 1;
+    height: 80px;
+    border: none;
+    border-radius: 14px;
+    background: var(--primary-600);
+    color: var(--white);
+    font-size: 28px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn-outline {
+    flex: 1;
+    height: 80px;
+    border-radius: 14px;
+    background: transparent;
+    border: 2px solid var(--slate-200);
+    color: var(--slate-700);
+    font-size: 28px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .footer {
+    margin-top: auto;
+    padding-top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .qr {
+    width: 128px; height: 128px;
+    border: 2px dashed var(--slate-400);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 600; color: var(--slate-500);
+    text-align: center;
+    padding: 12px;
+    flex-shrink: 0;
+    background: var(--white);
+  }
+  .footer-text { font-size: 22px; line-height: 1.55; color: var(--slate-600); }
+  .footer-text b { color: var(--slate-800); }
+  .footer-brand { font-size: 19px; color: var(--slate-400); margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="poster">
+    <div class="header">
+      <div class="brand">
+        <img src="educart.png" alt="Logo EduCart">
+        <div>
+          <div class="brand-name">EduCart</div>
+          <div class="brand-sub">E-commerce sekolah</div>
+        </div>
+      </div>
+      <div class="chip">Kantin dan Koperasi Sekolah</div>
+    </div>
+
+    <h1>Belanja kebutuhan sekolah <span class="accent">lebih cepat</span></h1>
+    <p class="subcopy">Katalog jelas, harga transparan, checkout tunai. Pesan dari HP, ambil di sekolah atau diantar ke kelas.</p>
+
+    <div class="hero">
+      <div class="product-card">
+        <div class="product-media" role="img" aria-label="Contoh kategori produk: alat tulis, snack, seragam">
+          <div class="tile t1">AT</div>
+          <div class="tile t2">SN</div>
+          <div class="tile t3">SR</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Contoh tampilan katalog</span>
+          <div class="product-name">Paket Alat Tulis Kelas</div>
+          <div class="product-meta">UP Jurusan RPL, Stok tersedia</div>
+          <div class="product-price">Rp25.000</div>
+          <div class="product-note">Harga contoh, harga final ada di katalog.</div>
+        </div>
+      </div>
+      <div class="side-list">
+        <div class="side-item">
+          <div class="side-dot"><svg viewBox="0 0 24 24"><path d="M4 19l1-4L16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1z"/></svg></div>
+          <div><div class="side-text">Alat Tulis</div><div class="side-sub">Buku, pensil, penggaris</div></div>
+        </div>
+        <div class="side-item">
+          <div class="side-dot"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1.5 12h-9L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg></div>
+          <div><div class="side-text">Snack Kantin</div><div class="side-sub">Titipan seller terdata</div></div>
+        </div>
+        <div class="side-item">
+          <div class="side-dot"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5h11.5l2-8.5H6"/></svg></div>
+          <div><div class="side-text">Seragam dan Atribut</div><div class="side-sub">Stok UP Jurusan</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="receipt">
+      <div class="receipt-title">Cara belanja di EduCart</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">01</div><p><b>Pilih produk</b> di katalog sekolah.</p></div>
+        <div class="step"><div class="step-num">02</div><p><b>Tambah ke keranjang</b>, lalu checkout.</p></div>
+        <div class="step"><div class="step-num">03</div><p><b>Bayar tunai</b>, nomor transaksi tercatat otomatis.</p></div>
+        <div class="step"><div class="step-num">04</div><p><b>Ambil di UP Jurusan</b> atau diantar ke kelas.</p></div>
+      </div>
+      <div class="trx">No. TRX-YYYYMMDDHHMMSS-XXXX</div>
+    </div>
+
+    <div class="cta-row">
+      <button class="btn-primary" type="button">Belanja Sekarang</button>
+      <button class="btn-outline" type="button">Lihat Katalog</button>
+    </div>
+
+    <div class="footer">
+      <div class="qr">[QR ke katalog]</div>
+      <div>
+        <div class="footer-text"><b>Tempel QR asli dari admin sebelum disebar.</b> Tanya admin sekolah atau UP Jurusan untuk jam ambil dan akun.</div>
+        <div class="footer-brand">EduCart, e-commerce untuk sekolah.</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

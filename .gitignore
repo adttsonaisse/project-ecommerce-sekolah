@@ -31,8 +31,5 @@ yarn-error.log
 /.zed
 /.agents
 
-.php-cs-fixer.cache
-.php-cs-fixer.dist.php
-
 /graphify-out
 /.worktrees

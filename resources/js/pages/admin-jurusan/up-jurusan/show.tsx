@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     Boxes,
+    FileSpreadsheet,
     FileText,
     ImagePlus,
     PackagePlus,
@@ -54,6 +55,7 @@ import {
     WorkspaceSection,
     WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { index as upJurusanProductsImport } from '@/routes/admin-jurusan/up-jurusan/products/import';
 
 type UpJurusan = {
     id: number;
@@ -183,10 +185,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                 badge={<WorkspaceStatusBadge tone="success" label="Aktif" />}
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.8fr)]">
                 <UpJurusanRevenueChart up={up} />
@@ -258,6 +257,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                 />
                             </div>
                         )}
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="w-full sm:w-auto"
+                        >
+                            <Link href={upJurusanProductsImport(up.id)}>
+                                <FileSpreadsheet className="size-4" />
+                                Import Excel
+                            </Link>
+                        </Button>
                         <Dialog
                             open={isProductDialogOpen}
                             onOpenChange={(open) => {
@@ -309,7 +318,10 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                 katalog.
                                             </DialogDescription>
                                         </div>
-                                        <Badge variant="outline" className="shrink-0 gap-1">
+                                        <Badge
+                                            variant="outline"
+                                            className="shrink-0 gap-1"
+                                        >
                                             <Warehouse className="size-3.5" />
                                             {up.name}
                                         </Badge>
@@ -375,18 +387,27 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                     htmlFor={`product-name-${up.id}`}
                                                                     className="text-sm font-medium text-slate-700"
                                                                 >
-                                                                    Nama produk *
+                                                                    Nama produk
+                                                                    *
                                                                 </Label>
                                                                 <Input
                                                                     id={`product-name-${up.id}`}
                                                                     name="name"
                                                                     placeholder="Contoh: Risol Mayo"
                                                                     required
-                                                                    maxLength={120}
-                                                                    value={previewName}
-                                                                    onChange={(e) =>
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        previewName
+                                                                    }
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) =>
                                                                         setPreviewName(
-                                                                            e.target.value,
+                                                                            e
+                                                                                .target
+                                                                                .value,
                                                                         )
                                                                     }
                                                                     aria-invalid={Boolean(
@@ -395,10 +416,15 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                 />
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <InputError
-                                                                        message={errors.name}
+                                                                        message={
+                                                                            errors.name
+                                                                        }
                                                                     />
                                                                     <span className="ml-auto text-xs text-slate-600 tabular-nums">
-                                                                        {previewName.length}/120
+                                                                        {
+                                                                            previewName.length
+                                                                        }
+                                                                        /120
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -412,7 +438,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                 <Select
                                                                     name="category_id"
                                                                     required
-                                                                    value={previewCategoryId}
+                                                                    value={
+                                                                        previewCategoryId
+                                                                    }
                                                                     onValueChange={
                                                                         setPreviewCategoryId
                                                                     }
@@ -435,7 +463,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                                 Kategori
                                                                             </SelectLabel>
                                                                             {categories.map(
-                                                                                (category) => (
+                                                                                (
+                                                                                    category,
+                                                                                ) => (
                                                                                     <SelectItem
                                                                                         key={
                                                                                             category.id
@@ -444,7 +474,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                                             category.id,
                                                                                         )}
                                                                                     >
-                                                                                        {category.name}
+                                                                                        {
+                                                                                            category.name
+                                                                                        }
                                                                                     </SelectItem>
                                                                                 ),
                                                                             )}
@@ -452,7 +484,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                     </SelectContent>
                                                                 </Select>
                                                                 <InputError
-                                                                    message={errors.category_id}
+                                                                    message={
+                                                                        errors.category_id
+                                                                    }
                                                                 />
                                                             </div>
                                                         </div>
@@ -479,10 +513,13 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                 required
                                                                 maxLength={5000}
                                                                 rows={4}
-                                                                value={previewDescription}
+                                                                value={
+                                                                    previewDescription
+                                                                }
                                                                 onChange={(e) =>
                                                                     setPreviewDescription(
-                                                                        e.target.value,
+                                                                        e.target
+                                                                            .value,
                                                                     )
                                                                 }
                                                                 aria-invalid={Boolean(
@@ -492,10 +529,15 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             />
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <InputError
-                                                                    message={errors.description}
+                                                                    message={
+                                                                        errors.description
+                                                                    }
                                                                 />
                                                                 <span className="ml-auto text-xs text-slate-600 tabular-nums">
-                                                                    {previewDescription.length}/5000
+                                                                    {
+                                                                        previewDescription.length
+                                                                    }
+                                                                    /5000
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -515,7 +557,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
                                                                 {previewImage ? (
                                                                     <img
-                                                                        src={previewImage}
+                                                                        src={
+                                                                            previewImage
+                                                                        }
                                                                         alt="Preview gambar produk"
                                                                         className="size-full object-cover"
                                                                     />
@@ -531,17 +575,25 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                     type="file"
                                                                     accept="image/jpeg,image/png,image/webp"
                                                                     required
-                                                                    onChange={handleImageChange}
+                                                                    onChange={
+                                                                        handleImageChange
+                                                                    }
                                                                     aria-invalid={Boolean(
                                                                         errors.image,
                                                                     )}
                                                                 />
                                                                 <p className="mt-1 text-xs text-slate-600">
-                                                                    JPG, PNG, atau WEBP. Maks 2 MB.
+                                                                    JPG, PNG,
+                                                                    atau WEBP.
+                                                                    Maks 2 MB.
                                                                 </p>
                                                             </div>
                                                         </div>
-                                                        <InputError message={errors.image} />
+                                                        <InputError
+                                                            message={
+                                                                errors.image
+                                                            }
+                                                        />
                                                     </div>
 
                                                     <div className="space-y-4">
@@ -568,13 +620,21 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         name="price"
                                                                         type="number"
                                                                         min={1}
-                                                                        max={100000000}
+                                                                        max={
+                                                                            100000000
+                                                                        }
                                                                         placeholder="10000"
                                                                         required
-                                                                        value={previewPrice}
-                                                                        onChange={(e) =>
+                                                                        value={
+                                                                            previewPrice
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
                                                                             setPreviewPrice(
-                                                                                e.target.value,
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
                                                                             )
                                                                         }
                                                                         aria-invalid={Boolean(
@@ -583,25 +643,35 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         className="pl-10 tabular-nums"
                                                                     />
                                                                 </div>
-                                                                <InputError message={errors.price} />
+                                                                <InputError
+                                                                    message={
+                                                                        errors.price
+                                                                    }
+                                                                />
                                                             </div>
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-original-price-${up.id}`}
                                                                     className="text-sm font-medium text-slate-700"
                                                                 >
-                                                                    Harga Sebelum Diskon (Rp)
+                                                                    Harga
+                                                                    Sebelum
+                                                                    Diskon (Rp)
                                                                 </Label>
                                                                 <Input
                                                                     id={`product-original-price-${up.id}`}
                                                                     name="original_price"
                                                                     type="number"
                                                                     min={1}
-                                                                    max={100000000}
+                                                                    max={
+                                                                        100000000
+                                                                    }
                                                                     placeholder="20000"
                                                                 />
                                                                 <InputError
-                                                                    message={errors.original_price}
+                                                                    message={
+                                                                        errors.original_price
+                                                                    }
                                                                 />
                                                             </div>
                                                             <div className="grid gap-2">
@@ -617,13 +687,21 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         name="stock"
                                                                         type="number"
                                                                         min={0}
-                                                                        max={100000}
+                                                                        max={
+                                                                            100000
+                                                                        }
                                                                         placeholder="0"
                                                                         required
-                                                                        value={previewStock}
-                                                                        onChange={(e) =>
+                                                                        value={
+                                                                            previewStock
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
                                                                             setPreviewStock(
-                                                                                e.target.value,
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
                                                                             )
                                                                         }
                                                                         aria-invalid={Boolean(
@@ -635,7 +713,11 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         item
                                                                     </span>
                                                                 </div>
-                                                                <InputError message={errors.stock} />
+                                                                <InputError
+                                                                    message={
+                                                                        errors.stock
+                                                                    }
+                                                                />
                                                             </div>
                                                         </div>
                                                     </div>
@@ -643,13 +725,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4">
                                                         <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
                                                             <Boxes className="size-3.5" />
-                                                            Preview Katalog & POS
+                                                            Preview Katalog &
+                                                            POS
                                                         </p>
                                                         <div className="mt-3 flex gap-3 rounded-lg border border-slate-200 bg-white p-3">
                                                             <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
                                                                 {previewImage ? (
                                                                     <img
-                                                                        src={previewImage}
+                                                                        src={
+                                                                            previewImage
+                                                                        }
                                                                         alt="Preview gambar produk"
                                                                         className="size-full object-cover"
                                                                     />
@@ -675,12 +760,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                 <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                                                                     <span className="font-bold text-slate-900 tabular-nums">
                                                                         {hasPrice
-                                                                            ? formatRupiah(priceNum)
+                                                                            ? formatRupiah(
+                                                                                  priceNum,
+                                                                              )
                                                                             : 'Rp -'}
                                                                     </span>
                                                                     <span className="text-slate-600 tabular-nums">
                                                                         Stok{' '}
-                                                                        {hasStock ? stockNum : '-'}
+                                                                        {hasStock
+                                                                            ? stockNum
+                                                                            : '-'}
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -693,12 +782,17 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                         <Button
                                                             type="button"
                                                             variant="outline"
-                                                            disabled={processing}
+                                                            disabled={
+                                                                processing
+                                                            }
                                                         >
                                                             Batal
                                                         </Button>
                                                     </DialogClose>
-                                                    <Button type="submit" disabled={processing}>
+                                                    <Button
+                                                        type="submit"
+                                                        disabled={processing}
+                                                    >
                                                         {processing
                                                             ? 'Menyimpan...'
                                                             : 'Tambah Produk'}
@@ -772,7 +866,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                               ? 'warning'
                                                               : 'neutral'
                                                     }
-                                                    label={String(product.stock)}
+                                                    label={String(
+                                                        product.stock,
+                                                    )}
                                                 />
                                             </TableCell>
                                             <TableCell className="px-5 text-right font-semibold text-slate-900 tabular-nums">

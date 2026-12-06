@@ -1,5 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowUpDown, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import {
+    ArrowUpDown,
+    FileSpreadsheet,
+    Package,
+    Pencil,
+    Plus,
+    Search,
+    Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,6 +57,7 @@ import {
     edit as sellerProductsEdit,
     index as sellerProductsIndex,
 } from '@/routes/seller/products';
+import { index as sellerProductsImport } from '@/routes/seller/products/import';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
@@ -257,17 +266,28 @@ export default function SellerProductsIndex({
                     />
                 }
                 actions={
-                    <WorkspaceHeaderLinkButton href={sellerProductsCreate()}>
-                        <Plus className="size-4" />
-                        Tambah Produk
-                    </WorkspaceHeaderLinkButton>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <WorkspaceHeaderLinkButton
+                            href={sellerProductsImport()}
+                            variant="outline"
+                        >
+                            <FileSpreadsheet
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            Import Excel
+                        </WorkspaceHeaderLinkButton>
+                        <WorkspaceHeaderLinkButton
+                            href={sellerProductsCreate()}
+                        >
+                            <Plus className="size-4" />
+                            Tambah Produk
+                        </WorkspaceHeaderLinkButton>
+                    </div>
                 }
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <WorkspaceFilterBar onSubmit={submitFilters}>
                 <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-[1fr_11rem_11rem_10rem_auto]">
@@ -286,13 +306,18 @@ export default function SellerProductsIndex({
                         />
                     </div>
                     <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger aria-label="Filter status" className="w-full">
+                        <SelectTrigger
+                            aria-label="Filter status"
+                            className="w-full"
+                        >
                             <SelectValue placeholder="Pilih status" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
                                 <SelectLabel>Status</SelectLabel>
-                                <SelectItem value="all">Semua status</SelectItem>
+                                <SelectItem value="all">
+                                    Semua status
+                                </SelectItem>
                                 <SelectItem value="draft">Draft</SelectItem>
                                 <SelectItem value="pending">Pending</SelectItem>
                                 <SelectItem value="approved">
@@ -305,7 +330,10 @@ export default function SellerProductsIndex({
                         </SelectContent>
                     </Select>
                     <Select value={categoryId} onValueChange={setCategoryId}>
-                        <SelectTrigger aria-label="Filter kategori" className="w-full">
+                        <SelectTrigger
+                            aria-label="Filter kategori"
+                            className="w-full"
+                        >
                             <SelectValue placeholder="Pilih kategori" />
                         </SelectTrigger>
                         <SelectContent>
@@ -422,7 +450,8 @@ export default function SellerProductsIndex({
                                             description="Belum ada produk yang sesuai filter. Tambah produk baru atau reset filter."
                                             action={{
                                                 label: 'Tambah Produk',
-                                                href: sellerProductsCreate().url,
+                                                href: sellerProductsCreate()
+                                                    .url,
                                             }}
                                             secondaryAction={{
                                                 label: 'Reset Filter',

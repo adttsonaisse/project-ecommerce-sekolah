@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminDeliveryFeeSettingsController;
 use App\Http\Controllers\AdminJurusanConsignmentController;
 use App\Http\Controllers\AdminJurusanDashboardController;
+use App\Http\Controllers\AdminJurusanProductImportController;
 use App\Http\Controllers\AdminJurusanReportController;
 use App\Http\Controllers\AdminJurusanUpJurusanController;
 use App\Http\Controllers\AdminOrderController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\SellerDashboardController;
 use App\Http\Controllers\SellerInventoryController;
 use App\Http\Controllers\SellerOrderController;
 use App\Http\Controllers\SellerProductController;
+use App\Http\Controllers\SellerProductImportController;
 use App\Http\Controllers\ShoppingModeController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -158,6 +160,18 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
     ->group(function () {
         Route::get('dashboard', SellerDashboardController::class)->name('dashboard');
         Route::get('products', [SellerProductController::class, 'index'])->name('products.index');
+        Route::get('products/import', [SellerProductImportController::class, 'index'])
+            ->middleware('seller.not-banned:listing')
+            ->name('products.import.index');
+        Route::get('products/import/template', [SellerProductImportController::class, 'downloadTemplate'])
+            ->middleware('seller.not-banned:listing')
+            ->name('products.import.template');
+        Route::post('products/import', [SellerProductImportController::class, 'store'])
+            ->middleware('seller.not-banned:listing')
+            ->name('products.import.store');
+        Route::post('products/import/photos', [SellerProductImportController::class, 'storePhotos'])
+            ->middleware('seller.not-banned:listing')
+            ->name('products.import.photos.store');
         Route::get('products/create', [SellerProductController::class, 'create'])->name('products.create')
             ->middleware('seller.not-banned:listing');
         Route::post('products', [SellerProductController::class, 'store'])->name('products.store')
@@ -200,6 +214,14 @@ Route::middleware(['auth', EnsureUserIsAdminJurusan::class])
             ->middleware('throttle:picket-create')
             ->name('up-jurusan.pickets.store');
         Route::post('products', [AdminJurusanUpJurusanController::class, 'storeProduct'])->name('products.store');
+        Route::get('up-jurusan/{upJurusan}/products/import', [AdminJurusanProductImportController::class, 'index'])
+            ->name('up-jurusan.products.import.index');
+        Route::get('up-jurusan/{upJurusan}/products/import/template', [AdminJurusanProductImportController::class, 'downloadTemplate'])
+            ->name('up-jurusan.products.import.template');
+        Route::post('up-jurusan/{upJurusan}/products/import', [AdminJurusanProductImportController::class, 'store'])
+            ->name('up-jurusan.products.import.store');
+        Route::post('up-jurusan/{upJurusan}/products/import/photos', [AdminJurusanProductImportController::class, 'storePhotos'])
+            ->name('up-jurusan.products.import.photos.store');
         Route::get('consignments', [AdminJurusanConsignmentController::class, 'index'])->name('consignments.index');
         Route::get('consignments/{consignment}', [AdminJurusanConsignmentController::class, 'show'])->name('consignments.show');
         Route::get('reports', [AdminJurusanReportController::class, 'index'])->name('reports.index');

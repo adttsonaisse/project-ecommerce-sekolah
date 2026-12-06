@@ -22,6 +22,7 @@ createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'search/input':
                 return null;
             case name.startsWith('catalog/'):
             case name.startsWith('search/'):

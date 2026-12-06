@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     ChevronRight,
     Package,
+    Search,
     SlidersHorizontal,
     Star,
     Tag,
@@ -12,7 +13,6 @@ import { ProductCard } from '@/components/product/product-card';
 import type { ProductCardProduct } from '@/components/product/product-card';
 import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
-import { ProductSearchInput } from '@/components/search/product-search-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -41,7 +41,7 @@ import {
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
-import { index as searchIndex } from '@/routes/search';
+import { index as searchIndex, input as searchInput } from '@/routes/search';
 
 type SearchCategory = {
     id: number;
@@ -593,11 +593,28 @@ export default function SearchIndex({
 
                 {/* Mobile Search + Filter Trigger */}
                 <div className="flex items-center gap-2 md:hidden">
-                    <ProductSearchInput
-                        initialQuery={filters.q}
-                        variant="inline"
-                        className="flex-1"
-                    />
+                    <Link
+                        href={searchInput({
+                            query: filters.q ? { q: filters.q } : undefined,
+                        })}
+                        aria-label="Ubah kata kunci pencarian"
+                        className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-[#E6E2D8] bg-white px-3.5 text-sm transition-colors hover:border-[#0059B8]/40"
+                    >
+                        <Search
+                            className="size-4 shrink-0 text-[#57534E]"
+                            aria-hidden="true"
+                        />
+                        <span
+                            className={cn(
+                                'truncate',
+                                filters.q
+                                    ? 'font-medium text-[#111827]'
+                                    : 'text-[#57534E]',
+                            )}
+                        >
+                            {filters.q || 'Cari produk sekolah...'}
+                        </span>
+                    </Link>
                     <Sheet
                         open={mobileFilterOpen}
                         onOpenChange={setMobileFilterOpen}

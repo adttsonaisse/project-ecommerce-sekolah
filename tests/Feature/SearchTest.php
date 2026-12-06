@@ -310,3 +310,29 @@ test('search suggestions endpoint is throttled at 60 requests per minute', funct
             ->and($limit->decaySeconds)->toBe(60);
     }
 });
+
+test('dedicated mobile search input page renders with initial query, popular categories, and trending products', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $category = Category::factory()->create(['name' => 'Alat Praktik', 'slug' => 'alat-praktik']);
+
+    Product::factory()->for($seller, 'seller')->for($category)->approved()->create([
+        'name' => 'Solder Listrik',
+        'stock' => 6,
+    ]);
+    Product::factory()->for($seller, 'seller')->for($category)->create([
+        'name' => 'Solder Draft',
+        'status' => ProductStatus::Draft,
+        'stock' => 6,
+    ]);
+
+    $this->get(route('search.input', ['q' => 'Solder']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('search/input')
+            ->where('initialQuery', 'Solder')
+            ->has('popularCategories', 1)
+            ->where('popularCategories.0.slug', 'alat-praktik')
+            ->has('trendingProducts', 1)
+            ->where('trendingProducts.0.name', 'Solder Listrik'),
+        );
+});

@@ -7,21 +7,12 @@ import {
     Search,
     ShoppingCart,
 } from 'lucide-react';
-import { useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
 import { ProductSearchInput } from '@/components/search/product-search-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -34,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { home, login, register } from '@/routes';
 import { index as cartIndex } from '@/routes/cart';
 import { index as ordersIndex } from '@/routes/orders';
+import { input as searchInput } from '@/routes/search';
 import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
@@ -45,7 +37,6 @@ export function AppHeader() {
         usePage().props;
     const { url } = usePage();
     const { isCurrentUrl } = useCurrentUrl();
-    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
     const getInitials = useInitials();
     const canShop =
@@ -86,36 +77,23 @@ export function AppHeader() {
                 </nav>
 
                 <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
-                    <Dialog
-                        open={mobileSearchOpen}
-                        onOpenChange={setMobileSearchOpen}
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#111827] md:hidden"
                     >
-                        <DialogTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Cari produk"
-                                className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#111827] md:hidden"
-                            >
-                                <Search className="size-5" aria-hidden="true" />
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="rounded-2xl border-[#E6E2D8] bg-[#FAF9F6] sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Cari Produk EduCart</DialogTitle>
-                                <DialogDescription>
-                                    Temukan perlengkapan sekolah, produk UP
-                                    jurusan, dan karya siswa.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <ProductSearchInput
-                                initialQuery={currentSearchQuery}
-                                autoFocus
-                                onNavigate={() => setMobileSearchOpen(false)}
-                            />
-                        </DialogContent>
-                    </Dialog>
+                        <Link
+                            href={searchInput({
+                                query: currentSearchQuery
+                                    ? { q: currentSearchQuery }
+                                    : undefined,
+                            })}
+                            aria-label="Cari produk"
+                        >
+                            <Search className="size-5" aria-hidden="true" />
+                        </Link>
+                    </Button>
 
                     {canShop && (
                         <>

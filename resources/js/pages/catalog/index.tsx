@@ -6,7 +6,6 @@ import { ProductCard } from '@/components/product/product-card';
 import type { ProductCardProduct } from '@/components/product/product-card';
 import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
-import { ProductSearchInput } from '@/components/search/product-search-input';
 import { Button } from '@/components/ui/button';
 import {
     WorkspaceEmptyState,
@@ -113,17 +112,6 @@ export default function CatalogIndex({
                                 langsung dari unit produksi jurusan dan toko
                                 siswa terverifikasi.
                             </p>
-                        </div>
-
-                        {/* Mobile-visible inline search */}
-                        <div className="w-full md:hidden">
-                            <ProductSearchInput
-                                initialQuery={filters.search}
-                                preserveCategory={filters.category || undefined}
-                                placeholder="Cari produk atau kategori..."
-                                ariaLabel="Cari produk di katalog"
-                                variant="inline"
-                            />
                         </div>
                     </div>
 

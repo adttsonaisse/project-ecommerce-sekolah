@@ -20,6 +20,7 @@ use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\BuyerProductDetailController;
 use App\Http\Controllers\BuyerReviewController;
 use App\Http\Controllers\BuyerSearchController;
+use App\Http\Controllers\BuyerSearchInputController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\NotificationController;
@@ -56,6 +57,7 @@ Route::get('product-images/{path}', [ProductImageController::class, 'show'])
 Route::get('catalog', BuyerCatalogController::class)->name('catalog.index');
 Route::get('catalog/{product:slug}', BuyerProductDetailController::class)->name('catalog.show');
 Route::get('search', BuyerSearchController::class)->name('search.index');
+Route::get('search/input', BuyerSearchInputController::class)->name('search.input');
 Route::get('search/suggestions', SearchSuggestionController::class)
     ->middleware('throttle:search-suggestions')
     ->name('search.suggestions');

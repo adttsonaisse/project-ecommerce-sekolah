@@ -1,3 +1,4 @@
+import type Pusher from 'pusher-js';
 import type { Auth } from './auth';
 import type {
     HeaderNotificationData,
@@ -21,6 +22,9 @@ declare module '@inertiajs/core' {
             } | null;
         };
         notificationBadge: NotificationBadgeProps;
+        chatBadge: {
+            unreadCount: number;
+        };
         adminHeader: HeaderNotificationData | null;
         sellerHeader: HeaderNotificationData | null;
         adminJurusanHeader: HeaderNotificationData | null;
@@ -36,6 +40,7 @@ declare module '@inertiajs/core' {
 
 declare global {
     interface Window {
+        Pusher?: typeof Pusher;
         __NOTIF_COUNT__?: number;
         __toasts__?: Array<{
             id: string;

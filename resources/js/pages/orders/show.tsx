@@ -3,9 +3,13 @@ import {
     ArrowLeft,
     CheckCircle2,
     ExternalLink,
+    MessageCircle,
     Store,
     XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
+import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
+import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,6 +45,7 @@ import {
     complete as completeOrder,
     index as ordersIndex,
 } from '@/routes/orders';
+import type { OrderChatSellerTarget } from '@/types/chat';
 
 type BuyerOrder = {
     id: number;
@@ -82,8 +87,10 @@ type BuyerOrder = {
             status: { code: string; label: string };
             method: { code: string; label: string };
         };
-        seller: { id: number; name: string };
+        seller: { id: number | null; name: string | null };
+        seller_user_id: number | null;
     }[];
+    chat_sellers?: OrderChatSellerTarget[];
     created_at: string | null;
 };
 
@@ -102,6 +109,27 @@ const formatDate = (value: string | null) =>
 export default function BuyerOrdersShow({ order }: Props) {
     const { flash } = usePage().props;
     const proofUrl = safeMediaUrl(order.payment.proof_url);
+    const [chatDialogOpen, setChatDialogOpen] = useState(false);
+    const [chatTarget, setChatTarget] = useState<OrderChatDialogTarget | null>(
+        null,
+    );
+    const chatSellers = order.chat_sellers ?? [];
+    const chatSellerMap = new Map(
+        chatSellers.map((entry) => [entry.seller_id, entry]),
+    );
+    const singleChatSeller =
+        chatSellers.length === 1 ? chatSellers[0] : undefined;
+
+    const openSellerChat = (seller: OrderChatSellerTarget) => {
+        setChatTarget({
+            orderId: order.id,
+            orderCode: order.code,
+            sellerId: seller.seller_id,
+            counterpartName: seller.seller_name,
+            counterpartRole: 'Penjual',
+        });
+        setChatDialogOpen(true);
+    };
 
     const getCancelStatusMessage = () => {
         if (order.items.every((item) => item.payment.status.code === 'paid')) {
@@ -135,16 +163,39 @@ export default function BuyerOrdersShow({ order }: Props) {
                             Dibuat pada {formatDate(order.created_at)}.
                         </p>
                     </div>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="w-fit border-[#E6E2D8]"
-                    >
-                        <Link href={ordersIndex()}>
-                            <ArrowLeft className="size-4" aria-hidden="true" />
-                            Semua Pesanan
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {singleChatSeller && (
+                            <Button
+                                type="button"
+                                onClick={() => openSellerChat(singleChatSeller)}
+                                className="bg-[#0059B8] text-white hover:bg-[#004999]"
+                            >
+                                <MessageCircle
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Chat Penjual
+                                {singleChatSeller.unread_count > 0 && (
+                                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] leading-none font-bold text-[#004999] tabular-nums">
+                                        {singleChatSeller.unread_count}
+                                    </span>
+                                )}
+                            </Button>
+                        )}
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="w-fit border-[#E6E2D8]"
+                        >
+                            <Link href={ordersIndex()}>
+                                <ArrowLeft
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Semua Pesanan
+                            </Link>
+                        </Button>
+                    </div>
                 </header>
 
                 <WorkspaceFlashBanner
@@ -175,7 +226,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                             <p className="text-xs font-semibold text-[#57534E]">
                                 Jumlah Produk
                             </p>
-                            <p className="font-heading mt-1.5 text-xl font-bold text-[#111827] tabular-nums">
+                            <p className="mt-1.5 font-heading text-xl font-bold text-[#111827] tabular-nums">
                                 {order.items.length} item
                             </p>
                         </div>
@@ -218,7 +269,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                             <p className="text-xs font-semibold text-[#57534E]">
                                 Total Pembayaran
                             </p>
-                            <p className="font-heading mt-1.5 text-xl font-bold text-[#111827] tabular-nums">
+                            <p className="mt-1.5 font-heading text-xl font-bold text-[#111827] tabular-nums">
                                 {formatRupiah(order.total_price)}
                             </p>
                             {order.delivery_fee > 0 && (
@@ -343,6 +394,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                                                     {
                                                                                         item.quantity
                                                                                     }
+
                                                                                     )
                                                                                 </li>
                                                                             ),
@@ -394,74 +446,140 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                 {/* Items Section */}
                 <section className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white">
-                    <div className="border-b border-[#F3F1EC] px-5 py-4 sm:px-6">
-                        <h2 className="font-heading text-base font-bold text-[#111827]">
-                            Daftar Produk dalam Pesanan
-                        </h2>
-                        <p className="text-sm text-[#57534E]">
-                            Rincian penjual, jumlah, dan status per item.
-                        </p>
+                    <div className="flex flex-col gap-3 border-b border-[#F3F1EC] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                        <div>
+                            <h2 className="font-heading text-base font-bold text-[#111827]">
+                                Daftar Produk dalam Pesanan
+                            </h2>
+                            <p className="text-sm text-[#57534E]">
+                                Rincian penjual, jumlah, dan status per item.
+                            </p>
+                        </div>
+
+                        {chatSellers.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                {chatSellers.map((sellerTarget) => (
+                                    <Button
+                                        key={sellerTarget.seller_id}
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            openSellerChat(sellerTarget)
+                                        }
+                                        className="border-[#BCE0FF] bg-[#EDF4FC] text-[#004999] hover:bg-[#DCEBFA]"
+                                    >
+                                        <MessageCircle
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        Chat{' '}
+                                        {chatSellers.length > 1
+                                            ? sellerTarget.seller_name
+                                            : 'Penjual'}
+                                        {sellerTarget.unread_count > 0 && (
+                                            <span className="rounded-full bg-[#0059B8] px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums">
+                                                {sellerTarget.unread_count}
+                                            </span>
+                                        )}
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* Mobile & Tablet Cards */}
                     <div className="space-y-3 p-4 lg:hidden">
-                        {order.items.map((item) => (
-                            <div
-                                key={item.id}
-                                className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="font-heading font-bold text-[#111827]">
-                                            {item.product_name}
-                                        </p>
-                                        {item.is_pre_order && (
-                                            <p className="mt-0.5 text-xs font-semibold text-[#92400E]">
-                                                Pre-Order{' '}
-                                                {item.pre_order_estimate_days}{' '}
-                                                hari
-                                                {item.pre_order_deadline &&
-                                                    ` · Batas ${formatDateID(item.pre_order_deadline)}`}
-                                            </p>
-                                        )}
-                                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#57534E]">
-                                            <Store
-                                                className="size-3.5"
-                                                aria-hidden="true"
-                                            />
-                                            {item.seller.name}
-                                        </p>
-                                    </div>
-                                    <WorkspaceStatusBadge
-                                        status={item.status.code}
-                                        label={item.status.label}
-                                    />
-                                </div>
+                        {order.items.map((item) => {
+                            const sellerTarget =
+                                item.seller_user_id !== null
+                                    ? chatSellerMap.get(item.seller_user_id)
+                                    : undefined;
 
-                                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E6E2D8] pt-3 text-xs">
-                                    <div>
-                                        <p className="text-[#57534E]">Harga</p>
-                                        <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
-                                            {formatRupiah(item.price)}
-                                        </p>
+                            return (
+                                <div
+                                    key={item.id}
+                                    className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-4"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="font-heading font-bold text-[#111827]">
+                                                {item.product_name}
+                                            </p>
+                                            {item.is_pre_order && (
+                                                <p className="mt-0.5 text-xs font-semibold text-[#92400E]">
+                                                    Pre-Order{' '}
+                                                    {
+                                                        item.pre_order_estimate_days
+                                                    }{' '}
+                                                    hari
+                                                    {item.pre_order_deadline &&
+                                                        ` · Batas ${formatDateID(item.pre_order_deadline)}`}
+                                                </p>
+                                            )}
+                                            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#57534E]">
+                                                <Store
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                {item.seller.name ?? '-'}
+                                            </p>
+                                        </div>
+                                        <WorkspaceStatusBadge
+                                            status={item.status.code}
+                                            label={item.status.label}
+                                        />
                                     </div>
-                                    <div>
-                                        <p className="text-[#57534E]">Jumlah</p>
-                                        <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
-                                            {item.quantity}
-                                        </p>
+
+                                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E6E2D8] pt-3 text-xs">
+                                        <div>
+                                            <p className="text-[#57534E]">
+                                                Harga
+                                            </p>
+                                            <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                                {formatRupiah(item.price)}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[#57534E]">
+                                                Jumlah
+                                            </p>
+                                            <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                                {item.quantity}
+                                            </p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-[#57534E]">
+                                                Subtotal
+                                            </p>
+                                            <p className="mt-0.5 font-bold text-[#111827] tabular-nums">
+                                                {formatRupiah(item.subtotal)}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="text-right">
-                                        <p className="text-[#57534E]">
-                                            Subtotal
-                                        </p>
-                                        <p className="mt-0.5 font-bold text-[#111827] tabular-nums">
-                                            {formatRupiah(item.subtotal)}
-                                        </p>
-                                    </div>
+
+                                    {sellerTarget && (
+                                        <div className="mt-3 border-t border-[#E6E2D8] pt-3">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    openSellerChat(sellerTarget)
+                                                }
+                                                className="w-full border-[#BCE0FF] bg-white text-[#004999] hover:bg-[#EDF4FC]"
+                                            >
+                                                <MessageCircle
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                Chat Penjual
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
                     {/* Desktop Table */}
@@ -475,47 +593,84 @@ export default function BuyerOrdersShow({ order }: Props) {
                                     <TableHead>Jumlah</TableHead>
                                     <TableHead>Subtotal</TableHead>
                                     <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">
+                                        Chat
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {order.items.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="font-semibold text-[#111827]">
-                                            <div>
-                                                <p>{item.product_name}</p>
-                                                {item.is_pre_order && (
-                                                    <p className="mt-0.5 text-xs font-medium text-[#92400E]">
-                                                        Pre-Order{' '}
-                                                        {
-                                                            item.pre_order_estimate_days
-                                                        }{' '}
-                                                        hari
-                                                        {item.pre_order_deadline &&
-                                                            ` · Batas ${formatDateID(item.pre_order_deadline)}`}
-                                                    </p>
+                                {order.items.map((item) => {
+                                    const sellerTarget =
+                                        item.seller_user_id !== null
+                                            ? chatSellerMap.get(
+                                                  item.seller_user_id,
+                                              )
+                                            : undefined;
+
+                                    return (
+                                        <TableRow key={item.id}>
+                                            <TableCell className="font-semibold text-[#111827]">
+                                                <div>
+                                                    <p>{item.product_name}</p>
+                                                    {item.is_pre_order && (
+                                                        <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                                            Pre-Order{' '}
+                                                            {
+                                                                item.pre_order_estimate_days
+                                                            }{' '}
+                                                            hari
+                                                            {item.pre_order_deadline &&
+                                                                ` · Batas ${formatDateID(item.pre_order_deadline)}`}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-[#4B5563]">
+                                                {item.seller.name ?? '-'}
+                                            </TableCell>
+                                            <TableCell className="tabular-nums">
+                                                {formatRupiah(item.price)}
+                                            </TableCell>
+                                            <TableCell className="tabular-nums">
+                                                {item.quantity}
+                                            </TableCell>
+                                            <TableCell className="font-bold text-[#111827] tabular-nums">
+                                                {formatRupiah(item.subtotal)}
+                                            </TableCell>
+                                            <TableCell>
+                                                <WorkspaceStatusBadge
+                                                    status={item.status.code}
+                                                    label={item.status.label}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                {sellerTarget ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            openSellerChat(
+                                                                sellerTarget,
+                                                            )
+                                                        }
+                                                        className="h-8 border-[#BCE0FF] bg-[#EDF4FC] text-xs text-[#004999] hover:bg-[#DCEBFA]"
+                                                    >
+                                                        <MessageCircle
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        Chat Penjual
+                                                    </Button>
+                                                ) : (
+                                                    <span className="text-xs text-[#6B7280]">
+                                                        -
+                                                    </span>
                                                 )}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-[#4B5563]">
-                                            {item.seller.name}
-                                        </TableCell>
-                                        <TableCell className="tabular-nums">
-                                            {formatRupiah(item.price)}
-                                        </TableCell>
-                                        <TableCell className="tabular-nums">
-                                            {item.quantity}
-                                        </TableCell>
-                                        <TableCell className="font-bold text-[#111827] tabular-nums">
-                                            {formatRupiah(item.subtotal)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <WorkspaceStatusBadge
-                                                status={item.status.code}
-                                                label={item.status.label}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </div>
@@ -547,6 +702,12 @@ export default function BuyerOrdersShow({ order }: Props) {
                     )}
                 </section>
             </div>
+
+            <OrderChatDialog
+                open={chatDialogOpen}
+                onOpenChange={setChatDialogOpen}
+                target={chatTarget}
+            />
         </>
     );
 }

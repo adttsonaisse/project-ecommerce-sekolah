@@ -6,6 +6,7 @@ use App\Enums\BuyerViolationType;
 use App\Enums\OrderItemStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\OrderConversation;
 use App\Models\OrderItem;
 use App\Models\User;
 use App\Support\BuyerSanctionService;
@@ -54,8 +55,11 @@ class BuyerOrderController extends Controller
 
         $order->load(['items.product.seller:id,name', 'items.product.upJurusan:id,name'])->loadCount('items');
 
+        $payload = $this->orderPayload($order);
+        $payload['chat_sellers'] = $this->chatSellersPayload($order, $buyer);
+
         return Inertia::render('orders/show', [
-            'order' => $this->orderPayload($order),
+            'order' => $payload,
         ]);
     }
 
@@ -226,6 +230,7 @@ class BuyerOrderController extends Controller
                         'rejection_reason' => $item->payment_rejection_reason,
                     ],
                     'seller' => $this->buyerItemOwnerPayload($item),
+                    'seller_user_id' => $item->product->seller_id,
                 ])
                 ->values()
                 ->all(),
@@ -260,5 +265,66 @@ class BuyerOrderController extends Controller
     private function buyerItemOwnerPayload(OrderItem $item): array
     {
         return $this->sellerOwnerPayload($item->product);
+    }
+
+    /**
+     * @return list<array{seller_id: int, seller_name: string, conversation_id: int|null, unread_count: int, items_summary: string}>
+     */
+    private function chatSellersPayload(Order $order, User $buyer): array
+    {
+        $conversationsBySeller = OrderConversation::query()
+            ->where('order_id', $order->id)
+            ->where('buyer_id', $buyer->id)
+            ->withCount([
+                'messages as unread_count' => fn ($query) => $query
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $buyer->id),
+            ])
+            ->get()
+            ->keyBy('seller_id');
+
+        /** @var array<int, array{seller_id: int, seller_name: string, conversation_id: int|null, unread_count: int, items: list<string>}> $grouped */
+        $grouped = [];
+
+        foreach ($order->items as $item) {
+            $seller = $item->product->seller;
+
+            if ($seller === null) {
+                continue;
+            }
+
+            if (! isset($grouped[$seller->id])) {
+                $conversation = $conversationsBySeller->get($seller->id);
+                $rawUnread = $conversation?->getAttribute('unread_count');
+
+                $grouped[$seller->id] = [
+                    'seller_id' => $seller->id,
+                    'seller_name' => $seller->name,
+                    'conversation_id' => $conversation?->id,
+                    'unread_count' => is_numeric($rawUnread) ? (int) $rawUnread : 0,
+                    'items' => [],
+                ];
+            }
+
+            $grouped[$seller->id]['items'][] = $item->product_name;
+        }
+
+        return array_values(array_map(function (array $entry): array {
+            $items = $entry['items'];
+            $summary = match (count($items)) {
+                0 => '',
+                1 => $items[0],
+                2 => implode(', ', $items),
+                default => $items[0].' (+'.(count($items) - 1).' lainnya)',
+            };
+
+            return [
+                'seller_id' => $entry['seller_id'],
+                'seller_name' => $entry['seller_name'],
+                'conversation_id' => $entry['conversation_id'],
+                'unread_count' => $entry['unread_count'],
+                'items_summary' => $summary,
+            ];
+        }, $grouped));
     }
 }

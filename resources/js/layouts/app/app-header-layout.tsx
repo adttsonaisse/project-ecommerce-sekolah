@@ -7,12 +7,14 @@ import {
     BuyerBottomNavSpacer,
 } from '@/components/buyer-bottom-nav';
 import { BuyerFooter } from '@/components/buyer-footer';
+import { GlobalChatListener } from '@/components/chat/global-chat-listener';
 import type { AppLayoutProps } from '@/types';
 
 const AUTO_HIDE_BOTTOM_NAV_PREFIXES = [
     '/catalog/',
     '/cart',
     '/checkout',
+    '/chats/',
     '/notifications/preferences',
 ];
 
@@ -23,12 +25,11 @@ export default function AppHeaderLayout({
     const { url } = usePage();
     const shouldHideBottomNav =
         hideBottomNav ||
-        AUTO_HIDE_BOTTOM_NAV_PREFIXES.some((prefix) =>
-            url.startsWith(prefix),
-        );
+        AUTO_HIDE_BOTTOM_NAV_PREFIXES.some((prefix) => url.startsWith(prefix));
 
     return (
         <AppShell variant="header" className="bg-[#FAF9F6]">
+            <GlobalChatListener />
             <AppHeader />
             <AppContent variant="header">{children}</AppContent>
             <BuyerFooter />

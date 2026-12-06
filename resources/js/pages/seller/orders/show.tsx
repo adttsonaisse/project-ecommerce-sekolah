@@ -2,10 +2,12 @@ import { Head, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     CheckCircle2,
+    MessageCircle,
     PackageCheck,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -36,6 +38,14 @@ type OrderDetailProps = {
         code?: string;
         order_id: number | string;
         buyer: { id: number | null; name: string };
+        chat?: {
+            order_id: number;
+            seller_id: number;
+            buyer_id: number;
+            buyer_name: string;
+            conversation_id: number | null;
+            unread_count: number;
+        };
         picket?: { id: number; name: string };
         up_jurusan?: { id: number; name: string };
         product: {
@@ -108,6 +118,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
     const [paymentProcessing, setPaymentProcessing] = useState(false);
     const [paymentError, setPaymentError] = useState<string>();
     const [statusError, setStatusError] = useState<string>();
+    const [chatDialogOpen, setChatDialogOpen] = useState(false);
 
     const isOffline = orderItem.source === 'offline';
 
@@ -241,6 +252,27 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                         label={orderItem.status.label}
                     />
                 }
+                actions={
+                    !isOffline && orderItem.chat ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setChatDialogOpen(true)}
+                            className="border-[#BCE0FF] bg-[#EDF4FC] font-semibold text-[#004999] hover:bg-[#DCEBFA]"
+                        >
+                            <MessageCircle
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            Chat Pembeli
+                            {orderItem.chat.unread_count > 0 && (
+                                <span className="rounded-full bg-[#0059B8] px-1.5 py-0.5 text-[11px] leading-none font-bold text-white tabular-nums">
+                                    {orderItem.chat.unread_count}
+                                </span>
+                            )}
+                        </Button>
+                    ) : undefined
+                }
             />
 
             <WorkspaceFlashBanner
@@ -360,8 +392,8 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                     ) : orderItem.status.code === 'sent' ? (
                         <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
                             <CheckCircle2 className="size-4" />
-                            Pesanan sudah dikirim. Menunggu pembeli mengonfirmasi
-                            barang diterima.
+                            Pesanan sudah dikirim. Menunggu pembeli
+                            mengonfirmasi barang diterima.
                         </p>
                     ) : orderItem.is_pre_order &&
                       orderItem.status.code === 'ready' ? (
@@ -392,6 +424,20 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                     ) : null}
                 </div>
             </WorkspaceSection>
+
+            {!isOffline && orderItem.chat && (
+                <OrderChatDialog
+                    open={chatDialogOpen}
+                    onOpenChange={setChatDialogOpen}
+                    target={{
+                        orderId: orderItem.chat.order_id,
+                        orderCode: orderItem.code ?? `#${orderItem.order_id}`,
+                        sellerId: orderItem.chat.seller_id,
+                        counterpartName: orderItem.chat.buyer_name,
+                        counterpartRole: 'Pembeli',
+                    }}
+                />
+            )}
         </WorkspacePage>
     );
 }

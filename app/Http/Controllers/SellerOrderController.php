@@ -9,6 +9,7 @@ use App\Enums\StockMovementSource;
 use App\Events\OrderItemStatusChanged;
 use App\Events\OrderPaymentApproved;
 use App\Http\Requests\Seller\UpdateOrderItemStatusRequest;
+use App\Models\OrderConversation;
 use App\Models\OrderItem;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
@@ -161,6 +162,17 @@ class SellerOrderController extends Controller
         ]);
 
         /** @var OrderItem $orderItem */
+        $conversation = OrderConversation::query()
+            ->where('order_id', $orderItem->order_id)
+            ->where('seller_id', $seller->id)
+            ->withCount([
+                'messages as unread_count' => fn ($query) => $query
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $seller->id),
+            ])
+            ->first();
+
+        $rawUnread = $conversation?->getAttribute('unread_count');
 
         return Inertia::render('seller/orders/show', [
             'orderItem' => [
@@ -170,6 +182,14 @@ class SellerOrderController extends Controller
                 'buyer' => [
                     'id' => $orderItem->order->user->id,
                     'name' => $orderItem->order->user->name,
+                ],
+                'chat' => [
+                    'order_id' => $orderItem->order_id,
+                    'seller_id' => $seller->id,
+                    'buyer_id' => $orderItem->order->user->id,
+                    'buyer_name' => $orderItem->order->user->name,
+                    'conversation_id' => $conversation?->id,
+                    'unread_count' => is_numeric($rawUnread) ? (int) $rawUnread : 0,
                 ],
                 'product' => [
                     'id' => $orderItem->product->id,

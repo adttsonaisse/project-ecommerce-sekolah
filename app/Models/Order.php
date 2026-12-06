@@ -96,4 +96,12 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    /**
+     * @return HasMany<OrderConversation, $this>
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(OrderConversation::class);
+    }
 }

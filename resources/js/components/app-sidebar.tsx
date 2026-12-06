@@ -5,6 +5,7 @@ import {
     ClipboardList,
     FileText,
     LayoutDashboard,
+    MessageCircle,
     MessageSquareWarning,
     Package,
     Settings,
@@ -31,6 +32,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useChatUnreadCount } from '@/hooks/use-chat-unread';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -39,6 +41,7 @@ import { index as adminReviewsIndex } from '@/routes/admin/reviews';
 import { edit as adminDeliveryFeeEdit } from '@/routes/admin/settings/delivery-fee';
 import { index as cartIndex } from '@/routes/cart';
 import { index as catalogIndex } from '@/routes/catalog';
+import { index as chatsIndex } from '@/routes/chats';
 import { index as ordersIndex } from '@/routes/orders';
 import { edit } from '@/routes/profile';
 import { dashboard as sellerDashboard } from '@/routes/seller';
@@ -63,6 +66,7 @@ const roleSubtitleMap: Record<string, string> = {
 export function AppSidebar() {
     const { auth, buyerHeader } = usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const chatUnreadCount = useChatUnreadCount();
     const role = auth.user?.role;
 
     const dashboardHref =
@@ -141,7 +145,10 @@ export function AppSidebar() {
 
             <SidebarContent className="px-2.5 py-3">
                 {groupedItems.map((group) => (
-                    <SidebarGroup key={group.label} className="p-0 pb-3 last:pb-0">
+                    <SidebarGroup
+                        key={group.label}
+                        className="p-0 pb-3 last:pb-0"
+                    >
                         <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase group-data-[collapsible=icon]:hidden">
                             {group.label}
                         </SidebarGroupLabel>
@@ -207,6 +214,19 @@ export function AppSidebar() {
                                                             <span className="ml-auto rounded-md bg-[#38BDF8]/20 px-2 py-0.5 text-xs font-semibold text-[#38BDF8] tabular-nums group-data-[collapsible=icon]:hidden">
                                                                 {
                                                                     buyerHeader?.cartItemsCount
+                                                                }
+                                                            </span>
+                                                        )}
+                                                    {(role === 'buyer' ||
+                                                        role === 'seller') &&
+                                                        (item.title ===
+                                                            'Chat' ||
+                                                            item.title ===
+                                                                'Chat Pembeli') &&
+                                                        chatUnreadCount > 0 && (
+                                                            <span className="ml-auto rounded-md bg-[#38BDF8]/20 px-2 py-0.5 text-xs font-semibold text-[#38BDF8] tabular-nums group-data-[collapsible=icon]:hidden">
+                                                                {
+                                                                    chatUnreadCount
                                                                 }
                                                             </span>
                                                         )}
@@ -314,6 +334,12 @@ function getMainNavItems(
                 title: 'Inventori',
                 href: sellerInventoryIndex(),
                 icon: Boxes,
+            },
+            {
+                group: 'Operasional Toko',
+                title: 'Chat Pembeli',
+                href: chatsIndex(),
+                icon: MessageCircle,
             },
             {
                 group: 'Konsinyasi',
@@ -478,6 +504,12 @@ function getMainNavItems(
                 title: 'Pesanan',
                 href: ordersIndex(),
                 icon: ClipboardList,
+            },
+            {
+                group: 'Belanja',
+                title: 'Chat',
+                href: chatsIndex(),
+                icon: MessageCircle,
             },
         ];
     }

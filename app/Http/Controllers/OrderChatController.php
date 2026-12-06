@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\OrderConversation;
+use App\Models\OrderMessage;
+use App\Models\User;
+use App\Services\OrderChatService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrderChatController extends Controller
+{
+    public function index(Request $request, OrderChatService $chatService): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('chats/index', [
+            'conversations' => $this->conversationList($user, $chatService),
+            'activeConversation' => null,
+            'messages' => [],
+        ]);
+    }
+
+    public function show(
+        Request $request,
+        OrderConversation $conversation,
+        OrderChatService $chatService,
+    ): Response {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($conversation->involves($user), 403);
+
+        $chatService->markAsRead($conversation, $user);
+
+        return Inertia::render('chats/index', [
+            'conversations' => $this->conversationList($user, $chatService),
+            'activeConversation' => $chatService->serializeConversation($conversation, $user, unreadCount: 0),
+            'messages' => $this->conversationMessages($conversation, $chatService),
+        ]);
+    }
+
+    public function open(
+        Request $request,
+        Order $order,
+        User $seller,
+        OrderChatService $chatService,
+    ): JsonResponse|RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        $conversation = $chatService->openForOrderAndSeller($order, $seller, $user);
+
+        if ($request->expectsJson()) {
+            $chatService->markAsRead($conversation, $user);
+
+            return response()->json([
+                'conversation' => $chatService->serializeConversation($conversation, $user, unreadCount: 0),
+                'messages' => $this->conversationMessages($conversation, $chatService),
+                'unread_count' => $chatService->unreadCountFor($user),
+            ]);
+        }
+
+        return to_route('chats.show', $conversation);
+    }
+
+    public function messages(
+        Request $request,
+        OrderConversation $conversation,
+        OrderChatService $chatService,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($conversation->involves($user), 403);
+
+        $chatService->markAsRead($conversation, $user);
+
+        return response()->json([
+            'conversation' => $chatService->serializeConversation($conversation, $user, unreadCount: 0),
+            'messages' => $this->conversationMessages($conversation, $chatService),
+            'unread_count' => $chatService->unreadCountFor($user),
+        ]);
+    }
+
+    public function storeMessage(
+        Request $request,
+        OrderConversation $conversation,
+        OrderChatService $chatService,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($conversation->involves($user), 403);
+
+        $validator = Validator::make($request->all(), [
+            'body' => ['required', 'string', 'max:2000'],
+        ], [
+            'body.required' => 'Pesan tidak boleh kosong.',
+            'body.max' => 'Pesan maksimal 2000 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => $validator->errors()->first() ?: 'Pesan tidak valid.',
+                'errors' => $validator->errors()->toArray(),
+            ], 422);
+        }
+
+        /** @var array{body: string} $validated */
+        $validated = $validator->validated();
+        $body = trim($validated['body']);
+
+        if ($body === '') {
+            return response()->json([
+                'message' => 'Pesan tidak boleh hanya berisi spasi.',
+                'errors' => [
+                    'body' => ['Pesan tidak boleh hanya berisi spasi.'],
+                ],
+            ], 422);
+        }
+
+        $message = $chatService->sendMessage($conversation, $user, $body);
+
+        return response()->json([
+            'message' => $chatService->serializeMessage($message),
+        ], 201);
+    }
+
+    public function markRead(
+        Request $request,
+        OrderConversation $conversation,
+        OrderChatService $chatService,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($conversation->involves($user), 403);
+
+        $chatService->markAsRead($conversation, $user);
+
+        return response()->json([
+            'ok' => true,
+            'unread_count' => $chatService->unreadCountFor($user),
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function conversationList(User $user, OrderChatService $chatService): array
+    {
+        $conversations = OrderConversation::query()
+            ->where(fn ($query) => $query
+                ->where('buyer_id', $user->id)
+                ->orWhere('seller_id', $user->id))
+            ->with([
+                'order:id,code,status',
+                'order.items:id,order_id,product_id,product_name',
+                'order.items.product:id,seller_id',
+                'buyer:id,name',
+                'seller:id,name',
+                'latestMessage.sender:id,name',
+            ])
+            ->withCount([
+                'messages as unread_count' => fn ($query) => $query
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $user->id),
+            ])
+            ->orderByRaw('COALESCE(last_message_at, created_at) DESC')
+            ->get();
+
+        return array_values($conversations
+            ->map(fn (OrderConversation $conversation): array => $chatService->serializeConversation($conversation, $user))
+            ->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function conversationMessages(OrderConversation $conversation, OrderChatService $chatService): array
+    {
+        return array_values($conversation->messages()
+            ->with('sender:id,name')
+            ->latest('id')
+            ->limit(200)
+            ->get()
+            ->reverse()
+            ->map(fn (OrderMessage $message): array => $chatService->serializeMessage($message))
+            ->all());
+    }
+}

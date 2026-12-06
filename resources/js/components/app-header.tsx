@@ -3,6 +3,7 @@ import {
     ChevronDown,
     Heart,
     Home as HomeIcon,
+    MessageCircle,
     PackageCheck,
     Search,
     ShoppingCart,
@@ -19,11 +20,13 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useChatUnreadCount } from '@/hooks/use-chat-unread';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { home, login, register } from '@/routes';
 import { index as cartIndex } from '@/routes/cart';
+import { index as chatsIndex } from '@/routes/chats';
 import { index as ordersIndex } from '@/routes/orders';
 import { input as searchInput } from '@/routes/search';
 import { index as wishlistIndex } from '@/routes/wishlist';
@@ -39,6 +42,7 @@ export function AppHeader() {
     const { isCurrentUrl } = useCurrentUrl();
 
     const getInitials = useInitials();
+    const chatUnreadCount = useChatUnreadCount();
     const canShop =
         auth.user?.role === 'buyer' ||
         (auth.user?.role === 'seller' && shoppingMode === 'buyer');
@@ -128,6 +132,28 @@ export function AppHeader() {
                                     {Boolean(buyerHeader?.cartItemsCount) && (
                                         <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-[#FAF9F6]">
                                             {buyerHeader?.cartItemsCount}
+                                        </span>
+                                    )}
+                                </Link>
+                            </Button>
+
+                            <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                className="relative rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8]"
+                            >
+                                <Link
+                                    href={chatsIndex()}
+                                    aria-label="Chat Pesanan"
+                                >
+                                    <MessageCircle
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
+                                    {chatUnreadCount > 0 && (
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-[#FAF9F6]">
+                                            {chatUnreadCount}
                                         </span>
                                     )}
                                 </Link>

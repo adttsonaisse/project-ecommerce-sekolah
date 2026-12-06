@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Notification;
 use App\Models\NotificationDismissal;
 use App\Models\User;
+use App\Services\OrderChatService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -58,6 +59,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $this->authenticatedUserPayload($request),
             ],
             'notificationBadge' => fn () => $this->notificationBadge($request),
+            'chatBadge' => fn () => $this->chatBadge($request),
             'adminHeader' => fn () => $this->adminHeader($request, $notificationsFor),
             'sellerHeader' => fn () => $this->sellerHeader($request, $notificationsFor),
             'adminJurusanHeader' => fn () => $this->adminJurusanHeader($request, $notificationsFor),
@@ -123,6 +125,24 @@ class HandleInertiaRequests extends Middleware
             ->count();
 
         return ['count' => (int) $count];
+    }
+
+    /**
+     * Get unread order chat message count for buyer and seller navigation badges.
+     *
+     * @return array{unreadCount: int}
+     */
+    private function chatBadge(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user || ! in_array($user->role, [UserRole::Buyer, UserRole::Seller], true)) {
+            return ['unreadCount' => 0];
+        }
+
+        return [
+            'unreadCount' => app(OrderChatService::class)->unreadCountFor($user),
+        ];
     }
 
     /**

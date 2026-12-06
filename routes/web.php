@@ -26,6 +26,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
+use App\Http\Controllers\OrderChatController;
 use App\Http\Controllers\PicketUpJurusanConsignmentController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\RegistrationLookupController;
@@ -93,6 +94,16 @@ Route::middleware('auth')->group(function () {
     // Seller shopping-mode toggle (UI only - the role never changes)
     Route::post('shopping-mode/buyer', [ShoppingModeController::class, 'enter'])->name('shopping-mode.enter');
     Route::post('shopping-mode/seller', [ShoppingModeController::class, 'leave'])->name('shopping-mode.leave');
+
+    // Real-time Buyer <-> Seller order chat
+    Route::get('chats', [OrderChatController::class, 'index'])->name('chats.index');
+    Route::get('chats/{conversation}', [OrderChatController::class, 'show'])->name('chats.show');
+    Route::get('chats/{conversation}/messages', [OrderChatController::class, 'messages'])->name('chats.messages.index');
+    Route::post('chats/{conversation}/messages', [OrderChatController::class, 'storeMessage'])
+        ->middleware('throttle:60,1')
+        ->name('chats.messages.store');
+    Route::post('chats/{conversation}/read', [OrderChatController::class, 'markRead'])->name('chats.read');
+    Route::post('orders/{order}/chat/{seller}', [OrderChatController::class, 'open'])->name('orders.chat.open');
 });
 
 Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {

@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Models\Notification;
+use App\Models\Order;
 use App\Models\SellerApplication;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -239,4 +241,35 @@ test('approve fails when the applicant is not a buyer', function () {
         'id' => $seller->id,
         'role' => UserRole::Seller->value,
     ]);
+});
+
+test('admin seller applications page exposes approval blocker when applicant has active order', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $clearBuyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $blockedBuyer = User::factory()->create(['role' => UserRole::Buyer]);
+
+    Order::factory()->for($blockedBuyer)->create(['status' => OrderStatus::Open]);
+
+    $clearApp = SellerApplication::factory()->create([
+        'user_id' => $clearBuyer->id,
+        'status' => SellerApplication::PENDING,
+        'created_at' => now()->subMinute(),
+    ]);
+    $blockedApp = SellerApplication::factory()->create([
+        'user_id' => $blockedBuyer->id,
+        'status' => SellerApplication::PENDING,
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.seller-applications.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/seller-applications/index')
+            ->has('sellerApplications.data', 2)
+            ->where('sellerApplications.data.0.id', $blockedApp->id)
+            ->where('sellerApplications.data.0.approval_blocker', 'Pengajuan seller tidak dapat disetujui selama buyer masih memiliki pesanan aktif.')
+            ->where('sellerApplications.data.1.id', $clearApp->id)
+            ->where('sellerApplications.data.1.approval_blocker', null),
+        );
 });

@@ -1,5 +1,5 @@
-import { Form, Head } from '@inertiajs/react';
-import { CheckCircle2, Store, XCircle } from 'lucide-react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { AlertTriangle, CheckCircle2, Store, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import {
@@ -26,14 +26,14 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
+    WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspacePage,
     WorkspacePagination,
     WorkspaceSection,
-    WorkspaceStatusBadge
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 
 type SellerApplication = {
     id: number;
@@ -41,6 +41,7 @@ type SellerApplication = {
     phone: string;
     product_plan: string;
     reason: string | null;
+    approval_blocker: string | null;
     user: { name: string; email: string };
     created_at: string | null;
 };
@@ -69,6 +70,11 @@ const formatDate = (value: string | null) =>
 export default function AdminSellerApplicationsIndex({
     sellerApplications,
 }: Props) {
+    const { flash, errors } = usePage().props as {
+        flash: { success?: string; error?: string };
+        errors: Record<string, string | undefined>;
+    };
+
     return (
         <>
             <Head title="Pengajuan Penjual" />
@@ -86,6 +92,11 @@ export default function AdminSellerApplicationsIndex({
                         />
                     }
                     description="Tinjau pendaftaran pembeli yang ingin membuka toko di EduCart."
+                />
+
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error ?? errors.application}
                 />
 
                 <WorkspaceSection
@@ -137,9 +148,26 @@ export default function AdminSellerApplicationsIndex({
                                             )}
                                         </div>
 
+                                        {application.approval_blocker && (
+                                            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                                <AlertTriangle
+                                                    className="mt-0.5 size-3.5 shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>
+                                                    {
+                                                        application.approval_blocker
+                                                    }
+                                                </span>
+                                            </div>
+                                        )}
+
                                         <div className="grid grid-cols-2 gap-2">
                                             <ApproveButton
                                                 applicationId={application.id}
+                                                blocker={
+                                                    application.approval_blocker
+                                                }
                                                 fullWidth
                                             />
                                             <RejectApplicationDialog
@@ -158,7 +186,9 @@ export default function AdminSellerApplicationsIndex({
                                         <TableRow>
                                             <TableHead>Pemohon</TableHead>
                                             <TableHead>Toko</TableHead>
-                                            <TableHead>Rencana Produk</TableHead>
+                                            <TableHead>
+                                                Rencana Produk
+                                            </TableHead>
                                             <TableHead>Tanggal</TableHead>
                                             <TableHead className="text-right">
                                                 Aksi
@@ -205,6 +235,19 @@ export default function AdminSellerApplicationsIndex({
                                                                 }
                                                             </p>
                                                         )}
+                                                        {application.approval_blocker && (
+                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
+                                                                <AlertTriangle
+                                                                    className="mt-0.5 size-3.5 shrink-0"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                <span>
+                                                                    {
+                                                                        application.approval_blocker
+                                                                    }
+                                                                </span>
+                                                            </p>
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="text-slate-600">
                                                         {formatDate(
@@ -216,6 +259,9 @@ export default function AdminSellerApplicationsIndex({
                                                             <ApproveButton
                                                                 applicationId={
                                                                     application.id
+                                                                }
+                                                                blocker={
+                                                                    application.approval_blocker
                                                                 }
                                                             />
                                                             <RejectApplicationDialog
@@ -253,31 +299,33 @@ export default function AdminSellerApplicationsIndex({
 
 function ApproveButton({
     applicationId,
+    blocker,
     fullWidth = false,
 }: {
     applicationId: number;
+    blocker: string | null;
     fullWidth?: boolean;
 }) {
     return (
         <Form
             action={`/admin/seller-applications/${applicationId}/approve`}
             method="post"
+            disableWhileProcessing
+            options={{ preserveScroll: true }}
             className={fullWidth ? 'w-full' : undefined}
         >
             {({ processing }) => (
                 <Button
                     type="submit"
                     size="sm"
-                    disabled={processing}
+                    disabled={processing || blocker !== null}
+                    title={blocker ?? undefined}
                     className={`bg-[#166534] text-white hover:bg-[#14532D] ${fullWidth ? 'w-full' : ''}`}
                 >
                     {processing ? (
                         <Spinner />
                     ) : (
-                        <CheckCircle2
-                            className="size-4"
-                            aria-hidden="true"
-                        />
+                        <CheckCircle2 className="size-4" aria-hidden="true" />
                     )}
                     Setujui
                 </Button>
@@ -310,7 +358,9 @@ function RejectApplicationDialog({
             </AlertDialogTrigger>
             <AlertDialogContent className="rounded-2xl bg-white">
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Tolak pengajuan penjual?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        Tolak pengajuan penjual?
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         Pengajuan toko{' '}
                         <span className="font-semibold text-slate-900">

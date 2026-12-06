@@ -38,8 +38,10 @@ class SchoolMemberTemplateService
         $sheet->setCellValue('B1', 'nama_lengkap');
         $sheet->setCellValue('C1', 'kelas');
         $sheet->setCellValue('D1', 'jurusan');
-        $sheet->getStyle('A1:D1')->getFont()->setBold(true);
+        $sheet->setCellValue('E1', 'tanggal_expired');
+        $sheet->getStyle('A1:E1')->getFont()->setBold(true);
         $sheet->getStyle('A:A')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('E:E')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
 
         /** @var SchoolClass|null $sampleClass */
         $sampleClass = SchoolClass::query()
@@ -50,16 +52,21 @@ class SchoolMemberTemplateService
 
         $sampleGrade = $sampleClass !== null ? $this->gradeLabel($sampleClass->grade_level) : 'XI';
         $sampleMajor = $sampleClass !== null ? $sampleClass->major->code : 'RPL';
+        $sampleExpiresAt = StudentExpirationService::defaultExpirationForGrade(
+            $sampleClass !== null ? $sampleClass->grade_level : 11,
+        )->format('Y-m-d');
 
         $sheet->setCellValueExplicit('A2', '10240001', DataType::TYPE_STRING);
         $sheet->setCellValue('B2', 'Budi Santoso');
         $sheet->setCellValue('C2', $sampleGrade);
         $sheet->setCellValue('D2', $sampleMajor);
+        $sheet->setCellValueExplicit('E2', $sampleExpiresAt, DataType::TYPE_STRING);
 
         $sheet->getColumnDimension('A')->setWidth(20);
         $sheet->getColumnDimension('B')->setWidth(32);
         $sheet->getColumnDimension('C')->setWidth(12);
         $sheet->getColumnDimension('D')->setWidth(16);
+        $sheet->getColumnDimension('E')->setWidth(18);
 
         $referenceSheet = $spreadsheet->createSheet();
         $referenceSheet->setTitle('Referensi Kelas');

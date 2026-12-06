@@ -88,6 +88,12 @@ class CreateNewUser implements CreatesNewUsers
                 return;
             }
 
+            if ($member->isExpired()) {
+                $validator->errors()->add('identity_number', 'Data siswa ini sudah lulus / masa berlaku akun telah berakhir sehingga tidak dapat didaftarkan.');
+
+                return;
+            }
+
             if ($isStudent && $member->class_id === null) {
                 $validator->errors()->add('identity_number', 'Data kelas siswa belum lengkap. Silakan hubungi admin.');
             }
@@ -123,13 +129,19 @@ class CreateNewUser implements CreatesNewUsers
                 ]);
             }
 
+            if ($member->isExpired()) {
+                throw ValidationException::withMessages([
+                    'identity_number' => 'Data siswa ini sudah lulus / masa berlaku akun telah berakhir sehingga tidak dapat didaftarkan.',
+                ]);
+            }
+
             if ($isStudent && $member->class_id === null) {
                 throw ValidationException::withMessages([
                     'identity_number' => 'Data kelas siswa belum lengkap. Silakan hubungi admin.',
                 ]);
             }
 
-            // Name, position_id, and class_id are locked from school_members.
+            // Name, position_id, class_id, and expires_at are locked from school_members.
             // Role is not mass-assignable; registration always hardcodes Buyer.
             $user = new User([
                 'name' => $member->name,
@@ -140,6 +152,7 @@ class CreateNewUser implements CreatesNewUsers
             $user->role = UserRole::Buyer;
             $user->position_id = $member->position_id;
             $user->class_id = $isStudent ? $member->class_id : null;
+            $user->expires_at = $isStudent ? $member->expires_at : null;
             $user->save();
 
             $member->user_id = $user->id;

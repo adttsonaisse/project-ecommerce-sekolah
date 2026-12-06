@@ -44,6 +44,13 @@ class RegistrationLookupController extends Controller
             ], 409);
         }
 
+        if ($member->isExpired()) {
+            return response()->json([
+                'status' => 'expired',
+                'message' => 'Data siswa ini sudah lulus / masa berlaku akun telah berakhir sehingga tidak dapat didaftarkan.',
+            ], 422);
+        }
+
         if ($isStudent && $member->schoolClass === null) {
             return response()->json([
                 'status' => 'incomplete',

@@ -89,6 +89,16 @@ class CartController extends Controller
             ]);
         }
 
+        if ($product->seller_id !== null) {
+            $product->loadMissing('seller:id,expires_at');
+
+            if ($product->seller !== null && $product->seller->isExpired()) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Produk dari penjual yang akunnya sudah kedaluwarsa tidak dapat ditambahkan ke keranjang.',
+                ]);
+            }
+        }
+
         /** @var User $user */
         $user = $request->user();
         $quantity = $this->validatedQuantity($request);

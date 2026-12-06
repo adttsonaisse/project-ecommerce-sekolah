@@ -33,6 +33,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $position_id
  * @property int|null $class_id
  * @property int|null $up_jurusan_id
+ * @property Carbon|null $expires_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -55,12 +56,18 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->lessThanOrEqualTo(now());
     }
 
     public function sendPasswordResetNotification($token): void
     {
-        if (strtolower((string) $this->email) === SystemActor::email()) {
+        if (strtolower((string) $this->email) === SystemActor::email() || $this->isExpired()) {
             return;
         }
 

@@ -29,10 +29,15 @@ class BuyerProductDetailController extends Controller
 
         $product->load([
             'category:id,name,slug',
-            'seller:id,name',
+            'seller:id,name,expires_at',
             'upJurusan:id,name',
             'upJurusanConsignments.upJurusan:id,name',
         ]);
+
+        abort_if(
+            $product->seller !== null && $product->seller->isExpired(),
+            404,
+        );
 
         $pickupPlace = $product->upJurusanConsignments
             ->first()

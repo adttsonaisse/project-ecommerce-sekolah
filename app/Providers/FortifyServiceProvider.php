@@ -16,6 +16,7 @@ use App\Models\Position;
 use App\Models\Sanction;
 use App\Models\SchoolMember;
 use App\Models\User;
+use App\Services\StudentExpirationService;
 use App\Support\SystemActor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -137,6 +138,12 @@ class FortifyServiceProvider extends ServiceProvider
             if ($isPermanentlyBanned) {
                 throw ValidationException::withMessages([
                     Fortify::username() => 'Akun Anda telah diblokir permanen oleh admin.',
+                ]);
+            }
+
+            if ($user->isExpired()) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => StudentExpirationService::EXPIRED_MESSAGE,
                 ]);
             }
 

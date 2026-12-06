@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountNotExpired;
 use App\Http\Middleware\EnsureBuyerNotBanned;
 use App\Http\Middleware\EnsureSellerNotBanned;
 use App\Http\Middleware\EnsureUserNotPermanentlyBanned;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureUserNotPermanentlyBanned::class,
+            EnsureAccountNotExpired::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SecurityHeaders::class,

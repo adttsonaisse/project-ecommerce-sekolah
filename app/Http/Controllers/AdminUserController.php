@@ -9,10 +9,12 @@ use App\Models\SchoolMember;
 use App\Models\User;
 use App\Services\SchoolMemberImportService;
 use App\Services\SchoolMemberTemplateService;
+use App\Services\StudentExpirationService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -28,7 +30,7 @@ class AdminUserController extends Controller
         $validated = $request->validate([
             'tab' => ['nullable', Rule::in(['student', 'teacher', 'staff'])],
             'q' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in(['active', 'pending'])],
+            'status' => ['nullable', Rule::in(['active', 'pending', 'expired'])],
             'class_id' => ['nullable', 'integer', 'exists:classes,id'],
             'role' => ['nullable', Rule::enum(UserRole::class)],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -88,9 +90,25 @@ class AdminUserController extends Controller
             }
 
             if ($status === 'active') {
-                $memberQuery->whereNotNull('user_id');
+                $memberQuery
+                    ->whereNotNull('user_id')
+                    ->whereNull('graduated_at')
+                    ->where(fn ($q) => $q
+                        ->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now()));
             } elseif ($status === 'pending') {
-                $memberQuery->whereNull('user_id');
+                $memberQuery
+                    ->whereNull('user_id')
+                    ->whereNull('graduated_at')
+                    ->where(fn ($q) => $q
+                        ->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now()));
+            } elseif ($status === 'expired') {
+                $memberQuery->where(fn ($q) => $q
+                    ->whereNotNull('graduated_at')
+                    ->orWhere(fn ($sub) => $sub
+                        ->whereNotNull('expires_at')
+                        ->where('expires_at', '<=', now())));
             }
 
             if ($tab === 'student' && $classId !== null) {
@@ -116,6 +134,11 @@ class AdminUserController extends Controller
                     'identity_number' => $member->identity_number,
                     'name' => $member->name,
                     'is_activated' => $member->isActivated(),
+                    'is_expired' => $member->isExpired(),
+                    'is_graduated' => $member->isGraduated(),
+                    'expires_at' => $member->expires_at?->toIso8601String(),
+                    'expires_date' => $member->expires_at?->format('Y-m-d'),
+                    'graduated_at' => $member->graduated_at?->toIso8601String(),
                     'school_class' => $schoolClass !== null ? [
                         'id' => $schoolClass->id,
                         'name' => $schoolClass->name,
@@ -184,9 +207,33 @@ class AdminUserController extends Controller
                 'major_name' => $schoolClass->major->name,
             ]);
 
+        $grade12ActiveCount = $studentPositionId !== null
+            ? SchoolMember::query()
+                ->where('position_id', (int) $studentPositionId)
+                ->whereNull('graduated_at')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->whereHas('schoolClass', fn ($q) => $q->where('grade_level', 12))
+                ->count()
+            : 0;
+
+        $expiredStudentCount = $studentPositionId !== null
+            ? SchoolMember::query()
+                ->where('position_id', (int) $studentPositionId)
+                ->where(fn ($q) => $q
+                    ->whereNotNull('graduated_at')
+                    ->orWhere(fn ($sub) => $sub
+                        ->whereNotNull('expires_at')
+                        ->where('expires_at', '<=', now())))
+                ->count()
+            : 0;
+
         return Inertia::render('admin/users/index', [
             'tab' => $tab,
             'counts' => $counts,
+            'graduationStats' => [
+                'grade12_active_count' => $grade12ActiveCount,
+                'expired_student_count' => $expiredStudentCount,
+            ],
             'members' => $members,
             'users' => $staffUsers,
             'classes' => $classes,
@@ -214,6 +261,7 @@ class AdminUserController extends Controller
             'identity_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\-\s]{3,64}$/'],
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'class_id' => ['required_if:position_code,'.Position::STUDENT, 'nullable', 'integer', 'exists:classes,id'],
+            'expires_at' => ['nullable', 'date'],
         ]);
 
         /** @var Position $position */
@@ -242,15 +290,102 @@ class AdminUserController extends Controller
             ]);
         }
 
-        SchoolMember::query()->create([
+        $member = new SchoolMember([
             'position_id' => $position->id,
             'identity_number' => $normalizedIdentity,
             'name' => trim((string) $validated['name']),
             'class_id' => $isStudent ? (int) $validated['class_id'] : null,
         ]);
 
+        if ($isStudent) {
+            $schoolClass = SchoolClass::query()->findOrFail((int) $validated['class_id']);
+            $rawExpiresAt = $validated['expires_at'] ?? null;
+            $expiresAt = is_string($rawExpiresAt) && trim($rawExpiresAt) !== ''
+                ? Carbon::parse($rawExpiresAt)->endOfDay()
+                : StudentExpirationService::defaultExpirationForGrade($schoolClass->grade_level);
+
+            $member->expires_at = $expiresAt;
+
+            if ($expiresAt->lessThanOrEqualTo(now())) {
+                $member->graduated_at = Carbon::instance(now());
+            }
+        }
+
+        $member->save();
+
         return to_route('admin.users.index', ['tab' => $position->code])
             ->with('success', ($isStudent ? 'Data siswa' : 'Data guru').' berhasil ditambahkan.');
+    }
+
+    public function graduateMember(
+        SchoolMember $schoolMember,
+        StudentExpirationService $expirationService,
+    ): RedirectResponse {
+        $schoolMember->loadMissing('position');
+
+        if ($schoolMember->position->code !== Position::STUDENT) {
+            return to_route('admin.users.index', ['tab' => Position::TEACHER])
+                ->with('error', 'Hanya akun siswa yang memiliki status kelulusan.');
+        }
+
+        $expirationService->graduateMember($schoolMember);
+
+        return to_route('admin.users.index', ['tab' => Position::STUDENT])
+            ->with('success', "Akun siswa {$schoolMember->name} ditandai lulus dan dinonaktifkan.");
+    }
+
+    public function updateMemberExpiration(
+        Request $request,
+        SchoolMember $schoolMember,
+        StudentExpirationService $expirationService,
+    ): RedirectResponse {
+        $schoolMember->loadMissing('position');
+
+        if ($schoolMember->position->code !== Position::STUDENT) {
+            return to_route('admin.users.index', ['tab' => Position::TEACHER])
+                ->with('error', 'Pengaturan masa berlaku hanya berlaku untuk akun siswa.');
+        }
+
+        $validated = $request->validate([
+            'expires_at' => ['nullable', 'date'],
+        ]);
+
+        $rawDate = $validated['expires_at'] ?? null;
+        $expiresAt = is_string($rawDate) && trim($rawDate) !== ''
+            ? Carbon::parse($rawDate)
+            : null;
+
+        $expirationService->updateExpiration($schoolMember, $expiresAt);
+
+        $message = $expiresAt === null
+            ? "Masa berlaku akun {$schoolMember->name} dihapus (aktif tanpa batas tanggal)."
+            : ($expiresAt->endOfDay()->lessThanOrEqualTo(now())
+                ? "Akun {$schoolMember->name} ditandai kedaluwarsa."
+                : "Masa berlaku akun {$schoolMember->name} diperbarui hingga {$expiresAt->format('d M Y')}.");
+
+        return to_route('admin.users.index', ['tab' => Position::STUDENT])
+            ->with('success', $message);
+    }
+
+    public function graduateBulk(
+        Request $request,
+        StudentExpirationService $expirationService,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'scope' => ['required', Rule::in(['grade_12', 'class'])],
+            'class_id' => ['required_if:scope,class', 'nullable', 'integer', 'exists:classes,id'],
+        ]);
+
+        $classId = $validated['scope'] === 'class' ? (int) $validated['class_id'] : null;
+        $count = $expirationService->graduateBulk($classId, 12);
+
+        if ($count === 0) {
+            return to_route('admin.users.index', ['tab' => Position::STUDENT])
+                ->with('error', 'Tidak ada siswa aktif yang memenuhi kriteria kelulusan tersebut.');
+        }
+
+        return to_route('admin.users.index', ['tab' => Position::STUDENT])
+            ->with('success', "{$count} siswa berhasil diluluskan dan masa berlaku akunnya diakhiri.");
     }
 
     public function destroyMember(SchoolMember $schoolMember): RedirectResponse

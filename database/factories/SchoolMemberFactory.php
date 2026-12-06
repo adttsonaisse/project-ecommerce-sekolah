@@ -79,6 +79,16 @@ class SchoolMemberFactory extends Factory
         ]);
     }
 
+    public function graduated(): static
+    {
+        $now = now()->subDay();
+
+        return $this->state(fn (): array => [
+            'expires_at' => $now,
+            'graduated_at' => $now,
+        ]);
+    }
+
     private function resolveDefaultClass(): SchoolClass
     {
         $existing = SchoolClass::query()->first();

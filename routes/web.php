@@ -150,6 +150,9 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
         ->whereIn('position', ['student', 'teacher'])
         ->name('admin.users.members.template');
     Route::post('admin/users/members/import', [AdminUserController::class, 'importMembers'])->name('admin.users.members.import');
+    Route::post('admin/users/members/graduate-bulk', [AdminUserController::class, 'graduateBulk'])->name('admin.users.members.graduate-bulk');
+    Route::post('admin/users/members/{schoolMember}/graduate', [AdminUserController::class, 'graduateMember'])->name('admin.users.members.graduate');
+    Route::patch('admin/users/members/{schoolMember}/expiration', [AdminUserController::class, 'updateMemberExpiration'])->name('admin.users.members.expiration.update');
     Route::get('admin/seller-applications', [AdminSellerApplicationController::class, 'index'])->name('admin.seller-applications.index');
     Route::post('admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
     Route::post('admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');

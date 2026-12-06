@@ -336,6 +336,14 @@ class Product extends Model
                 ->whereNull('products.seller_id')
                 ->orWhereNotIn('products.seller_id', $suspendedSellerIds))
             ->where(fn (Builder $q) => $q
+                ->whereNull('products.seller_id')
+                ->orWhereNotExists(fn ($subQuery) => $subQuery
+                    ->selectRaw('1')
+                    ->from('users')
+                    ->whereColumn('users.id', 'products.seller_id')
+                    ->whereNotNull('users.expires_at')
+                    ->where('users.expires_at', '<=', now())))
+            ->where(fn (Builder $q) => $q
                 ->where('products.fulfillment_type', ProductFulfillmentType::PreOrder)
                 ->orWhere('products.stock', '>', 0)
                 ->orWhereHas('upJurusanConsignments', fn (Builder $cq) => $cq

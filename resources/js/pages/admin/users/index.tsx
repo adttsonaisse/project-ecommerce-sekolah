@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    CalendarClock,
     Download,
     FileSpreadsheet,
     GraduationCap,
@@ -7,6 +8,7 @@ import {
     Shield,
     Trash2,
     Upload,
+    UserCheck,
     UserPlus,
     Users,
     X,
@@ -82,6 +84,11 @@ type MemberRow = {
     identity_number: string;
     name: string;
     is_activated: boolean;
+    is_expired: boolean;
+    is_graduated: boolean;
+    expires_at: string | null;
+    expires_date: string | null;
+    graduated_at: string | null;
     school_class: SchoolClassOption | null;
     user: {
         id: number;
@@ -123,6 +130,10 @@ type Props = {
         student: number;
         teacher: number;
         staff: number;
+    };
+    graduationStats: {
+        grade12_active_count: number;
+        expired_student_count: number;
     };
     members: Paginated<MemberRow> | null;
     users: Paginated<StaffUser> | null;
@@ -168,6 +179,7 @@ function gradeLabel(gradeLevel: number): string {
 export default function AdminUsersIndex({
     tab,
     counts,
+    graduationStats,
     members,
     users,
     classes,
@@ -182,8 +194,13 @@ export default function AdminUsersIndex({
 
     const [addOpen, setAddOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
+    const [bulkGraduateOpen, setBulkGraduateOpen] = useState(false);
+    const [expirationMember, setExpirationMember] = useState<MemberRow | null>(
+        null,
+    );
     const [summaryDismissed, setSummaryDismissed] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [graduatingId, setGraduatingId] = useState<number | null>(null);
     const [selectedGrade, setSelectedGrade] = useState('');
 
     const addForm = useForm({
@@ -191,6 +208,7 @@ export default function AdminUsersIndex({
         identity_number: '',
         name: '',
         class_id: '',
+        expires_at: '',
     });
 
     const importForm = useForm<{
@@ -199,6 +217,20 @@ export default function AdminUsersIndex({
     }>({
         position_code: tab === 'teacher' ? 'teacher' : 'student',
         file: null,
+    });
+
+    const bulkGraduateForm = useForm<{
+        scope: 'grade_12' | 'class';
+        class_id: string;
+    }>({
+        scope: 'grade_12',
+        class_id: '',
+    });
+
+    const expirationForm = useForm<{
+        expires_at: string;
+    }>({
+        expires_at: '',
     });
 
     const gradeLevels = useMemo(
@@ -273,6 +305,7 @@ export default function AdminUsersIndex({
             identity_number: '',
             name: '',
             class_id: '',
+            expires_at: '',
         });
         setSelectedGrade('');
         setAddOpen(true);
@@ -318,6 +351,68 @@ export default function AdminUsersIndex({
         router.delete(`/admin/users/members/${memberId}`, {
             preserveScroll: true,
             onFinish: () => setDeletingId(null),
+        });
+    };
+
+    const graduateMember = (memberId: number) => {
+        setGraduatingId(memberId);
+        router.post(
+            `/admin/users/members/${memberId}/graduate`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setGraduatingId(null),
+            },
+        );
+    };
+
+    const openExpirationDialog = (member: MemberRow) => {
+        expirationForm.clearErrors();
+        expirationForm.setData('expires_at', member.expires_date ?? '');
+        setExpirationMember(member);
+    };
+
+    const submitExpiration = (
+        event: React.FormEvent,
+        clearExpiration = false,
+    ) => {
+        event.preventDefault();
+
+        if (!expirationMember) {
+            return;
+        }
+
+        if (clearExpiration) {
+            expirationForm.transform(() => ({ expires_at: null }));
+        } else {
+            expirationForm.transform((data) => ({
+                expires_at: data.expires_at.trim() || null,
+            }));
+        }
+
+        expirationForm.patch(
+            `/admin/users/members/${expirationMember.id}/expiration`,
+            {
+                preserveScroll: true,
+                onSuccess: () => setExpirationMember(null),
+            },
+        );
+    };
+
+    const openBulkGraduateDialog = () => {
+        bulkGraduateForm.clearErrors();
+        bulkGraduateForm.setData({
+            scope: 'grade_12',
+            class_id: '',
+        });
+        setBulkGraduateOpen(true);
+    };
+
+    const submitBulkGraduate = (event: React.FormEvent) => {
+        event.preventDefault();
+        bulkGraduateForm.post('/admin/users/members/graduate-bulk', {
+            preserveScroll: true,
+            onSuccess: () => setBulkGraduateOpen(false),
         });
     };
 
@@ -391,6 +486,21 @@ export default function AdminUsersIndex({
                                         ? 'Tambah Siswa'
                                         : 'Tambah Guru'}
                                 </Button>
+                                {isStudentTab && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={openBulkGraduateDialog}
+                                        className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                                    >
+                                        <GraduationCap
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Luluskan Siswa
+                                    </Button>
+                                )}
                             </div>
                         )
                     }
@@ -575,6 +685,11 @@ export default function AdminUsersIndex({
                                         <SelectItem value="pending">
                                             Belum Aktivasi
                                         </SelectItem>
+                                        {isStudentTab && (
+                                            <SelectItem value="expired">
+                                                Lulus / Expired
+                                            </SelectItem>
+                                        )}
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
@@ -834,14 +949,20 @@ export default function AdminUsersIndex({
                                                 </div>
                                                 <WorkspaceStatusBadge
                                                     tone={
-                                                        member.is_activated
-                                                            ? 'success'
-                                                            : 'warning'
+                                                        isStudentTab &&
+                                                        member.is_expired
+                                                            ? 'danger'
+                                                            : member.is_activated
+                                                              ? 'success'
+                                                              : 'warning'
                                                     }
                                                     label={
-                                                        member.is_activated
-                                                            ? 'Aktif'
-                                                            : 'Belum Aktivasi'
+                                                        isStudentTab &&
+                                                        member.is_expired
+                                                            ? 'Lulus / Expired'
+                                                            : member.is_activated
+                                                              ? 'Aktif'
+                                                              : 'Belum Aktivasi'
                                                     }
                                                 />
                                             </div>
@@ -868,10 +989,59 @@ export default function AdminUsersIndex({
                                                             : '-'}
                                                     </p>
                                                 </div>
+                                                {isStudentTab && (
+                                                    <div className="col-span-2 border-t border-slate-200 pt-2">
+                                                        <p className="text-slate-600">
+                                                            Masa Berlaku Akun
+                                                        </p>
+                                                        <p className="mt-0.5 font-semibold text-slate-900">
+                                                            {member.graduated_at
+                                                                ? `Lulus ${formatDate(member.graduated_at)}`
+                                                                : member.expires_at
+                                                                  ? `Aktif s/d ${formatDate(member.expires_at)}`
+                                                                  : 'Tanpa batas waktu'}
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
 
-                                            {!member.is_activated && (
-                                                <div className="flex justify-end">
+                                            <div className="flex flex-wrap justify-end gap-1.5">
+                                                {isStudentTab && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        onClick={() =>
+                                                            openExpirationDialog(
+                                                                member,
+                                                            )
+                                                        }
+                                                    >
+                                                        <CalendarClock
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {member.is_expired
+                                                            ? 'Perpanjang'
+                                                            : 'Atur Expired'}
+                                                    </Button>
+                                                )}
+                                                {isStudentTab &&
+                                                    !member.is_expired && (
+                                                        <GraduateMemberButton
+                                                            member={member}
+                                                            busy={
+                                                                graduatingId ===
+                                                                member.id
+                                                            }
+                                                            onConfirm={() =>
+                                                                graduateMember(
+                                                                    member.id,
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
+                                                {!member.is_activated && (
                                                     <DeleteMemberButton
                                                         member={member}
                                                         identityLabel={
@@ -887,8 +1057,8 @@ export default function AdminUsersIndex({
                                                             )
                                                         }
                                                     />
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
@@ -912,6 +1082,11 @@ export default function AdminUsersIndex({
                                                     </TableHead>
                                                 )}
                                                 <TableHead>Status</TableHead>
+                                                {isStudentTab && (
+                                                    <TableHead>
+                                                        Masa Berlaku
+                                                    </TableHead>
+                                                )}
                                                 <TableHead>Peran</TableHead>
                                                 <TableHead>Aktivitas</TableHead>
                                                 <TableHead className="text-right">
@@ -971,17 +1146,46 @@ export default function AdminUsersIndex({
                                                     <TableCell>
                                                         <WorkspaceStatusBadge
                                                             tone={
-                                                                member.is_activated
-                                                                    ? 'success'
-                                                                    : 'warning'
+                                                                isStudentTab &&
+                                                                member.is_expired
+                                                                    ? 'danger'
+                                                                    : member.is_activated
+                                                                      ? 'success'
+                                                                      : 'warning'
                                                             }
                                                             label={
-                                                                member.is_activated
-                                                                    ? 'Aktif'
-                                                                    : 'Belum Aktivasi'
+                                                                isStudentTab &&
+                                                                member.is_expired
+                                                                    ? 'Lulus / Expired'
+                                                                    : member.is_activated
+                                                                      ? 'Aktif'
+                                                                      : 'Belum Aktivasi'
                                                             }
                                                         />
                                                     </TableCell>
+                                                    {isStudentTab && (
+                                                        <TableCell className="text-xs text-slate-700">
+                                                            {member.graduated_at ? (
+                                                                <span className="font-medium text-[#991B1B]">
+                                                                    Lulus{' '}
+                                                                    {formatDate(
+                                                                        member.graduated_at,
+                                                                    )}
+                                                                </span>
+                                                            ) : member.expires_at ? (
+                                                                <span>
+                                                                    s/d{' '}
+                                                                    {formatDate(
+                                                                        member.expires_at,
+                                                                    )}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-slate-500">
+                                                                    Tanpa batas
+                                                                </span>
+                                                            )}
+                                                        </TableCell>
+                                                    )}
                                                     <TableCell>
                                                         {member.user ? (
                                                             <WorkspaceStatusBadge
@@ -1012,27 +1216,71 @@ export default function AdminUsersIndex({
                                                             : '-'}
                                                     </TableCell>
                                                     <TableCell className="text-right">
-                                                        {!member.is_activated ? (
-                                                            <DeleteMemberButton
-                                                                member={member}
-                                                                identityLabel={
-                                                                    identityLabel
-                                                                }
-                                                                busy={
-                                                                    deletingId ===
-                                                                    member.id
-                                                                }
-                                                                onConfirm={() =>
-                                                                    deleteMember(
-                                                                        member.id,
-                                                                    )
-                                                                }
-                                                            />
-                                                        ) : (
-                                                            <span className="text-xs text-slate-400">
-                                                                -
-                                                            </span>
-                                                        )}
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            {isStudentTab && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="xs"
+                                                                    onClick={() =>
+                                                                        openExpirationDialog(
+                                                                            member,
+                                                                        )
+                                                                    }
+                                                                    className="text-slate-700 hover:bg-slate-100"
+                                                                >
+                                                                    <CalendarClock
+                                                                        className="size-3.5"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                    {member.is_expired
+                                                                        ? 'Perpanjang'
+                                                                        : 'Expired'}
+                                                                </Button>
+                                                            )}
+                                                            {isStudentTab &&
+                                                                !member.is_expired && (
+                                                                    <GraduateMemberButton
+                                                                        member={
+                                                                            member
+                                                                        }
+                                                                        busy={
+                                                                            graduatingId ===
+                                                                            member.id
+                                                                        }
+                                                                        onConfirm={() =>
+                                                                            graduateMember(
+                                                                                member.id,
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            {!member.is_activated && (
+                                                                <DeleteMemberButton
+                                                                    member={
+                                                                        member
+                                                                    }
+                                                                    identityLabel={
+                                                                        identityLabel
+                                                                    }
+                                                                    busy={
+                                                                        deletingId ===
+                                                                        member.id
+                                                                    }
+                                                                    onConfirm={() =>
+                                                                        deleteMember(
+                                                                            member.id,
+                                                                        )
+                                                                    }
+                                                                />
+                                                            )}
+                                                            {!isStudentTab &&
+                                                                member.is_activated && (
+                                                                    <span className="text-xs text-slate-400">
+                                                                        -
+                                                                    </span>
+                                                                )}
+                                                        </div>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -1196,6 +1444,30 @@ export default function AdminUsersIndex({
                                         message={addForm.errors.class_id}
                                     />
                                 </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="add-expires-at">
+                                        Tanggal Expired Akun (Opsional)
+                                    </Label>
+                                    <Input
+                                        id="add-expires-at"
+                                        type="date"
+                                        value={addForm.data.expires_at}
+                                        onChange={(event) =>
+                                            addForm.setData(
+                                                'expires_at',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs text-slate-600">
+                                        Kosongkan untuk otomatis mengikuti
+                                        estimasi kelulusan kelas (30 Juni).
+                                    </p>
+                                    <InputError
+                                        message={addForm.errors.expires_at}
+                                    />
+                                </div>
                             </>
                         )}
 
@@ -1238,7 +1510,7 @@ export default function AdminUsersIndex({
                             </p>
                             <p className="mt-1 font-mono text-[11px] text-slate-900">
                                 {isStudentTab
-                                    ? 'nis, nama_lengkap, kelas, jurusan'
+                                    ? 'nis, nama_lengkap, kelas, jurusan (opsional: tanggal_expired)'
                                     : 'nip, nama_lengkap'}
                             </p>
                             <a
@@ -1296,7 +1568,279 @@ export default function AdminUsersIndex({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            {/* Bulk Graduation Dialog */}
+            <Dialog open={bulkGraduateOpen} onOpenChange={setBulkGraduateOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Luluskan Siswa</DialogTitle>
+                        <DialogDescription>
+                            Akun siswa yang diluluskan langsung kedaluwarsa,
+                            sesi login aktifnya dihentikan, dan produk tokonya
+                            disembunyikan dari katalog.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitBulkGraduate} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label>Target Kelulusan</Label>
+                            <div className="grid gap-2">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                                    <input
+                                        type="radio"
+                                        name="graduate-scope"
+                                        checked={
+                                            bulkGraduateForm.data.scope ===
+                                            'grade_12'
+                                        }
+                                        onChange={() =>
+                                            bulkGraduateForm.setData({
+                                                scope: 'grade_12',
+                                                class_id: '',
+                                            })
+                                        }
+                                    />
+                                    <div className="text-sm">
+                                        <p className="font-semibold text-slate-900">
+                                            Semua Siswa Kelas XII
+                                        </p>
+                                        <p className="text-xs text-slate-600">
+                                            {
+                                                graduationStats.grade12_active_count
+                                            }{' '}
+                                            siswa aktif di seluruh jurusan Kelas
+                                            XII
+                                        </p>
+                                    </div>
+                                </label>
+
+                                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                                    <input
+                                        type="radio"
+                                        name="graduate-scope"
+                                        checked={
+                                            bulkGraduateForm.data.scope ===
+                                            'class'
+                                        }
+                                        onChange={() =>
+                                            bulkGraduateForm.setData(
+                                                'scope',
+                                                'class',
+                                            )
+                                        }
+                                    />
+                                    <div className="text-sm">
+                                        <p className="font-semibold text-slate-900">
+                                            Pilih Kelas Tertentu
+                                        </p>
+                                        <p className="text-xs text-slate-600">
+                                            Luluskan seluruh siswa aktif dalam
+                                            satu kelas spesifik
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {bulkGraduateForm.data.scope === 'class' && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="bulk-graduate-class">
+                                    Pilih Kelas
+                                </Label>
+                                <Select
+                                    value={bulkGraduateForm.data.class_id}
+                                    onValueChange={(value) =>
+                                        bulkGraduateForm.setData(
+                                            'class_id',
+                                            value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger id="bulk-graduate-class">
+                                        <SelectValue placeholder="Pilih kelas..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectLabel>Kelas</SelectLabel>
+                                            {classes.map((item) => (
+                                                <SelectItem
+                                                    key={item.id}
+                                                    value={String(item.id)}
+                                                >
+                                                    {item.name} —{' '}
+                                                    {item.major_name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                                <InputError
+                                    message={bulkGraduateForm.errors.class_id}
+                                />
+                            </div>
+                        )}
+
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                            Jika diperlukan nanti, admin tetap dapat
+                            mengaktifkan kembali akun siswa lewat tombol{' '}
+                            <span className="font-semibold">Perpanjang</span>.
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setBulkGraduateOpen(false)}
+                                disabled={bulkGraduateForm.processing}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    bulkGraduateForm.processing ||
+                                    (bulkGraduateForm.data.scope === 'class' &&
+                                        !bulkGraduateForm.data.class_id)
+                                }
+                                className="bg-amber-600 text-white hover:bg-amber-700"
+                            >
+                                {bulkGraduateForm.processing && <Spinner />}
+                                Luluskan Sekarang
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Expiration Date Dialog */}
+            <Dialog
+                open={expirationMember !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setExpirationMember(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>
+                            {expirationMember?.is_expired
+                                ? 'Perpanjang Masa Berlaku Akun'
+                                : 'Atur Tanggal Expired Siswa'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {expirationMember
+                                ? `Atur batas masa berlaku akun untuk ${expirationMember.name} (NIS: ${expirationMember.identity_number}). Memilih tanggal masa depan akan mengaktifkan kembali akun yang lulus/kedaluwarsa.`
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(event) => submitExpiration(event, false)}
+                        className="space-y-4"
+                    >
+                        <div className="space-y-1.5">
+                            <Label htmlFor="member-expiration-date">
+                                Berlaku Hingga Tanggal
+                            </Label>
+                            <Input
+                                id="member-expiration-date"
+                                type="date"
+                                value={expirationForm.data.expires_at}
+                                onChange={(event) =>
+                                    expirationForm.setData(
+                                        'expires_at',
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                            <InputError
+                                message={expirationForm.errors.expires_at}
+                            />
+                        </div>
+
+                        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={(event) =>
+                                    submitExpiration(event, true)
+                                }
+                                disabled={expirationForm.processing}
+                            >
+                                Hapus Batas Tanggal
+                            </Button>
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setExpirationMember(null)}
+                                    disabled={expirationForm.processing}
+                                >
+                                    Batal
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        expirationForm.processing ||
+                                        !expirationForm.data.expires_at
+                                    }
+                                >
+                                    {expirationForm.processing && <Spinner />}
+                                    Simpan Tanggal
+                                </Button>
+                            </div>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </>
+    );
+}
+
+function GraduateMemberButton({
+    member,
+    busy,
+    onConfirm,
+}: {
+    member: MemberRow;
+    busy: boolean;
+    onConfirm: () => void;
+}) {
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={busy}
+                    className="text-amber-800 hover:bg-amber-50 hover:text-amber-900"
+                >
+                    <UserCheck className="size-3.5" aria-hidden="true" />
+                    Luluskan
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Tandai siswa lulus?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Akun siswa{' '}
+                        <span className="font-semibold">{member.name}</span>{' '}
+                        (NIS: {member.identity_number}) akan langsung
+                        kedaluwarsa sehingga tidak bisa login ataupun mendaftar
+                        ulang, dan produk tokonya disembunyikan.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                    <AlertDialogAction
+                        onClick={onConfirm}
+                        className="bg-amber-600 text-white hover:bg-amber-700"
+                    >
+                        Ya, Luluskan
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
 

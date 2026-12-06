@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int|null $class_id
  * @property int|null $user_id
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $graduated_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Position $position
@@ -31,6 +33,17 @@ class SchoolMember extends Model
 {
     /** @use HasFactory<SchoolMemberFactory> */
     use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'expires_at' => 'datetime',
+            'graduated_at' => 'datetime',
+        ];
+    }
 
     /**
      * @return BelongsTo<Position, $this>
@@ -59,6 +72,17 @@ class SchoolMember extends Model
     public function isActivated(): bool
     {
         return $this->user_id !== null;
+    }
+
+    public function isGraduated(): bool
+    {
+        return $this->graduated_at !== null;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->graduated_at !== null
+            || ($this->expires_at !== null && $this->expires_at->lessThanOrEqualTo(now()));
     }
 
     public static function normalizeIdentityNumber(string $value): string

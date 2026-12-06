@@ -7,11 +7,13 @@ use App\Models\SchoolClass;
 use App\Models\SchoolMember;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class SchoolMemberImportService
@@ -98,6 +100,10 @@ class SchoolMemberImportService
             }
 
             $classId = null;
+            $explicitExpiresAt = null;
+            $hasExplicitExpires = false;
+            $defaultExpiresAt = null;
+
             if ($isStudent) {
                 $resolvedClass = $this->resolveSchoolClass($gradeRaw, $majorRaw, $classLookups);
                 if ($resolvedClass === null) {
@@ -110,12 +116,33 @@ class SchoolMemberImportService
                 }
 
                 $classId = $resolvedClass->id;
+                $defaultExpiresAt = StudentExpirationService::defaultExpirationForGrade($resolvedClass->grade_level);
+
+                if ($headerMap['expires_at'] !== null) {
+                    [$parsedDate, $datePresent, $dateValid] = $this->readDateCell($sheet, $headerMap['expires_at'], $row);
+
+                    if (! $dateValid) {
+                        $errors[] = [
+                            'row' => $row,
+                            'message' => 'Format tanggal expired tidak valid (gunakan YYYY-MM-DD).',
+                        ];
+
+                        continue;
+                    }
+
+                    if ($datePresent) {
+                        $hasExplicitExpires = true;
+                        $explicitExpiresAt = $parsedDate;
+                    }
+                }
             }
 
             $validRows[] = [
                 'identity_number' => $identityNumber,
                 'name' => $nameRaw,
                 'class_id' => $classId,
+                'expires_at' => $hasExplicitExpires ? $explicitExpiresAt : $defaultExpiresAt,
+                'has_explicit_expires' => $hasExplicitExpires,
             ];
         }
 
@@ -123,7 +150,9 @@ class SchoolMemberImportService
         $updated = 0;
 
         if ($validRows !== []) {
-            DB::transaction(function () use ($validRows, $position, &$created, &$updated): void {
+            $now = Carbon::instance(now());
+
+            DB::transaction(function () use ($validRows, $position, $isStudent, $now, &$created, &$updated): void {
                 foreach ($validRows as $row) {
                     $existing = SchoolMember::query()
                         ->where('position_id', $position->id)
@@ -131,29 +160,51 @@ class SchoolMemberImportService
                         ->first();
 
                     if ($existing === null) {
-                        SchoolMember::query()->create([
+                        $member = new SchoolMember([
                             'position_id' => $position->id,
                             'identity_number' => $row['identity_number'],
                             'name' => $row['name'],
                             'class_id' => $row['class_id'],
                         ]);
+
+                        if ($isStudent && $row['expires_at'] !== null) {
+                            $member->expires_at = $row['expires_at'];
+                            if ($row['expires_at']->lessThanOrEqualTo($now)) {
+                                $member->graduated_at = $now;
+                            }
+                        }
+
+                        $member->save();
                         $created++;
 
                         continue;
                     }
 
-                    $existing->update([
+                    $existing->fill([
                         'name' => $row['name'],
                         'class_id' => $row['class_id'],
                     ]);
 
+                    /** @var array<string, mixed> $userUpdates */
+                    $userUpdates = [
+                        'name' => $row['name'],
+                        'class_id' => $row['class_id'],
+                    ];
+
+                    if ($isStudent && $row['has_explicit_expires'] && $row['expires_at'] !== null) {
+                        $existing->expires_at = $row['expires_at'];
+                        $existing->graduated_at = $row['expires_at']->lessThanOrEqualTo($now)
+                            ? ($existing->graduated_at ?? $now)
+                            : null;
+                        $userUpdates['expires_at'] = $row['expires_at'];
+                    }
+
+                    $existing->save();
+
                     if ($existing->user_id !== null) {
                         User::query()
                             ->whereKey($existing->user_id)
-                            ->update([
-                                'name' => $row['name'],
-                                'class_id' => $row['class_id'],
-                            ]);
+                            ->update($userUpdates);
                     }
 
                     $updated++;
@@ -170,7 +221,7 @@ class SchoolMemberImportService
     }
 
     /**
-     * @return array{identity: int, name: int, grade: int|null, major: int|null}
+     * @return array{identity: int, name: int, grade: int|null, major: int|null, expires_at: int|null}
      */
     private function parseHeaders(Worksheet $sheet, bool $isStudent): array
     {
@@ -192,6 +243,10 @@ class SchoolMemberImportService
         $nameCol = $headers['nama_lengkap'] ?? ($headers['nama'] ?? null);
         $gradeCol = $headers['kelas'] ?? null;
         $majorCol = $headers['jurusan'] ?? null;
+        $expiresCol = $headers['tanggal_expired']
+            ?? $headers['expired_at']
+            ?? $headers['expires_at']
+            ?? null;
 
         if ($isStudent && ($identityCol === null || $nameCol === null || $gradeCol === null || $majorCol === null)) {
             throw ValidationException::withMessages([
@@ -210,6 +265,7 @@ class SchoolMemberImportService
             'name' => (int) $nameCol,
             'grade' => $gradeCol !== null ? (int) $gradeCol : null,
             'major' => $majorCol !== null ? (int) $majorCol : null,
+            'expires_at' => $expiresCol !== null ? (int) $expiresCol : null,
         ];
     }
 
@@ -305,5 +361,51 @@ class SchoolMemberImportService
         }
 
         return trim((string) $sheet->getCell($coordinate)->getFormattedValue());
+    }
+
+    /**
+     * @return array{0: Carbon|null, 1: bool, 2: bool}
+     */
+    private function readDateCell(Worksheet $sheet, int $col, int $row): array
+    {
+        $coordinate = Coordinate::stringFromColumnIndex($col).$row;
+        if (! $sheet->cellExists($coordinate)) {
+            return [null, false, true];
+        }
+
+        $cell = $sheet->getCell($coordinate);
+        $rawValue = $cell->getValue();
+
+        if ($rawValue === null || trim((string) $rawValue) === '') {
+            return [null, false, true];
+        }
+
+        if (is_numeric($rawValue) && $cell->getDataType() === DataType::TYPE_NUMERIC) {
+            try {
+                $dt = ExcelDate::excelToDateTimeObject((float) $rawValue);
+
+                return [Carbon::instance($dt)->endOfDay(), true, true];
+            } catch (\Throwable) {
+                return [null, true, false];
+            }
+        }
+
+        $text = trim((string) $cell->getFormattedValue());
+        if ($text === '') {
+            return [null, false, true];
+        }
+
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
+            try {
+                $parsed = Carbon::createFromFormat($format, $text);
+                if ($parsed !== null) {
+                    return [$parsed->endOfDay(), true, true];
+                }
+            } catch (\Throwable) {
+                // Try next format
+            }
+        }
+
+        return [null, true, false];
     }
 }

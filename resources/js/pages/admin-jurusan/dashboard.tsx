@@ -7,19 +7,7 @@ import {
     Inbox,
     PackageCheck,
 } from 'lucide-react';
-import { EmptyState } from '@/components/admin-jurusan/empty-state';
-import { PageHeader } from '@/components/admin-jurusan/page-header';
-import { StatCard } from '@/components/admin-jurusan/stat-card';
-import { StatusBadge } from '@/components/admin-jurusan/status-badge';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -28,6 +16,16 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceHeader,
+    WorkspaceHeaderLinkButton,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatCard,
+    WorkspaceStatGrid,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
 
 type Dashboard = {
@@ -67,324 +65,267 @@ const formatTime = (value: string) =>
     }).format(new Date(value));
 
 export default function AdminJurusanDashboard({ dashboard }: Props) {
-    return (
-        <>
-            <Head title="Dashboard Admin Jurusan" />
-            <div className="space-y-6 p-4 sm:p-6">
-                <PageHeader
-                    badge="Admin Jurusan"
-                    badgeIcon={FileCheck2}
-                    title="Dashboard UP Jurusan"
-                    description="Tinjau penjualan hari ini, titipan yang menunggu persetujuan, penerimaan fisik, dan laporan picket."
-                    actions={
-                        <>
-                            <Button
-                                asChild
-                                variant="outline"
-                                className="rounded-lg"
-                            >
-                                <Link href="/admin-jurusan/reports">
-                                    Lihat Laporan
-                                </Link>
-                            </Button>
-                            <Button asChild className="rounded-lg">
-                                <Link href="/admin-jurusan/consignments">
-                                    Tinjau Titipan
-                                    <ArrowRight className="size-4" />
-                                </Link>
-                            </Button>
-                        </>
-                    }
-                />
+    const reportTone =
+        dashboard.report_status.code === 'submitted'
+            ? 'success'
+            : dashboard.report_status.code === 'not_submitted'
+              ? 'warning'
+              : 'neutral';
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard
-                        label="Penjualan UP Hari Ini"
-                        value={formatRupiah(dashboard.today_sales)}
-                        hint="Omzet gross + komisi titipan"
-                        icon={Banknote}
-                        tone="blue"
-                        href="/admin-jurusan/reports"
-                    />
-                    <StatCard
-                        label="Menunggu Persetujuan"
-                        value={dashboard.pending_requests}
-                        hint="Butuh aksi admin jurusan"
-                        icon={ClipboardCheck}
-                        tone={
-                            dashboard.pending_requests > 0 ? 'amber' : 'slate'
-                        }
-                        href="/admin-jurusan/consignments"
-                    />
-                    <StatCard
-                        label="Menunggu Diterima"
-                        value={dashboard.awaiting_receive}
-                        hint="Sudah di-approve, belum diterima picket"
-                        icon={PackageCheck}
-                        tone={dashboard.awaiting_receive > 0 ? 'blue' : 'slate'}
-                        href="/admin-jurusan/consignments"
-                    />
-                    <StatCard
-                        label="Laporan Hari Ini"
-                        value={dashboard.report_status.label}
-                        hint={
-                            dashboard.report_status.picket_name ??
-                            'Belum ada picket'
-                        }
-                        icon={FileCheck2}
-                        tone={
+    return (
+        <WorkspacePage>
+            <Head title="Dashboard Admin Jurusan" />
+
+            <WorkspaceHeader
+                title="Dashboard UP Jurusan"
+                description="Tinjau penjualan hari ini, titipan yang menunggu persetujuan, penerimaan fisik, dan laporan piket."
+                actions={
+                    <>
+                        <WorkspaceHeaderLinkButton
+                            href="/admin-jurusan/reports"
+                            variant="outline"
+                        >
+                            Lihat Laporan
+                        </WorkspaceHeaderLinkButton>
+                        <WorkspaceHeaderLinkButton href="/admin-jurusan/consignments">
+                            Tinjau Titipan
+                            <ArrowRight className="size-4" />
+                        </WorkspaceHeaderLinkButton>
+                    </>
+                }
+            />
+
+            <WorkspaceStatGrid columns={4}>
+                <WorkspaceStatCard
+                    label="Penjualan UP Hari Ini"
+                    value={formatRupiah(dashboard.today_sales)}
+                    hint="Omzet gross dan komisi titipan"
+                    icon={<Banknote className="size-4" />}
+                    tone="primary"
+                    href="/admin-jurusan/reports"
+                />
+                <WorkspaceStatCard
+                    label="Menunggu Persetujuan"
+                    value={dashboard.pending_requests}
+                    hint="Butuh aksi admin jurusan"
+                    icon={<ClipboardCheck className="size-4" />}
+                    tone={
+                        dashboard.pending_requests > 0 ? 'warning' : 'default'
+                    }
+                    href="/admin-jurusan/consignments"
+                />
+                <WorkspaceStatCard
+                    label="Menunggu Diterima"
+                    value={dashboard.awaiting_receive}
+                    hint="Sudah disetujui, belum diterima piket"
+                    icon={<PackageCheck className="size-4" />}
+                    tone={
+                        dashboard.awaiting_receive > 0 ? 'primary' : 'default'
+                    }
+                    href="/admin-jurusan/consignments"
+                />
+                <WorkspaceStatCard
+                    label="Laporan Hari Ini"
+                    value={dashboard.report_status.label}
+                    hint={
+                        dashboard.report_status.picket_name ??
+                        'Belum ada piket bertugas'
+                    }
+                    icon={<FileCheck2 className="size-4" />}
+                    tone={
+                        dashboard.report_status.code === 'submitted'
+                            ? 'success'
+                            : dashboard.report_status.code === 'not_submitted'
+                              ? 'warning'
+                              : 'default'
+                    }
+                    href="/admin-jurusan/reports"
+                />
+            </WorkspaceStatGrid>
+
+            <div
+                className={cn(
+                    'flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+                    dashboard.report_status.code === 'submitted'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : dashboard.report_status.code === 'not_submitted'
+                          ? 'border-amber-200 bg-amber-50 text-amber-900'
+                          : 'border-slate-200 bg-white text-slate-900',
+                )}
+            >
+                <div className="flex items-start gap-3">
+                    <span
+                        className={cn(
+                            'grid size-10 shrink-0 place-items-center rounded-lg',
                             dashboard.report_status.code === 'submitted'
-                                ? 'emerald'
+                                ? 'bg-emerald-100 text-emerald-800'
                                 : dashboard.report_status.code ===
                                     'not_submitted'
-                                  ? 'amber'
-                                  : 'slate'
-                        }
-                        href="/admin-jurusan/reports"
-                    />
-                </section>
-
-                <Card
-                    className={cn(
-                        'rounded-xl shadow-sm',
-                        dashboard.report_status.code === 'submitted'
-                            ? 'border-emerald-200 bg-emerald-50'
-                            : dashboard.report_status.code === 'not_submitted'
-                              ? 'border-amber-200 bg-amber-50'
-                              : 'border-slate-200 bg-white',
-                    )}
-                >
-                    <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                            <span
-                                className={cn(
-                                    'grid size-10 shrink-0 place-items-center rounded-xl',
-                                    dashboard.report_status.code === 'submitted'
-                                        ? 'bg-emerald-100 text-emerald-700'
-                                        : dashboard.report_status.code ===
-                                            'not_submitted'
-                                          ? 'bg-amber-100 text-amber-700'
-                                          : 'bg-slate-100 text-slate-600',
-                                )}
-                            >
-                                <FileCheck2 className="size-5" />
-                            </span>
-                            <div className="min-w-0">
-                                <p
-                                    className={cn(
-                                        'text-sm font-semibold',
-                                        dashboard.report_status.code ===
-                                            'submitted'
-                                            ? 'text-emerald-900'
-                                            : dashboard.report_status.code ===
-                                                'not_submitted'
-                                              ? 'text-amber-900'
-                                              : 'text-slate-900',
-                                    )}
-                                >
-                                    Laporan Hari Ini{' '}
-                                    <Badge
-                                        variant="secondary"
-                                        className={cn(
-                                            'ml-2 rounded-md text-xs',
-                                            dashboard.report_status.code ===
-                                                'submitted'
-                                                ? 'bg-emerald-100 text-emerald-700'
-                                                : dashboard.report_status
-                                                        .code ===
-                                                    'not_submitted'
-                                                  ? 'bg-amber-100 text-amber-700'
-                                                  : 'bg-slate-100 text-slate-600',
-                                        )}
-                                    >
-                                        {dashboard.report_status.label}
-                                    </Badge>
-                                </p>
-                                <p
-                                    className={cn(
-                                        'mt-1 text-sm leading-6',
-                                        dashboard.report_status.code ===
-                                            'submitted'
-                                            ? 'text-emerald-800'
-                                            : dashboard.report_status.code ===
-                                                'not_submitted'
-                                              ? 'text-amber-800'
-                                              : 'text-slate-600',
-                                    )}
-                                >
-                                    {dashboard.report_status.code ===
-                                        'submitted' &&
-                                    dashboard.report_status.submitted_at
-                                        ? `${dashboard.report_status.picket_name} mengirim laporan pukul ${formatTime(dashboard.report_status.submitted_at)}.`
-                                        : dashboard.report_status.code ===
-                                            'not_submitted'
-                                          ? `${dashboard.report_status.picket_name} belum mengirim laporan hari ini. Segera ingatkan picket untuk tutup harian.`
-                                          : 'Belum ada picket yang ditugaskan ke UP Jurusan. Buat picket di halaman UP Jurusan agar operasional bisa berjalan.'}
-                                </p>
-                            </div>
-                        </div>
-                        <Button
-                            asChild
-                            size="sm"
-                            variant={
-                                dashboard.report_status.code === 'submitted'
-                                    ? 'outline'
-                                    : 'default'
-                            }
-                            className="shrink-0 rounded-lg"
-                        >
-                            <Link href="/admin-jurusan/reports">
-                                Buka laporan
-                            </Link>
-                        </Button>
-                    </CardContent>
-                </Card>
-
-                <Card className="overflow-hidden rounded-xl border-slate-200 shadow-sm">
-                    <CardHeader className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <CardTitle>Tindakan Titipan</CardTitle>
-                            <CardDescription>
-                                Request pending tertua ditampilkan lebih dahulu.
-                                Selesaikan 5 teratas untuk jaga SLA.
-                            </CardDescription>
-                        </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="rounded-lg"
-                        >
-                            <Link href="/admin-jurusan/consignments">
-                                Lihat Semua
-                            </Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        {dashboard.recent_requests.length === 0 ? (
-                            <EmptyState
-                                icon={Inbox}
-                                title="Belum ada request titip barang"
-                                description="Request seller akan muncul di sini setelah mereka memilih titip ke UP Jurusan. Pastikan UP sudah punya produk & picket."
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-slate-100 text-slate-700',
+                        )}
+                    >
+                        <FileCheck2 className="size-5" />
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold">
+                                Status Laporan Hari Ini
+                            </p>
+                            <WorkspaceStatusBadge
+                                tone={reportTone}
+                                label={dashboard.report_status.label}
                             />
-                        ) : (
-                            <>
-                                {/* Desktop table */}
-                                <div className="hidden md:block">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow className="bg-slate-50">
-                                                <TableHead>Produk</TableHead>
-                                                <TableHead>Seller</TableHead>
-                                                <TableHead>UP</TableHead>
-                                                <TableHead className="text-right">
-                                                    Qty
-                                                </TableHead>
-                                                <TableHead>Status</TableHead>
-                                                <TableHead className="text-right">
-                                                    Aksi
-                                                </TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {dashboard.recent_requests.map(
-                                                (item) => (
-                                                    <TableRow
-                                                        key={item.id}
-                                                        className="hover:bg-slate-50"
-                                                    >
-                                                        <TableCell className="font-medium text-slate-900">
-                                                            {item.product_name}
-                                                        </TableCell>
-                                                        <TableCell className="text-slate-600">
-                                                            {item.seller_name}
-                                                        </TableCell>
-                                                        <TableCell className="text-slate-600">
-                                                            {
-                                                                item.up_jurusan_name
-                                                            }
-                                                        </TableCell>
-                                                        <TableCell className="text-right tabular-nums">
-                                                            {
-                                                                item.requested_quantity
-                                                            }{' '}
-                                                            item
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <StatusBadge
-                                                                code={
-                                                                    item.status
-                                                                        .code
-                                                                }
-                                                                label={
-                                                                    item.status
-                                                                        .label
-                                                                }
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            <Button
-                                                                asChild
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="rounded-lg"
-                                                            >
-                                                                <Link
-                                                                    href={
-                                                                        item.href
-                                                                    }
-                                                                >
-                                                                    Detail
-                                                                </Link>
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ),
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                                {/* Mobile cards */}
-                                <div className="divide-y divide-slate-100 md:hidden">
+                        </div>
+                        <p className="text-sm leading-6 opacity-90">
+                            {dashboard.report_status.code === 'submitted' &&
+                            dashboard.report_status.submitted_at
+                                ? `${dashboard.report_status.picket_name} mengirim laporan pukul ${formatTime(dashboard.report_status.submitted_at)}.`
+                                : dashboard.report_status.code ===
+                                    'not_submitted'
+                                  ? `${dashboard.report_status.picket_name} belum mengirim laporan hari ini. Segera ingatkan piket untuk tutup harian.`
+                                  : 'Belum ada piket yang ditugaskan ke UP Jurusan. Buat akun piket di halaman UP Jurusan agar operasional dapat berjalan.'}
+                        </p>
+                    </div>
+                </div>
+                <Button
+                    asChild
+                    variant={
+                        dashboard.report_status.code === 'submitted'
+                            ? 'outline'
+                            : 'default'
+                    }
+                    className="min-h-11 w-full shrink-0 sm:min-h-9 sm:w-auto"
+                >
+                    <Link href="/admin-jurusan/reports">Buka Laporan</Link>
+                </Button>
+            </div>
+
+            <WorkspaceSection
+                title="Tindakan Titipan Terbaru"
+                description="Permintaan pending terlama ditampilkan lebih dahulu agar SLA terjaga."
+                headerAction={
+                    <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 sm:min-h-9"
+                    >
+                        <Link href="/admin-jurusan/consignments">
+                            Lihat Semua
+                        </Link>
+                    </Button>
+                }
+                noPadding
+            >
+                {dashboard.recent_requests.length === 0 ? (
+                    <WorkspaceEmptyState
+                        icon={<Inbox className="size-5" />}
+                        title="Belum ada permintaan titip barang"
+                        description="Permintaan seller akan muncul di sini setelah mereka mengajukan titip ke UP Jurusan."
+                    />
+                ) : (
+                    <>
+                        <div className="hidden md:block">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="px-5">
+                                            Produk
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Seller
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            UP
+                                        </TableHead>
+                                        <TableHead className="px-5 text-right">
+                                            Qty
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Status
+                                        </TableHead>
+                                        <TableHead className="px-5 text-right">
+                                            Aksi
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {dashboard.recent_requests.map((item) => (
-                                        <Link
-                                            key={item.id}
-                                            href={item.href}
-                                            className="flex flex-col gap-3 p-4 transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <p className="truncate font-medium text-slate-900">
-                                                        {item.product_name}
-                                                    </p>
-                                                    <p className="truncate text-sm text-slate-500">
-                                                        {item.seller_name} •{' '}
-                                                        {item.up_jurusan_name}
-                                                    </p>
-                                                </div>
-                                                <StatusBadge
-                                                    code={item.status.code}
+                                        <TableRow key={item.id}>
+                                            <TableCell className="px-5 font-medium text-slate-900">
+                                                {item.product_name}
+                                            </TableCell>
+                                            <TableCell className="px-5 text-slate-700">
+                                                {item.seller_name}
+                                            </TableCell>
+                                            <TableCell className="px-5 text-slate-700">
+                                                {item.up_jurusan_name}
+                                            </TableCell>
+                                            <TableCell className="px-5 text-right tabular-nums text-slate-800">
+                                                {item.requested_quantity} item
+                                            </TableCell>
+                                            <TableCell className="px-5">
+                                                <WorkspaceStatusBadge
+                                                    status={item.status.code}
                                                     label={item.status.label}
                                                 />
-                                            </div>
-                                            <div className="flex items-center justify-between text-sm">
-                                                <span className="text-slate-600 tabular-nums">
-                                                    {item.requested_quantity}{' '}
-                                                    item
-                                                </span>
-                                                <span className="text-xs font-medium text-blue-700">
-                                                    Lihat detail →
-                                                </span>
-                                            </div>
-                                        </Link>
+                                            </TableCell>
+                                            <TableCell className="px-5 text-right">
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="min-h-11 sm:min-h-9"
+                                                >
+                                                    <Link href={item.href}>
+                                                        Detail
+                                                    </Link>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </div>
-                            </>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-        </>
+                                </TableBody>
+                            </Table>
+                        </div>
+
+                        <div className="divide-y divide-slate-200 md:hidden">
+                            {dashboard.recent_requests.map((item) => (
+                                <Link
+                                    key={item.id}
+                                    href={item.href}
+                                    className="flex flex-col gap-3 p-4 transition-colors hover:bg-slate-50"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-slate-900">
+                                                {item.product_name}
+                                            </p>
+                                            <p className="truncate text-xs text-slate-600">
+                                                {item.seller_name} /{' '}
+                                                {item.up_jurusan_name}
+                                            </p>
+                                        </div>
+                                        <WorkspaceStatusBadge
+                                            status={item.status.code}
+                                            label={item.status.label}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="font-medium text-slate-700 tabular-nums">
+                                            {item.requested_quantity} item
+                                        </span>
+                                        <span className="font-semibold text-[#0059B8]">
+                                            Lihat detail
+                                        </span>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    </>
+                )}
+            </WorkspaceSection>
+        </WorkspacePage>
     );
 }
 

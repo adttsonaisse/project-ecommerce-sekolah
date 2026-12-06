@@ -3,6 +3,7 @@ import {
     Boxes,
     ChevronDown,
     CircleHelp,
+    Menu,
     Package,
     Search,
     ShoppingCart,
@@ -10,6 +11,7 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -28,7 +30,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { login, register } from '@/routes';
@@ -43,13 +45,14 @@ import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 const roleLabels: Record<string, string> = {
     admin: 'Super Admin',
     admin_jurusan: 'Admin Jurusan',
-    seller: 'Seller',
-    buyer: 'Buyer',
-    picket_officer: 'Picket Officer',
+    seller: 'Penjual',
+    buyer: 'Pembeli',
+    picket_officer: 'Petugas Piket',
 };
 
 const userMenuClassName =
-    'w-56 rounded-[8px] bg-white text-slate-900 ring-slate-200 [&_[data-slot=dropdown-menu-item]]:text-slate-700 [&_[data-slot=dropdown-menu-item]]:focus:bg-slate-100 [&_[data-slot=dropdown-menu-item]]:focus:text-slate-900 [&_[data-slot=dropdown-menu-label]]:text-slate-500 [&_[data-slot=dropdown-menu-separator]]:bg-slate-200';
+    'w-60 rounded-xl border border-slate-200 bg-white text-slate-900 shadow-lg [&_[data-slot=dropdown-menu-item]]:text-slate-700 [&_[data-slot=dropdown-menu-item]]:focus:bg-slate-100 [&_[data-slot=dropdown-menu-item]]:focus:text-slate-900 [&_[data-slot=dropdown-menu-label]]:text-slate-600 [&_[data-slot=dropdown-menu-separator]]:bg-slate-200';
+
 export function getSearchConfig(role: string | undefined, query: string) {
     if (role === 'buyer' || !role) {
         return {
@@ -105,17 +108,17 @@ export function getSearchConfig(role: string | undefined, query: string) {
                     href: `/admin/products?q=${encodeURIComponent(query)}`,
                 },
                 {
-                    label: 'Orders',
+                    label: 'Pesanan',
                     icon: ShoppingCart,
                     href: `/admin/orders?q=${encodeURIComponent(query)}`,
                 },
                 {
-                    label: 'Users',
+                    label: 'Pengguna',
                     icon: Users,
                     href: `/admin/users?q=${encodeURIComponent(query)}`,
                 },
                 {
-                    label: 'Categories',
+                    label: 'Kategori',
                     icon: Tags,
                     href: `/admin/categories?q=${encodeURIComponent(query)}`,
                 },
@@ -165,56 +168,91 @@ export function AppSidebarHeader({
         sellerHeader,
     } = usePage().props;
 
+    const { toggleSidebar } = useSidebar();
     const unreadCount = notificationBadge?.count ?? 0;
     const [search, setSearch] = useState('');
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const getInitials = useInitials();
     const currentBreadcrumb = breadcrumbs[breadcrumbs.length - 1];
     const title = currentBreadcrumb?.title ?? 'Dashboard';
-    const userRole = auth.user?.role ? roleLabels[auth.user.role] : undefined;
-    const query = search.trim();
     const role = auth.user?.role;
+    const userRole = role ? roleLabels[role] : undefined;
+    const query = search.trim();
     const searchConfig = getSearchConfig(role, query);
 
     const submitSearch = (event: React.FormEvent) => {
         event.preventDefault();
 
         if (query && searchConfig) {
+            setMobileSearchOpen(false);
             router.visit(searchConfig.targets[0].href);
         }
     };
 
     return (
-        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-100 bg-white px-4 md:px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-4">
-                <SidebarTrigger className="-ml-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900" />
-                <h1 className="hidden shrink-0 text-2xl font-semibold text-slate-800 lg:block">
-                    {title}
-                </h1>
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+                <SidebarTrigger className="hidden size-10 rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:inline-flex" />
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={toggleSidebar}
+                    aria-label="Buka menu navigasi"
+                    className="h-11 gap-1.5 px-3 text-slate-700 md:hidden"
+                >
+                    <Menu className="size-4" aria-hidden="true" />
+                    <span>Menu</span>
+                </Button>
+
+                <div className="min-w-0">
+                    {breadcrumbs.length > 1 ? (
+                        <div className="hidden sm:block">
+                            <Breadcrumbs breadcrumbs={breadcrumbs} />
+                        </div>
+                    ) : null}
+                    <p
+                        className={
+                            breadcrumbs.length > 1
+                                ? 'font-heading truncate text-sm font-semibold text-slate-900 sm:hidden'
+                                : 'font-heading truncate text-sm font-semibold text-slate-900 sm:text-base'
+                        }
+                    >
+                        {title}
+                    </p>
+                </div>
+
                 {searchConfig && (
                     <form
                         onSubmit={submitSearch}
-                        className="group relative hidden w-full max-w-md xl:ml-4 xl:block"
+                        className="group relative hidden w-full max-w-sm xl:ml-3 xl:block"
                     >
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            aria-hidden="true"
+                        />
                         <Input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            className="h-10 rounded-[8px] border-slate-200 bg-slate-50 pr-4 pl-10 text-sm text-slate-700 focus-visible:border-blue-400 focus-visible:bg-white focus-visible:ring-blue-100"
+                            className="h-10 rounded-[10px] border-slate-200 bg-slate-50 pr-4 pl-9 text-sm text-slate-900 focus-visible:bg-white"
                             placeholder={searchConfig.placeholder}
                             type="search"
                             aria-label={searchConfig.ariaLabel}
                         />
                         {query && (
-                            <div className="absolute top-11 z-20 hidden w-full rounded-[8px] border border-slate-200 bg-white p-1 shadow-lg group-focus-within:block">
+                            <div className="absolute top-11 z-30 hidden w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg group-focus-within:block">
                                 {searchConfig.targets.map(
                                     ({ label, icon: Icon, href }) => (
                                         <Link
                                             key={label}
                                             href={href}
-                                            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
+                                            className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-[#EDF4FC] hover:text-[#004999] focus-visible:bg-[#EDF4FC] focus-visible:outline-none"
                                         >
-                                            <Icon className="size-4" />
-                                            Cari di {label}
+                                            <Icon
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                            <span>Cari di {label}</span>
                                         </Link>
                                     ),
                                 )}
@@ -224,20 +262,87 @@ export function AppSidebarHeader({
                 )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+                {searchConfig && (
+                    <Dialog
+                        open={mobileSearchOpen}
+                        onOpenChange={setMobileSearchOpen}
+                    >
+                        <DialogTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={searchConfig.ariaLabel}
+                                className="rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 xl:hidden"
+                            >
+                                <Search className="size-5" aria-hidden="true" />
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="rounded-2xl sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>{searchConfig.ariaLabel}</DialogTitle>
+                                <DialogDescription>
+                                    Ketik kata kunci lalu pilih tujuan pencarian.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <form onSubmit={submitSearch} className="space-y-3">
+                                <Input
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
+                                    }
+                                    placeholder={searchConfig.placeholder}
+                                    type="search"
+                                    aria-label={searchConfig.ariaLabel}
+                                    autoFocus
+                                />
+                                {query ? (
+                                    <div className="space-y-1">
+                                        {searchConfig.targets.map(
+                                            ({ label, icon: Icon, href }) => (
+                                                <Link
+                                                    key={label}
+                                                    href={href}
+                                                    onClick={() =>
+                                                        setMobileSearchOpen(
+                                                            false,
+                                                        )
+                                                    }
+                                                    className="flex min-h-11 items-center gap-2.5 rounded-[10px] border border-slate-200 px-3 py-2 text-sm font-medium text-slate-800 hover:border-[#0059B8]/40 hover:bg-[#EDF4FC] hover:text-[#004999]"
+                                                >
+                                                    <Icon
+                                                        className="size-4 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>
+                                                        Cari di {label}
+                                                    </span>
+                                                </Link>
+                                            ),
+                                        )}
+                                    </div>
+                                ) : null}
+                            </form>
+                        </DialogContent>
+                    </Dialog>
+                )}
+
                 {role === 'buyer' ? (
                     <>
                         <Button
                             asChild
-                            type="button"
                             variant="ghost"
                             size="icon"
-                            className="relative rounded-full text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+                            className="relative rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8]"
                         >
-                            <Link href={cartIndex()} aria-label="Cart">
-                                <ShoppingCart className="size-5" />
+                            <Link href={cartIndex()} aria-label="Keranjang">
+                                <ShoppingCart
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
                                 {Boolean(buyerHeader?.cartItemsCount) && (
-                                    <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-blue-600 px-1.5 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-white">
+                                    <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-white tabular-nums">
                                         {buyerHeader?.cartItemsCount}
                                     </span>
                                 )}
@@ -247,16 +352,17 @@ export function AppSidebarHeader({
                         <Button
                             asChild
                             variant="ghost"
-                            className="hidden rounded-[8px] px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-blue-600 md:inline-flex"
+                            size="sm"
+                            className="hidden text-slate-700 hover:bg-slate-100 hover:text-[#0059B8] md:inline-flex"
                         >
-                            <Link href={buyerOrdersIndex()}>Orders</Link>
+                            <Link href={buyerOrdersIndex()}>Pesanan</Link>
                         </Button>
 
                         <NotificationDropdown
                             notifications={buyerHeader?.notifications}
                             unreadCount={unreadCount}
-                            emptyTitle="Tidak ada notifikasi baru"
-                            emptyText="Kabar terbaru soal pesanan Anda akan muncul di sini"
+                            emptyTitle="Belum ada notifikasi baru"
+                            emptyText="Kabar terbaru soal pesanan kamu akan muncul di sini."
                         >
                             <NotificationBellTrigger
                                 count={unreadCount}
@@ -283,20 +389,23 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-500 hover:bg-slate-100 hover:text-blue-600 aria-expanded:bg-slate-100 aria-expanded:text-blue-600 sm:inline-flex"
-                                    aria-label="Bantuan"
+                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    aria-label="Panduan Penjual"
                                 >
-                                    <CircleHelp className="size-5" />
+                                    <CircleHelp
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent>
+                            <DialogContent className="rounded-2xl">
                                 <DialogHeader>
-                                    <DialogTitle>Panduan Seller</DialogTitle>
+                                    <DialogTitle>Panduan Penjual</DialogTitle>
                                     <DialogDescription>
-                                        Gunakan Produk untuk mengelola katalog,
-                                        Inventori untuk memperbarui stok,
-                                        Pesanan untuk memproses transaksi, dan
-                                        Dashboard untuk memantau ringkasan toko.
+                                        Kelola katalog di Produk, perbarui stok
+                                        di Inventori, proses transaksi di
+                                        Pesanan, dan pantau ringkasan toko di
+                                        Dashboard.
                                     </DialogDescription>
                                 </DialogHeader>
                             </DialogContent>
@@ -307,20 +416,22 @@ export function AppSidebarHeader({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="hidden rounded-[8px] px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-blue-600 aria-expanded:bg-slate-100 md:inline-flex"
+                                    size="sm"
+                                    className="hidden text-slate-700 hover:bg-slate-100 hover:text-[#0059B8] md:inline-flex"
                                 >
-                                    Support
+                                    Bantuan
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent>
+                            <DialogContent className="rounded-2xl">
                                 <DialogHeader>
-                                    <DialogTitle>Support</DialogTitle>
+                                    <DialogTitle>Bantuan Penjual</DialogTitle>
                                     <DialogDescription>
                                         {sellerHeader?.supportEmail ? (
                                             <>
                                                 Hubungi admin sekolah melalui{' '}
                                                 <a
                                                     href={`mailto:${sellerHeader.supportEmail}`}
+                                                    className="font-semibold text-[#0059B8] underline"
                                                 >
                                                     {sellerHeader.supportEmail}
                                                 </a>
@@ -358,22 +469,24 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-500 hover:bg-slate-100 hover:text-blue-600 aria-expanded:bg-slate-100 aria-expanded:text-blue-600 sm:inline-flex"
-                                    aria-label={`Bantuan ${userRole}`}
+                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    aria-label={`Panduan ${userRole}`}
                                 >
-                                    <CircleHelp className="size-5" />
+                                    <CircleHelp
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent>
+                            <DialogContent className="rounded-2xl">
                                 <DialogHeader>
                                     <DialogTitle>
                                         Panduan {userRole}
                                     </DialogTitle>
                                     <DialogDescription>
-                                        Gunakan UP Jurusan untuk mengelola unit,
-                                        Titipan untuk approve request seller,
-                                        Laporan untuk monitor penjualan, dan
-                                        Dashboard untuk overview hari ini.
+                                        {role === 'admin'
+                                            ? 'Moderasi produk, ulasan, dan pengajuan seller, pantau transaksi, serta atur sanksi dan ongkos kirim sekolah.'
+                                            : 'Kelola unit produksi di UP Jurusan, setujui titipan seller, pantau laporan harian, dan kelola akun petugas piket.'}
                                     </DialogDescription>
                                 </DialogHeader>
                             </DialogContent>
@@ -398,24 +511,26 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-500 hover:bg-slate-100 hover:text-blue-600 aria-expanded:bg-slate-100 aria-expanded:text-blue-600 sm:inline-flex"
-                                    aria-label="Bantuan Picket Officer"
+                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    aria-label="Panduan Petugas Piket"
                                 >
-                                    <CircleHelp className="size-5" />
+                                    <CircleHelp
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent>
+                            <DialogContent className="rounded-2xl">
                                 <DialogHeader>
                                     <DialogTitle>
-                                        Panduan {userRole || 'Picket Officer'}
+                                        Panduan Petugas Piket
                                     </DialogTitle>
                                     <DialogDescription>
-                                        Gunakan POS untuk transaksi penjualan,
-                                        Orders untuk kelola pesanan titipan,
-                                        Receiving untuk terima barang dari
-                                        seller, Laporan untuk tutup hari, dan
-                                        Dashboard untuk overview operasional
-                                        hari ini.
+                                        Gunakan POS Terminal untuk penjualan
+                                        langsung, Terima Barang untuk mencatat
+                                        barang masuk, Pesanan untuk memproses
+                                        order titipan, dan Laporan untuk tutup
+                                        hari.
                                     </DialogDescription>
                                 </DialogHeader>
                             </DialogContent>
@@ -423,25 +538,14 @@ export function AppSidebarHeader({
                     </>
                 ) : !auth.user ? (
                     <>
-                        <Button
-                            asChild
-                            variant="ghost"
-                            className="hidden rounded-[8px] px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-blue-600 sm:inline-flex"
-                        >
-                            <Link href={login()}>Login</Link>
+                        <Button asChild variant="ghost" size="sm">
+                            <Link href={login()}>Masuk</Link>
                         </Button>
-                        <Button
-                            asChild
-                            className="h-9 rounded-[8px] bg-blue-600 px-3 text-sm hover:bg-blue-700"
-                        >
-                            <Link href={register()}>Register</Link>
+                        <Button asChild size="sm">
+                            <Link href={register()}>Daftar</Link>
                         </Button>
                     </>
                 ) : null}
-
-                {auth.user && (
-                    <div className="hidden h-8 w-px bg-slate-200 md:block" />
-                )}
 
                 {auth.user && (
                     <DropdownMenu>
@@ -449,28 +553,31 @@ export function AppSidebarHeader({
                             <Button
                                 type="button"
                                 variant="ghost"
-                                className="h-10 rounded-[8px] px-1.5 text-slate-900 hover:bg-slate-100 aria-expanded:bg-slate-100 aria-expanded:text-slate-900 md:px-2"
+                                className="h-11 gap-2 rounded-[10px] px-2 text-slate-900 hover:bg-slate-100 aria-expanded:bg-slate-100"
                             >
                                 <Avatar className="size-8 overflow-hidden rounded-full border border-slate-200">
                                     <AvatarImage
                                         src={auth.user.avatar}
                                         alt={auth.user.name}
                                     />
-                                    <AvatarFallback className="rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+                                    <AvatarFallback className="rounded-full bg-[#EDF4FC] text-xs font-bold text-[#004999]">
                                         {getInitials(auth.user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <span className="hidden min-w-0 flex-col items-start md:flex">
-                                    <span className="max-w-36 truncate text-sm leading-none font-medium text-slate-800">
+                                    <span className="max-w-36 truncate text-sm leading-none font-semibold text-slate-900">
                                         {auth.user.name}
                                     </span>
                                     {userRole && (
-                                        <span className="mt-1 max-w-36 truncate text-xs leading-none text-slate-500">
+                                        <span className="mt-1 max-w-36 truncate text-xs leading-none text-slate-600">
                                             {userRole}
                                         </span>
                                     )}
                                 </span>
-                                <ChevronDown className="hidden size-4 text-slate-400 md:block" />
+                                <ChevronDown
+                                    className="hidden size-4 text-slate-600 md:block"
+                                    aria-hidden="true"
+                                />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent

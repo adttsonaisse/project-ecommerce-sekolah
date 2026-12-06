@@ -1,20 +1,17 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CheckCircle2,
     ClipboardList,
     Loader2,
-    ReceiptText,
+    Package,
     Search,
+    Wallet,
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { EmptyState } from '@/components/admin-jurusan/empty-state';
-import { PageHeader } from '@/components/admin-jurusan/page-header';
-import { FlashAlert } from '@/components/picket/flash-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -24,6 +21,18 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspaceHeaderLinkButton,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatCard,
+    WorkspaceStatGrid,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
 
 type OrderStatus = 'pending' | 'packed' | 'sent' | 'completed' | 'cancelled';
@@ -55,21 +64,6 @@ type Props = {
         total_revenue: number;
     };
     order_items: PicketOrderItem[];
-};
-
-const statusStyles: Record<OrderStatus, string> = {
-    pending: 'bg-[#EFF8FF] text-[#0080FF] ring-1 ring-blue-200',
-    packed: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
-    sent: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200',
-    completed: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    cancelled: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
-};
-
-const paymentStatusStyles: Record<PaymentStatus, string> = {
-    unpaid: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    pending_confirmation: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
-    paid: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    rejected: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
 };
 
 const nextStatus: Record<
@@ -108,10 +102,11 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
     const [statusFilter, setStatusFilter] = useState<string>('all');
 
     const filtered = useMemo(() => {
+        const keyword = q.trim().toLowerCase();
+
         return order_items.filter((item) => {
             const matchStatus =
                 statusFilter === 'all' || item.status.code === statusFilter;
-            const keyword = q.trim().toLowerCase();
             const matchSearch =
                 !keyword ||
                 item.code.toLowerCase().includes(keyword) ||
@@ -173,467 +168,412 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
     };
 
     return (
-        <>
-            <Head title="Orders Picket" />
-            <div className="space-y-6 p-4 sm:p-6">
-                <PageHeader
-                    badge={daily_report.date}
-                    badgeIcon={ReceiptText}
-                    title="Orders Titipan UP"
-                    description="Kelola status pengiriman dan konfirmasi pelunasan tunai untuk produk titipan. Bayar diverifikasi picket, bukan seller."
-                    actions={
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="rounded-xl"
-                        >
-                            <Link href="/picket/pos">
-                                <ArrowLeft className="size-4" />
-                                Kembali ke POS
-                            </Link>
-                        </Button>
-                    }
+        <WorkspacePage>
+            <Head title="Pesanan Titipan UP" />
+
+            <WorkspaceHeader
+                title="Pesanan Titipan UP"
+                description="Kelola status pengiriman dan verifikasi pelunasan tunai untuk produk titipan UP."
+                badge={
+                    <WorkspaceStatusBadge
+                        tone="info"
+                        label={daily_report.date}
+                    />
+                }
+                actions={
+                    <WorkspaceHeaderLinkButton
+                        href="/picket/pos"
+                        variant="outline"
+                    >
+                        <ArrowLeft className="size-4" />
+                        Kembali ke POS
+                    </WorkspaceHeaderLinkButton>
+                }
+            />
+
+            <WorkspaceFlashBanner
+                success={flash.success}
+                error={flash.error || statusError || paymentError}
+            />
+
+            <WorkspaceStatGrid columns={2}>
+                <WorkspaceStatCard
+                    label="Total Item POS Hari Ini"
+                    value={daily_report.total_sold}
+                    hint="Produk keluar melalui POS"
+                    icon={<Package className="size-4" />}
+                    tone="primary"
                 />
+                <WorkspaceStatCard
+                    label="Total Omzet POS Hari Ini"
+                    value={formatRupiah(daily_report.total_revenue)}
+                    hint="Gross transaksi tunai UP"
+                    icon={<Wallet className="size-4" />}
+                    tone="success"
+                />
+            </WorkspaceStatGrid>
 
-                <FlashAlert success={flash.success} error={flash.error} />
-                {(statusError || paymentError) && (
-                    <FlashAlert error={statusError || paymentError} />
-                )}
+            <WorkspaceFilterBar>
+                <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-wrap gap-1.5">
+                        {statusFilters.map((f) => {
+                            const active = statusFilter === f.value;
 
-                <Card className="rounded-xl border-slate-200 shadow-sm">
-                    <CardContent className="flex flex-col gap-4 p-5">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            <div className="flex flex-wrap gap-2">
-                                {statusFilters.map((f) => (
-                                    <button
-                                        key={f.value}
-                                        onClick={() => setStatusFilter(f.value)}
-                                        className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#0080FF]/30 focus-visible:outline-none ${
-                                            statusFilter === f.value
-                                                ? 'border-[#0080FF] bg-[#0080FF] text-white shadow-sm'
-                                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                        }`}
-                                        aria-pressed={statusFilter === f.value}
+                            return (
+                                <button
+                                    key={f.value}
+                                    type="button"
+                                    onClick={() => setStatusFilter(f.value)}
+                                    className={cn(
+                                        'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
+                                        active
+                                            ? 'border-[#0059B8] bg-[#0059B8] text-white'
+                                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                                    )}
+                                    aria-pressed={active}
+                                >
+                                    <span>{f.label}</span>
+                                    <Badge
+                                        variant="secondary"
+                                        className={cn(
+                                            'rounded-full px-1.5 py-0 text-[11px] tabular-nums',
+                                            active
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-slate-100 text-slate-700',
+                                        )}
                                     >
-                                        {f.label}{' '}
-                                        <Badge
-                                            variant="secondary"
-                                            className={`ml-1.5 rounded-full px-1.5 py-0 text-[11px] ${statusFilter === f.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}
-                                        >
-                                            {counts[f.value] ?? 0}
-                                        </Badge>
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="relative w-full sm:max-w-sm">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-                                <Input
-                                    value={q}
-                                    onChange={(e) => setQ(e.target.value)}
-                                    placeholder="Cari kode, produk, pembeli, seller..."
-                                    className="h-11 rounded-xl border-slate-200 bg-white pl-9"
-                                    aria-label="Cari order titipan"
-                                />
-                                {q && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQ('')}
-                                        className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                        aria-label="Hapus pencarian"
-                                    >
-                                        <X className="size-4" />
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                        {(q || statusFilter !== 'all') && (
-                            <p className="text-xs text-slate-500">
-                                Menampilkan {filtered.length} dari{' '}
-                                {order_items.length} item
-                                {q && <> untuk “{q}”</>} • Status:{' '}
-                                {
-                                    statusFilters.find(
-                                        (f) => f.value === statusFilter,
-                                    )?.label
-                                }
-                            </p>
+                                        {counts[f.value] ?? 0}
+                                    </Badge>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="relative w-full lg:max-w-xs">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
+                        <Input
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            placeholder="Cari kode, produk, pembeli, seller..."
+                            className="pr-10 pl-9"
+                            aria-label="Cari order titipan"
+                        />
+                        {q && (
+                            <button
+                                type="button"
+                                onClick={() => setQ('')}
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                aria-label="Hapus pencarian"
+                            >
+                                <X className="size-4" />
+                            </button>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
+            </WorkspaceFilterBar>
 
-                <Card className="overflow-hidden rounded-xl border-slate-200 shadow-sm">
-                    <CardContent className="p-0">
-                        <div className="grid gap-0 border-b border-slate-100 bg-slate-50/60 p-5 sm:grid-cols-2">
-                            <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-                                <p className="text-xs font-medium text-slate-500">
-                                    Total item POS hari ini
-                                </p>
-                                <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
-                                    {daily_report.total_sold}
-                                </p>
-                            </div>
-                            <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-                                <p className="text-xs font-medium text-slate-500">
-                                    Total omzet POS
-                                </p>
-                                <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
-                                    {formatRupiah(daily_report.total_revenue)}
-                                </p>
-                            </div>
-                        </div>
-
-                        {order_items.length === 0 ? (
-                            <EmptyState
-                                icon={ClipboardList}
-                                title="Belum ada order titipan UP"
-                                description="Order titipan muncul setelah buyer checkout produk yang dititip ke UP Jurusanmu. Cek POS untuk transaksi tunai langsung."
-                            />
-                        ) : filtered.length === 0 ? (
-                            <EmptyState
-                                icon={Search}
-                                title="Tidak ada hasil"
-                                description={`Tidak ada order dengan status "${statusFilters.find((f) => f.value === statusFilter)?.label}" dan kata kunci "${q}".`}
-                            />
-                        ) : (
-                            <>
-                                {/* Desktop table */}
-                                <div className="hidden md:block">
-                                    <Table className="[&_tbody_tr:nth-child(even)]:bg-slate-50/70">
-                                        <TableHeader>
-                                            <TableRow className="bg-slate-50">
-                                                <TableHead>Transaksi</TableHead>
-                                                <TableHead>Produk</TableHead>
-                                                <TableHead>Pembeli</TableHead>
-                                                <TableHead className="text-right">
-                                                    Qty
-                                                </TableHead>
-                                                <TableHead className="text-right">
-                                                    Subtotal
-                                                </TableHead>
-                                                <TableHead>Status</TableHead>
-                                                <TableHead>
-                                                    Pembayaran
-                                                </TableHead>
-                                                <TableHead className="text-right">
-                                                    Aksi
-                                                </TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {filtered.map((item) => (
-                                                <TableRow
-                                                    key={item.id}
-                                                    className="hover:bg-[#EFF8FF]/50"
-                                                >
-                                                    <TableCell className="font-semibold text-slate-900">
-                                                        {item.code}
-                                                    </TableCell>
-                                                    <TableCell className="min-w-64 whitespace-normal">
-                                                        <p className="leading-5 font-semibold text-slate-900">
-                                                            {item.product_name}
-                                                        </p>
-                                                        <p className="mt-1 text-xs text-slate-500">
-                                                            Seller{' '}
-                                                            {item.seller_name}
-                                                        </p>
-                                                    </TableCell>
-                                                    <TableCell className="min-w-40 text-sm whitespace-normal text-slate-700">
-                                                        {item.buyer_name}
-                                                    </TableCell>
-                                                    <TableCell className="text-right text-sm tabular-nums">
-                                                        {item.quantity} item
-                                                    </TableCell>
-                                                    <TableCell className="text-right font-bold text-slate-900 tabular-nums">
-                                                        {formatRupiah(
-                                                            item.subtotal,
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Badge
-                                                            className={cn(
-                                                                'rounded-full px-2.5 py-1 text-xs',
-                                                                statusStyles[
-                                                                    item.status
-                                                                        .code
-                                                                ],
-                                                            )}
-                                                        >
-                                                            {item.status.label}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <div className="space-y-1">
-                                                            <Badge
-                                                                className={cn(
-                                                                    'rounded-full px-2.5 py-1 text-xs',
-                                                                    paymentStatusStyles[
-                                                                        item
-                                                                            .payment
-                                                                            .status
-                                                                            .code
-                                                                    ],
-                                                                )}
-                                                            >
-                                                                {
-                                                                    item.payment
-                                                                        .status
-                                                                        .label
-                                                                }
-                                                            </Badge>
-                                                            <p className="text-xs text-slate-500">
-                                                                {
-                                                                    item.payment
-                                                                        .method
-                                                                        .label
-                                                                }
-                                                            </p>
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        <div className="flex justify-end gap-2">
-                                                            {item.payment.status
-                                                                .code !==
-                                                                'paid' &&
-                                                                item.status
-                                                                    .code !==
-                                                                    'cancelled' &&
-                                                                item.status
-                                                                    .code !==
-                                                                    'completed' && (
-                                                                    <Button
-                                                                        type="button"
-                                                                        size="sm"
-                                                                        variant="outline"
-                                                                        disabled={
-                                                                            paymentProcessingId ===
-                                                                            item.id
-                                                                        }
-                                                                        onClick={() =>
-                                                                            approvePayment(
-                                                                                item,
-                                                                            )
-                                                                        }
-                                                                        className="h-9 rounded-full border-emerald-200 bg-white px-3 text-emerald-700 hover:bg-emerald-50"
-                                                                    >
-                                                                        {paymentProcessingId ===
-                                                                        item.id ? (
-                                                                            <Loader2 className="size-3.5 animate-spin" />
-                                                                        ) : (
-                                                                            <CheckCircle2 className="size-3.5" />
-                                                                        )}
-                                                                        {paymentProcessingId ===
-                                                                        item.id
-                                                                            ? 'Memproses...'
-                                                                            : 'Tandai lunas'}
-                                                                    </Button>
-                                                                )}
-                                                            {item.status
-                                                                .code ===
-                                                                'pending' ||
-                                                            item.status.code ===
-                                                                'packed' ? (
-                                                                <Button
-                                                                    type="button"
-                                                                    size="sm"
-                                                                    disabled={
-                                                                        processingId ===
-                                                                        item.id
-                                                                    }
-                                                                    onClick={() =>
-                                                                        advanceStatus(
-                                                                            item,
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-full px-4 font-semibold"
-                                                                >
-                                                                    {processingId ===
-                                                                    item.id ? (
-                                                                        <Loader2 className="size-3.5 animate-spin" />
-                                                                    ) : null}
-                                                                    {processingId ===
-                                                                    item.id
-                                                                        ? 'Memproses...'
-                                                                        : nextStatus[
-                                                                              item
-                                                                                  .status
-                                                                                  .code
-                                                                          ]
-                                                                              .action}
-                                                                </Button>
-                                                            ) : (
-                                                                <span
-                                                                    className={cn(
-                                                                        'inline-flex h-9 items-center rounded-full px-3 text-xs font-semibold ring-1',
-                                                                        item
-                                                                            .status
-                                                                            .code ===
-                                                                            'completed'
-                                                                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                                                                            : item
-                                                                                    .status
-                                                                                    .code ===
-                                                                                'cancelled'
-                                                                              ? 'bg-rose-50 text-rose-700 ring-rose-200'
-                                                                              : 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-                                                                    )}
-                                                                >
-                                                                    {item.status
-                                                                        .code ===
-                                                                    'completed'
-                                                                        ? 'Selesai'
-                                                                        : item
-                                                                                .status
-                                                                                .code ===
-                                                                            'cancelled'
-                                                                          ? 'Batal'
-                                                                          : 'Menunggu buyer'}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-
-                                {/* Mobile cards */}
-                                <div className="divide-y divide-slate-100 md:hidden">
+            <WorkspaceSection
+                title="Daftar Pesanan"
+                description={`Menampilkan ${filtered.length} dari ${order_items.length} item pesanan titipan.`}
+                noPadding
+            >
+                {order_items.length === 0 ? (
+                    <WorkspaceEmptyState
+                        icon={<ClipboardList className="size-5" />}
+                        title="Belum ada pesanan titipan UP"
+                        description="Pesanan muncul setelah pembeli checkout produk yang dititipkan ke UP Jurusan Anda."
+                    />
+                ) : filtered.length === 0 ? (
+                    <WorkspaceEmptyState
+                        icon={<Search className="size-5" />}
+                        title="Tidak ada hasil"
+                        description={`Tidak ada pesanan dengan status "${statusFilters.find((f) => f.value === statusFilter)?.label}" dan kata kunci "${q}".`}
+                        action={{
+                            label: 'Reset Filter',
+                            onClick: () => {
+                                setQ('');
+                                setStatusFilter('all');
+                            },
+                        }}
+                    />
+                ) : (
+                    <>
+                        <div className="hidden md:block">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="px-5">
+                                            Transaksi
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Produk
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Pembeli
+                                        </TableHead>
+                                        <TableHead className="px-5 text-right">
+                                            Qty
+                                        </TableHead>
+                                        <TableHead className="px-5 text-right">
+                                            Subtotal
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Status
+                                        </TableHead>
+                                        <TableHead className="px-5">
+                                            Pembayaran
+                                        </TableHead>
+                                        <TableHead className="px-5 text-right">
+                                            Aksi
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {filtered.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="space-y-3 p-4"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <p className="truncate text-sm font-bold text-slate-900">
-                                                        {item.code}
-                                                    </p>
-                                                    <p className="truncate text-sm leading-5 font-semibold text-slate-900">
-                                                        {item.product_name}
-                                                    </p>
-                                                    <p className="truncate text-xs text-slate-500">
-                                                        Seller{' '}
-                                                        {item.seller_name} •{' '}
-                                                        {item.buyer_name}
-                                                    </p>
-                                                </div>
-                                                <Badge
-                                                    className={cn(
-                                                        'shrink-0 rounded-full px-2.5 py-1 text-xs',
-                                                        statusStyles[
-                                                            item.status.code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {item.status.label}
-                                                </Badge>
-                                            </div>
-                                            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
-                                                <span className="text-slate-500">
-                                                    {item.quantity} item
-                                                </span>
-                                                <span className="font-bold text-slate-900 tabular-nums">
-                                                    {formatRupiah(
-                                                        item.subtotal,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between gap-2">
-                                                <Badge
-                                                    className={cn(
-                                                        'rounded-full px-2.5 py-1 text-xs',
-                                                        paymentStatusStyles[
+                                        <TableRow key={item.id}>
+                                            <TableCell className="px-5 font-mono font-semibold text-slate-900">
+                                                {item.code}
+                                            </TableCell>
+                                            <TableCell className="min-w-52 px-5 whitespace-normal">
+                                                <p className="font-semibold text-slate-900">
+                                                    {item.product_name}
+                                                </p>
+                                                <p className="text-xs text-slate-600">
+                                                    Seller {item.seller_name}
+                                                </p>
+                                            </TableCell>
+                                            <TableCell className="px-5 text-sm text-slate-700">
+                                                {item.buyer_name}
+                                            </TableCell>
+                                            <TableCell className="px-5 text-right text-sm tabular-nums text-slate-800">
+                                                {item.quantity} item
+                                            </TableCell>
+                                            <TableCell className="px-5 text-right font-bold text-slate-900 tabular-nums">
+                                                {formatRupiah(item.subtotal)}
+                                            </TableCell>
+                                            <TableCell className="px-5">
+                                                <WorkspaceStatusBadge
+                                                    status={item.status.code}
+                                                    label={item.status.label}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="px-5">
+                                                <div className="space-y-1">
+                                                    <WorkspaceStatusBadge
+                                                        status={
                                                             item.payment.status
                                                                 .code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {item.payment.status.label}
-                                                </Badge>
-                                                <span className="text-xs text-slate-500">
-                                                    {item.payment.method.label}
-                                                </span>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {item.payment.status.code !==
-                                                    'paid' &&
-                                                    item.status.code !==
-                                                        'cancelled' &&
-                                                    item.status.code !==
-                                                        'completed' && (
+                                                        }
+                                                        label={
+                                                            item.payment.status
+                                                                .label
+                                                        }
+                                                    />
+                                                    <p className="text-xs text-slate-600">
+                                                        {
+                                                            item.payment.method
+                                                                .label
+                                                        }
+                                                    </p>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="px-5 text-right">
+                                                <div className="flex justify-end gap-2">
+                                                    {item.payment.status
+                                                        .code !== 'paid' &&
+                                                        item.status.code !==
+                                                            'cancelled' &&
+                                                        item.status.code !==
+                                                            'completed' && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    paymentProcessingId ===
+                                                                    item.id
+                                                                }
+                                                                onClick={() =>
+                                                                    approvePayment(
+                                                                        item,
+                                                                    )
+                                                                }
+                                                                className="border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50"
+                                                            >
+                                                                {paymentProcessingId ===
+                                                                item.id ? (
+                                                                    <Loader2 className="size-3.5 animate-spin" />
+                                                                ) : (
+                                                                    <CheckCircle2 className="size-3.5" />
+                                                                )}
+                                                                {paymentProcessingId ===
+                                                                item.id
+                                                                    ? 'Memproses...'
+                                                                    : 'Tandai lunas'}
+                                                            </Button>
+                                                        )}
+                                                    {item.status.code ===
+                                                        'pending' ||
+                                                    item.status.code ===
+                                                        'packed' ? (
                                                         <Button
                                                             type="button"
-                                                            variant="outline"
                                                             size="sm"
                                                             disabled={
-                                                                paymentProcessingId ===
+                                                                processingId ===
                                                                 item.id
                                                             }
                                                             onClick={() =>
-                                                                approvePayment(
+                                                                advanceStatus(
                                                                     item,
                                                                 )
                                                             }
-                                                            className="h-11 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                                                         >
-                                                            <CheckCircle2 className="size-4" />
-                                                            {paymentProcessingId ===
+                                                            {processingId ===
+                                                                item.id && (
+                                                                <Loader2 className="size-3.5 animate-spin" />
+                                                            )}
+                                                            {processingId ===
                                                             item.id
-                                                                ? '...'
-                                                                : 'Tandai lunas'}
+                                                                ? 'Memproses...'
+                                                                : nextStatus[
+                                                                      item
+                                                                          .status
+                                                                          .code
+                                                                  ].action}
                                                         </Button>
-                                                    )}
-                                                {item.status.code ===
-                                                    'pending' ||
-                                                item.status.code ===
-                                                    'packed' ? (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        disabled={
-                                                            processingId ===
-                                                            item.id
-                                                        }
-                                                        onClick={() =>
-                                                            advanceStatus(item)
-                                                        }
-                                                        className="h-11 rounded-xl font-semibold"
-                                                    >
-                                                        {processingId ===
-                                                        item.id ? (
-                                                            <Loader2 className="size-4 animate-spin" />
-                                                        ) : null}
-                                                        {processingId ===
-                                                        item.id
-                                                            ? '...'
-                                                            : nextStatus[
-                                                                  item.status
-                                                                      .code
-                                                              ].action}
-                                                    </Button>
-                                                ) : (
-                                                    <div className="col-span-2 grid place-items-center rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
-                                                        {item.status.code ===
-                                                        'completed'
-                                                            ? 'Selesai'
-                                                            : item.status
+                                                    ) : (
+                                                        <WorkspaceStatusBadge
+                                                            status={
+                                                                item.status.code
+                                                            }
+                                                            label={
+                                                                item.status
                                                                     .code ===
-                                                                'cancelled'
-                                                              ? 'Batal'
-                                                              : 'Menunggu buyer'}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
+                                                                'completed'
+                                                                    ? 'Selesai'
+                                                                    : item
+                                                                            .status
+                                                                            .code ===
+                                                                        'cancelled'
+                                                                      ? 'Batal'
+                                                                      : 'Menunggu pembeli'
+                                                            }
+                                                        />
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+
+                        <div className="divide-y divide-slate-200 md:hidden">
+                            {filtered.map((item) => (
+                                <div key={item.id} className="space-y-3 p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="truncate font-mono text-xs font-semibold text-slate-600">
+                                                {item.code}
+                                            </p>
+                                            <p className="truncate text-sm font-semibold text-slate-900">
+                                                {item.product_name}
+                                            </p>
+                                            <p className="truncate text-xs text-slate-600">
+                                                Seller {item.seller_name} /{' '}
+                                                {item.buyer_name}
+                                            </p>
+                                        </div>
+                                        <WorkspaceStatusBadge
+                                            status={item.status.code}
+                                            label={item.status.label}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                                        <span className="text-slate-600 tabular-nums">
+                                            {item.quantity} item
+                                        </span>
+                                        <span className="font-bold text-slate-900 tabular-nums">
+                                            {formatRupiah(item.subtotal)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <WorkspaceStatusBadge
+                                            status={item.payment.status.code}
+                                            label={item.payment.status.label}
+                                        />
+                                        <span className="text-xs text-slate-600">
+                                            {item.payment.method.label}
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {item.payment.status.code !== 'paid' &&
+                                            item.status.code !== 'cancelled' &&
+                                            item.status.code !== 'completed' && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={
+                                                        paymentProcessingId ===
+                                                        item.id
+                                                    }
+                                                    onClick={() =>
+                                                        approvePayment(item)
+                                                    }
+                                                    className="min-h-11 border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+                                                >
+                                                    <CheckCircle2 className="size-4" />
+                                                    {paymentProcessingId ===
+                                                    item.id
+                                                        ? '...'
+                                                        : 'Tandai lunas'}
+                                                </Button>
+                                            )}
+                                        {item.status.code === 'pending' ||
+                                        item.status.code === 'packed' ? (
+                                            <Button
+                                                type="button"
+                                                disabled={
+                                                    processingId === item.id
+                                                }
+                                                onClick={() =>
+                                                    advanceStatus(item)
+                                                }
+                                                className={cn(
+                                                    'min-h-11 font-semibold',
+                                                    item.payment.status.code ===
+                                                        'paid' && 'col-span-2',
+                                                )}
+                                            >
+                                                {processingId === item.id && (
+                                                    <Loader2 className="size-4 animate-spin" />
+                                                )}
+                                                {processingId === item.id
+                                                    ? '...'
+                                                    : nextStatus[
+                                                          item.status.code
+                                                      ].action}
+                                            </Button>
+                                        ) : (
+                                            <div className="col-span-2 grid min-h-11 place-items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700">
+                                                {item.status.code ===
+                                                'completed'
+                                                    ? 'Selesai'
+                                                    : item.status.code ===
+                                                        'cancelled'
+                                                      ? 'Batal'
+                                                      : 'Menunggu pembeli'}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-        </>
+                            ))}
+                        </div>
+                    </>
+                )}
+            </WorkspaceSection>
+        </WorkspacePage>
     );
 }
 

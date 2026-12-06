@@ -38,7 +38,7 @@ const roleLabels: Record<string, string> = {
     admin_jurusan: 'Admin Jurusan',
     seller: 'Seller',
     buyer: 'Buyer',
-    picket_officer: 'Picket Officer',
+    picket_officer: 'Petugas Piket',
 };
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
@@ -62,15 +62,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             : sidebarNavItems;
 
     return (
-        <div className="mx-auto w-full max-w-7xl px-4 py-6">
-            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <Heading
                     title="Pengaturan"
                     description="Kelola profil dan keamanan akun EduCart"
                 />
                 {auth.user && (
-                    <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm sm:flex">
-                        <Settings className="size-3.5 text-slate-400" />
+                    <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 sm:flex">
+                        <Settings className="size-3.5 text-slate-600" />
                         <span className="text-xs font-medium text-slate-600">
                             {roleLabel ?? 'Akun'}
                         </span>
@@ -85,31 +85,31 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 )}
             </div>
 
-            <div className="flex flex-col gap-6 lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48 lg:shrink-0">
+            <div className="flex flex-col gap-6 lg:flex-row lg:space-x-10">
+                <aside className="w-full max-w-xl lg:w-52 lg:shrink-0">
                     <div className="space-y-4 lg:sticky lg:top-20">
                         {auth.user && (
-                            <div className="flex items-center gap-3 rounded-[14px] border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+                            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
                                 <Avatar className="size-10 shrink-0 rounded-full border border-slate-200">
                                     <AvatarImage
                                         src={auth.user.avatar}
                                         alt={auth.user.name}
                                     />
-                                    <AvatarFallback className="rounded-full bg-[#EFF8FF] text-sm font-semibold text-[#0080FF]">
+                                    <AvatarFallback className="rounded-full bg-[#EDF4FC] text-sm font-semibold text-[#004999]">
                                         {getInitials(auth.user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm leading-none font-semibold text-slate-900">
+                                    <p className="truncate text-sm leading-tight font-semibold text-slate-900">
                                         {auth.user.name}
                                     </p>
-                                    <p className="mt-1 truncate text-xs leading-none text-slate-500">
+                                    <p className="mt-0.5 truncate text-xs text-slate-600">
                                         {auth.user.email}
                                     </p>
                                     {roleLabel && (
                                         <Badge
                                             variant="secondary"
-                                            className="mt-1.5 h-5 rounded-[6px] bg-slate-100 px-1.5 text-[11px] font-medium text-slate-600 ring-0"
+                                            className="mt-1.5 h-5 px-1.5 text-[11px] font-medium text-slate-700"
                                         >
                                             {roleLabel}
                                         </Badge>
@@ -119,19 +119,14 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         )}
 
                         <nav
-                            className="flex flex-col space-y-1 space-x-0"
-                            aria-label="Pengaturan"
+                            className="flex flex-col space-y-1"
+                            aria-label="Menu Pengaturan"
                         >
-                            <p className="px-3 pb-1 text-[11px] font-semibold tracking-widest text-slate-400 uppercase">
-                                Menu
-                            </p>
                             {navItems.map((item, index) => {
                                 const isActive = isCurrentOrParentUrl(
                                     item.href,
                                 );
                                 const Icon = item.icon;
-                                // "Dashboard Seller" also ends shopping mode so
-                                // the session flag never outlives the intent.
                                 const exitsShoppingMode =
                                     auth.user?.role === 'seller' &&
                                     toUrl(item.href) ===
@@ -144,10 +139,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         variant="ghost"
                                         asChild
                                         className={cn(
-                                            'h-11 w-full justify-start gap-2 rounded-xl px-3 text-sm font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                                            'min-h-11 w-full justify-start gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
                                             isActive
-                                                ? 'bg-[#EFF8FF] text-[#0080FF] shadow-[inset_0_0_0_1px_rgba(0,128,255,0.12)] hover:bg-[#EFF8FF] hover:text-[#0080FF]'
-                                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                                                ? 'bg-[#EDF4FC] font-semibold text-[#004999] hover:bg-[#EDF4FC] hover:text-[#004999]'
+                                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
                                         )}
                                     >
                                         <Link
@@ -171,34 +166,18 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                                 <Icon className="size-4 shrink-0" />
                                             )}
                                             {item.title}
-                                            {isActive && (
-                                                <span
-                                                    className="ml-auto size-1.5 rounded-full bg-[#0080FF]"
-                                                    aria-hidden
-                                                />
-                                            )}
                                         </Link>
                                     </Button>
                                 );
                             })}
                         </nav>
-
-                        <div className="hidden rounded-xl border border-blue-100 bg-[#EFF8FF] p-3 lg:block">
-                            <p className="text-xs font-semibold text-[#0A3F76]">
-                                Tips keamanan
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-slate-600">
-                                Gunakan password kuat dan aktifkan verifikasi 2
-                                langkah untuk melindungi akunmu.
-                            </p>
-                        </div>
                     </div>
                 </aside>
 
-                <Separator className="my-6 lg:hidden" />
+                <Separator className="lg:hidden" />
 
                 <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-8">{children}</section>
+                    <section className="max-w-xl space-y-6">{children}</section>
                 </div>
             </div>
         </div>

@@ -13,7 +13,7 @@ export function ShopShortcuts({ summary }: { summary: AccountSummary }) {
     const items = ACCOUNT_MENU.shortcuts(summary);
 
     return (
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-3">
             {items.map((item) => {
                 const Icon = ICONS[item.key];
 
@@ -21,20 +21,15 @@ export function ShopShortcuts({ summary }: { summary: AccountSummary }) {
                     <Link
                         key={item.key}
                         href={item.href}
-                        className="relative flex flex-col items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-2 py-3.5 text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-[#BCE0FF] hover:text-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:outline-none"
+                        className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E6E2D8] bg-white px-2 py-3 text-[#111827] transition-colors hover:border-[#0059B8]/50 hover:bg-[#EDF4FC]/40 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
                     >
-                        {item.count > 0 && (
-                            <span className="absolute top-2 right-2 min-w-5 rounded-full bg-[#0080FF] px-1 text-center text-[10px] leading-4 font-bold text-white">
-                                {item.count > 99 ? '99+' : item.count}
-                            </span>
-                        )}
-                        <span className="grid size-9 place-items-center rounded-full bg-[#EFF8FF] text-[#0080FF]">
-                            <Icon className="size-4" />
+                        <span className="flex size-10 items-center justify-center rounded-xl bg-[#EDF4FC] text-[#004999]">
+                            <Icon className="size-4.5" aria-hidden="true" />
                         </span>
-                        <span className="text-xs font-semibold">
+                        <span className="text-xs font-semibold text-[#111827]">
                             {item.label}
                         </span>
-                        <span className="text-[11px] text-slate-500 tabular-nums">
+                        <span className="text-xs font-bold text-[#0059B8] tabular-nums">
                             {item.count}
                         </span>
                     </Link>

@@ -27,34 +27,27 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <Card className="overflow-hidden rounded-[14px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+        <Card className="overflow-hidden rounded-xl border-slate-200 bg-white">
             <CardHeader className="pb-3">
-                <div className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 ring-1 ring-rose-200">
-                        <TriangleAlert className="size-5 text-rose-600" />
-                    </span>
-                    <div>
-                        <CardTitle className="text-base font-semibold text-slate-900">
-                            Hapus akun
-                        </CardTitle>
-                        <CardDescription className="mt-1 text-sm leading-5 text-slate-500">
-                            Hapus akun dan semua data terkait secara permanen.
-                            Tindakan ini tidak bisa dibatalkan.
-                        </CardDescription>
-                    </div>
-                </div>
+                <CardTitle className="text-base font-semibold text-slate-900">
+                    Hapus Akun
+                </CardTitle>
+                <CardDescription className="text-sm leading-5 text-slate-600">
+                    Hapus akun dan semua data terkait secara permanen. Tindakan
+                    ini tidak bisa dibatalkan.
+                </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-3 rounded-xl border border-rose-200 bg-[#FEF2F2] p-4">
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-rose-600" />
+                <div className="flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-rose-700" />
                     <div className="space-y-1">
-                        <p className="text-sm font-semibold text-rose-800">
+                        <p className="text-sm font-semibold text-rose-900">
                             Peringatan
                         </p>
-                        <p className="text-sm leading-5 text-rose-700">
+                        <p className="text-sm leading-5 text-rose-800">
                             Akun, pesanan, dan data terkait akan dihapus
-                            permanen. Kamu akan keluar dan harus mendaftar ulang
-                            untuk kembali.
+                            permanen. Anda harus mendaftar ulang jika ingin
+                            menggunakan aplikasi kembali.
                         </p>
                     </div>
                 </div>
@@ -64,12 +57,12 @@ export default function DeleteUser() {
                         <Button
                             variant="destructive"
                             data-test="delete-user-button"
-                            className="h-11 rounded-xl px-5 font-semibold"
+                            className="min-h-11 px-5 font-semibold sm:min-h-9"
                         >
-                            Hapus akun
+                            Hapus Akun
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-md">
+                    <DialogContent className="bg-white sm:max-w-md">
                         <DialogTitle>Hapus akun ini?</DialogTitle>
                         <DialogDescription className="text-sm leading-6 text-slate-600">
                             Tindakan ini akan menghapus akun secara permanen dan
@@ -88,7 +81,7 @@ export default function DeleteUser() {
                         >
                             {({ resetAndClearErrors, processing, errors }) => (
                                 <>
-                                    <div className="grid gap-2">
+                                    <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="delete-password"
                                             className="text-sm font-medium text-slate-700"
@@ -106,17 +99,17 @@ export default function DeleteUser() {
                                         />
 
                                         <InputError message={errors.password} />
-                                        <p className="text-xs text-slate-500">
-                                            Kami meminta password untuk
-                                            memastikan ini benar-benar kamu.
+                                        <p className="text-xs text-slate-600">
+                                            Masukkan password Anda untuk
+                                            mengonfirmasi penghapusan akun.
                                         </p>
                                     </div>
 
                                     <DialogFooter className="gap-2 sm:gap-3">
                                         <DialogClose asChild>
                                             <Button
-                                                variant="secondary"
-                                                className="h-11 rounded-xl"
+                                                variant="outline"
+                                                className="min-h-11 sm:min-h-9"
                                                 onClick={() =>
                                                     resetAndClearErrors()
                                                 }
@@ -128,7 +121,7 @@ export default function DeleteUser() {
                                         <Button
                                             variant="destructive"
                                             disabled={processing}
-                                            className="h-11 rounded-xl px-5 font-semibold"
+                                            className="min-h-11 px-5 font-semibold sm:min-h-9"
                                             asChild
                                         >
                                             <button
@@ -137,7 +130,7 @@ export default function DeleteUser() {
                                             >
                                                 {processing
                                                     ? 'Menghapus...'
-                                                    : 'Ya, hapus akun'}
+                                                    : 'Ya, Hapus Akun'}
                                             </button>
                                         </Button>
                                     </DialogFooter>
@@ -146,7 +139,7 @@ export default function DeleteUser() {
                         </Form>
                     </DialogContent>
                 </Dialog>
-                <p className="text-xs leading-4 text-slate-500">
+                <p className="text-xs leading-4 text-slate-600">
                     Butuh bantuan? Hubungi admin sebelum menghapus akun.
                 </p>
             </CardContent>

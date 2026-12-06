@@ -2,28 +2,20 @@ import { Head, Link } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
-    Eye,
+    ChevronRight,
     Package,
-    ShoppingCart,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+    WorkspaceEmptyState,
+    WorkspacePagination,
+    WorkspaceStatusBadge
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import { index as ordersIndex, show as orderShow } from '@/routes/orders';
 
@@ -73,6 +65,11 @@ type ActiveSanction = {
 type Props = {
     orders: {
         data: BuyerOrder[];
+        links?: PaginationLinkItem[];
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+        current_page?: number;
+        last_page?: number;
         from: number | null;
         to: number | null;
         total: number;
@@ -80,339 +77,292 @@ type Props = {
     active_sanction: ActiveSanction | null;
 };
 
+type OrderFilterKey =
+    | 'all'
+    | 'unpaid'
+    | 'packing'
+    | 'shipping'
+    | 'done'
+    | 'cancelled';
+
+const filterTabs: Array<{ key: OrderFilterKey; label: string }> = [
+    { key: 'all', label: 'Semua' },
+    { key: 'unpaid', label: 'Belum Bayar' },
+    { key: 'packing', label: 'Diproses / Dikemas' },
+    { key: 'shipping', label: 'Dikirim' },
+    { key: 'done', label: 'Selesai' },
+    { key: 'cancelled', label: 'Dibatalkan' },
+];
+
+function getInitialStatusFilter(): OrderFilterKey {
+    if (typeof window === 'undefined') {
+        return 'all';
+    }
+
+    const statusParam = new URLSearchParams(window.location.search).get(
+        'status',
+    );
+
+    if (
+        statusParam &&
+        filterTabs.some((tab) => tab.key === (statusParam as OrderFilterKey))
+    ) {
+        return statusParam as OrderFilterKey;
+    }
+
+    return 'all';
+}
+
+function matchesOrderFilter(order: BuyerOrder, filter: OrderFilterKey): boolean {
+    if (filter === 'all') {
+        return true;
+    }
+
+    const orderStatus = order.status.code;
+    const payStatus = order.payment.status.code;
+
+    if (filter === 'unpaid') {
+        return payStatus === 'unpaid' && orderStatus !== 'cancelled';
+    }
+
+    if (filter === 'packing') {
+        return ['pending', 'in_production', 'packed', 'ready_for_pickup'].includes(
+            orderStatus,
+        );
+    }
+
+    if (filter === 'shipping') {
+        return orderStatus === 'sent';
+    }
+
+    if (filter === 'done') {
+        return orderStatus === 'completed';
+    }
+
+    if (filter === 'cancelled') {
+        return orderStatus === 'cancelled';
+    }
+
+    return true;
+}
+
 export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
+    const [statusFilter, setStatusFilter] = useState<OrderFilterKey>(
+        getInitialStatusFilter,
+    );
+
+    const visibleOrders = orders.data.filter((order) =>
+        matchesOrderFilter(order, statusFilter),
+    );
+
     return (
         <>
-            <Head title="Orders Saya" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mx-auto w-full max-w-7xl space-y-6">
-                    <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div>
-                            <Badge className="mb-2 rounded-[6px] bg-[#EFF8FF] text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                <ShoppingCart className="size-3.5" />
-                                {orders.total} order
-                            </Badge>
-                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                                Orders Saya
-                            </h1>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Riwayat pesanan dan status item yang dibeli.
+            <Head title="Pesanan Saya" />
+
+            <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                <header className="flex flex-col justify-between gap-4 border-b border-[#E6E2D8] pb-5 sm:flex-row sm:items-end">
+                    <div className="space-y-1">
+                        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                            Pesanan Saya
+                        </h1>
+                        <p className="text-sm text-[#4B5563]">
+                            Pantau status pembayaran, pengemasan, dan pengambilan
+                            pesananmu.
+                        </p>
+                    </div>
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="w-fit border-[#E6E2D8]"
+                    >
+                        <Link href={home()}>
+                            <ArrowLeft className="size-4" aria-hidden="true" />
+                            Jelajahi Katalog
+                        </Link>
+                    </Button>
+                </header>
+
+                {active_sanction && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-3 rounded-2xl border border-[#FDE68A] bg-[#FEF3C7]/70 p-4"
+                    >
+                        <AlertTriangle
+                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
+                            aria-hidden="true"
+                        />
+                        <div className="space-y-1 text-sm">
+                            <p className="font-semibold text-[#92400E]">
+                                Sanksi aktif: {active_sanction.type.label}
+                                {active_sanction.ends_at &&
+                                    ` (berlaku sampai ${formatDate(active_sanction.ends_at)})`}
                             </p>
-                        </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-11 w-fit rounded-[12px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
-                        >
-                            <Link href={home()}>
-                                <ArrowLeft className="size-4" />
-                                Home
-                            </Link>
-                        </Button>
-                    </section>
-
-                    {active_sanction && (
-                        <div className="flex items-start gap-3 rounded-[12px] border border-amber-200 bg-amber-50 p-4">
-                            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
-                            <div className="space-y-1 text-sm">
-                                <p className="font-semibold text-amber-800">
-                                    Sanksi aktif: {active_sanction.type.label}
-                                    {active_sanction.ends_at &&
-                                        ` — sampai ${formatDate(active_sanction.ends_at)}`}
+                            {active_sanction.reason && (
+                                <p className="text-[#92400E]">
+                                    {active_sanction.reason}
                                 </p>
-                                {active_sanction.reason && (
-                                    <p className="text-amber-700">
-                                        {active_sanction.reason}
-                                    </p>
-                                )}
-                                {active_sanction.type.code !== 'warning' && (
-                                    <p className="text-amber-700">
-                                        Checkout dan/atau memberi ulasan
-                                        dinonaktifkan selama sanksi berlaku.
-                                        Hubungi admin untuk informasi lebih
-                                        lanjut.
-                                    </p>
-                                )}
-                            </div>
+                            )}
+                            {active_sanction.type.code !== 'warning' && (
+                                <p className="text-[#92400E]">
+                                    Checkout dan pengiriman ulasan dibatasi
+                                    selama masa sanksi berlangsung.
+                                </p>
+                            )}
                         </div>
-                    )}
+                    </div>
+                )}
 
-                    <Card className="gap-0 rounded-[14px] border border-slate-200 bg-white py-0 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                        <CardHeader className="border-b border-slate-100 p-6">
-                            <CardTitle className="font-bold text-slate-900">
-                                Daftar Order
-                            </CardTitle>
-                            <CardDescription>
-                                {orders.from ?? 0}-{orders.to ?? 0} dari{' '}
-                                {orders.total} order
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="space-y-3 p-4 xl:hidden">
-                                {orders.data.length === 0 && (
-                                    <div className="rounded-[14px] border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center">
-                                        <Package className="mx-auto size-8 text-slate-400" />
-                                        <p className="mt-3 text-base font-bold text-slate-900">
-                                            Belum ada order
-                                        </p>
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            Riwayat pesananmu akan tampil di
-                                            sini.
-                                        </p>
-                                        <Button
-                                            asChild
-                                            className="mt-4 h-11 rounded-[12px] px-6"
-                                        >
-                                            <Link href={home()}>
-                                                Mulai Belanja
-                                            </Link>
-                                        </Button>
-                                    </div>
+                {/* Status Filter Pills */}
+                <div
+                    role="tablist"
+                    aria-label="Filter status pesanan"
+                    className="scrollbar-hide -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+                >
+                    {filterTabs.map((tab) => {
+                        const active = statusFilter === tab.key;
+
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setStatusFilter(tab.key)}
+                                className={cn(
+                                    'inline-flex min-h-11 shrink-0 items-center rounded-[10px] border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
+                                    active
+                                        ? 'border-[#0059B8] bg-[#0059B8] text-white'
+                                        : 'border-[#E6E2D8] bg-white text-[#4B5563] hover:border-[#0059B8]/40 hover:text-[#111827]',
                                 )}
-
-                                {orders.data.map((order) => (
-                                    <Link
-                                        key={order.id}
-                                        href={orderShow(order.id)}
-                                        className="block rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-[#BCE0FF] hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <p className="font-bold text-slate-900">
-                                                    {order.code}
-                                                </p>
-                                                <p className="mt-1 text-xs text-slate-500">
-                                                    {formatDate(
-                                                        order.created_at,
-                                                    )}
-                                                </p>
-                                            </div>
-                                            <Badge className="rounded-full bg-[#EFF8FF] px-2.5 py-0.5 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                                {order.status.label}
-                                            </Badge>
-                                        </div>
-                                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                                            <Badge
-                                                className={
-                                                    paymentStatusClass[
-                                                        order.payment.status
-                                                            .code
-                                                    ] ??
-                                                    'rounded-[6px] bg-slate-100 text-slate-700'
-                                                }
-                                            >
-                                                {order.payment.status.label}
-                                            </Badge>
-                                            <span className="text-xs font-medium text-slate-500">
-                                                {order.payment.method.label}
-                                            </span>
-                                        </div>
-                                        <div className="mt-4 space-y-1">
-                                            {order.items.map((item) => (
-                                                <p
-                                                    key={item.id}
-                                                    className="line-clamp-1 text-sm text-slate-600"
-                                                >
-                                                    {item.product_name} x
-                                                    {item.quantity}
-                                                    {item.is_pre_order &&
-                                                        ` • PO ${item.pre_order_estimate_days} hari`}
-                                                </p>
-                                            ))}
-                                            {order.items_count >
-                                                order.items.length && (
-                                                <p className="text-xs text-slate-500">
-                                                    +
-                                                    {order.items_count -
-                                                        order.items.length}{' '}
-                                                    item lain
-                                                </p>
-                                            )}
-                                        </div>
-                                        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                                            <span className="text-sm text-slate-500">
-                                                Total
-                                            </span>
-                                            <span className="font-bold text-slate-900 tabular-nums">
-                                                {formatRupiah(
-                                                    order.total_price,
-                                                )}
-                                            </span>
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-
-                            <div className="hidden overflow-x-auto xl:block">
-                                <Table className="w-full min-w-[680px]">
-                                    <TableHeader>
-                                        <TableRow className="bg-slate-50">
-                                            {[
-                                                'Order',
-                                                'Item',
-                                                'Total',
-                                                'Payment',
-                                                'Status',
-                                                'Waktu',
-                                                'Aksi',
-                                            ].map((heading) => (
-                                                <TableHead
-                                                    key={heading}
-                                                    className="px-5"
-                                                >
-                                                    {heading}
-                                                </TableHead>
-                                            ))}
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {orders.data.length === 0 && (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={7}
-                                                    className="py-12 text-center"
-                                                >
-                                                    <Package className="mx-auto size-8 text-slate-400" />
-                                                    <p className="mt-3 text-base font-bold text-slate-900">
-                                                        Belum ada order
-                                                    </p>
-                                                    <p className="mt-1 text-sm text-slate-500">
-                                                        Riwayat pesananmu akan
-                                                        tampil di sini.
-                                                    </p>
-                                                    <Button
-                                                        asChild
-                                                        className="mt-4 h-11 rounded-[12px] px-6"
-                                                    >
-                                                        <Link href={home()}>
-                                                            Mulai Belanja
-                                                        </Link>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                        {orders.data.map((order) => (
-                                            <TableRow key={order.id}>
-                                                <TableCell className="px-5 font-bold text-slate-900">
-                                                    {order.code}
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    <div className="space-y-1">
-                                                        {order.items.map(
-                                                            (item) => (
-                                                                <div
-                                                                    key={
-                                                                        item.id
-                                                                    }
-                                                                    className="text-sm"
-                                                                >
-                                                                    {
-                                                                        item.product_name
-                                                                    }{' '}
-                                                                    x
-                                                                    {
-                                                                        item.quantity
-                                                                    }
-                                                                    {item.is_pre_order &&
-                                                                        ` • PO ${item.pre_order_estimate_days} hari`}
-                                                                </div>
-                                                            ),
-                                                        )}
-                                                        {order.items_count >
-                                                            order.items
-                                                                .length && (
-                                                            <div className="text-xs text-slate-500">
-                                                                +
-                                                                {order.items_count -
-                                                                    order.items
-                                                                        .length}{' '}
-                                                                item lain
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    {formatRupiah(
-                                                        order.total_price,
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    <div className="space-y-1">
-                                                        <Badge
-                                                            className={
-                                                                paymentStatusClass[
-                                                                    order
-                                                                        .payment
-                                                                        .status
-                                                                        .code
-                                                                ] ??
-                                                                'rounded-[6px] bg-slate-100 text-slate-700'
-                                                            }
-                                                        >
-                                                            {
-                                                                order.payment
-                                                                    .status
-                                                                    .label
-                                                            }
-                                                        </Badge>
-                                                        <p className="text-xs text-slate-500">
-                                                            {
-                                                                order.payment
-                                                                    .method
-                                                                    .label
-                                                            }
-                                                        </p>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    <Badge className="rounded-[6px] bg-[#EFF8FF] px-2 py-0.5 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                                        {order.status.label}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    {formatDate(
-                                                        order.created_at,
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-4">
-                                                    <Button
-                                                        asChild
-                                                        variant="outline"
-                                                        size="icon"
-                                                        className="size-9 rounded-[10px] border-slate-200 bg-white"
-                                                    >
-                                                        <Link
-                                                            href={orderShow(
-                                                                order.id,
-                                                            )}
-                                                            aria-label={`Lihat order ${order.code}`}
-                                                            title={`Lihat order ${order.code}`}
-                                                        >
-                                                            <Eye className="size-4" />
-                                                        </Link>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </CardContent>
-                    </Card>
+                            >
+                                {tab.label}
+                            </button>
+                        );
+                    })}
                 </div>
-            </main>
+
+                {/* Consumer Order Cards */}
+                {visibleOrders.length === 0 ? (
+                    <WorkspaceEmptyState
+                        icon={Package}
+                        title={
+                            orders.data.length === 0
+                                ? 'Belum ada pesanan'
+                                : 'Tidak ada pesanan pada filter ini'
+                        }
+                        description={
+                            orders.data.length === 0
+                                ? 'Semua pesanan yang kamu buat di EduCart akan tercatat rapi di sini.'
+                                : 'Coba pilih status lain untuk melihat daftar pesananmu.'
+                        }
+                        action={
+                            orders.data.length === 0
+                                ? { label: 'Mulai Belanja', href: home() }
+                                : {
+                                      label: 'Tampilkan Semua',
+                                      onClick: () => setStatusFilter('all'),
+                                  }
+                        }
+                        className="border-[#E6E2D8]"
+                    />
+                ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {visibleOrders.map((order) => (
+                            <Link
+                                key={order.id}
+                                href={orderShow(order.id)}
+                                className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E6E2D8] bg-white p-5 transition-colors hover:border-[#0059B8]/50 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                            >
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F1EC] pb-3">
+                                        <div>
+                                            <p className="font-heading text-base font-bold text-[#111827]">
+                                                {order.code}
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-[#57534E]">
+                                                {formatDate(order.created_at)}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <WorkspaceStatusBadge
+                                                status={order.payment.status.code}
+                                                label={order.payment.status.label}
+                                            />
+                                            <WorkspaceStatusBadge
+                                                status={order.status.code}
+                                                label={order.status.label}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <ul className="space-y-1.5 text-sm text-[#4B5563]">
+                                        {order.items.map((item) => (
+                                            <li
+                                                key={item.id}
+                                                className="flex items-baseline justify-between gap-3"
+                                            >
+                                                <span className="line-clamp-1 font-medium text-[#111827]">
+                                                    {item.product_name}
+                                                </span>
+                                                <span className="shrink-0 text-xs text-[#57534E] tabular-nums">
+                                                    x{item.quantity}
+                                                    {item.is_pre_order &&
+                                                        ` · PO ${item.pre_order_estimate_days}h`}
+                                                </span>
+                                            </li>
+                                        ))}
+                                        {order.items_count >
+                                            order.items.length && (
+                                            <li className="text-xs font-medium text-[#57534E]">
+                                                +
+                                                {order.items_count -
+                                                    order.items.length}{' '}
+                                                produk lainnya
+                                            </li>
+                                        )}
+                                    </ul>
+                                </div>
+
+                                <div className="flex items-center justify-between border-t border-[#F3F1EC] pt-3">
+                                    <div>
+                                        <p className="text-xs text-[#57534E]">
+                                            Total Pembayaran (
+                                            {order.payment.method.label})
+                                        </p>
+                                        <p className="font-heading text-base font-bold text-[#111827] tabular-nums">
+                                            {formatRupiah(order.total_price)}
+                                        </p>
+                                    </div>
+                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0059B8] group-hover:underline">
+                                        Lihat Detail
+                                        <ChevronRight
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+
+                <WorkspacePagination
+                    links={orders.links}
+                    prevUrl={orders.prev_page_url}
+                    nextUrl={orders.next_page_url}
+                    currentPage={orders.current_page}
+                    lastPage={orders.last_page}
+                    from={orders.from}
+                    to={orders.to}
+                    total={orders.total}
+                    itemLabel="pesanan"
+                    className="border-[#E6E2D8]"
+                />
+            </div>
         </>
     );
 }
 
 BuyerOrdersIndex.layout = {
-    breadcrumbs: [{ title: 'Orders', href: ordersIndex() }],
-};
-
-const paymentStatusClass: Record<string, string> = {
-    unpaid: 'rounded-[6px] bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    pending_confirmation:
-        'rounded-[6px] bg-amber-50 text-amber-700 ring-1 ring-amber-200',
-    paid: 'rounded-[6px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    rejected: 'rounded-[6px] bg-[#FEF2F2] text-[#DC2626] ring-1 ring-red-200',
+    breadcrumbs: [{ title: 'Pesanan', href: ordersIndex() }],
 };

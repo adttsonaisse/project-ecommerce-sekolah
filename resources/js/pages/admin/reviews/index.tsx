@@ -1,7 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import {
     CheckCircle2,
-    Clock3,
     MessageSquareWarning,
     Star,
     XCircle,
@@ -17,18 +16,20 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardAction,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    WorkspaceEmptyState,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection,
+    WorkspaceStatusBadge
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
 
 type PendingReview = {
     id: number;
@@ -49,6 +50,13 @@ type PendingReview = {
 type AdminReviewModerationProps = {
     reviews: {
         data: PendingReview[];
+        links?: PaginationLinkItem[];
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+        current_page?: number;
+        last_page?: number;
+        from?: number | null;
+        to?: number | null;
         total: number;
     };
 };
@@ -59,117 +67,114 @@ export default function AdminReviewModeration({
     return (
         <>
             <Head title="Moderasi Ulasan" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div>
-                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <Badge className="rounded-[6px] bg-blue-50 text-blue-700">
-                                    <MessageSquareWarning className="size-3.5" />
-                                    Admin Center
-                                </Badge>
-                                <Badge className="rounded-[6px] bg-amber-50 text-amber-700">
-                                    {reviews.total} pending
-                                </Badge>
-                            </div>
-                            <h1 className="text-2xl font-semibold text-slate-950">
-                                Moderasi Ulasan
-                            </h1>
-                            <p className="mt-1 max-w-2xl text-sm text-slate-500">
-                                Tinjau ulasan pembeli sebelum tampil di halaman
-                                produk.
-                            </p>
-                        </div>
-                    </section>
+            <WorkspacePage>
+                <WorkspaceHeader
+                    title="Moderasi Ulasan"
+                    badge={
+                        <WorkspaceStatusBadge
+                            tone={reviews.total > 0 ? 'warning' : 'success'}
+                            label={`${reviews.total} menunggu`}
+                        />
+                    }
+                    description="Periksa ulasan dan penilaian pembeli sebelum ditayangkan di halaman produk."
+                />
 
-                    <section className="grid grid-cols-1 gap-4">
-                        {reviews.data.length === 0 && (
-                            <Card className="rounded-[8px] border border-slate-100 bg-white shadow-sm">
-                                <CardContent className="p-8 text-center text-sm text-slate-500">
-                                    Tidak ada ulasan pending.
-                                </CardContent>
-                            </Card>
-                        )}
-
+                {reviews.data.length === 0 ? (
+                    <WorkspaceEmptyState
+                        icon={MessageSquareWarning}
+                        title="Tidak ada ulasan menunggu moderasi"
+                        description="Seluruh ulasan pembeli sudah selesai ditinjau."
+                    />
+                ) : (
+                    <div className="grid grid-cols-1 gap-4">
                         {reviews.data.map((review) => (
-                            <Card
-                                key={review.id}
-                                className="gap-0 rounded-[8px] border border-slate-100 bg-white py-0 shadow-sm"
-                            >
-                                <CardHeader className="flex-row items-start border-b border-slate-100 p-6">
-                                    <div className="min-w-0 space-y-2">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Badge className="rounded-[6px] bg-amber-50 text-amber-700">
-                                                <Clock3 className="size-3.5" />
-                                                Pending
-                                            </Badge>
-                                            <span className="inline-flex items-center gap-0.5">
+                            <WorkspaceSection key={review.id} noPadding>
+                                <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                    <div className="min-w-0 space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <WorkspaceStatusBadge
+                                                status="pending"
+                                                label="Menunggu Review"
+                                            />
+                                            <span
+                                                aria-label={`Rating ${review.rating} dari 5 bintang`}
+                                                className="inline-flex items-center gap-0.5"
+                                            >
                                                 {[1, 2, 3, 4, 5].map((star) => (
                                                     <Star
                                                         key={star}
                                                         className={`size-4 ${
                                                             review.rating >=
                                                             star
-                                                                ? 'fill-amber-400 text-amber-400'
+                                                                ? 'fill-amber-500 text-amber-500'
                                                                 : 'text-slate-300'
                                                         }`}
+                                                        aria-hidden="true"
                                                     />
                                                 ))}
                                             </span>
                                         </div>
-                                        <CardTitle className="text-lg font-semibold text-slate-950">
+                                        <h2 className="font-heading text-lg font-bold text-slate-900">
                                             {review.product.name}
-                                        </CardTitle>
-                                        <CardDescription>
-                                            {review.submitted_at}
-                                        </CardDescription>
+                                        </h2>
+                                        <p className="text-xs text-slate-600">
+                                            Dikirim: {review.submitted_at}
+                                        </p>
                                     </div>
-                                    <CardAction>
+
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        variant="outline"
+                                        className="w-fit shrink-0"
+                                    >
                                         <Link
                                             href={`/catalog/${review.product.slug}`}
-                                            className="text-sm font-medium text-blue-700 hover:text-blue-800"
                                         >
-                                            Lihat produk
+                                            Lihat Produk
                                         </Link>
-                                    </CardAction>
-                                </CardHeader>
-                                <CardContent className="space-y-5 p-6">
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-4 p-4 sm:p-5">
                                     {review.comment ? (
-                                        <p className="text-sm leading-6 text-slate-600">
+                                        <p className="text-sm leading-6 text-slate-700">
                                             “{review.comment}”
                                         </p>
                                     ) : (
-                                        <p className="text-sm text-slate-400 italic">
-                                            Tanpa komentar.
+                                        <p className="text-sm text-slate-600 italic">
+                                            Pembeli memberi rating tanpa
+                                            komentar tertulis.
                                         </p>
                                     )}
 
-                                    <div className="flex flex-wrap items-center gap-3 rounded-[8px] bg-slate-50 p-3 text-sm text-slate-600">
-                                        <span className="font-medium text-slate-800">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                        <span className="font-semibold text-slate-900">
                                             {review.buyer.name}
                                         </span>
                                         <span>{review.buyer.email}</span>
-                                        <span className="text-slate-400">
-                                            {review.submitted_at}
-                                        </span>
                                     </div>
 
-                                    <div className="grid gap-3 lg:grid-cols-[auto_1fr]">
+                                    <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
                                         <Form
                                             action={`/admin/reviews/${review.id}/approve`}
                                             method="post"
                                             disableWhileProcessing
+                                            className="w-full sm:w-auto"
                                         >
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="h-10 w-full rounded-[8px] bg-emerald-600 px-4 text-white hover:bg-emerald-700 lg:w-auto"
+                                                    className="w-full bg-[#166534] text-white hover:bg-[#14532D] sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
                                                         <Spinner />
                                                     ) : (
-                                                        <CheckCircle2 className="size-4" />
+                                                        <CheckCircle2
+                                                            className="size-4"
+                                                            aria-hidden="true"
+                                                        />
                                                     )}
                                                     Setujui
                                                 </Button>
@@ -181,23 +186,27 @@ export default function AdminReviewModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="h-10 w-fit rounded-[8px] border-rose-200 bg-white text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                                                    className="w-full border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60 sm:w-auto"
                                                 >
-                                                    <XCircle className="size-4" />
+                                                    <XCircle
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
                                                     Tolak
                                                 </Button>
                                             </AlertDialogTrigger>
-                                            <AlertDialogContent>
+                                            <AlertDialogContent className="rounded-2xl">
                                                 <Form
                                                     action={`/admin/reviews/${review.id}/reject`}
                                                     method="post"
                                                     disableWhileProcessing
+                                                    className="space-y-4"
                                                 >
                                                     {({
                                                         processing,
                                                         errors,
                                                     }) => (
-                                                        <div className="grid gap-5">
+                                                        <>
                                                             <AlertDialogHeader>
                                                                 <AlertDialogTitle>
                                                                     Tolak
@@ -212,20 +221,26 @@ export default function AdminReviewModeration({
                                                                     menerima
                                                                     notifikasi
                                                                     beserta
-                                                                    alasan.
+                                                                    alasan ini.
                                                                 </AlertDialogDescription>
                                                             </AlertDialogHeader>
 
-                                                            <div>
+                                                            <div className="space-y-1.5">
+                                                                <Label
+                                                                    htmlFor={`reject-review-${review.id}`}
+                                                                >
+                                                                    Alasan
+                                                                    penolakan
+                                                                </Label>
                                                                 <Textarea
+                                                                    id={`reject-review-${review.id}`}
                                                                     name="reason"
                                                                     rows={4}
                                                                     required
-                                                                    placeholder="Alasan penolakan"
+                                                                    placeholder="Tuliskan alasan penolakan ulasan..."
                                                                     aria-invalid={Boolean(
                                                                         errors.reason,
                                                                     )}
-                                                                    className="min-h-28"
                                                                 />
                                                                 <InputError
                                                                     message={
@@ -241,38 +256,47 @@ export default function AdminReviewModeration({
                                                                     <Button
                                                                         type="button"
                                                                         variant="outline"
-                                                                        className="rounded-[8px]"
                                                                     >
                                                                         Batal
                                                                     </Button>
                                                                 </AlertDialogCancel>
                                                                 <Button
                                                                     type="submit"
-                                                                    className="rounded-[8px] bg-rose-600 text-white hover:bg-rose-700"
+                                                                    variant="destructive"
                                                                     disabled={
                                                                         processing
                                                                     }
                                                                 >
-                                                                    {processing ? (
+                                                                    {processing && (
                                                                         <Spinner />
-                                                                    ) : (
-                                                                        <XCircle className="size-4" />
                                                                     )}
-                                                                    Tolak
+                                                                    Tolak Ulasan
                                                                 </Button>
                                                             </AlertDialogFooter>
-                                                        </div>
+                                                        </>
                                                     )}
                                                 </Form>
                                             </AlertDialogContent>
                                         </AlertDialog>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </WorkspaceSection>
                         ))}
-                    </section>
-                </div>
-            </main>
+                    </div>
+                )}
+
+                <WorkspacePagination
+                    links={reviews.links}
+                    prevUrl={reviews.prev_page_url}
+                    nextUrl={reviews.next_page_url}
+                    currentPage={reviews.current_page}
+                    lastPage={reviews.last_page}
+                    from={reviews.from}
+                    to={reviews.to}
+                    total={reviews.total}
+                    itemLabel="ulasan"
+                />
+            </WorkspacePage>
         </>
     );
 }

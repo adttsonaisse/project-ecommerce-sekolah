@@ -1,25 +1,17 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Eye,
-    EyeOff,
-    ShieldCheck,
-    UserPlus,
-    Warehouse,
-} from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 
 type UpJurusan = {
     id: number;
@@ -39,335 +31,266 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
     const [showConfirm, setShowConfirm] = useState(false);
 
     return (
-        <>
+        <WorkspacePage maxWidth="3xl">
             <Head title="Buat Picket Officer" />
-            <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <Badge className="mb-2 rounded-full bg-blue-50 text-blue-700">
-                            <UserPlus className="size-3.5" />
-                            Auto assign UP Jurusan
-                        </Badge>
-                        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                            Buat Akun Picket Officer
-                        </h1>
-                        <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                            Akun picket yang dibuat di sini otomatis terhubung
-                            ke UP Jurusan milikmu. Satu UP hanya punya satu
-                            picket.
+
+            <WorkspaceHeader
+                backHref="/admin-jurusan/up-jurusan"
+                backLabel="UP Jurusan"
+                title="Buat Akun Petugas Piket"
+                description="Akun piket yang dibuat di sini otomatis terhubung ke UP Jurusan Anda."
+            />
+
+            <WorkspaceFlashBanner
+                success={flash.success}
+                error={flash.error}
+            />
+
+            <WorkspaceSection
+                title="UP Tujuan"
+                description="Satu petugas piket hanya mengelola satu UP Jurusan."
+            >
+                {upJurusan ? (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="min-w-0">
+                                <p className="font-semibold text-slate-900">
+                                    {upJurusan.name}
+                                </p>
+                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-600">
+                                    {upJurusan.description ||
+                                        'Tidak ada deskripsi'}
+                                </p>
+                            </div>
+                            <WorkspaceStatusBadge tone="success" label="Aktif" />
+                        </div>
+                        <p className="mt-3 text-xs text-slate-600">
+                            Piket yang dibuat akan langsung terhubung ke UP ini
+                            dan siap mengakses POS.
                         </p>
                     </div>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="shrink-0 rounded-lg"
-                    >
-                        <Link href="/admin-jurusan/up-jurusan">
-                            <ArrowLeft className="size-4" />
-                            Kembali
-                        </Link>
-                    </Button>
-                </div>
-
-                {flash.success && (
-                    <Alert className="rounded-xl border-emerald-200 bg-emerald-50 text-emerald-800">
-                        <ShieldCheck className="size-4" />
-                        <AlertTitle>Berhasil</AlertTitle>
-                        <AlertDescription>{flash.success}</AlertDescription>
-                    </Alert>
+                ) : (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                        <p className="text-sm font-semibold text-amber-900">
+                            UP Jurusan belum tersedia
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-amber-800">
+                            Buat UP Jurusan terlebih dahulu sebelum membuat akun
+                            petugas piket.
+                        </p>
+                        <Button asChild size="sm" className="mt-3 min-h-11 sm:min-h-9">
+                            <Link href="/admin-jurusan/up-jurusan">
+                                Buat UP Jurusan
+                            </Link>
+                        </Button>
+                    </div>
                 )}
-                {flash.error && (
-                    <Alert variant="destructive" className="rounded-xl">
-                        <AlertTitle>Gagal</AlertTitle>
-                        <AlertDescription>{flash.error}</AlertDescription>
-                    </Alert>
-                )}
+            </WorkspaceSection>
 
-                <Card className="rounded-xl border-slate-200 shadow-sm">
-                    <CardHeader className="border-b border-slate-100">
-                        <CardTitle className="flex items-center gap-2">
-                            <Warehouse className="size-5 text-blue-700" />
-                            UP Tujuan
-                        </CardTitle>
-                        <CardDescription>
-                            Picket officer hanya boleh mengelola satu UP
-                            Jurusan.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-5">
-                        {upJurusan ? (
-                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-slate-900">
-                                            {upJurusan.name}
-                                        </p>
-                                        <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">
-                                            {upJurusan.description ||
-                                                'Tidak ada deskripsi'}
-                                        </p>
-                                    </div>
-                                    <Badge className="w-fit shrink-0 rounded-md bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-                                        Aktif
-                                    </Badge>
-                                </div>
-                                <p className="mt-3 text-xs text-slate-500">
-                                    Picket yang dibuat akan otomatis memiliki{' '}
-                                    <span className="font-medium text-slate-700">
-                                        up_jurusan_id = {upJurusan.id}
-                                    </span>{' '}
-                                    dan bisa langsung login ke POS.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                                <p className="text-sm font-medium text-amber-900">
-                                    UP belum ada
-                                </p>
-                                <p className="mt-1 text-sm leading-6 text-amber-800">
-                                    Buat UP Jurusan terlebih dahulu di halaman
-                                    UP Jurusan sebelum membuat akun picket
-                                    officer.
-                                </p>
-                                <Button
-                                    asChild
-                                    size="sm"
-                                    className="mt-3 rounded-lg"
-                                >
-                                    <Link href="/admin-jurusan/up-jurusan">
-                                        Buat UP Jurusan
-                                    </Link>
-                                </Button>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {hasPicket && upJurusan && (
-                    <Card className="rounded-xl border-slate-200 shadow-sm">
-                        <CardHeader className="border-b border-slate-100">
-                            <CardTitle className="flex items-center gap-2">
-                                <ShieldCheck className="size-5 text-emerald-600" />
-                                Picket Sudah Ada
-                            </CardTitle>
-                            <CardDescription>
-                                Satu UP Jurusan hanya memiliki satu akun picket
-                                officer. Kelola atau ganti via UP Jurusan jika
-                                perlu.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3 p-5">
-                            {upJurusan.picket_officers.map((picket) => (
-                                <div
-                                    key={picket.id}
-                                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
-                                >
-                                    <span className="grid size-10 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
-                                        {picket.name.charAt(0).toUpperCase()}
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="truncate font-medium text-slate-900">
-                                            {picket.name}
-                                        </p>
-                                        <p className="truncate text-sm text-slate-500">
-                                            {picket.email}
-                                        </p>
-                                    </div>
-                                    <Badge className="ml-auto rounded-md bg-emerald-50 text-emerald-700">
-                                        Terhubung
-                                    </Badge>
-                                </div>
-                            ))}
-                            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm leading-6 text-blue-700">
-                                Ingin ganti picket? Lepas penugasan dari halaman
-                                UP Jurusan, lalu buat akun picket baru di sini.
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {upJurusan && !hasPicket && (
-                    <Card className="rounded-xl border-slate-200 shadow-sm">
-                        <CardHeader className="border-b border-slate-100">
-                            <CardTitle>Informasi Akun</CardTitle>
-                            <CardDescription>
-                                Password bisa diganti oleh picket setelah login.
-                                Gunakan email sekolah yang valid.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-5">
-                            <Form
-                                action={`/admin-jurusan/up-jurusan/${upJurusan.id}/pickets`}
-                                method="post"
-                                className="space-y-5"
+            {hasPicket && upJurusan && (
+                <WorkspaceSection
+                    title="Petugas Piket Sudah Terhubung"
+                    description="Satu UP Jurusan hanya memiliki satu akun petugas piket."
+                >
+                    <div className="space-y-3">
+                        {upJurusan.picket_officers.map((picket) => (
+                            <div
+                                key={picket.id}
+                                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4"
                             >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="grid gap-5 sm:grid-cols-2">
-                                            <label className="space-y-2">
-                                                <span className="text-sm font-medium text-slate-700">
-                                                    Nama *
-                                                </span>
-                                                <Input
-                                                    name="name"
-                                                    placeholder="Contoh: Budi Picket"
-                                                    required
-                                                    className="h-11 rounded-lg"
-                                                    aria-invalid={Boolean(
-                                                        errors.name,
-                                                    )}
-                                                />
-                                                <InputError
-                                                    message={errors.name}
-                                                    className="text-xs"
-                                                />
-                                            </label>
-                                            <label className="space-y-2">
-                                                <span className="text-sm font-medium text-slate-700">
-                                                    Email *
-                                                </span>
-                                                <Input
-                                                    name="email"
-                                                    type="email"
-                                                    placeholder="picket@example.sch.id"
-                                                    required
-                                                    className="h-11 rounded-lg"
-                                                    aria-invalid={Boolean(
-                                                        errors.email,
-                                                    )}
-                                                />
-                                                <InputError
-                                                    message={errors.email}
-                                                    className="text-xs"
-                                                />
-                                            </label>
-                                            <label className="space-y-2">
-                                                <span className="text-sm font-medium text-slate-700">
-                                                    Password *
-                                                </span>
-                                                <div className="relative">
-                                                    <Input
-                                                        name="password"
-                                                        type={
-                                                            showPw
-                                                                ? 'text'
-                                                                : 'password'
-                                                        }
-                                                        placeholder="Minimal 8 karakter"
-                                                        required
-                                                        className="h-11 rounded-lg pr-10"
-                                                        aria-invalid={Boolean(
-                                                            errors.password,
-                                                        )}
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setShowPw(!showPw)
-                                                        }
-                                                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                                        aria-label={
-                                                            showPw
-                                                                ? 'Sembunyikan password'
-                                                                : 'Tampilkan password'
-                                                        }
-                                                    >
-                                                        {showPw ? (
-                                                            <EyeOff className="size-4" />
-                                                        ) : (
-                                                            <Eye className="size-4" />
-                                                        )}
-                                                    </button>
-                                                </div>
-                                                <InputError
-                                                    message={errors.password}
-                                                    className="text-xs"
-                                                />
-                                                <p className="text-xs text-slate-500">
-                                                    Gunakan kombinasi huruf,
-                                                    angka, dan simbol untuk
-                                                    keamanan.
-                                                </p>
-                                            </label>
-                                            <label className="space-y-2">
-                                                <span className="text-sm font-medium text-slate-700">
-                                                    Konfirmasi Password *
-                                                </span>
-                                                <div className="relative">
-                                                    <Input
-                                                        name="password_confirmation"
-                                                        type={
-                                                            showConfirm
-                                                                ? 'text'
-                                                                : 'password'
-                                                        }
-                                                        placeholder="Ulangi password"
-                                                        required
-                                                        className="h-11 rounded-lg pr-10"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setShowConfirm(
-                                                                !showConfirm,
-                                                            )
-                                                        }
-                                                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                                        aria-label={
-                                                            showConfirm
-                                                                ? 'Sembunyikan'
-                                                                : 'Tampilkan'
-                                                        }
-                                                    >
-                                                        {showConfirm ? (
-                                                            <EyeOff className="size-4" />
-                                                        ) : (
-                                                            <Eye className="size-4" />
-                                                        )}
-                                                    </button>
-                                                </div>
-                                            </label>
-                                        </div>
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-800">
+                                    {picket.name.charAt(0).toUpperCase()}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-medium text-slate-900">
+                                        {picket.name}
+                                    </p>
+                                    <p className="truncate text-sm text-slate-600">
+                                        {picket.email}
+                                    </p>
+                                </div>
+                                <WorkspaceStatusBadge
+                                    tone="success"
+                                    label="Terhubung"
+                                />
+                            </div>
+                        ))}
+                        <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3 text-sm leading-6 text-[#004999]">
+                            Untuk mengganti petugas piket, lepas penugasan dari
+                            halaman detail UP Jurusan lalu buat akun baru.
+                        </div>
+                    </div>
+                </WorkspaceSection>
+            )}
 
-                                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                                            Dengan membuat akun ini, picket
-                                            officer akan otomatis terhubung ke{' '}
-                                            <span className="font-medium text-slate-900">
-                                                {upJurusan.name}
-                                            </span>{' '}
-                                            dan bisa akses POS, Receiving, dan
-                                            Laporan.
-                                        </div>
-
-                                        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-                                            <Button
-                                                asChild
+            {upJurusan && !hasPicket && (
+                <WorkspaceSection
+                    title="Informasi Akun Piket"
+                    description="Password dapat diganti oleh petugas piket setelah login."
+                >
+                    <Form
+                        action={`/admin-jurusan/up-jurusan/${upJurusan.id}/pickets`}
+                        method="post"
+                        className="space-y-5"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <div className="grid gap-5 sm:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="name"
+                                            className="text-slate-700"
+                                        >
+                                            Nama *
+                                        </Label>
+                                        <Input
+                                            id="name"
+                                            name="name"
+                                            placeholder="Contoh: Budi Piket"
+                                            required
+                                            aria-invalid={Boolean(errors.name)}
+                                        />
+                                        <InputError
+                                            message={errors.name}
+                                            className="text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="email"
+                                            className="text-slate-700"
+                                        >
+                                            Email *
+                                        </Label>
+                                        <Input
+                                            id="email"
+                                            name="email"
+                                            type="email"
+                                            placeholder="picket@example.sch.id"
+                                            required
+                                            aria-invalid={Boolean(errors.email)}
+                                        />
+                                        <InputError
+                                            message={errors.email}
+                                            className="text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="password"
+                                            className="text-slate-700"
+                                        >
+                                            Password *
+                                        </Label>
+                                        <div className="relative">
+                                            <Input
+                                                id="password"
+                                                name="password"
+                                                type={
+                                                    showPw ? 'text' : 'password'
+                                                }
+                                                placeholder="Minimal 8 karakter"
+                                                required
+                                                className="pr-11"
+                                                aria-invalid={Boolean(
+                                                    errors.password,
+                                                )}
+                                            />
+                                            <button
                                                 type="button"
-                                                variant="outline"
-                                                className="rounded-lg"
+                                                onClick={() =>
+                                                    setShowPw(!showPw)
+                                                }
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                                aria-label={
+                                                    showPw
+                                                        ? 'Sembunyikan password'
+                                                        : 'Tampilkan password'
+                                                }
                                             >
-                                                <Link href="/admin-jurusan/up-jurusan">
-                                                    Batal
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                type="submit"
-                                                disabled={processing}
-                                                className="rounded-lg"
-                                            >
-                                                {processing
-                                                    ? 'Membuat...'
-                                                    : 'Buat & Assign'}
-                                            </Button>
+                                                {showPw ? (
+                                                    <EyeOff className="size-4" />
+                                                ) : (
+                                                    <Eye className="size-4" />
+                                                )}
+                                            </button>
                                         </div>
-                                    </>
-                                )}
-                            </Form>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-        </>
+                                        <InputError
+                                            message={errors.password}
+                                            className="text-xs"
+                                        />
+                                        <p className="text-xs text-slate-600">
+                                            Gunakan kombinasi huruf, angka, dan
+                                            simbol.
+                                        </p>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="password_confirmation"
+                                            className="text-slate-700"
+                                        >
+                                            Konfirmasi Password *
+                                        </Label>
+                                        <div className="relative">
+                                            <Input
+                                                id="password_confirmation"
+                                                name="password_confirmation"
+                                                type={
+                                                    showConfirm
+                                                        ? 'text'
+                                                        : 'password'
+                                                }
+                                                placeholder="Ulangi password"
+                                                required
+                                                className="pr-11"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowConfirm(!showConfirm)
+                                                }
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                                aria-label={
+                                                    showConfirm
+                                                        ? 'Sembunyikan konfirmasi password'
+                                                        : 'Tampilkan konfirmasi password'
+                                                }
+                                            >
+                                                {showConfirm ? (
+                                                    <EyeOff className="size-4" />
+                                                ) : (
+                                                    <Eye className="size-4" />
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+                                    <Button
+                                        asChild
+                                        type="button"
+                                        variant="outline"
+                                    >
+                                        <Link href="/admin-jurusan/up-jurusan">
+                                            Batal
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                    >
+                                        {processing
+                                            ? 'Membuat...'
+                                            : 'Buat & Hubungkan'}
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </WorkspaceSection>
+            )}
+        </WorkspacePage>
     );
 }
 

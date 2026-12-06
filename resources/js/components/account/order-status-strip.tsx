@@ -10,30 +10,31 @@ export function OrderStatusStrip({ summary }: { summary: AccountSummary }) {
     return (
         <section
             aria-label="Pesanan saya"
-            className="rounded-[14px] border border-slate-200 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
+            className="rounded-2xl border border-[#E6E2D8] bg-white p-3"
         >
             <Link
                 href={ordersIndex()}
-                className="flex items-center justify-between rounded-[10px] px-3 py-2.5 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:outline-none"
+                className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 transition-colors hover:bg-[#FAF9F6] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
             >
-                <span className="text-sm font-bold text-slate-900">
+                <span className="font-heading text-sm font-bold text-[#111827]">
                     Pesanan Saya
                 </span>
-                <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
-                    Lihat semua <ChevronRight className="size-3.5" />
+                <span className="flex items-center gap-1 text-xs font-semibold text-[#0059B8]">
+                    Lihat semua{' '}
+                    <ChevronRight className="size-3.5" aria-hidden="true" />
                 </span>
             </Link>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="mt-1 grid grid-cols-4 gap-1.5">
                 {items.map((s) => (
                     <Link
                         key={s.key}
-                        href={ordersIndex()}
-                        className="flex flex-col items-center gap-1 rounded-[10px] px-1 py-2.5 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:outline-none"
+                        href={ordersIndex({ query: { status: s.key } })}
+                        className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition-colors hover:bg-[#FAF9F6] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
                     >
-                        <span className="text-sm font-bold text-slate-900 tabular-nums">
+                        <span className="font-heading text-base font-bold text-[#111827] tabular-nums">
                             {s.count > 99 ? '99+' : s.count}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-500">
+                        <span className="text-[11px] font-medium text-[#57534E]">
                             {s.label}
                         </span>
                     </Link>

@@ -19,7 +19,6 @@ import { toast } from 'sonner';
 import { NotificationEmptyState } from '@/components/notifications/NotificationEmptyState';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { index as notificationsIndex } from '@/routes/notifications';
 import type { NotificationTypeStyle } from '@/types/notification';
@@ -41,7 +40,6 @@ interface PreferenceMeta {
     icon: LucideIcon;
 }
 
-/** Urutan tampil mengikuti $allTypes di NotificationPreferencesController. */
 const PREFERENCE_ORDER: NotificationPreferenceType[] = [
     'order',
     'stock',
@@ -56,7 +54,7 @@ const PREFERENCE_META: Record<NotificationPreferenceType, PreferenceMeta> = {
     order: {
         label: 'Pesanan',
         description:
-            'Status pesanan Anda — pembayaran, pengiriman, sampai selesai.',
+            'Status pesanan kamu, mulai dari pembayaran, pengiriman, sampai selesai.',
         icon: ShoppingCart,
     },
     stock: {
@@ -92,11 +90,7 @@ const PREFERENCE_META: Record<NotificationPreferenceType, PreferenceMeta> = {
 };
 
 function toBoolean(value: boolean | number | undefined): boolean {
-    if (value === true || value === 1) {
-        return true;
-    }
-
-    return false;
+    return value === true || value === 1;
 }
 
 function buildInitialPreferences(
@@ -125,6 +119,8 @@ function preferenceStyle(type: string): NotificationTypeStyle {
     );
 }
 
+const PREFS_FORM_ID = 'notification-preferences-form';
+
 export default function NotificationPreferencesPage() {
     const { props } = usePage<PreferencesPageProps>();
     const [submitFailed, setSubmitFailed] = useState(false);
@@ -148,16 +144,12 @@ export default function NotificationPreferencesPage() {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        // Cegah double submit saat request masih berjalan.
         if (form.processing) {
             return;
         }
 
         setSubmitFailed(false);
 
-        // Belum ada helper Wayfinder untuk notifications.preferences
-        // (lihat resources/js/routes/notifications/index.ts) — pakai path
-        // literal yang sama seperti halaman Notifications index.
         form.put('/notifications/preferences', {
             preserveScroll: true,
             onSuccess: () => {
@@ -166,81 +158,75 @@ export default function NotificationPreferencesPage() {
             onError: () => {
                 setSubmitFailed(true);
                 toast.error(
-                    'Gagal menyimpan. Periksa koneksi Anda, lalu coba lagi.',
+                    'Gagal menyimpan. Periksa koneksimu lalu coba lagi.',
                 );
             },
         });
     };
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <>
             <Head title="Pengaturan Notifikasi" />
 
-            {/* Sticky Header */}
-            <header className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm">
-                <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 sm:px-6">
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 pb-28 sm:px-6 lg:pb-10">
+                <header className="space-y-3 border-b border-slate-200 pb-5">
                     <Button
                         asChild
                         variant="ghost"
-                        size="icon"
-                        className="shrink-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                        className="-ml-2 w-fit text-slate-700 hover:bg-slate-100"
                     >
-                        <Link
-                            href={notificationsIndex().url}
-                            aria-label="Kembali ke notifikasi"
-                        >
-                            <ArrowLeft className="size-5" />
+                        <Link href={notificationsIndex().url}>
+                            <ArrowLeft className="size-4" aria-hidden="true" />
+                            Kembali ke Notifikasi
                         </Link>
                     </Button>
-                    <div className="min-w-0">
-                        <h1 className="truncate text-xl font-semibold text-slate-900 sm:text-2xl">
+                    <div>
+                        <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
                             Pengaturan Notifikasi
                         </h1>
-                        <p className="truncate text-sm text-slate-500">
-                            Atur notifikasi yang ingin Anda terima
+                        <p className="mt-1 text-sm text-slate-600">
+                            Atur jenis pemberitahuan yang ingin kamu terima di
+                            EduCart.
                         </p>
                     </div>
-                </div>
-            </header>
+                </header>
 
-            {/* Main content */}
-            <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
                 {entries.length === 0 ? (
-                    <Card>
-                        <CardContent>
-                            <NotificationEmptyState
-                                title="Belum ada pengaturan notifikasi"
-                                description="Pengaturan Anda tidak dapat dimuat saat ini. Muat ulang halaman untuk mencoba lagi."
-                                ctaLabel="Muat Ulang"
-                                ctaHref="/notifications/preferences"
-                            />
-                        </CardContent>
-                    </Card>
+                    <NotificationEmptyState
+                        title="Belum ada pengaturan notifikasi"
+                        description="Pengaturanmu belum dapat dimuat saat ini. Muat ulang halaman untuk mencoba lagi."
+                        ctaLabel="Muat Ulang"
+                        ctaHref="/notifications/preferences"
+                    />
                 ) : (
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        {/* Catatan in-app only */}
-                        <Alert className="border-[#BCE0FF] bg-[#EFF8FF]">
-                            <Info className="size-4 text-[#0080FF]" />
+                    <form
+                        id={PREFS_FORM_ID}
+                        onSubmit={handleSubmit}
+                        className="space-y-4"
+                    >
+                        <Alert className="border-[#C7DEF9] bg-[#EDF4FC]">
+                            <Info
+                                className="size-4 text-[#004999]"
+                                aria-hidden="true"
+                            />
                             <AlertTitle className="text-slate-900">
-                                Notifikasi hanya di dalam aplikasi (in-app)
+                                Notifikasi di dalam aplikasi (in-app)
                             </AlertTitle>
-                            <AlertDescription className="text-slate-600">
-                                Notifikasi email belum tersedia, jadi pengaturan
-                                di sini hanya mengatur notifikasi di dalam
-                                aplikasi EduCart.
+                            <AlertDescription className="text-slate-700">
+                                Pengaturan ini mengatur pemberitahuan yang
+                                tampil di lonceng notifikasi EduCart.
                             </AlertDescription>
                         </Alert>
 
-                        {/* Error submit + Coba Lagi */}
                         {submitFailed && (
                             <Alert variant="destructive">
-                                <Info className="size-4" />
+                                <Info className="size-4" aria-hidden="true" />
                                 <AlertTitle>
                                     Gagal menyimpan perubahan
                                 </AlertTitle>
                                 <AlertDescription>
-                                    Periksa koneksi internet Anda, lalu tekan
-                                    Coba Lagi.
+                                    Periksa koneksi internetmu lalu tekan Coba
+                                    Lagi.
                                 </AlertDescription>
                                 <div className="col-start-2 mt-2">
                                     <Button
@@ -248,7 +234,7 @@ export default function NotificationPreferencesPage() {
                                         size="sm"
                                         variant="outline"
                                         disabled={form.processing}
-                                        className="h-11 border-rose-200 bg-white px-4 text-rose-700 hover:bg-rose-50 hover:text-rose-700"
+                                        className="border-rose-200 bg-white text-[#991B1B]"
                                     >
                                         {form.processing ? (
                                             <Loader2 className="size-4 animate-spin" />
@@ -259,129 +245,155 @@ export default function NotificationPreferencesPage() {
                             </Alert>
                         )}
 
-                        {/* Daftar toggle per type */}
-                        <Card>
-                            <CardContent
-                                className="p-0"
-                                aria-busy={form.processing}
-                            >
-                                <ul className="divide-y divide-slate-100">
-                                    {entries.map((type) => {
-                                        const meta = PREFERENCE_META[type];
-                                        const MetaIcon = meta.icon;
-                                        const style = preferenceStyle(type);
-                                        const enabled =
-                                            form.data.preferences[type]
-                                                ?.in_app_enabled ?? true;
-                                        const error =
-                                            form.errors[
-                                                `preferences.${type}.in_app_enabled` as keyof typeof form.errors
-                                            ];
+                        <div
+                            className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                            aria-busy={form.processing}
+                        >
+                            <ul className="divide-y divide-slate-100">
+                                {entries.map((type) => {
+                                    const meta = PREFERENCE_META[type];
+                                    const MetaIcon = meta.icon;
+                                    const style = preferenceStyle(type);
+                                    const enabled =
+                                        form.data.preferences[type]
+                                            ?.in_app_enabled ?? true;
+                                    const error =
+                                        form.errors[
+                                            `preferences.${type}.in_app_enabled` as keyof typeof form.errors
+                                        ];
 
-                                        return (
-                                            <li
-                                                key={type}
-                                                className={cn(
-                                                    'px-4 sm:px-6',
-                                                    form.processing &&
-                                                        'opacity-60',
-                                                )}
-                                            >
-                                                <div className="flex items-center gap-3 py-2">
+                                    return (
+                                        <li
+                                            key={type}
+                                            className={cn(
+                                                'px-4 py-3.5 sm:px-6',
+                                                form.processing && 'opacity-60',
+                                            )}
+                                        >
+                                            <div className="flex items-center gap-3.5">
+                                                <span
+                                                    className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                                                    style={{
+                                                        backgroundColor:
+                                                            style.iconBg,
+                                                        color: style.iconColor,
+                                                    }}
+                                                    aria-hidden="true"
+                                                >
+                                                    <MetaIcon className="size-5" />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-sm font-semibold text-slate-900">
+                                                        {meta.label}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-sm leading-5 text-slate-600">
+                                                        {meta.description}
+                                                    </span>
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    role="switch"
+                                                    aria-checked={enabled}
+                                                    aria-label={meta.label}
+                                                    disabled={form.processing}
+                                                    onClick={() =>
+                                                        handleToggle(
+                                                            type,
+                                                            !enabled,
+                                                        )
+                                                    }
+                                                    className="flex min-h-11 min-w-12 shrink-0 items-center justify-end rounded-xl focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none disabled:cursor-not-allowed"
+                                                >
                                                     <span
-                                                        className="flex size-11 shrink-0 items-center justify-center rounded-[12px]"
-                                                        style={{
-                                                            backgroundColor:
-                                                                style.iconBg,
-                                                            color: style.iconColor,
-                                                        }}
-                                                        aria-hidden="true"
+                                                        className={cn(
+                                                            'inline-flex h-7 w-12 items-center rounded-full px-1 transition-colors duration-150',
+                                                            enabled
+                                                                ? 'justify-end bg-[#0059B8]'
+                                                                : 'justify-start bg-slate-300',
+                                                        )}
                                                     >
-                                                        <MetaIcon className="size-5" />
+                                                        <span className="size-5 rounded-full bg-white shadow" />
                                                     </span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="block text-sm font-semibold text-slate-900">
-                                                            {meta.label}
-                                                        </span>
-                                                        <span className="mt-0.5 block text-sm leading-5 text-slate-500">
-                                                            {meta.description}
-                                                        </span>
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        role="switch"
-                                                        aria-checked={enabled}
-                                                        aria-label={meta.label}
-                                                        disabled={
-                                                            form.processing
-                                                        }
-                                                        onClick={() =>
-                                                            handleToggle(
-                                                                type,
-                                                                !enabled,
-                                                            )
-                                                        }
-                                                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-end rounded-[12px] transition focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 focus-visible:outline-none disabled:cursor-not-allowed"
-                                                    >
-                                                        <span
-                                                            className={cn(
-                                                                'inline-flex h-7 w-12 items-center rounded-full px-1 transition-colors duration-200',
-                                                                enabled
-                                                                    ? 'justify-end bg-[#0080FF]'
-                                                                    : 'justify-start bg-slate-200',
-                                                            )}
-                                                        >
-                                                            <span className="size-5 rounded-full bg-white shadow" />
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                                {typeof error === 'string' &&
-                                                error.length > 0 ? (
+                                                </button>
+                                            </div>
+                                            {typeof error === 'string' &&
+                                                error.length > 0 && (
                                                     <p
                                                         role="alert"
-                                                        className="pb-3 pl-14 text-sm text-rose-600"
+                                                        className="pt-2 pl-14 text-sm text-[#991B1B]"
                                                     >
                                                         {error}
                                                     </p>
-                                                ) : null}
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </CardContent>
-                        </Card>
+                                                )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
 
-                        {/* Sticky action bar — satu CTA utama */}
-                        <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-                            <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center">
-                                {form.recentlySuccessful && !form.processing ? (
-                                    <p
-                                        role="status"
-                                        className="flex items-center gap-1.5 text-sm font-medium text-emerald-600"
-                                    >
-                                        <CheckCircle2 className="size-4" />
-                                        Perubahan tersimpan
-                                    </p>
-                                ) : null}
-                                <Button
-                                    type="submit"
-                                    disabled={form.processing}
-                                    className="h-11 w-full sm:ml-auto sm:w-auto sm:px-6"
+                        <div className="hidden items-center justify-between gap-3 pt-2 lg:flex">
+                            {form.recentlySuccessful && !form.processing ? (
+                                <p
+                                    role="status"
+                                    className="flex items-center gap-1.5 text-sm font-semibold text-[#166534]"
                                 >
-                                    {form.processing ? (
-                                        <>
-                                            <Loader2 className="size-4 animate-spin" />
-                                            Menyimpan...
-                                        </>
-                                    ) : (
-                                        'Simpan Perubahan'
-                                    )}
-                                </Button>
-                            </div>
+                                    <CheckCircle2
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Perubahan tersimpan
+                                </p>
+                            ) : (
+                                <span />
+                            )}
+                            <Button type="submit" disabled={form.processing}>
+                                {form.processing ? (
+                                    <>
+                                        <Loader2 className="size-4 animate-spin" />
+                                        Menyimpan...
+                                    </>
+                                ) : (
+                                    'Simpan Perubahan'
+                                )}
+                            </Button>
                         </div>
                     </form>
                 )}
-            </main>
-        </div>
+            </div>
+
+            {entries.length > 0 && (
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:hidden">
+                    <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+                        {form.recentlySuccessful && !form.processing ? (
+                            <p
+                                role="status"
+                                className="flex items-center gap-1.5 text-xs font-semibold text-[#166534]"
+                            >
+                                <CheckCircle2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Tersimpan
+                            </p>
+                        ) : (
+                            <span className="text-xs font-medium text-slate-600">
+                                Perubahan belum disimpan
+                            </span>
+                        )}
+                        <Button
+                            type="submit"
+                            form={PREFS_FORM_ID}
+                            disabled={form.processing}
+                        >
+                            {form.processing ? 'Menyimpan...' : 'Simpan'}
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </>
     );
 }
+
+NotificationPreferencesPage.layout = {
+    hideBottomNav: true,
+};

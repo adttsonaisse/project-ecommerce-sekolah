@@ -60,7 +60,7 @@ export interface HeaderNotificationData {
 }
 
 // Notification preference types (NotificationPreferencesController:
-// keyBy('type'), in-app only — email_enabled selalu false di MVP)
+// keyBy('type'), in-app only; email_enabled selalu false di MVP)
 export type NotificationPreferenceType =
     | 'order'
     | 'stock'

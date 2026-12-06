@@ -15,6 +15,14 @@ import { NotificationDropdown } from '@/components/notifications/notification-dr
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
@@ -31,7 +39,7 @@ import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
 const userMenuClassName =
-    'w-56 rounded-[14px] bg-white text-slate-900 ring-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.08)] [&_[data-slot=dropdown-menu-item]]:text-slate-700 [&_[data-slot=dropdown-menu-item]]:focus:bg-slate-100 [&_[data-slot=dropdown-menu-item]]:focus:text-slate-900 [&_[data-slot=dropdown-menu-label]]:text-slate-500 [&_[data-slot=dropdown-menu-separator]]:bg-slate-200';
+    'w-60 rounded-xl border border-[#E6E2D8] bg-white text-[#111827] shadow-lg [&_[data-slot=dropdown-menu-item]]:text-[#111827] [&_[data-slot=dropdown-menu-item]]:focus:bg-[#F3F1EC] [&_[data-slot=dropdown-menu-label]]:text-[#57534E] [&_[data-slot=dropdown-menu-separator]]:bg-[#E6E2D8]';
 
 export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =
@@ -40,9 +48,8 @@ export function AppHeader() {
     const { isCurrentUrl } = useCurrentUrl();
     const [search, setSearch] = useState(() => getSearchParam(url));
     const [syncedUrl, setSyncedUrl] = useState(url);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-    // Sinkronkan input search saat navigasi Inertia mengubah URL
-    // (mis. setelah submit, tombol back, atau link berkunci search).
     if (url !== syncedUrl) {
         setSyncedUrl(url);
         setSearch(getSearchParam(url));
@@ -57,39 +64,61 @@ export function AppHeader() {
 
     const submitSearch = (event: React.FormEvent) => {
         event.preventDefault();
-
+        setMobileSearchOpen(false);
         router.visit(query ? home({ query: { search: query } }) : home());
     };
 
     const clearSearch = () => {
         setSearch('');
+        setMobileSearchOpen(false);
         router.visit(home());
     };
 
     return (
-        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur supports-[backdrop-filter]:bg-white/90">
-            <div className="mx-auto flex h-[72px] w-full max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+        <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-[#FAF9F6]/95 backdrop-blur-sm">
+            <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
+                <div className="flex min-w-0 items-center gap-2 lg:shrink-0">
                     <Link
                         href={home()}
                         prefetch
-                        className="flex shrink-0 items-center gap-2 text-slate-900"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
                     >
                         <AppLogo title="EduCart" subtitle={null} />
                     </Link>
                 </div>
 
-                <SearchForm
-                    search={search}
-                    onSearchChange={setSearch}
+                <form
                     onSubmit={submitSearch}
-                    onClear={clearSearch}
-                    formClassName="relative hidden w-full max-w-2xl md:block"
-                    iconClassName="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-slate-400"
-                    clearButtonClassName="absolute top-1/2 right-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 focus-visible:outline-none"
-                />
+                    className="relative hidden w-full max-w-xl md:block"
+                >
+                    <Search
+                        className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-[#57534E]"
+                        aria-hidden="true"
+                    />
+                    <Input
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        className="h-11 rounded-[10px] border-[#E6E2D8] bg-white pr-11 pl-10 text-sm text-[#111827] placeholder:text-[#57534E] focus-visible:border-[#0059B8]"
+                        placeholder="Cari seragam, alat praktik, atau makanan sekolah..."
+                        type="search"
+                        aria-label="Cari produk sekolah"
+                    />
+                    {search && (
+                        <button
+                            type="button"
+                            onClick={clearSearch}
+                            className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#57534E] transition hover:bg-[#F3F1EC] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                            aria-label="Hapus pencarian"
+                        >
+                            <X className="size-4" aria-hidden="true" />
+                        </button>
+                    )}
+                </form>
 
-                <nav className="hidden items-center gap-1 lg:flex">
+                <nav
+                    aria-label="Navigasi utama pembeli"
+                    className="hidden items-center gap-1 lg:flex"
+                >
                     {navItems.map((item) => (
                         <BuyerNavLink
                             key={item.title}
@@ -100,36 +129,97 @@ export function AppHeader() {
                 </nav>
 
                 <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+                    <Dialog
+                        open={mobileSearchOpen}
+                        onOpenChange={setMobileSearchOpen}
+                    >
+                        <DialogTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Cari produk"
+                                className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#111827] md:hidden"
+                            >
+                                <Search className="size-5" aria-hidden="true" />
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="rounded-2xl border-[#E6E2D8] bg-[#FAF9F6] sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Cari Produk EduCart</DialogTitle>
+                                <DialogDescription>
+                                    Temukan perlengkapan sekolah, produk UP
+                                    jurusan, dan karya siswa.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <form onSubmit={submitSearch} className="space-y-3">
+                                <div className="relative">
+                                    <Search
+                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#57534E]"
+                                        aria-hidden="true"
+                                    />
+                                    <Input
+                                        value={search}
+                                        onChange={(event) =>
+                                            setSearch(event.target.value)
+                                        }
+                                        placeholder="Ketik nama produk..."
+                                        type="search"
+                                        aria-label="Cari produk sekolah"
+                                        className="border-[#E6E2D8] bg-white pl-10"
+                                        autoFocus
+                                    />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Button type="submit" className="flex-1">
+                                        Cari Sekarang
+                                    </Button>
+                                    {search && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={clearSearch}
+                                        >
+                                            Reset
+                                        </Button>
+                                    )}
+                                </div>
+                            </form>
+                        </DialogContent>
+                    </Dialog>
+
                     {canShop && (
                         <>
                             <Button
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative size-11 rounded-[12px] text-slate-500 hover:bg-slate-100 hover:text-[#0080FF]"
+                                className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8]"
                             >
                                 <Link
                                     href={wishlistIndex()}
                                     aria-label="Wishlist"
-                                    title="Wishlist"
                                 >
-                                    <Heart className="size-5" />
+                                    <Heart
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                 </Link>
                             </Button>
+
                             <Button
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative size-11 rounded-[12px] text-slate-500 hover:bg-slate-100 hover:text-[#0080FF]"
+                                className="relative hidden rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8] lg:inline-flex"
                             >
-                                <Link
-                                    href={cartIndex()}
-                                    aria-label="Keranjang"
-                                    title="Keranjang"
-                                >
-                                    <ShoppingCart className="size-5" />
+                                <Link href={cartIndex()} aria-label="Keranjang">
+                                    <ShoppingCart
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                     {Boolean(buyerHeader?.cartItemsCount) && (
-                                        <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#0080FF] px-1.5 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-white">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-[#FAF9F6] tabular-nums">
                                             {buyerHeader?.cartItemsCount}
                                         </span>
                                     )}
@@ -140,8 +230,8 @@ export function AppHeader() {
                                 notifications={buyerHeader?.notifications}
                                 unreadCount={notificationBadge?.count ?? 0}
                                 ariaLabel="Notifikasi"
-                                emptyTitle="Tidak ada notifikasi baru"
-                                emptyText="Kabar terbaru soal pesanan Anda akan muncul di sini"
+                                emptyTitle="Belum ada notifikasi baru"
+                                emptyText="Kabar terbaru soal pesanan kamu akan muncul di sini."
                             >
                                 <NotificationBellTrigger
                                     count={notificationBadge?.count ?? 0}
@@ -152,18 +242,14 @@ export function AppHeader() {
                     )}
 
                     {!auth.user && (
-                        <>
-                            <Button
-                                asChild
-                                variant="ghost"
-                                className="h-11 px-5"
-                            >
-                                <Link href={login()}>Login</Link>
+                        <div className="hidden items-center gap-2 sm:flex">
+                            <Button asChild variant="ghost">
+                                <Link href={login()}>Masuk</Link>
                             </Button>
-                            <Button asChild className="h-11 px-5">
-                                <Link href={register()}>Register</Link>
+                            <Button asChild>
+                                <Link href={register()}>Daftar</Link>
                             </Button>
-                        </>
+                        </div>
                     )}
 
                     {auth.user && (
@@ -172,21 +258,24 @@ export function AppHeader() {
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="h-11 rounded-[12px] px-1.5 text-slate-900 hover:bg-slate-100 md:px-2"
+                                    className="h-11 gap-2 rounded-[10px] px-1.5 text-[#111827] hover:bg-[#F3F1EC] md:px-2"
                                 >
-                                    <Avatar className="size-8 overflow-hidden rounded-full border border-slate-200">
+                                    <Avatar className="size-8 overflow-hidden rounded-full border border-[#E6E2D8]">
                                         <AvatarImage
                                             src={auth.user.avatar}
                                             alt={auth.user.name}
                                         />
-                                        <AvatarFallback className="rounded-full bg-[#EFF8FF] text-sm font-semibold text-[#0080FF]">
+                                        <AvatarFallback className="rounded-full bg-[#EDF4FC] text-xs font-bold text-[#004999]">
                                             {getInitials(auth.user.name)}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <span className="hidden max-w-36 truncate text-sm font-medium text-slate-800 md:block">
+                                    <span className="hidden max-w-36 truncate text-sm font-semibold text-[#111827] md:block">
                                         {auth.user.name}
                                     </span>
-                                    <ChevronDown className="hidden size-4 text-slate-400 md:block" />
+                                    <ChevronDown
+                                        className="hidden size-4 text-[#57534E] md:block"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
@@ -199,16 +288,6 @@ export function AppHeader() {
                     )}
                 </div>
             </div>
-
-            <SearchForm
-                search={search}
-                onSearchChange={setSearch}
-                onSubmit={submitSearch}
-                onClear={clearSearch}
-                formClassName="relative px-4 pb-3 sm:px-6 md:hidden"
-                iconClassName="pointer-events-none absolute top-[14px] left-7 size-4 text-slate-400 sm:left-9"
-                clearButtonClassName="absolute top-[8px] right-7 flex size-9 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:right-9"
-            />
         </header>
     );
 }
@@ -224,51 +303,6 @@ function getSearchParam(pageUrl: string): string {
     }
 }
 
-type SearchFormProps = {
-    search: string;
-    onSearchChange: (value: string) => void;
-    onSubmit: (event: React.FormEvent) => void;
-    onClear: () => void;
-    formClassName: string;
-    iconClassName: string;
-    clearButtonClassName: string;
-};
-
-function SearchForm({
-    search,
-    onSearchChange,
-    onSubmit,
-    onClear,
-    formClassName,
-    iconClassName,
-    clearButtonClassName,
-}: SearchFormProps) {
-    return (
-        <form onSubmit={onSubmit} className={formClassName}>
-            <Search className={iconClassName} />
-            <Input
-                value={search}
-                onChange={(event) => onSearchChange(event.target.value)}
-                className="h-11 rounded-[10px] border-slate-200 bg-white pr-11 pl-10 text-sm text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] focus-visible:border-[#0080FF] focus-visible:ring-[#0080FF]/20"
-                placeholder="Cari produk, kategori, atau brand..."
-                type="search"
-                aria-label="Cari produk, kategori, atau brand"
-            />
-            {search && (
-                <button
-                    type="button"
-                    onClick={onClear}
-                    className={clearButtonClassName}
-                    aria-label="Hapus pencarian"
-                    title="Hapus pencarian"
-                >
-                    <X className="size-4" />
-                </button>
-            )}
-        </form>
-    );
-}
-
 function BuyerNavLink({
     item,
     isActive,
@@ -282,23 +316,24 @@ function BuyerNavLink({
         <Link
             href={item.href}
             prefetch
+            aria-current={isActive ? 'page' : undefined}
             className={cn(
-                'flex h-11 items-center gap-2 rounded-[12px] px-3.5 text-sm font-semibold text-slate-500 transition duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 focus-visible:outline-none',
+                'flex h-11 items-center gap-2 rounded-[10px] px-3.5 text-sm font-semibold text-[#4B5563] transition-colors hover:bg-[#F3F1EC] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
                 isActive &&
-                    'bg-[#EFF8FF] text-[#0080FF] shadow-[inset_0_0_0_1px_rgba(0,128,255,0.12)] hover:bg-[#EFF8FF]',
+                    'bg-[#EDF4FC] text-[#004999] ring-1 ring-[#C7DEF9] hover:bg-[#EDF4FC]',
             )}
         >
-            {Icon && <Icon className="size-4" />}
-            {item.title}
+            {Icon && <Icon className="size-4" aria-hidden="true" />}
+            <span>{item.title}</span>
         </Link>
     );
 }
 
 function getBuyerNavItems(isBuyer: boolean): NavItem[] {
     return [
-        { title: 'Home', href: home(), icon: HomeIcon },
+        { title: 'Beranda', href: home(), icon: HomeIcon },
         ...(isBuyer
-            ? [{ title: 'Orders', href: ordersIndex(), icon: PackageCheck }]
+            ? [{ title: 'Pesanan', href: ordersIndex(), icon: PackageCheck }]
             : []),
     ];
 }

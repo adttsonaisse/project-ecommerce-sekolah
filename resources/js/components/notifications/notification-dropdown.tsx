@@ -41,7 +41,7 @@ type NotificationDropdownProps = {
 type FilterTab = 'all' | 'unread';
 
 /**
- * Shared bell panel for every role — adaptive:
+ * Shared bell panel for every role (adaptive):
  * - desktop: anchored DropdownMenuContent
  * - mobile: bottom Sheet 85vh
  * Includes filter tabs Semua / Belum dibaca.
@@ -78,7 +78,7 @@ export function NotificationDropdown({
     const displayUnread = unreadCount > 99 ? '99+' : String(unreadCount);
 
     // Route POST /notifications/mark-all-as-read tidak bernama sehingga tidak
-    // punya helper Wayfinder — turunkan dari helper index agar prefix path
+    // punya helper Wayfinder - turunkan dari helper index agar prefix path
     // tetap mengikuti definisi route terpusat.
     const markAllAsReadUrl = `${notificationsIndex().url}/mark-all-as-read`;
 
@@ -293,7 +293,7 @@ export function NotificationDropdown({
                                     <button
                                         type="button"
                                         onClick={markAllAsRead}
-                                        className="shrink-0 text-xs font-semibold whitespace-nowrap text-[#0080FF] hover:text-[#006FE0]"
+                                        className="min-h-11 shrink-0 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap text-[#0059B8] hover:bg-[#EDF4FC]"
                                     >
                                         Tandai semua dibaca
                                     </button>
@@ -301,12 +301,12 @@ export function NotificationDropdown({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    size="icon-sm"
+                                    size="icon"
                                     onClick={() => setOpen(false)}
-                                    className="size-8 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                                    className="shrink-0 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                                     aria-label="Tutup notifikasi"
                                 >
-                                    <X className="size-4" />
+                                    <X className="size-4" aria-hidden="true" />
                                 </Button>
                             </div>
                         </div>

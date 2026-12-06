@@ -1,11 +1,5 @@
 import { ClipboardList } from 'lucide-react';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { WorkspaceSection } from '@/components/workspace';
 
 type UpJurusanLike = {
     name: string;
@@ -43,7 +37,7 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
         {
             label: 'Titipan aktif',
             value: `${formatNumber(up.summary.active_consignment_count)} titipan`,
-            hint: 'Approved/Received',
+            hint: 'Disetujui / Diterima',
         },
         {
             label: 'Stok tersedia',
@@ -53,44 +47,41 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
     ];
 
     return (
-        <Card className="rounded-xl border-slate-200 shadow-sm">
-            <CardHeader className="border-b border-slate-100">
-                <CardTitle>Ringkasan {up.name}</CardTitle>
-                <CardDescription>
-                    Snapshot operasional untuk monitoring harian
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 p-5">
+        <WorkspaceSection
+            title={`Ringkasan ${up.name}`}
+            description="Snapshot operasional untuk pemantauan harian."
+        >
+            <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                     {summaryItems.map((item) => (
                         <div
                             key={item.label}
-                            className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+                            className="rounded-lg border border-slate-200 bg-slate-50 p-3"
                         >
-                            <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                            <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
                                 {item.label}
                             </p>
                             <p className="mt-1 text-base font-semibold text-slate-900 tabular-nums">
                                 {item.value}
                             </p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-slate-600">
                                 {item.hint}
                             </p>
                         </div>
                     ))}
                 </div>
-                <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
-                    <p className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
                         <ClipboardList className="size-4" />
-                        Picket bertugas
+                        Petugas Piket Bertugas
                     </p>
-                    <p className="mt-2 text-sm leading-6 text-blue-700">
+                    <p className="mt-1.5 text-sm leading-6 text-[#004999]">
                         {up.summary.picket_names.length > 0
                             ? up.summary.picket_names.join(', ')
-                            : 'Belum ada picket officer.'}
+                            : 'Belum ada petugas piket.'}
                     </p>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </WorkspaceSection>
     );
 }

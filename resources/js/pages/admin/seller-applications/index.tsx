@@ -12,15 +12,9 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -30,6 +24,16 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    WorkspaceEmptyState,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection,
+    WorkspaceStatusBadge
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
 
 type SellerApplication = {
     id: number;
@@ -44,6 +48,13 @@ type SellerApplication = {
 type Props = {
     sellerApplications: {
         data: SellerApplication[];
+        links?: PaginationLinkItem[];
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+        current_page?: number;
+        last_page?: number;
+        from?: number | null;
+        to?: number | null;
         total: number;
     };
 };
@@ -60,99 +71,134 @@ export default function AdminSellerApplicationsIndex({
 }: Props) {
     return (
         <>
-            <Head title="Pengajuan Seller" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section>
-                        <Badge className="mb-2 rounded-[6px] bg-emerald-50 text-emerald-700">
-                            <Store className="size-3.5" />{' '}
-                            {sellerApplications.total} pengajuan
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Pengajuan Seller
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Review buyer yang ingin membuka toko di EduCart.
-                        </p>
-                    </section>
+            <Head title="Pengajuan Penjual" />
+            <WorkspacePage>
+                <WorkspaceHeader
+                    title="Pengajuan Penjual"
+                    badge={
+                        <WorkspaceStatusBadge
+                            tone={
+                                sellerApplications.total > 0
+                                    ? 'warning'
+                                    : 'success'
+                            }
+                            label={`${sellerApplications.total} pengajuan`}
+                        />
+                    }
+                    description="Tinjau pendaftaran pembeli yang ingin membuka toko di EduCart."
+                />
 
-                    <Card className="gap-0 rounded-[8px] border-slate-100 py-0 shadow-sm">
-                        <CardHeader className="border-b border-slate-100 p-5">
-                            <CardTitle className="flex items-center gap-2">
-                                <Store className="size-5 text-emerald-700" />
-                                Daftar Pengajuan
-                            </CardTitle>
-                            <CardDescription>
-                                Setujui buyer yang datanya sudah siap, atau
-                                tolak jika belum sesuai.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-x-auto">
+                <WorkspaceSection
+                    title="Daftar Pengajuan"
+                    description="Setujui pemohon dengan rencana produk yang jelas, atau tolak beserta alasannya."
+                    noPadding
+                >
+                    {sellerApplications.data.length === 0 ? (
+                        <div className="p-4 sm:p-5">
+                            <WorkspaceEmptyState
+                                icon={Store}
+                                title="Tidak ada pengajuan penjual"
+                                description="Semua pengajuan pembukaan toko sudah selesai ditinjau."
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* Mobile & Tablet Cards */}
+                            <div className="divide-y divide-slate-200 lg:hidden">
+                                {sellerApplications.data.map((application) => (
+                                    <div
+                                        key={application.id}
+                                        className="space-y-3 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="font-heading font-bold text-slate-900">
+                                                    {application.store_name}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-slate-600">
+                                                    {application.user.name} ·{' '}
+                                                    {application.phone}
+                                                </p>
+                                            </div>
+                                            <span className="shrink-0 text-xs font-medium text-slate-600">
+                                                {formatDate(
+                                                    application.created_at,
+                                                )}
+                                            </span>
+                                        </div>
+
+                                        <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+                                            <p>{application.product_plan}</p>
+                                            {application.reason && (
+                                                <p className="mt-1.5 text-xs text-slate-600">
+                                                    Catatan:{' '}
+                                                    {application.reason}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <ApproveButton
+                                                applicationId={application.id}
+                                                fullWidth
+                                            />
+                                            <RejectApplicationDialog
+                                                application={application}
+                                                fullWidth
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Desktop Table */}
+                            <div className="hidden lg:block">
                                 <Table>
                                     <TableHeader>
-                                        <TableRow className="bg-slate-50">
-                                            {[
-                                                'Pemohon',
-                                                'Toko',
-                                                'Rencana Produk',
-                                                'Tanggal',
-                                                'Aksi',
-                                            ].map((heading) => (
-                                                <TableHead
-                                                    key={heading}
-                                                    className="px-5"
-                                                >
-                                                    {heading}
-                                                </TableHead>
-                                            ))}
+                                        <TableRow>
+                                            <TableHead>Pemohon</TableHead>
+                                            <TableHead>Toko</TableHead>
+                                            <TableHead>Rencana Produk</TableHead>
+                                            <TableHead>Tanggal</TableHead>
+                                            <TableHead className="text-right">
+                                                Aksi
+                                            </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {sellerApplications.data.length ===
-                                            0 && (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={5}
-                                                    className="py-10 text-center text-slate-500"
-                                                >
-                                                    Tidak ada pengajuan seller.
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
                                         {sellerApplications.data.map(
                                             (application) => (
                                                 <TableRow key={application.id}>
-                                                    <TableCell className="px-5">
-                                                        <div className="font-medium text-slate-950">
+                                                    <TableCell>
+                                                        <p className="font-semibold text-slate-900">
                                                             {
                                                                 application.user
                                                                     .name
                                                             }
-                                                        </div>
-                                                        <div className="text-xs text-slate-500">
+                                                        </p>
+                                                        <p className="text-xs text-slate-600">
                                                             {
                                                                 application.user
                                                                     .email
                                                             }
-                                                        </div>
+                                                        </p>
                                                     </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <div className="font-medium text-slate-950">
+                                                    <TableCell>
+                                                        <p className="font-semibold text-slate-900">
                                                             {
                                                                 application.store_name
                                                             }
-                                                        </div>
-                                                        <div className="text-xs text-slate-500">
+                                                        </p>
+                                                        <p className="text-xs text-slate-600">
                                                             {application.phone}
-                                                        </div>
+                                                        </p>
                                                     </TableCell>
-                                                    <TableCell className="max-w-sm px-5 text-sm whitespace-normal text-slate-600">
+                                                    <TableCell className="max-w-sm whitespace-normal text-slate-700">
                                                         {
                                                             application.product_plan
                                                         }
                                                         {application.reason && (
-                                                            <p className="mt-1 text-xs text-slate-500">
+                                                            <p className="mt-1 text-xs text-slate-600">
                                                                 Catatan:{' '}
                                                                 {
                                                                     application.reason
@@ -160,33 +206,18 @@ export default function AdminSellerApplicationsIndex({
                                                             </p>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="px-5">
+                                                    <TableCell className="text-slate-600">
                                                         {formatDate(
                                                             application.created_at,
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <div className="flex flex-wrap gap-2">
-                                                            <Form
-                                                                action={`/admin/seller-applications/${application.id}/approve`}
-                                                                method="post"
-                                                            >
-                                                                {({
-                                                                    processing,
-                                                                }) => (
-                                                                    <Button
-                                                                        type="submit"
-                                                                        size="sm"
-                                                                        disabled={
-                                                                            processing
-                                                                        }
-                                                                        className="rounded-[8px] bg-emerald-600 hover:bg-emerald-700"
-                                                                    >
-                                                                        <CheckCircle2 className="size-4" />
-                                                                        Approve
-                                                                    </Button>
-                                                                )}
-                                                            </Form>
+                                                    <TableCell>
+                                                        <div className="flex justify-end gap-2">
+                                                            <ApproveButton
+                                                                applicationId={
+                                                                    application.id
+                                                                }
+                                                            />
                                                             <RejectApplicationDialog
                                                                 application={
                                                                     application
@@ -200,24 +231,67 @@ export default function AdminSellerApplicationsIndex({
                                     </TableBody>
                                 </Table>
                             </div>
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                        </>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspacePagination
+                    links={sellerApplications.links}
+                    prevUrl={sellerApplications.prev_page_url}
+                    nextUrl={sellerApplications.next_page_url}
+                    currentPage={sellerApplications.current_page}
+                    lastPage={sellerApplications.last_page}
+                    from={sellerApplications.from}
+                    to={sellerApplications.to}
+                    total={sellerApplications.total}
+                    itemLabel="pengajuan"
+                />
+            </WorkspacePage>
         </>
     );
 }
 
-AdminSellerApplicationsIndex.layout = {
-    breadcrumbs: [
-        { title: 'Pengajuan Seller', href: '/admin/seller-applications' },
-    ],
-};
+function ApproveButton({
+    applicationId,
+    fullWidth = false,
+}: {
+    applicationId: number;
+    fullWidth?: boolean;
+}) {
+    return (
+        <Form
+            action={`/admin/seller-applications/${applicationId}/approve`}
+            method="post"
+            className={fullWidth ? 'w-full' : undefined}
+        >
+            {({ processing }) => (
+                <Button
+                    type="submit"
+                    size="sm"
+                    disabled={processing}
+                    className={`bg-[#166534] text-white hover:bg-[#14532D] ${fullWidth ? 'w-full' : ''}`}
+                >
+                    {processing ? (
+                        <Spinner />
+                    ) : (
+                        <CheckCircle2
+                            className="size-4"
+                            aria-hidden="true"
+                        />
+                    )}
+                    Setujui
+                </Button>
+            )}
+        </Form>
+    );
+}
 
 function RejectApplicationDialog({
     application,
+    fullWidth = false,
 }: {
     application: SellerApplication;
+    fullWidth?: boolean;
 }) {
     const [reason, setReason] = useState('');
 
@@ -228,24 +302,22 @@ function RejectApplicationDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="rounded-[8px] border-rose-200 text-rose-700 hover:bg-rose-50"
+                    className={`border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60 ${fullWidth ? 'w-full' : ''}`}
                 >
-                    <XCircle className="size-4" />
-                    Reject
+                    <XCircle className="size-4" aria-hidden="true" />
+                    Tolak
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-xl bg-white">
+            <AlertDialogContent className="rounded-2xl bg-white">
                 <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        Tolak pengajuan seller?
-                    </AlertDialogTitle>
+                    <AlertDialogTitle>Tolak pengajuan penjual?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        <span className="font-medium text-slate-900">
+                        Pengajuan toko{' '}
+                        <span className="font-semibold text-slate-900">
                             {application.store_name}
                         </span>{' '}
                         dari {application.user.name} akan ditolak dan pemohon
-                        menerima notifikasi beserta alasan ini. Tulis alasan
-                        yang jelas agar buyer bisa perbaiki pengajuannya.
+                        menerima alasan penolakan ini.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <Form
@@ -256,27 +328,29 @@ function RejectApplicationDialog({
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`reject-app-${application.id}`}>
+                                    Alasan penolakan
+                                </Label>
                                 <Textarea
+                                    id={`reject-app-${application.id}`}
                                     name="rejection_reason"
                                     required
                                     maxLength={1000}
-                                    placeholder="Contoh: Data toko belum lengkap, rencana produk kurang jelas..."
+                                    placeholder="Contoh: Data toko belum lengkap atau rencana produk kurang jelas..."
                                     value={reason}
-                                    onChange={(e) =>
-                                        setReason(e.target.value)
-                                    }
+                                    onChange={(e) => setReason(e.target.value)}
                                     aria-invalid={Boolean(
                                         errors.rejection_reason,
                                     )}
-                                    className="min-h-28 rounded-lg"
+                                    className="min-h-28"
                                 />
                                 <div className="flex items-center justify-between">
                                     <InputError
                                         message={errors.rejection_reason}
                                     />
                                     <span
-                                        className={`text-xs tabular-nums ${reason.length > 900 ? 'text-amber-600' : 'text-slate-400'}`}
+                                        className={`text-xs tabular-nums ${reason.length > 900 ? 'text-[#92400E]' : 'text-slate-600'}`}
                                     >
                                         {reason.length}/1000
                                     </span>
@@ -287,7 +361,6 @@ function RejectApplicationDialog({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="rounded-lg"
                                         disabled={processing}
                                     >
                                         Batal
@@ -296,14 +369,12 @@ function RejectApplicationDialog({
                                 <Button
                                     type="submit"
                                     variant="destructive"
-                                    className="rounded-lg"
-                                    disabled={
-                                        processing || !reason.trim()
-                                    }
+                                    disabled={processing || !reason.trim()}
                                 >
+                                    {processing && <Spinner />}
                                     {processing
                                         ? 'Memproses...'
-                                        : 'Tolak pengajuan'}
+                                        : 'Tolak Pengajuan'}
                                 </Button>
                             </AlertDialogFooter>
                         </>
@@ -313,3 +384,9 @@ function RejectApplicationDialog({
         </AlertDialog>
     );
 }
+
+AdminSellerApplicationsIndex.layout = {
+    breadcrumbs: [
+        { title: 'Pengajuan Penjual', href: '/admin/seller-applications' },
+    ],
+};

@@ -70,13 +70,13 @@ type Props = {
 type RegisterTheme = CSSProperties & Record<`--${string}`, string>;
 
 const selectPortalTheme: RegisterTheme = {
-    '--foreground': '#0F172A',
+    '--foreground': '#111827',
     '--popover': '#FFFFFF',
-    '--popover-foreground': '#0F172A',
-    '--muted-foreground': '#64748B',
-    '--accent': '#EFF8FF',
-    '--accent-foreground': '#0059B8',
-    '--border': '#E2E8F0',
+    '--popover-foreground': '#111827',
+    '--muted-foreground': '#57534E',
+    '--accent': '#EDF4FC',
+    '--accent-foreground': '#004999',
+    '--border': '#E6E2D8',
 };
 
 const steps = [
@@ -283,8 +283,8 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                             isFirst
                                                                 ? 'bg-transparent'
                                                                 : index <= step
-                                                                  ? 'bg-[#0080FF]'
-                                                                  : 'bg-slate-200',
+                                                                  ? 'bg-[#0059B8]'
+                                                                  : 'bg-[#E6E2D8]',
                                                         )}
                                                     />
                                                     <button
@@ -311,16 +311,16 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                                   : ''
                                                         }`}
                                                         className={cn(
-                                                            'flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors',
+                                                            'flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors',
                                                             done &&
-                                                                'border-[#0080FF] bg-[#0080FF] text-white',
+                                                                'border-[#0059B8] bg-[#0059B8] text-white',
                                                             active &&
-                                                                'border-[#0080FF] bg-[#EFF8FF] text-[#0059B8] ring-2 ring-blue-500/20',
+                                                                'border-[#0059B8] bg-[#EDF4FC] text-[#004999] ring-2 ring-[#0059B8]/20',
                                                             !done &&
                                                                 !active &&
-                                                                'border-slate-200 bg-white text-slate-400',
+                                                                'border-[#E6E2D8] bg-white text-[#57534E]',
                                                             done &&
-                                                                'cursor-pointer hover:bg-[#0068D1]',
+                                                                'cursor-pointer hover:bg-[#004999]',
                                                             index >= step &&
                                                                 'cursor-default',
                                                         )}
@@ -338,8 +338,8 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                             isLast
                                                                 ? 'bg-transparent'
                                                                 : index < step
-                                                                  ? 'bg-[#0080FF]'
-                                                                  : 'bg-slate-200',
+                                                                  ? 'bg-[#0059B8]'
+                                                                  : 'bg-[#E6E2D8]',
                                                         )}
                                                     />
                                                 </div>
@@ -347,10 +347,10 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                     className={cn(
                                                         'text-[11px] leading-tight',
                                                         active
-                                                            ? 'font-semibold text-[#0F172A]'
+                                                            ? 'font-semibold text-[#111827]'
                                                             : done
-                                                              ? 'font-medium text-[#0059B8]'
-                                                              : 'text-slate-400',
+                                                              ? 'font-medium text-[#004999]'
+                                                              : 'text-[#57534E]',
                                                     )}
                                                 >
                                                     {item.label}
@@ -372,7 +372,7 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                 }
                                 className="flex flex-col gap-4 motion-safe:animate-[register-step-in_240ms_ease-out]"
                             >
-                                {/* Langkah 1 — tetap di DOM saat pindah langkah supaya nilainya ikut terkirim */}
+                                {/* Langkah 1: tetap di DOM saat pindah langkah supaya nilainya ikut terkirim */}
                                 <div
                                     className={cn(
                                         'flex-col gap-4',
@@ -396,7 +396,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                 type="text"
                                                 required
                                                 autoFocus
-                                                tabIndex={1}
                                                 autoComplete="name"
                                                 name="name"
                                                 value={name}
@@ -435,7 +434,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                 id="email"
                                                 type="email"
                                                 required
-                                                tabIndex={2}
                                                 autoComplete="email"
                                                 name="email"
                                                 value={email}
@@ -476,7 +474,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                 id="phone"
                                                 type="tel"
                                                 required
-                                                tabIndex={3}
                                                 autoComplete="tel"
                                                 inputMode="tel"
                                                 name="phone"
@@ -536,7 +533,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                     className={
                                                         authSelectTriggerClassName
                                                     }
-                                                    tabIndex={4}
                                                     aria-invalid={Boolean(
                                                         mergedErrors.position_id,
                                                     )}
@@ -621,7 +617,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                             className={
                                                                 authSelectTriggerClassName
                                                             }
-                                                            tabIndex={5}
                                                         >
                                                             <SelectValue placeholder="Pilih kelas" />
                                                         </SelectTrigger>
@@ -697,7 +692,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                                             className={
                                                                 authSelectTriggerClassName
                                                             }
-                                                            tabIndex={6}
                                                             aria-invalid={Boolean(
                                                                 mergedErrors.class_id,
                                                             )}
@@ -756,7 +750,7 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                     )}
 
                                     {!isStudent && positionId && (
-                                        <p className="rounded-[8px] border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm leading-6 text-[#475569]">
+                                        <p className="rounded-[8px] border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-sm leading-6 text-[#57534E]">
                                             Akun {selectedPosition?.name} tidak
                                             perlu memilih kelas dan jurusan.
                                         </p>
@@ -772,7 +766,7 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                     aria-hidden={step !== 2}
                                 >
                                     {(name.trim() || email.trim()) && (
-                                        <div className="rounded-[8px] border border-[#BCE0FF] bg-[#EFF8FF] px-3 py-2.5 text-sm leading-6 text-[#0F172A]">
+                                        <div className="rounded-[8px] border border-[#BCE0FF] bg-[#EDF4FC] px-3 py-2.5 text-sm leading-6 text-[#111827]">
                                             Mendaftar sebagai{' '}
                                             <span className="font-semibold">
                                                 {name.trim() || email.trim()}
@@ -803,7 +797,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                             <PasswordInput
                                                 id="password"
                                                 required
-                                                tabIndex={7}
                                                 autoComplete="new-password"
                                                 name="password"
                                                 value={password}
@@ -846,7 +839,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                             <PasswordInput
                                                 id="password_confirmation"
                                                 required
-                                                tabIndex={8}
                                                 autoComplete="new-password"
                                                 name="password_confirmation"
                                                 value={passwordConfirmation}
@@ -888,7 +880,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                             onClick={handleBack}
                                             disabled={processing}
                                             className={authGhostButtonClassName}
-                                            tabIndex={9}
                                         >
                                             <ArrowLeft className="size-4" />
                                             Kembali
@@ -900,7 +891,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                             onClick={handleNext}
                                             disabled={processing}
                                             className={`${authPrimaryButtonClassName} flex-1`}
-                                            tabIndex={10}
                                         >
                                             Lanjut
                                             <ArrowRight className="size-4" />
@@ -910,7 +900,6 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                             type="submit"
                                             disabled={processing}
                                             className={`${authPrimaryButtonClassName} flex-1`}
-                                            tabIndex={10}
                                             data-test="register-user-button"
                                         >
                                             {processing && <Spinner />}
@@ -919,16 +908,15 @@ export default function Register({ passwordRules, positions, classes }: Props) {
                                         </Button>
                                     )}
                                 </div>
-                                <p className="text-center text-xs font-medium text-slate-400">
+                                <p className="text-center text-xs font-medium text-[#57534E]">
                                     Langkah {step + 1} dari {steps.length}
                                 </p>
                             </div>
 
-                            <div className="border-t border-slate-100 pt-4 text-center text-sm leading-6 text-slate-500">
+                            <div className="border-t border-[#E6E2D8] pt-4 text-center text-sm leading-6 text-[#57534E]">
                                 Sudah punya akun?{' '}
                                 <Link
                                     href={login()}
-                                    tabIndex={11}
                                     className={authMutedLinkClassName}
                                 >
                                     Masuk di sini

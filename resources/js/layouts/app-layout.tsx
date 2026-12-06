@@ -5,9 +5,11 @@ import type { BreadcrumbItem } from '@/types';
 
 export default function AppLayout({
     breadcrumbs = [],
+    hideBottomNav = false,
     children,
 }: {
     breadcrumbs?: BreadcrumbItem[];
+    hideBottomNav?: boolean;
     children: React.ReactNode;
 }) {
     const page = usePage();
@@ -21,5 +23,9 @@ export default function AppLayout({
             ? AppHeaderLayout
             : AppLayoutTemplate;
 
-    return <Layout breadcrumbs={breadcrumbs}>{children}</Layout>;
+    return (
+        <Layout breadcrumbs={breadcrumbs} hideBottomNav={hideBottomNav}>
+            {children}
+        </Layout>
+    );
 }

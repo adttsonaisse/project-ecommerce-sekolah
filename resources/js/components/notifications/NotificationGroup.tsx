@@ -8,30 +8,24 @@ export function NotificationGroup({
     onDismiss,
 }: {
     label: string;
-    items: Array<
-        Notification & { isSelectable?: boolean; isSelected?: boolean }
-    >;
+    items: Notification[];
     onMarkAsRead?: (key: string) => void;
     onDismiss?: (key: string) => void;
 }) {
     return (
         <div className="mb-8">
-            {/* Group header */}
-            <h3 className="mb-3 px-4 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <h3 className="mb-3 px-1 text-xs font-semibold tracking-wider text-[#57534E] uppercase">
                 {label}
             </h3>
 
-            {/* Items */}
-            <div className="space-y-1">
+            <div className="space-y-2.5">
                 {items.map((notification) => (
                     <NotificationItem
                         key={notification.key}
-                        notification={notification as Notification}
+                        notification={notification}
                         onMarkAsRead={onMarkAsRead}
                         onDismiss={onDismiss}
                         showActions={true}
-                        isSelectable={notification.isSelectable ?? false}
-                        isSelected={notification.isSelected ?? false}
                     />
                 ))}
             </div>

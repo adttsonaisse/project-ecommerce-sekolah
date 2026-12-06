@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { Lock } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import InputError from '@/components/input-error';
@@ -32,23 +31,15 @@ export default function Security(props: Props) {
 
             <h1 className="sr-only">Pengaturan keamanan</h1>
 
-            <Card className="rounded-[14px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+            <Card className="rounded-xl border-slate-200 bg-white">
                 <CardHeader className="pb-4">
-                    <div className="flex items-start gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EFF8FF] ring-1 ring-[#BCE0FF]">
-                            <Lock className="size-5 text-[#0080FF]" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <CardTitle className="text-base leading-none font-semibold text-slate-900">
-                                Ubah password
-                            </CardTitle>
-                            <CardDescription className="mt-1.5 line-clamp-none text-sm leading-5 text-slate-500">
-                                Gunakan password yang kuat untuk menjaga akun
-                                tetap aman. Jangan bagikan password kepada siapa
-                                pun.
-                            </CardDescription>
-                        </div>
-                    </div>
+                    <CardTitle className="text-base font-semibold text-slate-900">
+                        Ubah Password
+                    </CardTitle>
+                    <CardDescription className="text-sm leading-5 text-slate-600">
+                        Gunakan password yang kuat untuk menjaga akun tetap aman
+                        dan jangan bagikan ke siapa pun.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Form
@@ -75,7 +66,7 @@ export default function Security(props: Props) {
                     >
                         {({ errors, processing }) => (
                             <>
-                                <div className="grid gap-2">
+                                <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="current_password"
                                         className="text-sm font-medium text-slate-700"
@@ -97,7 +88,7 @@ export default function Security(props: Props) {
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
+                                <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password"
                                         className="text-sm font-medium text-slate-700"
@@ -115,15 +106,15 @@ export default function Security(props: Props) {
                                         passwordrules={props.passwordRules}
                                     />
 
-                                    <p className="text-xs leading-4 text-slate-500">
-                                        Minimal 8 karakter, kombinasi huruf
-                                        besar, huruf kecil, angka, dan simbol
-                                        lebih aman.
+                                    <p className="text-xs leading-4 text-slate-600">
+                                        Minimal 8 karakter dengan kombinasi
+                                        huruf besar, huruf kecil, angka, dan
+                                        simbol.
                                     </p>
                                     <InputError message={errors.password} />
                                 </div>
 
-                                <div className="grid gap-2">
+                                <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password_confirmation"
                                         className="text-sm font-medium text-slate-700"
@@ -145,20 +136,20 @@ export default function Security(props: Props) {
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">
                                     <Button
                                         disabled={processing}
                                         data-test="update-password-button"
-                                        className="h-11 rounded-xl px-5 font-semibold"
+                                        className="min-h-11 px-5 font-semibold sm:min-h-9"
                                     >
                                         {processing && (
                                             <Spinner className="size-4" />
                                         )}
                                         {processing
                                             ? 'Menyimpan...'
-                                            : 'Simpan password'}
+                                            : 'Simpan Password'}
                                     </Button>
-                                    <span className="text-xs text-slate-500">
+                                    <span className="text-xs text-slate-600">
                                         Password akan langsung berlaku untuk
                                         login berikutnya.
                                     </span>

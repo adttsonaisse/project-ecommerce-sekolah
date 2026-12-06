@@ -12,16 +12,10 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -30,7 +24,17 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
 
 type AdminCategory = {
     id: number;
@@ -42,6 +46,11 @@ type AdminCategory = {
 type Props = {
     categories: {
         data: AdminCategory[];
+        links?: PaginationLinkItem[];
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+        current_page?: number;
+        last_page?: number;
         from: number | null;
         to: number | null;
         total: number;
@@ -54,6 +63,8 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
     const [q, setQ] = useState(filters.q);
     const [name, setName] = useState('');
     const [editing, setEditing] = useState<Record<number, string>>({});
+    const [creating, setCreating] = useState(false);
+    const [busyId, setBusyId] = useState<number | null>(null);
 
     const submitFilters = (event: React.FormEvent) => {
         event.preventDefault();
@@ -65,261 +76,353 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
 
     const createCategory = (event: React.FormEvent) => {
         event.preventDefault();
+        setCreating(true);
         router.post(
             '/admin/categories',
             { name },
             {
                 preserveScroll: true,
                 onSuccess: () => setName(''),
+                onFinish: () => setCreating(false),
             },
         );
     };
 
     const updateCategory = (category: AdminCategory) => {
+        setBusyId(category.id);
         router.put(
             `/admin/categories/${category.id}`,
             { name: editing[category.id] ?? category.name },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onFinish: () => setBusyId(null),
+            },
         );
     };
 
     const deleteCategory = (category: AdminCategory) => {
+        setBusyId(category.id);
         router.delete(`/admin/categories/${category.id}`, {
             preserveScroll: true,
+            onFinish: () => setBusyId(null),
         });
     };
 
     return (
         <>
-            <Head title="Admin Kategori" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section>
-                        <Badge className="mb-2 rounded-[6px] bg-blue-50 text-blue-700">
-                            <Tags className="size-3.5" /> {categories.total}{' '}
-                            kategori
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Kategori
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Kelola kategori katalog produk.
-                        </p>
-                    </section>
+            <Head title="Kategori Admin" />
+            <WorkspacePage>
+                <WorkspaceHeader
+                    title="Kategori Produk"
+                    description={`Kelola pengelompokan produk di katalog (${categories.total} kategori terdaftar).`}
+                />
 
-                    {(flash.success || flash.error || errors.category) && (
-                        <div
-                            role="status"
-                            className={cn(
-                                'rounded-[8px] border px-4 py-3 text-sm',
-                                flash.error || errors.category
-                                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                            )}
-                        >
-                            {errors.category || flash.error || flash.success}
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={errors.category || flash.error}
+                />
+
+                <WorkspaceSection
+                    title="Tambah Kategori Baru"
+                    description="Slug URL akan dibuat otomatis dari nama kategori."
+                >
+                    <form
+                        onSubmit={createCategory}
+                        className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start"
+                    >
+                        <div className="space-y-1.5">
+                            <Label htmlFor="create-category-name">
+                                Nama kategori
+                            </Label>
+                            <Input
+                                id="create-category-name"
+                                value={name}
+                                onChange={(event) =>
+                                    setName(event.target.value)
+                                }
+                                placeholder="Contoh: Seragam Sekolah"
+                                required
+                                aria-invalid={Boolean(errors.name)}
+                            />
+                            <InputError message={errors.name} />
                         </div>
-                    )}
+                        <Button
+                            type="submit"
+                            disabled={creating}
+                            className="sm:mt-6"
+                        >
+                            {creating && <Spinner />}
+                            Simpan Kategori
+                        </Button>
+                    </form>
+                </WorkspaceSection>
 
-                    <Card className="rounded-[8px] border-slate-100 shadow-sm">
-                        <CardHeader>
-                            <CardTitle>Tambah Kategori</CardTitle>
-                            <CardDescription>
-                                Nama kategori akan dibuat menjadi slug otomatis.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={createCategory}
-                                className="grid gap-2 sm:grid-cols-[1fr_auto]"
-                            >
-                                <div>
-                                    <Input
-                                        value={name}
-                                        onChange={(event) =>
-                                            setName(event.target.value)
-                                        }
-                                        placeholder="Nama kategori"
-                                        className="rounded-[8px] border-slate-200 bg-white"
-                                    />
-                                    <InputError message={errors.name} />
-                                </div>
-                                <Button type="submit" className="rounded-[8px]">
-                                    Simpan
+                <WorkspaceFilterBar onSubmit={submitFilters}>
+                    <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                        <div className="relative">
+                            <Label htmlFor="search-category" className="sr-only">
+                                Cari kategori
+                            </Label>
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-600"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="search-category"
+                                value={q}
+                                onChange={(event) => setQ(event.target.value)}
+                                placeholder="Cari nama atau slug kategori..."
+                                className="pl-10"
+                            />
+                        </div>
+                        <div className="flex gap-2">
+                            <Button type="submit" className="flex-1 sm:flex-none">
+                                Terapkan
+                            </Button>
+                            {filters.q && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setQ('');
+                                        router.get('/admin/categories');
+                                    }}
+                                >
+                                    Reset
                                 </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
+                            )}
+                        </div>
+                    </div>
+                </WorkspaceFilterBar>
 
-                    <Card className="gap-0 rounded-[8px] border-slate-100 py-0 shadow-sm">
-                        <CardHeader className="border-b border-slate-100 p-5">
-                            <CardTitle>Daftar Kategori</CardTitle>
-                            <CardDescription>
-                                {categories.from ?? 0}-{categories.to ?? 0} dari{' '}
-                                {categories.total} kategori
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <form
-                                onSubmit={submitFilters}
-                                className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[1fr_auto]"
-                            >
-                                <label className="relative">
-                                    <span className="sr-only">
-                                        Cari kategori
-                                    </span>
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-                                    <Input
-                                        value={q}
-                                        onChange={(event) =>
-                                            setQ(event.target.value)
-                                        }
-                                        placeholder="Cari kategori"
-                                        className="rounded-[8px] border-slate-200 bg-white pl-9"
-                                    />
-                                </label>
-                                <Button type="submit" className="rounded-[8px]">
-                                    Terapkan
-                                </Button>
-                            </form>
+                <WorkspaceSection
+                    title="Daftar Kategori"
+                    description={`${categories.from ?? 0} sampai ${categories.to ?? 0} dari ${categories.total} kategori`}
+                    noPadding
+                >
+                    {categories.data.length === 0 ? (
+                        <div className="p-4 sm:p-5">
+                            <WorkspaceEmptyState
+                                icon={Tags}
+                                title="Kategori tidak ditemukan"
+                                description="Tambahkan kategori baru di atas atau ubah kata kunci pencarian."
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* Mobile Cards */}
+                            <div className="divide-y divide-slate-200 md:hidden">
+                                {categories.data.map((category) => (
+                                    <div
+                                        key={category.id}
+                                        className="space-y-3 p-4"
+                                    >
+                                        <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                                            <span>Slug: {category.slug}</span>
+                                            <span className="font-semibold tabular-nums">
+                                                {category.products_count} produk
+                                            </span>
+                                        </div>
 
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        <TableHead className="px-5">
-                                            Nama
-                                        </TableHead>
-                                        <TableHead className="px-5">
-                                            Slug
-                                        </TableHead>
-                                        <TableHead className="px-5">
-                                            Produk
-                                        </TableHead>
-                                        <TableHead className="px-5 text-right">
-                                            Aksi
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {categories.data.length === 0 && (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={4}
-                                                className="py-10 text-center text-slate-500"
+                                        <div className="space-y-1.5">
+                                            <Label
+                                                htmlFor={`cat-mobile-${category.id}`}
                                             >
-                                                Tidak ada kategori.
-                                            </TableCell>
+                                                Nama kategori
+                                            </Label>
+                                            <Input
+                                                id={`cat-mobile-${category.id}`}
+                                                value={
+                                                    editing[category.id] ??
+                                                    category.name
+                                                }
+                                                onChange={(event) =>
+                                                    setEditing({
+                                                        ...editing,
+                                                        [category.id]:
+                                                            event.target.value,
+                                                    })
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                disabled={
+                                                    busyId === category.id
+                                                }
+                                                className="flex-1"
+                                                onClick={() =>
+                                                    updateCategory(category)
+                                                }
+                                            >
+                                                {busyId === category.id && (
+                                                    <Spinner />
+                                                )}
+                                                Perbarui
+                                            </Button>
+                                            <DeleteCategoryDialog
+                                                category={category}
+                                                busy={busyId === category.id}
+                                                onDelete={() =>
+                                                    deleteCategory(category)
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Desktop Table */}
+                            <div className="hidden md:block">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Nama Kategori</TableHead>
+                                            <TableHead>Slug</TableHead>
+                                            <TableHead>Produk</TableHead>
+                                            <TableHead className="text-right">
+                                                Aksi
+                                            </TableHead>
                                         </TableRow>
-                                    )}
-                                    {categories.data.map((category) => (
-                                        <TableRow key={category.id}>
-                                            <TableCell className="px-5">
-                                                <Input
-                                                    value={
-                                                        editing[category.id] ??
-                                                        category.name
-                                                    }
-                                                    onChange={(event) =>
-                                                        setEditing({
-                                                            ...editing,
-                                                            [category.id]:
-                                                                event.target
-                                                                    .value,
-                                                        })
-                                                    }
-                                                    className="h-9 rounded-[8px] border-slate-200 bg-white"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="px-5 text-slate-500">
-                                                {category.slug}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {category.products_count}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <div className="flex justify-end gap-2">
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        className="rounded-[8px]"
-                                                        onClick={() =>
-                                                            updateCategory(
-                                                                category,
-                                                            )
+                                    </TableHeader>
+                                    <TableBody>
+                                        {categories.data.map((category) => (
+                                            <TableRow key={category.id}>
+                                                <TableCell>
+                                                    <Input
+                                                        aria-label={`Nama kategori ${category.name}`}
+                                                        value={
+                                                            editing[
+                                                                category.id
+                                                            ] ?? category.name
                                                         }
-                                                    >
-                                                        Update
-                                                    </Button>
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger
-                                                            asChild
+                                                        onChange={(event) =>
+                                                            setEditing({
+                                                                ...editing,
+                                                                [category.id]:
+                                                                    event.target
+                                                                        .value,
+                                                            })
+                                                        }
+                                                        className="max-w-sm"
+                                                    />
+                                                </TableCell>
+                                                <TableCell className="text-slate-600">
+                                                    {category.slug}
+                                                </TableCell>
+                                                <TableCell className="tabular-nums">
+                                                    {category.products_count}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex justify-end gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            disabled={
+                                                                busyId ===
+                                                                category.id
+                                                            }
+                                                            onClick={() =>
+                                                                updateCategory(
+                                                                    category,
+                                                                )
+                                                            }
                                                         >
-                                                            <Button
-                                                                type="button"
-                                                                size="icon"
-                                                                variant="outline"
-                                                                className="rounded-[8px] border-rose-200 text-rose-700 hover:bg-rose-50"
-                                                                aria-label={`Hapus ${category.name}`}
-                                                            >
-                                                                <Trash2 className="size-4" />
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>
-                                                                    Hapus
-                                                                    kategori?
-                                                                </AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Kategori "
-                                                                    {
-                                                                        category.name
-                                                                    }
-                                                                    " akan
-                                                                    dihapus
-                                                                    permanen
-                                                                    jika belum
-                                                                    memiliki
-                                                                    produk.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel
-                                                                    asChild
-                                                                >
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                        className="rounded-[8px]"
-                                                                    >
-                                                                        Batal
-                                                                    </Button>
-                                                                </AlertDialogCancel>
-                                                                <Button
-                                                                    type="button"
-                                                                    className="rounded-[8px] bg-rose-600 text-white hover:bg-rose-700"
-                                                                    onClick={() =>
-                                                                        deleteCategory(
-                                                                            category,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Hapus
-                                                                </Button>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                                                            {busyId ===
+                                                                category.id && (
+                                                                <Spinner />
+                                                            )}
+                                                            Perbarui
+                                                        </Button>
+                                                        <DeleteCategoryDialog
+                                                            category={category}
+                                                            busy={
+                                                                busyId ===
+                                                                category.id
+                                                            }
+                                                            onDelete={() =>
+                                                                deleteCategory(
+                                                                    category,
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspacePagination
+                    links={categories.links}
+                    prevUrl={categories.prev_page_url}
+                    nextUrl={categories.next_page_url}
+                    currentPage={categories.current_page}
+                    lastPage={categories.last_page}
+                    from={categories.from}
+                    to={categories.to}
+                    total={categories.total}
+                    itemLabel="kategori"
+                />
+            </WorkspacePage>
         </>
+    );
+}
+
+function DeleteCategoryDialog({
+    category,
+    busy,
+    onDelete,
+}: {
+    category: AdminCategory;
+    busy: boolean;
+    onDelete: () => void;
+}) {
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    disabled={busy}
+                    className="border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60"
+                    aria-label={`Hapus ${category.name}`}
+                >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-2xl">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Kategori "{category.name}" akan dihapus permanen jika
+                        belum memiliki produk terkait.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel asChild>
+                        <Button type="button" variant="outline">
+                            Batal
+                        </Button>
+                    </AlertDialogCancel>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={onDelete}
+                    >
+                        Hapus Kategori
+                    </Button>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
 

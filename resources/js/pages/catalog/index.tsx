@@ -1,11 +1,18 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { Package, Search, Tags } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Package, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { ProductCard } from '@/components/product/product-card';
 import type { ProductCardProduct } from '@/components/product/product-card';
+import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+    WorkspaceEmptyState,
+    WorkspacePagination,
+} from '@/components/workspace';
+import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import { index as catalogIndex } from '@/routes/catalog';
 import type { Auth } from '@/types';
@@ -46,10 +53,39 @@ export default function CatalogIndex({
     products,
 }: CatalogIndexProps) {
     const { auth } = usePage<PageProps>().props;
-    const greetingName =
-        auth.user?.role === 'buyer' || auth.user?.role === 'seller'
-            ? auth.user.name.split(' ')[0]
-            : 'selamat datang';
+    const [searchInput, setSearchInput] = useState(filters.search);
+    const [syncedFilterSearch, setSyncedFilterSearch] = useState(
+        filters.search,
+    );
+    const [isLoading, setIsLoading] = useState(false);
+
+    if (syncedFilterSearch !== filters.search) {
+        setSyncedFilterSearch(filters.search);
+        setSearchInput(filters.search);
+    }
+
+    useEffect(() => {
+        const stopStart = router.on('start', (event) => {
+            const path = event.detail.visit.url.pathname;
+
+            if (path === '/' || path.startsWith('/catalog')) {
+                setIsLoading(true);
+            }
+        });
+        const stopFinish = router.on('finish', () => setIsLoading(false));
+
+        return () => {
+            stopStart();
+            stopFinish();
+        };
+    }, []);
+
+    const isShopper =
+        auth.user?.role === 'buyer' || auth.user?.role === 'seller';
+    const firstName = isShopper ? auth.user?.name.split(' ')[0] : null;
+
+    const activeCategoryName =
+        categories.find((cat) => cat.slug === filters.category)?.name ?? null;
 
     const pageHref = (page: number) =>
         catalogIndex({
@@ -58,200 +94,250 @@ export default function CatalogIndex({
                 category: filters.category || undefined,
                 page: page > 1 ? page : undefined,
             },
-        });
+        }).url;
+
+    const submitInlineSearch = (event: React.FormEvent) => {
+        event.preventDefault();
+        const trimmed = searchInput.trim();
+        router.visit(
+            home({
+                query: {
+                    ...(trimmed ? { search: trimmed } : {}),
+                    ...(filters.category ? { category: filters.category } : {}),
+                },
+            }),
+        );
+    };
+
+    const clearAllFilters = () => {
+        setSearchInput('');
+        router.visit(home());
+    };
 
     return (
         <>
             <Head title="EduCart" />
-            <main className="min-h-screen bg-slate-50">
-                <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-                    <section className="pt-2 pb-1">
-                        <Badge className="mb-4 rounded-full bg-[#EFF8FF] px-3 py-1 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                            <Tags className="size-3.5" />
-                            Produk approved
-                        </Badge>
-                        <h1 className="max-w-3xl text-3xl leading-[1.1] font-bold tracking-tight text-slate-900 sm:text-4xl">
-                            Halo, {greetingName}. Mau cari apa hari ini?
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-base leading-6 text-slate-600">
-                            Pilih kategori di bawah, atau gunakan search di
-                            navbar untuk menemukan produk sekolah yang sudah
-                            disetujui admin.
-                        </p>
-                    </section>
 
-                    <section className="space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <h2 className="text-sm font-semibold text-slate-800">
-                                    Kategori
-                                </h2>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    Filter produk tanpa keluar dari Home.
-                                </p>
-                            </div>
-                            {filters.search && (
-                                <Badge className="rounded-full bg-white text-slate-600 ring-1 ring-slate-200">
-                                    <Search className="size-3.5" />
-                                    {filters.search}
-                                </Badge>
-                            )}
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                {/* Editorial Storefront Masthead */}
+                <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-7">
+                    <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="max-w-2xl space-y-2.5">
+                            <p className="text-xs font-bold tracking-wider text-[#0059B8] uppercase">
+                                Etalase Komunitas Sekolah
+                            </p>
+                            <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight text-[#111827] sm:text-4xl">
+                                {firstName
+                                    ? `Halo, ${firstName}. Cari kebutuhan sekolahmu di sini.`
+                                    : 'Belanja karya siswa dan perlengkapan sekolah.'}
+                            </h1>
+                            <p className="text-sm leading-relaxed text-[#4B5563] sm:text-base">
+                                Pilih produk siap ambil atau pesan pre-order
+                                langsung dari unit produksi jurusan dan toko
+                                siswa terverifikasi.
+                            </p>
                         </div>
-                        <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-                            <Button
-                                asChild
-                                variant={
-                                    filters.category === ''
-                                        ? 'default'
-                                        : 'outline'
+
+                        {/* Mobile-visible inline search */}
+                        <form
+                            onSubmit={submitInlineSearch}
+                            className="flex w-full gap-2 md:hidden"
+                        >
+                            <div className="relative flex-1">
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#57534E]"
+                                    aria-hidden="true"
+                                />
+                                <Input
+                                    value={searchInput}
+                                    onChange={(event) =>
+                                        setSearchInput(event.target.value)
+                                    }
+                                    type="search"
+                                    placeholder="Cari produk atau kategori..."
+                                    aria-label="Cari produk di katalog"
+                                    className="border-[#E6E2D8] bg-[#FAF9F6] pr-9 pl-10"
+                                />
+                                {searchInput && (
+                                    <button
+                                        type="button"
+                                        onClick={clearAllFilters}
+                                        aria-label="Hapus kata kunci"
+                                        className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#57534E] hover:bg-[#F3F1EC]"
+                                    >
+                                        <X className="size-4" aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+                            <Button type="submit">Cari</Button>
+                        </form>
+                    </div>
+
+                    {/* Category Rail */}
+                    <div className="mt-6 border-t border-[#F3F1EC] pt-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-heading text-sm font-semibold text-[#111827]">
+                                Jelajahi Kategori
+                            </h2>
+                            <span className="text-xs font-medium text-[#57534E] tabular-nums">
+                                {products.total} produk tersedia
+                            </span>
+                        </div>
+
+                        <div
+                            role="navigation"
+                            aria-label="Filter kategori produk"
+                            className="scrollbar-hide -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+                        >
+                            <Link
+                                href={home({
+                                    query: filters.search
+                                        ? { search: filters.search }
+                                        : {},
+                                })}
+                                aria-current={
+                                    filters.category === '' ? 'page' : undefined
                                 }
-                                className={
+                                className={cn(
+                                    'inline-flex min-h-11 shrink-0 items-center rounded-[10px] border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
                                     filters.category === ''
-                                        ? 'h-11 shrink-0 rounded-[12px] px-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
-                                        : 'h-11 shrink-0 rounded-[12px] border-slate-200 bg-white px-4 text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50'
-                                }
+                                        ? 'border-[#0059B8] bg-[#0059B8] text-white'
+                                        : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#111827] hover:border-[#0059B8]/40 hover:bg-[#EDF4FC]',
+                                )}
                             >
-                                <Link
-                                    href={home({
-                                        query: filters.search
-                                            ? { search: filters.search }
-                                            : {},
-                                    })}
-                                >
-                                    All
-                                </Link>
-                            </Button>
-                            {categories.map((category) => (
-                                <Button
-                                    key={category.id}
-                                    asChild
-                                    variant={
-                                        filters.category === category.slug
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    className={
-                                        filters.category === category.slug
-                                            ? 'h-11 shrink-0 rounded-[12px] px-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
-                                            : 'h-11 shrink-0 rounded-[12px] border-slate-200 bg-white px-4 text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50'
-                                    }
-                                >
+                                Semua
+                            </Link>
+
+                            {categories.map((category) => {
+                                const active =
+                                    filters.category === category.slug;
+
+                                return (
                                     <Link
+                                        key={category.id}
                                         href={home({
                                             query: {
                                                 ...(filters.search
-                                                    ? {
-                                                          search: filters.search,
-                                                      }
+                                                    ? { search: filters.search }
                                                     : {}),
                                                 category: category.slug,
                                             },
                                         })}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
+                                        className={cn(
+                                            'inline-flex min-h-11 shrink-0 items-center rounded-[10px] border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
+                                            active
+                                                ? 'border-[#0059B8] bg-[#0059B8] text-white'
+                                                : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#111827] hover:border-[#0059B8]/40 hover:bg-[#EDF4FC]',
+                                        )}
                                     >
                                         {category.name}
                                     </Link>
-                                </Button>
-                            ))}
+                                );
+                            })}
                         </div>
-                    </section>
+                    </div>
+                </section>
 
-                    <section className="flex items-end justify-between gap-4">
-                        <div className="max-w-3xl">
-                            <h2 className="text-[20px] leading-7 font-semibold text-slate-900">
-                                Produk pilihan
+                {/* Active filter strip */}
+                {(filters.search || activeCategoryName) && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-white px-4 py-3 text-sm">
+                        <p className="text-[#4B5563]">
+                            Menampilkan hasil
+                            {activeCategoryName && (
+                                <>
+                                    {' '}
+                                    di kategori{' '}
+                                    <strong className="text-[#111827]">
+                                        {activeCategoryName}
+                                    </strong>
+                                </>
+                            )}
+                            {filters.search && (
+                                <>
+                                    {' '}
+                                    untuk{' '}
+                                    <strong className="text-[#111827]">
+                                        "{filters.search}"
+                                    </strong>
+                                </>
+                            )}
+                            .
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={clearAllFilters}
+                            className="border-[#E6E2D8]"
+                        >
+                            Reset Filter
+                        </Button>
+                    </div>
+                )}
+
+                {/* Product Grid Section */}
+                <section aria-label="Daftar produk katalog" className="space-y-4">
+                    <div className="flex items-end justify-between gap-4">
+                        <div>
+                            <h2 className="font-heading text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
+                                {activeCategoryName ?? 'Produk Pilihan'}
                             </h2>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Semua item yang tampil sudah siap dilihat buyer.
+                            <p className="mt-0.5 text-sm text-[#57534E]">
+                                Harga transparan dan siap diambil di titik pickup
+                                sekolah atau diantar.
                             </p>
                         </div>
-                        <Badge className="w-fit shrink-0 rounded-full bg-white text-slate-600 ring-1 ring-slate-200">
-                            {products.total} produk tersedia
-                        </Badge>
-                    </section>
+                    </div>
 
-                    {products.data.length === 0 ? (
-                        <section className="rounded-[14px] border border-dashed border-slate-300 bg-white px-5 py-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                            <div className="mx-auto flex size-12 items-center justify-center rounded-[14px] bg-[#EFF8FF] text-[#0080FF]">
-                                <Package className="size-5" />
-                            </div>
-                            <h2 className="mt-4 text-lg font-bold text-slate-900">
-                                Produk belum ditemukan
-                            </h2>
-                            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                Coba gunakan kata kunci lain atau pilih semua
-                                kategori untuk melihat produk yang tersedia.
-                            </p>
-                            <Button
-                                asChild
-                                className="mt-6 h-11 rounded-[12px] px-6"
-                            >
-                                <Link href={home()}>Mulai Belanja</Link>
-                            </Button>
-                        </section>
+                    {isLoading ? (
+                        <ProductGridSkeleton count={8} />
+                    ) : products.data.length === 0 ? (
+                        <WorkspaceEmptyState
+                            icon={Package}
+                            title="Belum ada produk yang cocok"
+                            description="Coba ubah kata kunci pencarian atau tampilkan semua kategori untuk melihat katalog yang tersedia."
+                            action={{
+                                label: 'Tampilkan Semua Produk',
+                                href: home(),
+                            }}
+                            className="border-[#E6E2D8]"
+                        />
                     ) : (
-                        <section>
-                            <ProductGrid>
-                                {products.data.map((product) => (
-                                    <ProductCard
-                                        key={product.id}
-                                        product={product}
-                                    />
-                                ))}
-                            </ProductGrid>
-                        </section>
+                        <ProductGrid>
+                            {products.data.map((product, index) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                    priority={index < 2}
+                                />
+                            ))}
+                        </ProductGrid>
                     )}
+                </section>
 
-                    {products.last_page > 1 && (
-                        <section className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm text-slate-500">
-                                Menampilkan {products.from}–{products.to} dari{' '}
-                                {products.total} produk
-                            </p>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="default"
-                                    disabled={products.current_page <= 1}
-                                    asChild
-                                    className="h-11 rounded-[12px]"
-                                >
-                                    <Link
-                                        href={pageHref(
-                                            products.current_page - 1,
-                                        )}
-                                        preserveScroll={false}
-                                    >
-                                        Sebelumnya
-                                    </Link>
-                                </Button>
-                                <span className="text-sm font-medium text-slate-600">
-                                    Halaman {products.current_page} dari{' '}
-                                    {products.last_page}
-                                </span>
-                                <Button
-                                    variant="outline"
-                                    size="default"
-                                    disabled={
-                                        products.current_page >=
-                                        products.last_page
-                                    }
-                                    asChild
-                                    className="h-11 rounded-[12px]"
-                                >
-                                    <Link
-                                        href={pageHref(
-                                            products.current_page + 1,
-                                        )}
-                                        preserveScroll={false}
-                                    >
-                                        Berikutnya
-                                    </Link>
-                                </Button>
-                            </div>
-                        </section>
-                    )}
-                </div>
-            </main>
+                <WorkspacePagination
+                    prevUrl={
+                        products.current_page > 1
+                            ? pageHref(products.current_page - 1)
+                            : null
+                    }
+                    nextUrl={
+                        products.current_page < products.last_page
+                            ? pageHref(products.current_page + 1)
+                            : null
+                    }
+                    currentPage={products.current_page}
+                    lastPage={products.last_page}
+                    from={products.from}
+                    to={products.to}
+                    total={products.total}
+                    itemLabel="produk"
+                    className="border-[#E6E2D8]"
+                />
+            </div>
         </>
     );
 }

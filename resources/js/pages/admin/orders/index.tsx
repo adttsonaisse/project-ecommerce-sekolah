@@ -1,16 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Search, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Table,
     TableBody,
@@ -19,6 +12,19 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection,
+    WorkspaceStatusBadge
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
+import { formatRupiah } from '@/lib/format';
 
 type AdminOrder = {
     id: number;
@@ -52,19 +58,17 @@ type AdminOrder = {
 type Props = {
     orders: {
         data: AdminOrder[];
+        links?: PaginationLinkItem[];
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+        current_page?: number;
+        last_page?: number;
         from: number | null;
         to: number | null;
         total: number;
     };
     filters: { q: string };
 };
-
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
 
 const formatDate = (value: string | null) =>
     value
@@ -88,222 +92,311 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
 
     return (
         <>
-            <Head title="Admin Orders" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section>
-                        <Badge className="mb-2 rounded-[6px] bg-blue-50 text-blue-700">
-                            <ShoppingCart className="size-3.5" /> {orders.total}{' '}
-                            order
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Orders
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Pantau transaksi buyer dan item fulfillment seller.
-                            Admin memantau status pembayaran dan fulfillment.
-                        </p>
-                    </section>
+            <Head title="Pesanan Admin" />
+            <WorkspacePage>
+                <WorkspaceHeader
+                    title="Pesanan Online"
+                    description={`Pantau transaksi pembeli, status pembayaran tunai, dan pemenuhan penjual (${orders.total} pesanan).`}
+                />
 
-                    {(flash.success || flash.error) && (
-                        <div
-                            role="status"
-                            className={`rounded-[8px] border px-4 py-3 text-sm ${
-                                flash.error
-                                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            }`}
-                        >
-                            {flash.error || flash.success}
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
+
+                <WorkspaceFilterBar onSubmit={submitFilters}>
+                    <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                        <div className="relative">
+                            <Label htmlFor="search-orders" className="sr-only">
+                                Cari pesanan
+                            </Label>
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-600"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="search-orders"
+                                value={q}
+                                onChange={(event) => setQ(event.target.value)}
+                                placeholder="Cari kode pesanan, nama pembeli, email, atau produk..."
+                                className="pl-10"
+                            />
                         </div>
-                    )}
-
-                    <Card className="gap-0 rounded-[8px] border-slate-100 py-0 shadow-sm">
-                        <CardHeader className="border-b border-slate-100 p-5">
-                            <CardTitle>Daftar Order</CardTitle>
-                            <CardDescription>
-                                {orders.from ?? 0}-{orders.to ?? 0} dari{' '}
-                                {orders.total} order
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <form
-                                onSubmit={submitFilters}
-                                className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[1fr_auto]"
-                            >
-                                <label className="relative">
-                                    <span className="sr-only">Cari order</span>
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-                                    <Input
-                                        value={q}
-                                        onChange={(event) =>
-                                            setQ(event.target.value)
-                                        }
-                                        placeholder="Nomor, buyer, email, atau produk"
-                                        className="rounded-[8px] border-slate-200 bg-white pl-9"
-                                    />
-                                </label>
-                                <Button type="submit" className="rounded-[8px]">
-                                    Terapkan
+                        <div className="flex gap-2">
+                            <Button type="submit" className="flex-1 sm:flex-none">
+                                Terapkan
+                            </Button>
+                            {filters.q && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setQ('');
+                                        router.get('/admin/orders');
+                                    }}
+                                >
+                                    Reset
                                 </Button>
-                            </form>
+                            )}
+                        </div>
+                    </div>
+                </WorkspaceFilterBar>
 
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        {[
-                                            'Order',
-                                            'Buyer',
-                                            'Item',
-                                            'Total',
-                                            'Payment',
-                                            'Status',
-                                            'Waktu',
-                                        ].map((heading) => (
-                                            <TableHead
-                                                key={heading}
-                                                className="px-5"
-                                            >
-                                                {heading}
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {orders.data.length === 0 && (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="py-10 text-center text-slate-500"
-                                            >
-                                                Tidak ada order.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    {orders.data.map((order) => (
-                                        <TableRow key={order.id}>
-                                            <TableCell className="px-5 font-medium text-slate-950">
-                                                {order.code}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <div>{order.buyer.name}</div>
-                                                <div className="text-xs text-slate-500">
-                                                    {order.buyer.email}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <div className="space-y-1">
-                                                    {order.items.map((item) => (
-                                                        <div
-                                                            key={item.id}
-                                                            className="text-sm"
-                                                        >
-                                                            {item.product_name}{' '}
-                                                            x{item.quantity}
-                                                            <span className="ml-2 text-xs text-slate-500">
-                                                                {
-                                                                    item.seller
-                                                                        .name
-                                                                }
-                                                            </span>
-                                                            <Badge
-                                                                className={
-                                                                    paymentStatusClass[
-                                                                        item
-                                                                            .payment
-                                                                            .status
-                                                                            .code
-                                                                    ] ??
-                                                                    'rounded-[6px] bg-slate-100 text-slate-700'
-                                                                }
-                                                            >
-                                                                {
-                                                                    item.payment
-                                                                        .status
-                                                                        .label
-                                                                }
-                                                            </Badge>
-                                                        </div>
-                                                    ))}
-                                                    {order.items_count >
-                                                        order.items.length && (
-                                                        <div className="text-xs text-slate-500">
-                                                            +
-                                                            {order.items_count -
-                                                                order.items
-                                                                    .length}{' '}
-                                                            item lain
-                                                        </div>
+                <WorkspaceSection
+                    title="Daftar Pesanan"
+                    description={`${orders.from ?? 0} sampai ${orders.to ?? 0} dari ${orders.total} pesanan`}
+                    noPadding
+                >
+                    {orders.data.length === 0 ? (
+                        <div className="p-4 sm:p-5">
+                            <WorkspaceEmptyState
+                                icon={ShoppingCart}
+                                title="Belum ada pesanan yang cocok"
+                                description="Pesanan yang masuk dari pembeli akan tampil di daftar ini."
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* Mobile & Tablet Cards */}
+                            <div className="divide-y divide-slate-200 xl:hidden">
+                                {orders.data.map((order) => (
+                                    <div
+                                        key={order.id}
+                                        className="space-y-3 p-4"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div>
+                                                <p className="font-heading font-bold text-slate-900">
+                                                    {order.code}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-slate-600">
+                                                    {order.buyer.name} ·{' '}
+                                                    {formatDate(
+                                                        order.created_at,
                                                     )}
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                <WorkspaceStatusBadge
+                                                    status={
+                                                        order.payment.status
+                                                            .code
+                                                    }
+                                                    label={
+                                                        order.payment.status
+                                                            .label
+                                                    }
+                                                />
+                                                <WorkspaceStatusBadge
+                                                    status={order.status.code}
+                                                    label={order.status.label}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                                            {order.items.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="flex items-center justify-between gap-2"
+                                                >
+                                                    <span className="truncate font-medium">
+                                                        {item.product_name} x
+                                                        {item.quantity} (
+                                                        {item.seller.name})
+                                                    </span>
+                                                    <WorkspaceStatusBadge
+                                                        status={
+                                                            item.payment.status
+                                                                .code
+                                                        }
+                                                        label={
+                                                            item.payment.status
+                                                                .label
+                                                        }
+                                                    />
                                                 </div>
-                                            </TableCell>
-                                            <TableCell className="px-5">
+                                            ))}
+                                            {order.items_count >
+                                                order.items.length && (
+                                                <p className="text-slate-600">
+                                                    +
+                                                    {order.items_count -
+                                                        order.items
+                                                            .length}{' '}
+                                                    item lainnya
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center justify-between text-sm">
+                                            <span className="text-slate-600">
+                                                Total (
+                                                {order.payment.method.label})
+                                            </span>
+                                            <span className="font-heading font-bold text-slate-900 tabular-nums">
                                                 {formatRupiah(
                                                     order.total_price,
                                                 )}
-                                            </TableCell>
-                                            <TableCell className="min-w-64 px-5">
-                                                <div className="space-y-2">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <Badge
-                                                            className={
-                                                                paymentStatusClass[
-                                                                    order
-                                                                        .payment
-                                                                        .status
-                                                                        .code
-                                                                ] ??
-                                                                'rounded-[6px] bg-slate-100 text-slate-700'
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Desktop Table */}
+                            <div className="hidden xl:block">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Pesanan</TableHead>
+                                            <TableHead>Pembeli</TableHead>
+                                            <TableHead>Item</TableHead>
+                                            <TableHead>Total</TableHead>
+                                            <TableHead>Pembayaran</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>Waktu</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {orders.data.map((order) => (
+                                            <TableRow key={order.id}>
+                                                <TableCell className="font-bold text-slate-900">
+                                                    {order.code}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <p className="font-medium text-slate-900">
+                                                        {order.buyer.name}
+                                                    </p>
+                                                    <p className="text-xs text-slate-600">
+                                                        {order.buyer.email}
+                                                    </p>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="space-y-1">
+                                                        {order.items.map(
+                                                            (item) => (
+                                                                <div
+                                                                    key={
+                                                                        item.id
+                                                                    }
+                                                                    className="flex items-center gap-2 text-xs"
+                                                                >
+                                                                    <span className="font-medium text-slate-800">
+                                                                        {
+                                                                            item.product_name
+                                                                        }{' '}
+                                                                        x
+                                                                        {
+                                                                            item.quantity
+                                                                        }
+                                                                    </span>
+                                                                    <span className="text-slate-600">
+                                                                        (
+                                                                        {
+                                                                            item
+                                                                                .seller
+                                                                                .name
+                                                                        }
+                                                                        )
+                                                                    </span>
+                                                                    <WorkspaceStatusBadge
+                                                                        status={
+                                                                            item
+                                                                                .payment
+                                                                                .status
+                                                                                .code
+                                                                        }
+                                                                        label={
+                                                                            item
+                                                                                .payment
+                                                                                .status
+                                                                                .label
+                                                                        }
+                                                                    />
+                                                                </div>
+                                                            ),
+                                                        )}
+                                                        {order.items_count >
+                                                            order.items
+                                                                .length && (
+                                                            <p className="text-xs text-slate-600">
+                                                                +
+                                                                {order.items_count -
+                                                                    order.items
+                                                                        .length}{' '}
+                                                                item lainnya
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="font-semibold text-slate-900 tabular-nums">
+                                                    {formatRupiah(
+                                                        order.total_price,
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="space-y-1">
+                                                        <WorkspaceStatusBadge
+                                                            status={
+                                                                order.payment
+                                                                    .status.code
                                                             }
-                                                        >
-                                                            {
+                                                            label={
                                                                 order.payment
                                                                     .status
                                                                     .label
                                                             }
-                                                        </Badge>
-                                                        <span className="text-xs font-medium text-slate-500">
+                                                        />
+                                                        <p className="text-xs text-slate-600">
                                                             {
                                                                 order.payment
                                                                     .method
                                                                     .label
                                                             }
-                                                        </span>
+                                                        </p>
                                                     </div>
-                                                    <p className="text-xs text-slate-500">
-                                                        Pembayaran tunai
-                                                        dikonfirmasi oleh seller
-                                                        atau picket.
-                                                    </p>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <Badge className="rounded-[6px] bg-blue-50 text-blue-700">
-                                                    {order.status.label}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {formatDate(order.created_at)}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <WorkspaceStatusBadge
+                                                        status={
+                                                            order.status.code
+                                                        }
+                                                        label={
+                                                            order.status.label
+                                                        }
+                                                    />
+                                                </TableCell>
+                                                <TableCell className="text-slate-600">
+                                                    {formatDate(
+                                                        order.created_at,
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspacePagination
+                    links={orders.links}
+                    prevUrl={orders.prev_page_url}
+                    nextUrl={orders.next_page_url}
+                    currentPage={orders.current_page}
+                    lastPage={orders.last_page}
+                    from={orders.from}
+                    to={orders.to}
+                    total={orders.total}
+                    itemLabel="pesanan"
+                />
+            </WorkspacePage>
         </>
     );
 }
 
 AdminOrdersIndex.layout = {
-    breadcrumbs: [{ title: 'Orders', href: '/admin/orders' }],
-};
-
-const paymentStatusClass: Record<string, string> = {
-    unpaid: 'rounded-[6px] bg-slate-100 text-slate-700',
-    pending_confirmation: 'rounded-[6px] bg-amber-50 text-amber-700',
-    paid: 'rounded-[6px] bg-emerald-50 text-emerald-700',
-    rejected: 'rounded-[6px] bg-rose-50 text-rose-700',
+    breadcrumbs: [{ title: 'Pesanan', href: '/admin/orders' }],
 };

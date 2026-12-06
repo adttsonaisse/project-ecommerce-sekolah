@@ -9,8 +9,8 @@ export type MenuRow = {
     description: string;
     href?: NavItem['href'];
     icon: LucideIcon;
-    disabled?: boolean;
     onClick?: () => void;
+    tone?: 'default' | 'danger';
 };
 
 export function MenuGroup({
@@ -23,71 +23,81 @@ export function MenuGroup({
     return (
         <section
             aria-label={title}
-            className="rounded-[14px] border border-slate-200 bg-white py-1 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
+            className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white"
         >
-            <h2 className="px-4 pt-3 pb-1 text-xs font-bold tracking-widest text-slate-400 uppercase">
+            <h2 className="border-b border-[#F3F1EC] px-4 py-3 text-xs font-bold tracking-wider text-[#57534E] uppercase">
                 {title}
             </h2>
-            {items.map((item) => {
-                const Icon = item.icon;
-                const cls =
-                    'flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:outline-none ' +
-                    (item.disabled
-                        ? 'cursor-not-allowed opacity-50'
-                        : 'hover:bg-slate-50');
-                const inner = (
-                    <>
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600">
-                            <Icon className="size-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-900">
-                                {item.label}
+            <div className="divide-y divide-[#F3F1EC]">
+                {items.map((item) => {
+                    const Icon = item.icon;
+                    const isDanger = item.tone === 'danger';
+                    const cls =
+                        'flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:ring-inset focus-visible:outline-none';
+                    const inner = (
+                        <>
+                            <span
+                                className={
+                                    isDanger
+                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#991B1B]'
+                                        : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#4B5563]'
+                                }
+                            >
+                                <Icon className="size-4.5" aria-hidden="true" />
                             </span>
-                            <span className="block truncate text-xs text-slate-500">
-                                {item.description}
+                            <span className="min-w-0 flex-1">
+                                <span
+                                    className={
+                                        isDanger
+                                            ? 'block truncate text-sm font-semibold text-[#991B1B]'
+                                            : 'block truncate text-sm font-semibold text-[#111827]'
+                                    }
+                                >
+                                    {item.label}
+                                </span>
+                                <span className="block truncate text-xs text-[#57534E]">
+                                    {item.description}
+                                </span>
                             </span>
-                        </span>
-                        <ChevronRight
-                            className="size-4 shrink-0 text-slate-400"
-                            aria-hidden
-                        />
-                    </>
-                );
+                            <ChevronRight
+                                className="size-4 shrink-0 text-[#57534E]"
+                                aria-hidden="true"
+                            />
+                        </>
+                    );
 
-                if (item.disabled || !item.href) {
+                    if (!item.href) {
+                        return (
+                            <button
+                                key={item.key}
+                                type="button"
+                                onClick={item.onClick}
+                                className={cls}
+                            >
+                                {inner}
+                            </button>
+                        );
+                    }
+
                     return (
-                        <button
+                        <Link
                             key={item.key}
-                            type="button"
-                            disabled={item.disabled}
-                            onClick={item.onClick}
-                            aria-disabled={item.disabled}
+                            href={item.href}
+                            onClick={
+                                item.onClick
+                                    ? (e) => {
+                                          e.preventDefault();
+                                          item.onClick?.();
+                                      }
+                                    : undefined
+                            }
                             className={cls}
                         >
                             {inner}
-                        </button>
+                        </Link>
                     );
-                }
-
-                return (
-                    <Link
-                        key={item.key}
-                        href={item.href}
-                        onClick={
-                            item.onClick
-                                ? (e) => {
-                                      e.preventDefault();
-                                      item.onClick?.();
-                                  }
-                                : undefined
-                        }
-                        className={cls}
-                    >
-                        {inner}
-                    </Link>
-                );
-            })}
+                })}
+            </div>
         </section>
     );
 }

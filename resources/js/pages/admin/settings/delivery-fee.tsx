@@ -7,30 +7,30 @@ import {
     Plus,
     RotateCcw,
     Trash2,
-    Truck,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { PageHeader } from '@/components/admin-jurusan/page-header';
 import InputError from '@/components/input-error';
-import { FlashAlert } from '@/components/picket/flash-alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import {
     InputGroup,
     InputGroupAddon,
     InputGroupInput,
     InputGroupText,
 } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
-import { update as deliveryFeeUpdate } from '@/routes/admin/settings/delivery-fee';
+import {
+    edit as deliveryFeeEdit,
+    update as deliveryFeeUpdate,
+} from '@/routes/admin/settings/delivery-fee';
 
 type DeliveryFeeTier = {
     min_spend: number;
@@ -133,416 +133,399 @@ export default function AdminDeliveryFeeSettings({
         setTiers((current) => current.filter((_, i) => i !== index));
     };
 
+    const isAlwaysFree =
+        delivery_fee_tiers.length === 1 && delivery_fee_tiers[0]?.fee === 0;
+
     return (
         <>
             <Head title="Pengaturan Biaya Antar" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="mx-auto max-w-2xl space-y-6">
-                    <PageHeader
-                        badge="Pengaturan"
-                        badgeIcon={Truck}
-                        title="Biaya Antar"
-                        description="Atur biaya layanan antar dalam rupiah berdasarkan tingkat minimal belanja buyer."
-                        descriptionClassName="line-clamp-1"
-                        actions={
-                            <Badge
-                                className={cn(
-                                    'rounded-full px-4 py-2 ring-1',
-                                    delivery_fee_tiers.length === 1 &&
-                                        delivery_fee_tiers[0]?.fee === 0
-                                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                                        : 'bg-blue-50 text-blue-700 ring-blue-200',
-                                )}
-                            >
-                                <BadgePercent className="size-4" />
-                                {delivery_fee_tiers.length === 1 &&
-                                delivery_fee_tiers[0]?.fee === 0
+            <WorkspacePage maxWidth="3xl">
+                <WorkspaceHeader
+                    title="Biaya Antar"
+                    description="Atur biaya layanan antar dalam rupiah berdasarkan nominal minimal belanja pembeli."
+                    badge={
+                        <WorkspaceStatusBadge
+                            tone={isAlwaysFree ? 'success' : 'info'}
+                            label={
+                                isAlwaysFree
                                     ? 'Gratis'
-                                    : `${delivery_fee_tiers.length} aturan`}
-                            </Badge>
-                        }
-                    />
-
-                    {(flash.success || flash.error) && (
-                        <FlashAlert
-                            success={flash.success ?? undefined}
-                            error={flash.error ?? undefined}
+                                    : `${delivery_fee_tiers.length} aturan`
+                            }
                         />
-                    )}
+                    }
+                />
 
-                    <Card className="rounded-xl border-slate-200 bg-white shadow-sm">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-slate-950">
-                                <CircleDollarSign className="size-5 text-blue-700" />
-                                Aturan biaya antar
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1">
-                                Buyer kena aturan dengan minimal belanja
-                                tertinggi yang tercapai.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Form
-                                action={updateRoute.action}
-                                method={updateRoute.method}
-                                disableWhileProcessing
-                                className="space-y-5"
-                            >
-                                {({ processing, errors: formErrors }) => (
-                                    <>
-                                        {(formErrors.tiers ?? errors.tiers) && (
-                                            <div className="rounded-[8px] border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                                                {errors.tiers ??
-                                                    formErrors.tiers}
-                                            </div>
-                                        )}
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
 
-                                        {duplicateWarning && (
-                                            <div className="rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                                                Minimal belanja tidak boleh sama
-                                                di dua aturan.
-                                            </div>
-                                        )}
+                <WorkspaceSection
+                    title="Aturan Biaya Antar"
+                    description="Pembeli dikenakan tarif dari aturan dengan minimal belanja tertinggi yang terpenuhi."
+                    headerAction={
+                        <CircleDollarSign
+                            className="size-5 text-[#0059B8]"
+                            aria-hidden="true"
+                        />
+                    }
+                >
+                    <Form
+                        action={updateRoute.action}
+                        method={updateRoute.method}
+                        disableWhileProcessing
+                        className="space-y-5"
+                    >
+                        {({ processing, errors: formErrors }) => (
+                            <>
+                                {(formErrors.tiers ?? errors.tiers) && (
+                                    <div
+                                        role="alert"
+                                        className="rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 px-3.5 py-2.5 text-sm font-medium text-[#991B1B]"
+                                    >
+                                        {errors.tiers ?? formErrors.tiers}
+                                    </div>
+                                )}
 
-                                        <div className="space-y-3">
-                                            {tiers.map((tier, index) => (
-                                                <div
-                                                    key={
-                                                        index === 0
-                                                            ? 'base'
-                                                            : `tier-${index}`
-                                                    }
-                                                    className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-center sm:gap-3"
-                                                >
-                                                    <div className="space-y-1">
-                                                        <label
-                                                            htmlFor={`tier_min_spend_${index}`}
-                                                            className="text-xs font-medium text-slate-500"
-                                                        >
-                                                            Minimal belanja
-                                                        </label>
-                                                        <InputGroup>
-                                                            <InputGroupAddon align="inline-start">
-                                                                <InputGroupText>
-                                                                    Rp
-                                                                </InputGroupText>
-                                                            </InputGroupAddon>
-                                                            <InputGroupInput
-                                                                id={`tier_min_spend_${index}`}
-                                                                name={`tiers[${index}][min_spend]`}
-                                                                type="number"
-                                                                min={
-                                                                    index === 0
-                                                                        ? 0
-                                                                        : 1
-                                                                }
-                                                                step={1000}
-                                                                value={
-                                                                    Number.isNaN(
-                                                                        tier.min_spend,
-                                                                    )
-                                                                        ? ''
-                                                                        : tier.min_spend
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    updateTier(
-                                                                        index,
-                                                                        {
-                                                                            min_spend:
-                                                                                parseAmount(
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                                ),
-                                                                        },
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    index === 0
-                                                                }
-                                                                required
-                                                            />
-                                                        </InputGroup>
-                                                        <InputError
-                                                            message={
-                                                                formErrors[
-                                                                    `tiers.${index}.min_spend`
-                                                                ] ??
-                                                                errors[
-                                                                    `tiers.${index}.min_spend`
-                                                                ]
-                                                            }
-                                                        />
-                                                    </div>
+                                {duplicateWarning && (
+                                    <div
+                                        role="alert"
+                                        className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7]/60 px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
+                                    >
+                                        Nominal minimal belanja tidak boleh sama
+                                        pada dua aturan.
+                                    </div>
+                                )}
 
-                                                    <MoveRight className="hidden size-4 shrink-0 rotate-90 text-slate-400 sm:rotate-0" />
-
-                                                    <div className="space-y-1">
-                                                        <label
-                                                            htmlFor={`tier_fee_${index}`}
-                                                            className="text-xs font-medium text-slate-500"
-                                                        >
-                                                            Biaya antar
-                                                        </label>
-                                                        <InputGroup>
-                                                            <InputGroupAddon align="inline-start">
-                                                                <InputGroupText>
-                                                                    Rp
-                                                                </InputGroupText>
-                                                            </InputGroupAddon>
-                                                            <InputGroupInput
-                                                                id={`tier_fee_${index}`}
-                                                                name={`tiers[${index}][fee]`}
-                                                                type="number"
-                                                                min={0}
-                                                                step={500}
-                                                                value={
-                                                                    Number.isNaN(
-                                                                        tier.fee,
-                                                                    )
-                                                                        ? ''
-                                                                        : tier.fee
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    updateTier(
-                                                                        index,
-                                                                        {
-                                                                            fee: parseAmount(
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            ),
-                                                                        },
-                                                                    )
-                                                                }
-                                                                placeholder="0 = gratis"
-                                                                required
-                                                            />
-                                                        </InputGroup>
-                                                        <InputError
-                                                            message={
-                                                                formErrors[
-                                                                    `tiers.${index}.fee`
-                                                                ] ??
-                                                                errors[
-                                                                    `tiers.${index}.fee`
-                                                                ]
-                                                            }
-                                                        />
-                                                    </div>
-
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        disabled={
-                                                            index === 0 ||
-                                                            tiers.length === 1
-                                                        }
-                                                        onClick={() =>
-                                                            removeTier(index)
-                                                        }
-                                                        aria-label={`Hapus aturan ${index + 1}`}
-                                                        className="justify-self-end text-slate-400 hover:text-rose-600"
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </Button>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={addTier}
-                                            disabled={tiers.length >= 20}
-                                            className="h-11 w-full rounded-xl border-dashed border-slate-300"
+                                <div className="space-y-3">
+                                    {tiers.map((tier, index) => (
+                                        <div
+                                            key={
+                                                index === 0
+                                                    ? 'base'
+                                                    : `tier-${index}`
+                                            }
+                                            className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end"
                                         >
-                                            <Plus className="size-4" />
-                                            Tambah Aturan
-                                        </Button>
+                                            <div className="space-y-1.5">
+                                                <Label
+                                                    htmlFor={`tier_min_spend_${index}`}
+                                                    className="text-xs font-semibold text-slate-700"
+                                                >
+                                                    Minimal belanja
+                                                </Label>
+                                                {index === 0 && (
+                                                    <input
+                                                        type="hidden"
+                                                        name="tiers[0][min_spend]"
+                                                        value="0"
+                                                    />
+                                                )}
+                                                <InputGroup className="bg-white">
+                                                    <InputGroupAddon align="inline-start">
+                                                        <InputGroupText>
+                                                            Rp
+                                                        </InputGroupText>
+                                                    </InputGroupAddon>
+                                                    <InputGroupInput
+                                                        id={`tier_min_spend_${index}`}
+                                                        name={
+                                                            index === 0
+                                                                ? undefined
+                                                                : `tiers[${index}][min_spend]`
+                                                        }
+                                                        type="number"
+                                                        min={
+                                                            index === 0 ? 0 : 1
+                                                        }
+                                                        step={1000}
+                                                        value={
+                                                            Number.isNaN(
+                                                                tier.min_spend,
+                                                            )
+                                                                ? ''
+                                                                : tier.min_spend
+                                                        }
+                                                        onChange={(event) =>
+                                                            updateTier(index, {
+                                                                min_spend:
+                                                                    parseAmount(
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    ),
+                                                            })
+                                                        }
+                                                        disabled={index === 0}
+                                                        required
+                                                    />
+                                                </InputGroup>
+                                                <InputError
+                                                    message={
+                                                        formErrors[
+                                                            `tiers.${index}.min_spend`
+                                                        ] ??
+                                                        errors[
+                                                            `tiers.${index}.min_spend`
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
-                                            <Button
-                                                type="submit"
-                                                disabled={
-                                                    processing || !canSubmit
-                                                }
-                                                className="h-11 rounded-xl font-semibold"
-                                            >
-                                                {processing && <Spinner />}
-                                                Simpan Perubahan
-                                            </Button>
+                                            <div className="hidden h-11 items-center sm:flex">
+                                                <MoveRight
+                                                    className="size-4 text-slate-500"
+                                                    aria-hidden="true"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label
+                                                    htmlFor={`tier_fee_${index}`}
+                                                    className="text-xs font-semibold text-slate-700"
+                                                >
+                                                    Biaya antar
+                                                </Label>
+                                                <InputGroup className="bg-white">
+                                                    <InputGroupAddon align="inline-start">
+                                                        <InputGroupText>
+                                                            Rp
+                                                        </InputGroupText>
+                                                    </InputGroupAddon>
+                                                    <InputGroupInput
+                                                        id={`tier_fee_${index}`}
+                                                        name={`tiers[${index}][fee]`}
+                                                        type="number"
+                                                        min={0}
+                                                        step={500}
+                                                        value={
+                                                            Number.isNaN(
+                                                                tier.fee,
+                                                            )
+                                                                ? ''
+                                                                : tier.fee
+                                                        }
+                                                        onChange={(event) =>
+                                                            updateTier(index, {
+                                                                fee: parseAmount(
+                                                                    event.target
+                                                                        .value,
+                                                                ),
+                                                            })
+                                                        }
+                                                        placeholder="0 = gratis"
+                                                        required
+                                                    />
+                                                </InputGroup>
+                                                <InputError
+                                                    message={
+                                                        formErrors[
+                                                            `tiers.${index}.fee`
+                                                        ] ??
+                                                        errors[
+                                                            `tiers.${index}.fee`
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+
                                             <Button
                                                 type="button"
                                                 variant="outline"
+                                                size="icon"
                                                 disabled={
-                                                    !isDirty || processing
+                                                    index === 0 ||
+                                                    tiers.length === 1
                                                 }
-                                                onClick={() =>
-                                                    setTiers(delivery_fee_tiers)
-                                                }
-                                                className="h-11 rounded-xl border-slate-200"
+                                                onClick={() => removeTier(index)}
+                                                aria-label={`Hapus aturan ${index + 1}`}
+                                                className="justify-self-end border-slate-200 text-slate-600 hover:border-[#FECACA] hover:bg-[#FEE2E2]/50 hover:text-[#991B1B]"
                                             >
-                                                <RotateCcw className="size-4" />
-                                                Reset
+                                                <Trash2
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
                                             </Button>
-                                            {isDirty && (
-                                                <span className="text-xs font-medium text-amber-600">
-                                                    Ada perubahan belum
-                                                    disimpan.
-                                                </span>
-                                            )}
                                         </div>
+                                    ))}
+                                </div>
 
-                                        <div className="flex items-start gap-2 rounded-[8px] border border-blue-200 bg-blue-50 p-3">
-                                            <Info className="mt-0.5 size-4 shrink-0 text-blue-700" />
-                                            <p className="text-xs leading-5 text-slate-600">
-                                                Baris pertama (minimal Rp 0)
-                                                wajib ada sebagai biaya dasar
-                                                dan tidak dapat dihapus. Isi 0
-                                                pada biaya antar untuk gratis.
-                                                Perubahan hanya berlaku untuk
-                                                pesanan baru.
-                                            </p>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="rounded-xl border-slate-200 bg-white shadow-sm">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-slate-950">
-                                <BadgePercent className="size-5 text-blue-700" />
-                                Simulasi biaya
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1">
-                                Pratinjau aturan yang kena berdasarkan subtotal
-                                belanja buyer.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <label
-                                    htmlFor="simulation_subtotal"
-                                    className="text-sm font-medium text-slate-700"
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={addTier}
+                                    disabled={tiers.length >= 20}
+                                    className="w-full border-dashed border-slate-300"
                                 >
-                                    Subtotal belanja buyer
-                                </label>
-                                <InputGroup>
-                                    <InputGroupAddon align="inline-start">
-                                        <InputGroupText>Rp</InputGroupText>
-                                    </InputGroupAddon>
-                                    <InputGroupInput
-                                        id="simulation_subtotal"
-                                        type="number"
-                                        min={0}
-                                        step={1000}
-                                        value={
-                                            Number.isNaN(simulationSubtotal)
-                                                ? ''
-                                                : simulationSubtotal
-                                        }
-                                        onChange={(event) =>
-                                            setSimulationSubtotal(
-                                                event.target.value === ''
-                                                    ? Number.NaN
-                                                    : Number(
-                                                          event.target.value,
-                                                      ),
-                                            )
-                                        }
-                                        onBlur={() =>
-                                            setSimulationSubtotal((current) =>
-                                                Number.isNaN(current)
-                                                    ? DEFAULT_SIMULATION_SUBTOTAL
-                                                    : current,
-                                            )
-                                        }
+                                    <Plus
+                                        className="size-4"
+                                        aria-hidden="true"
                                     />
-                                </InputGroup>
-                            </div>
-                            <dl
-                                aria-live="polite"
-                                className="space-y-2 rounded-[8px] border border-slate-200 bg-slate-50 p-4"
-                            >
-                                <div className="flex items-center justify-between text-sm">
-                                    <dt className="text-slate-500">
-                                        Aturan yang berlaku
-                                    </dt>
-                                    <dd className="font-semibold text-slate-950">
-                                        {simulation.tier
-                                            ? `Belanja ≥ ${formatRupiah(simulation.tier.min_spend)}`
-                                            : '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex items-center justify-between text-sm">
-                                    <dt className="text-slate-500">
-                                        Biaya antar
-                                    </dt>
-                                    <dd
-                                        className={cn(
-                                            'font-semibold tabular-nums',
-                                            simulation.fee > 0
-                                                ? 'text-blue-700'
-                                                : 'text-emerald-700',
-                                        )}
-                                    >
-                                        {simulation.tier
-                                            ? simulation.fee === 0
-                                                ? 'Gratis'
-                                                : formatRupiah(simulation.fee)
-                                            : '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-sm">
-                                    <dt className="font-medium text-slate-600">
-                                        Total bayar buyer
-                                    </dt>
-                                    <dd className="text-base font-bold text-slate-950 tabular-nums">
-                                        {formatRupiah(simulation.total)}
-                                    </dd>
-                                </div>
-                            </dl>
-                        </CardContent>
-                    </Card>
+                                    Tambah Aturan
+                                </Button>
 
-                    <Card className="rounded-xl border-slate-200 bg-white shadow-sm">
-                        <CardHeader>
-                            <CardTitle className="text-lg font-semibold text-slate-950">
-                                Cara kerja biaya antar
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ol className="space-y-4">
-                                {[
-                                    'Buyer memilih metode Diantar di checkout; sistem mencocokkan subtotal belanja dengan aturan yang berlaku lalu menambahkan biayanya ke total bayar.',
-                                    'Seller atau picket memverifikasi pembayaran sampai seluruh item lunas.',
-                                    'Dana biaya antar tercatat sebagai pendapatan UP Jurusan, dibagi proporsional antar UP yang terlibat.',
-                                ].map((step, index) => (
-                                    <li
-                                        key={step}
-                                        className="flex items-start gap-3"
+                                <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-200 pt-5">
+                                    <Button
+                                        type="submit"
+                                        disabled={processing || !canSubmit}
                                     >
-                                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
-                                            {index + 1}
+                                        {processing && <Spinner />}
+                                        Simpan Perubahan
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={!isDirty || processing}
+                                        onClick={() =>
+                                            setTiers(delivery_fee_tiers)
+                                        }
+                                    >
+                                        <RotateCcw
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Reset
+                                    </Button>
+                                    {isDirty && (
+                                        <span className="text-xs font-semibold text-[#92400E]">
+                                            Ada perubahan belum disimpan.
                                         </span>
-                                        <p className="text-sm leading-6 text-slate-600">
-                                            {step}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ol>
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                                    )}
+                                </div>
+
+                                <div className="flex items-start gap-2.5 rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-3.5">
+                                    <Info
+                                        className="mt-0.5 size-4 shrink-0 text-[#004999]"
+                                        aria-hidden="true"
+                                    />
+                                    <p className="text-xs leading-5 text-slate-700">
+                                        Baris pertama (minimal Rp 0) wajib ada
+                                        sebagai tarif dasar dan tidak bisa
+                                        dihapus. Isi 0 pada biaya antar untuk
+                                        gratis. Perubahan hanya berlaku bagi
+                                        pesanan baru.
+                                    </p>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </WorkspaceSection>
+
+                <WorkspaceSection
+                    title="Simulasi Biaya Antar"
+                    description="Uji aturan yang aktif berdasarkan contoh subtotal belanja pembeli."
+                    headerAction={
+                        <BadgePercent
+                            className="size-5 text-[#0059B8]"
+                            aria-hidden="true"
+                        />
+                    }
+                    contentClassName="space-y-4"
+                >
+                    <div className="space-y-1.5">
+                        <Label htmlFor="simulation_subtotal">
+                            Contoh subtotal belanja
+                        </Label>
+                        <InputGroup>
+                            <InputGroupAddon align="inline-start">
+                                <InputGroupText>Rp</InputGroupText>
+                            </InputGroupAddon>
+                            <InputGroupInput
+                                id="simulation_subtotal"
+                                type="number"
+                                min={0}
+                                step={1000}
+                                value={
+                                    Number.isNaN(simulationSubtotal)
+                                        ? ''
+                                        : simulationSubtotal
+                                }
+                                onChange={(event) =>
+                                    setSimulationSubtotal(
+                                        event.target.value === ''
+                                            ? Number.NaN
+                                            : Number(event.target.value),
+                                    )
+                                }
+                                onBlur={() =>
+                                    setSimulationSubtotal((current) =>
+                                        Number.isNaN(current)
+                                            ? DEFAULT_SIMULATION_SUBTOTAL
+                                            : current,
+                                    )
+                                }
+                            />
+                        </InputGroup>
+                    </div>
+
+                    <dl
+                        aria-live="polite"
+                        className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"
+                    >
+                        <div className="flex items-center justify-between">
+                            <dt className="text-slate-600">
+                                Aturan yang berlaku
+                            </dt>
+                            <dd className="font-semibold text-slate-900">
+                                {simulation.tier
+                                    ? `Belanja ≥ ${formatRupiah(simulation.tier.min_spend)}`
+                                    : '-'}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <dt className="text-slate-600">Biaya antar</dt>
+                            <dd
+                                className={cn(
+                                    'font-semibold tabular-nums',
+                                    simulation.fee > 0
+                                        ? 'text-[#0059B8]'
+                                        : 'text-[#166534]',
+                                )}
+                            >
+                                {simulation.tier
+                                    ? simulation.fee === 0
+                                        ? 'Gratis'
+                                        : formatRupiah(simulation.fee)
+                                    : '-'}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-slate-200 pt-2">
+                            <dt className="font-semibold text-slate-800">
+                                Total bayar pembeli
+                            </dt>
+                            <dd className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                                {formatRupiah(simulation.total)}
+                            </dd>
+                        </div>
+                    </dl>
+                </WorkspaceSection>
+
+                <WorkspaceSection title="Alur Pencatatan Biaya Antar">
+                    <ol className="space-y-3 text-sm leading-6 text-slate-700">
+                        {[
+                            'Pembeli memilih metode Diantar saat checkout, lalu sistem menambahkan biaya sesuai aturan minimal belanja tertinggi yang terpenuhi.',
+                            'Penjual atau petugas piket mengonfirmasi pembayaran tunai hingga seluruh item berstatus lunas.',
+                            'Dana biaya antar tercatat sebagai pendapatan UP Jurusan secara proporsional sesuai UP yang terlibat.',
+                        ].map((step, index) => (
+                            <li key={step} className="flex items-start gap-3">
+                                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-xs font-bold text-[#004999]">
+                                    {index + 1}
+                                </span>
+                                <p>{step}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </WorkspaceSection>
+            </WorkspacePage>
         </>
     );
 }
+
+AdminDeliveryFeeSettings.layout = {
+    breadcrumbs: [
+        {
+            title: 'Biaya Antar',
+            href: deliveryFeeEdit(),
+        },
+    ],
+};

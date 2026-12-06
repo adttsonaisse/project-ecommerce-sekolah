@@ -1,14 +1,6 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Head, router, usePage } from '@inertiajs/react';
-import {
-    CircleHelp,
-    FileText,
-    Info,
-    LogOut,
-    MapPin,
-    ShieldCheck,
-    UserRound,
-} from 'lucide-react';
+import { Bell, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { AccountHeader } from '@/components/account/account-header';
 import type { AccountSummary } from '@/components/account/account-menu-config';
@@ -51,7 +43,7 @@ export default function AccountIndex({
     if (isDetail) {
         return (
             <>
-                <Head title="Profil saya" />
+                <Head title="Profil Saya" />
                 <ProfileDetail />
             </>
         );
@@ -59,8 +51,12 @@ export default function AccountIndex({
 
     return (
         <>
-            <Head title="Akun saya" />
-            <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
+            <Head title="Akun Saya" />
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+                <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                    Akun Saya
+                </h1>
+
                 <AccountHeader
                     name={user.name}
                     email={user.email}
@@ -68,68 +64,47 @@ export default function AccountIndex({
                     avatar={user.avatar}
                     onOpen={openDetail}
                 />
+
                 <ShopShortcuts summary={accountSummary} />
+
                 <OrderStatusStrip summary={accountSummary} />
+
                 <MenuGroup
-                    title="Akun saya"
+                    title="Pengaturan Akun"
                     items={[
                         {
                             key: 'profil',
-                            label: 'Profil',
-                            description: 'Nama, email, WhatsApp',
+                            label: 'Profil Saya',
+                            description: 'Nama lengkap, email, dan WhatsApp',
                             icon: UserRound,
                             onClick: openDetail,
                         },
                         {
-                            key: 'alamat',
-                            label: 'Alamat',
-                            description: 'Segera hadir',
-                            icon: MapPin,
-                            disabled: true,
-                        },
-                        {
                             key: 'keamanan',
-                            label: 'Keamanan',
-                            description: 'Password & verifikasi',
+                            label: 'Keamanan & Kata Sandi',
+                            description: 'Ubah kata sandi dan verifikasi dua langkah',
                             icon: ShieldCheck,
                             href: securityEdit(),
                         },
-                    ]}
-                />
-                <MenuGroup
-                    title="Bantuan & info"
-                    items={[
                         {
-                            key: 'bantuan',
-                            label: 'Pusat Bantuan',
-                            description: 'FAQ & hubungi kami',
-                            icon: CircleHelp,
-                            disabled: true,
-                        },
-                        {
-                            key: 'kebijakan',
-                            label: 'Kebijakan',
-                            description: 'Syarat & privasi',
-                            icon: FileText,
-                            disabled: true,
-                        },
-                        {
-                            key: 'tentang',
-                            label: 'Tentang EduCart',
-                            description: 'Versi aplikasi',
-                            icon: Info,
-                            disabled: true,
+                            key: 'notifikasi',
+                            label: 'Preferensi Notifikasi',
+                            description: 'Atur pemberitahuan pesanan dan email',
+                            icon: Bell,
+                            href: '/notifications/preferences',
                         },
                     ]}
                 />
+
                 <MenuGroup
-                    title="Lainnya"
+                    title="Sesi"
                     items={[
                         {
                             key: 'keluar',
                             label: loggingOut ? 'Keluar...' : 'Keluar',
-                            description: 'Keluar dari akun ini',
+                            description: 'Akhiri sesi masuk di perangkat ini',
                             icon: LogOut,
+                            tone: 'danger',
                             onClick: () => {
                                 if (loggingOut) {
                                     return;
@@ -152,5 +127,3 @@ export default function AccountIndex({
         </>
     );
 }
-
-AccountIndex.layout = null;

@@ -3,30 +3,23 @@ import {
     ArrowLeft,
     CheckCircle2,
     ExternalLink,
-    ShoppingCart,
     Store,
     XCircle,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
     Dialog,
+    DialogClose,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-    DialogDescription,
-    DialogFooter,
-    DialogClose,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -36,6 +29,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    WorkspaceFlashBanner,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { formatDateID } from '@/lib/pre-order';
 import { safeMediaUrl } from '@/lib/url';
@@ -104,493 +101,456 @@ const formatDate = (value: string | null) =>
 
 export default function BuyerOrdersShow({ order }: Props) {
     const { flash } = usePage().props;
+    const proofUrl = safeMediaUrl(order.payment.proof_url);
 
     const getCancelStatusMessage = () => {
         if (order.items.every((item) => item.payment.status.code === 'paid')) {
             return 'Semua item sudah dibayar dan tidak dapat dibatalkan.';
         }
 
-        const hasUnpaidItems = order.cancellable_items.length > 0;
-
-        if (!hasUnpaidItems) {
+        if (order.cancellable_items.length === 0) {
             return 'Tidak ada item yang dapat dibatalkan karena status sudah final.';
         }
 
-        return `Dapat membatalkan ${order.cancellable_items.length} item berikut:`;
+        return `Pesanan ini dapat membatalkan ${order.cancellable_items.length} item berikut:`;
     };
 
     return (
         <>
-            <Head title={`Order ${order.code}`} />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mx-auto w-full max-w-7xl space-y-6">
-                    <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div>
-                            <Badge className="mb-2 rounded-[6px] bg-[#EFF8FF] px-2.5 py-0.5 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                <ShoppingCart className="size-3.5" />
-                                {order.code}
-                            </Badge>
-                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                                Detail Order
+            <Head title={`Pesanan ${order.code}`} />
+
+            <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                <header className="flex flex-col justify-between gap-4 border-b border-[#E6E2D8] pb-5 sm:flex-row sm:items-end">
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                                Detail Pesanan {order.code}
                             </h1>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Dibuat pada {formatDate(order.created_at)}.
+                            <WorkspaceStatusBadge
+                                status={order.status.code}
+                                label={order.status.label}
+                            />
+                        </div>
+                        <p className="text-sm text-[#4B5563]">
+                            Dibuat pada {formatDate(order.created_at)}.
+                        </p>
+                    </div>
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="w-fit border-[#E6E2D8]"
+                    >
+                        <Link href={ordersIndex()}>
+                            <ArrowLeft className="size-4" aria-hidden="true" />
+                            Semua Pesanan
+                        </Link>
+                    </Button>
+                </header>
+
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
+
+                {/* Summary Card */}
+                <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6">
+                    <h2 className="font-heading text-base font-bold text-[#111827]">
+                        Ringkasan Pesanan
+                    </h2>
+
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="rounded-xl bg-[#FAF9F6] p-4">
+                            <p className="text-xs font-semibold text-[#57534E]">
+                                Status Pesanan
+                            </p>
+                            <div className="mt-2">
+                                <WorkspaceStatusBadge
+                                    status={order.status.code}
+                                    label={order.status.label}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="rounded-xl bg-[#FAF9F6] p-4">
+                            <p className="text-xs font-semibold text-[#57534E]">
+                                Jumlah Produk
+                            </p>
+                            <p className="font-heading mt-1.5 text-xl font-bold text-[#111827] tabular-nums">
+                                {order.items.length} item
                             </p>
                         </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-11 w-fit rounded-[12px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
-                        >
-                            <Link href={ordersIndex()}>
-                                <ArrowLeft className="size-4" />
-                                Orders
-                            </Link>
-                        </Button>
-                    </section>
 
-                    {(flash.success || flash.error) && (
-                        <div
-                            role="status"
-                            className={`rounded-[10px] border px-4 py-3 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
-                                flash.error
-                                    ? 'border-red-200 bg-[#FEF2F2] text-[#DC2626]'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            }`}
-                        >
-                            {flash.error || flash.success}
+                        <div className="rounded-xl bg-[#FAF9F6] p-4">
+                            <p className="text-xs font-semibold text-[#57534E]">
+                                Pembayaran
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <WorkspaceStatusBadge
+                                    status={order.payment.status.code}
+                                    label={order.payment.status.label}
+                                />
+                                <span className="text-xs font-medium text-[#57534E]">
+                                    {order.payment.method.label}
+                                </span>
+                            </div>
+                            {proofUrl && (
+                                <a
+                                    href={proofUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#0059B8] hover:underline sm:min-h-8"
+                                >
+                                    <ExternalLink
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                    Lihat Bukti Pembayaran
+                                </a>
+                            )}
+                            {order.payment.rejection_reason && (
+                                <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-2.5 py-1.5 text-xs text-[#991B1B]">
+                                    {order.payment.rejection_reason}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="rounded-xl bg-[#FAF9F6] p-4">
+                            <p className="text-xs font-semibold text-[#57534E]">
+                                Total Pembayaran
+                            </p>
+                            <p className="font-heading mt-1.5 text-xl font-bold text-[#111827] tabular-nums">
+                                {formatRupiah(order.total_price)}
+                            </p>
+                            {order.delivery_fee > 0 && (
+                                <p className="mt-1 text-xs text-[#57534E] tabular-nums">
+                                    Subtotal {formatRupiah(order.items_total)} +
+                                    Antar {formatRupiah(order.delivery_fee)}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    {(order.can_complete ||
+                        (order.can_cancel && !order.cancelled_at)) && (
+                        <div className="mt-5 flex flex-col gap-4 border-t border-[#F3F1EC] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                            {order.can_complete && (
+                                <div className="space-y-1.5">
+                                    <Form {...completeOrder.form(order.id)}>
+                                        {({ processing }) => (
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                                className="bg-[#166534] text-white hover:bg-[#14532D]"
+                                            >
+                                                {processing ? (
+                                                    <Spinner />
+                                                ) : (
+                                                    <CheckCircle2
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                {processing
+                                                    ? 'Memproses...'
+                                                    : 'Pesanan Diterima'}
+                                            </Button>
+                                        )}
+                                    </Form>
+                                    <p className="text-xs text-[#57534E]">
+                                        Konfirmasi setelah barang kamu terima
+                                        untuk menyelesaikan pesanan.
+                                    </p>
+                                </div>
+                            )}
+
+                            {order.can_cancel && !order.cancelled_at && (
+                                <div className="space-y-1.5">
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <Button variant="destructive">
+                                                <XCircle
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                Batalkan Pesanan
+                                            </Button>
+                                        </DialogTrigger>
+
+                                        <DialogContent className="rounded-2xl sm:max-w-md">
+                                            <DialogHeader>
+                                                <DialogTitle>
+                                                    Batalkan Pesanan
+                                                </DialogTitle>
+                                                <DialogDescription>
+                                                    {getCancelStatusMessage()}
+                                                </DialogDescription>
+                                            </DialogHeader>
+
+                                            <Form
+                                                {...cancelOrder.form(order.id)}
+                                                disableWhileProcessing
+                                                className="space-y-4"
+                                            >
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="space-y-2">
+                                                            <Label htmlFor="cancel_reason">
+                                                                Alasan
+                                                                Pembatalan
+                                                            </Label>
+                                                            <Textarea
+                                                                id="cancel_reason"
+                                                                name="cancel_reason"
+                                                                placeholder="Contoh: salah pilih varian atau berubah rencana..."
+                                                                required
+                                                                minLength={10}
+                                                                maxLength={1000}
+                                                                rows={4}
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors.cancel_reason
+                                                                }
+                                                            />
+                                                            <p className="text-xs text-[#57534E]">
+                                                                Minimal 10
+                                                                karakter.
+                                                            </p>
+
+                                                            {order
+                                                                .cancellable_items
+                                                                .length > 0 && (
+                                                                <div className="mt-2 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-3">
+                                                                    <p className="mb-1.5 text-xs font-semibold text-[#111827]">
+                                                                        Item
+                                                                        yang
+                                                                        dibatalkan:
+                                                                    </p>
+                                                                    <ul className="space-y-1 text-xs text-[#4B5563]">
+                                                                        {order.cancellable_items.map(
+                                                                            (
+                                                                                item,
+                                                                            ) => (
+                                                                                <li
+                                                                                    key={
+                                                                                        item.id
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        item.name
+                                                                                    }{' '}
+                                                                                    (x
+                                                                                    {
+                                                                                        item.quantity
+                                                                                    }
+                                                                                    )
+                                                                                </li>
+                                                                            ),
+                                                                        )}
+                                                                    </ul>
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        <DialogFooter>
+                                                            <DialogClose
+                                                                asChild
+                                                            >
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                >
+                                                                    Tutup
+                                                                </Button>
+                                                            </DialogClose>
+                                                            <Button
+                                                                type="submit"
+                                                                variant="destructive"
+                                                                disabled={
+                                                                    processing
+                                                                }
+                                                            >
+                                                                {processing && (
+                                                                    <Spinner />
+                                                                )}
+                                                                Konfirmasi
+                                                                Pembatalan
+                                                            </Button>
+                                                        </DialogFooter>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        </DialogContent>
+                                    </Dialog>
+                                    <p className="text-xs text-[#57534E]">
+                                        Pembatalan berlaku untuk item yang belum
+                                        dibayar dan statusnya belum final.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     )}
+                </section>
 
-                    <Card className="rounded-[14px] border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                        <CardHeader>
-                            <CardTitle className="font-bold text-slate-900">
-                                Ringkasan
-                            </CardTitle>
-                            <CardDescription>
-                                Status order dan total transaksi.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-4">
-                            <div>
-                                <p className="text-sm text-slate-500">Status</p>
-                                <Badge className="mt-2 rounded-[6px] bg-[#EFF8FF] px-2.5 py-0.5 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                    {order.status.label}
-                                </Badge>
-                            </div>
-                            <div>
-                                <p className="text-sm text-slate-500">
-                                    Total item
-                                </p>
-                                <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                                    {order.items.length}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-slate-500">
-                                    Pembayaran
-                                </p>
-                                <Badge
-                                    className={
-                                        paymentStatusClass[
-                                            order.payment.status.code
-                                        ] ??
-                                        'mt-2 rounded-[6px] bg-slate-100 text-slate-700 ring-1 ring-slate-200'
-                                    }
-                                >
-                                    {order.payment.status.label}
-                                </Badge>
-                                <p className="mt-2 text-xs text-slate-500">
-                                    {order.payment.method.label}
-                                </p>
-                                {(() => {
-                                    const proofUrl = safeMediaUrl(
-                                        order.payment.proof_url,
-                                    );
+                {/* Items Section */}
+                <section className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white">
+                    <div className="border-b border-[#F3F1EC] px-5 py-4 sm:px-6">
+                        <h2 className="font-heading text-base font-bold text-[#111827]">
+                            Daftar Produk dalam Pesanan
+                        </h2>
+                        <p className="text-sm text-[#57534E]">
+                            Rincian penjual, jumlah, dan status per item.
+                        </p>
+                    </div>
 
-                                    if (!proofUrl) {
-                                        return null;
-                                    }
-
-                                    return (
-                                        <a
-                                            href={proofUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#0080FF] hover:text-[#006FE0]"
-                                        >
-                                            <ExternalLink className="size-3.5" />
-                                            Bukti bayar
-                                        </a>
-                                    );
-                                })()}
-                                {order.payment.rejection_reason && (
-                                    <p className="mt-2 rounded-[6px] border border-red-200 bg-[#FEF2F2] px-2 py-1 text-xs leading-4 text-[#DC2626]">
-                                        {order.payment.rejection_reason}
-                                    </p>
-                                )}
-                            </div>
-                            <div>
-                                <p className="text-sm text-slate-500">
-                                    Total harga
-                                </p>
-                                {order.delivery_fee > 0 ? (
-                                    <>
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            Subtotal{' '}
-                                            {formatRupiah(order.items_total)}
+                    {/* Mobile & Tablet Cards */}
+                    <div className="space-y-3 p-4 lg:hidden">
+                        {order.items.map((item) => (
+                            <div
+                                key={item.id}
+                                className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-4"
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="font-heading font-bold text-[#111827]">
+                                            {item.product_name}
                                         </p>
-                                        <p className="text-sm text-slate-500">
-                                            Biaya antar{' '}
-                                            {formatRupiah(order.delivery_fee)}
-                                            {order.delivery_fee_min_spend !==
-                                                null &&
-                                                order.delivery_fee_min_spend >
-                                                    0 &&
-                                                ` • belanja min. ${formatRupiah(order.delivery_fee_min_spend)}`}
+                                        {item.is_pre_order && (
+                                            <p className="mt-0.5 text-xs font-semibold text-[#92400E]">
+                                                Pre-Order{' '}
+                                                {item.pre_order_estimate_days}{' '}
+                                                hari
+                                                {item.pre_order_deadline &&
+                                                    ` · Batas ${formatDateID(item.pre_order_deadline)}`}
+                                            </p>
+                                        )}
+                                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#57534E]">
+                                            <Store
+                                                className="size-3.5"
+                                                aria-hidden="true"
+                                            />
+                                            {item.seller.name}
                                         </p>
-                                        <p className="mt-1 text-lg font-bold tracking-tight text-slate-900 tabular-nums">
-                                            {formatRupiah(order.total_price)}
+                                    </div>
+                                    <WorkspaceStatusBadge
+                                        status={item.status.code}
+                                        label={item.status.label}
+                                    />
+                                </div>
+
+                                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E6E2D8] pt-3 text-xs">
+                                    <div>
+                                        <p className="text-[#57534E]">Harga</p>
+                                        <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                            {formatRupiah(item.price)}
                                         </p>
-                                    </>
-                                ) : (
-                                    <p className="mt-1 text-lg font-bold tracking-tight text-slate-900 tabular-nums">
-                                        {formatRupiah(order.total_price)}
-                                    </p>
-                                )}
+                                    </div>
+                                    <div>
+                                        <p className="text-[#57534E]">Jumlah</p>
+                                        <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                            {item.quantity}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-[#57534E]">
+                                            Subtotal
+                                        </p>
+                                        <p className="mt-0.5 font-bold text-[#111827] tabular-nums">
+                                            {formatRupiah(item.subtotal)}
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
-                        </CardContent>
-                        {order.can_complete && (
-                            <div className="border-t border-slate-100 px-6 pb-6">
-                                <Form
-                                    {...completeOrder.form(order.id)}
-                                    className="mt-5"
-                                >
-                                    {({ processing }) => (
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="h-11 w-fit rounded-[12px] bg-emerald-600 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-emerald-700"
-                                        >
-                                            <CheckCircle2 className="size-4" />
-                                            {processing
-                                                ? 'Memproses...'
-                                                : 'Pesanan diterima'}
-                                        </Button>
-                                    )}
-                                </Form>
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Klik setelah barang sudah diterima agar
-                                    status pesanan menjadi selesai.
-                                </p>
-                            </div>
-                        )}
-                        {order.can_cancel && !order.cancelled_at && (
-                            <div className="border-t border-slate-100 px-6 pb-6">
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button
-                                            variant="destructive"
-                                            className="h-11 w-fit rounded-[12px]"
-                                        >
-                                            <XCircle className="size-4" />
-                                            Batalkan Pesanan
-                                        </Button>
-                                    </DialogTrigger>
+                        ))}
+                    </div>
 
-                                    <DialogContent className="sm:max-w-md">
-                                        <DialogHeader>
-                                            <DialogTitle>
-                                                Batalkan Pesanan
-                                            </DialogTitle>
-                                            <DialogDescription>
-                                                {getCancelStatusMessage()}
-                                            </DialogDescription>
-                                        </DialogHeader>
-
-                                        <Form
-                                            {...cancelOrder.form(order.id)}
-                                            className="space-y-4"
-                                        >
-                                            <div className="space-y-2">
-                                                <Label htmlFor="cancel_reason">
-                                                    Alasan Pembatalan
-                                                </Label>
-                                                <Textarea
-                                                    id="cancel_reason"
-                                                    name="cancel_reason"
-                                                    placeholder="Contoh: Perubahan rencana, tidak memerlukan barang lagi, salah pilih varian..."
-                                                    required
-                                                    minLength={10}
-                                                    maxLength={1000}
-                                                    rows={4}
-                                                    className="resize-none"
-                                                />
-                                                <p className="text-xs text-slate-500">
-                                                    Alasan wajib diisi minimal
-                                                    10 karakter
-                                                </p>
-
-                                                {order.cancellable_items
-                                                    .length > 0 && (
-                                                    <div className="mt-3 rounded-[14px] border border-slate-200 bg-slate-50 p-3">
-                                                        <p className="mb-2 text-xs font-semibold text-slate-700">
-                                                            Item yang akan
-                                                            dibatalkan:
-                                                        </p>
-                                                        <ul className="space-y-1">
-                                                            {order.cancellable_items.map(
-                                                                (item) => (
-                                                                    <li
-                                                                        key={
-                                                                            item.id
-                                                                        }
-                                                                        className="flex items-start gap-2 text-sm text-slate-600"
-                                                                    >
-                                                                        <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                                                                        <span>
-                                                                            {
-                                                                                item.name
-                                                                            }
-                                                                        </span>
-                                                                        <span className="text-slate-400">
-                                                                            •
-                                                                        </span>
-                                                                        <span className="tabular-nums">
-                                                                            x
-                                                                            {
-                                                                                item.quantity
-                                                                            }
-                                                                        </span>
-                                                                    </li>
-                                                                ),
-                                                            )}
-                                                        </ul>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <DialogFooter
-                                                showCloseButton={false}
-                                            >
-                                                <DialogClose asChild>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                    >
-                                                        Batal
-                                                    </Button>
-                                                </DialogClose>
-                                                <Button
-                                                    type="submit"
-                                                    variant="destructive"
-                                                >
-                                                    Konfirmasi Pembatalan
-                                                </Button>
-                                            </DialogFooter>
-                                        </Form>
-                                    </DialogContent>
-                                </Dialog>
-
-                                <p className="mt-3 text-xs text-slate-500">
-                                    Pembatalan hanya dapat dilakukan untuk item
-                                    yang belum dibayar dan status belum final.
-                                </p>
-                            </div>
-                        )}
-                    </Card>
-
-                    <Card className="gap-0 rounded-[14px] border border-slate-200 bg-white py-0 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                        <CardHeader className="border-b border-slate-100 p-6">
-                            <CardTitle className="font-bold text-slate-900">
-                                Item Order
-                            </CardTitle>
-                            <CardDescription>
-                                Produk yang dibeli dalam order ini.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="space-y-3 p-4 md:hidden">
+                    {/* Desktop Table */}
+                    <div className="hidden lg:block">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Produk</TableHead>
+                                    <TableHead>Penjual</TableHead>
+                                    <TableHead>Harga</TableHead>
+                                    <TableHead>Jumlah</TableHead>
+                                    <TableHead>Subtotal</TableHead>
+                                    <TableHead>Status</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {order.items.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="line-clamp-2 font-bold text-slate-900">
-                                                    {item.product_name}
-                                                </p>
+                                    <TableRow key={item.id}>
+                                        <TableCell className="font-semibold text-[#111827]">
+                                            <div>
+                                                <p>{item.product_name}</p>
                                                 {item.is_pre_order && (
-                                                    <p className="mt-1 text-xs font-medium text-[#0080FF]">
-                                                        PO{' '}
+                                                    <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                                        Pre-Order{' '}
                                                         {
                                                             item.pre_order_estimate_days
                                                         }{' '}
                                                         hari
                                                         {item.pre_order_deadline &&
-                                                            ` • Deadline ${formatDateID(item.pre_order_deadline)}`}
+                                                            ` · Batas ${formatDateID(item.pre_order_deadline)}`}
                                                     </p>
                                                 )}
-                                                <p className="mt-1 inline-flex items-center gap-1 text-sm text-slate-500">
-                                                    <Store className="size-3.5" />
-                                                    {item.seller.name}
-                                                </p>
                                             </div>
-                                            <Badge className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
-                                                {item.status.label}
-                                            </Badge>
-                                        </div>
-                                        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-slate-100 pt-3 text-sm">
-                                            <div>
-                                                <p className="text-xs text-slate-500">
-                                                    Harga
-                                                </p>
-                                                <p className="mt-1 font-medium text-slate-900 tabular-nums">
-                                                    {formatRupiah(item.price)}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-slate-500">
-                                                    Qty
-                                                </p>
-                                                <p className="mt-1 font-medium text-slate-900 tabular-nums">
-                                                    {item.quantity}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-slate-500">
-                                                    Subtotal
-                                                </p>
-                                                <p className="mt-1 font-bold text-slate-900 tabular-nums">
-                                                    {formatRupiah(
-                                                        item.subtotal,
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
+                                        </TableCell>
+                                        <TableCell className="text-[#4B5563]">
+                                            {item.seller.name}
+                                        </TableCell>
+                                        <TableCell className="tabular-nums">
+                                            {formatRupiah(item.price)}
+                                        </TableCell>
+                                        <TableCell className="tabular-nums">
+                                            {item.quantity}
+                                        </TableCell>
+                                        <TableCell className="font-bold text-[#111827] tabular-nums">
+                                            {formatRupiah(item.subtotal)}
+                                        </TableCell>
+                                        <TableCell>
+                                            <WorkspaceStatusBadge
+                                                status={item.status.code}
+                                                label={item.status.label}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </div>
+                            </TableBody>
+                        </Table>
+                    </div>
 
-                            <div className="hidden overflow-x-auto md:block">
-                                <Table className="min-w-[760px]">
-                                    <TableHeader>
-                                        <TableRow className="bg-slate-50">
-                                            {[
-                                                'Produk',
-                                                'Seller',
-                                                'Harga',
-                                                'Qty',
-                                                'Subtotal',
-                                                'Status',
-                                            ].map((heading) => (
-                                                <TableHead
-                                                    key={heading}
-                                                    className="px-5"
-                                                >
-                                                    {heading}
-                                                </TableHead>
-                                            ))}
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {order.items.map((item) => (
-                                            <TableRow key={item.id}>
-                                                <TableCell className="px-5 font-bold text-slate-900">
-                                                    <div>
-                                                        <p>
-                                                            {item.product_name}
-                                                        </p>
-                                                        {item.is_pre_order && (
-                                                            <p className="mt-1 text-xs font-medium text-[#0080FF]">
-                                                                PO{' '}
-                                                                {
-                                                                    item.pre_order_estimate_days
-                                                                }{' '}
-                                                                hari
-                                                                {item.pre_order_deadline &&
-                                                                    ` • Deadline ${formatDateID(item.pre_order_deadline)}`}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    <span className="inline-flex items-center gap-1 text-sm text-slate-600">
-                                                        <Store className="size-3.5" />
-                                                        {item.seller.name}
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    {formatRupiah(item.price)}
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    {item.quantity}
-                                                </TableCell>
-                                                <TableCell className="px-5 font-bold text-slate-900 tabular-nums">
-                                                    {formatRupiah(
-                                                        item.subtotal,
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-5">
-                                                    <Badge
-                                                        className={
-                                                            item.status.code ===
-                                                            'cancelled'
-                                                                ? 'rounded-[6px] bg-[#FEF2F2] text-[#DC2626] ring-1 ring-red-200'
-                                                                : 'rounded-[6px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                                        }
-                                                    >
-                                                        {item.status.label}
-                                                    </Badge>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-
-                            {order.cancelled_at && (
-                                <div className="border-t border-slate-100 p-6">
-                                    <div className="flex items-start gap-3 rounded-[14px] border border-red-200 bg-[#FEF2F2] p-4">
-                                        <XCircle className="mt-0.5 size-5 text-[#DC2626]" />
-                                        <div>
-                                            <p className="font-semibold text-[#7f1d1d]">
-                                                Pesanan Dibatalkan
-                                            </p>
-                                            <p className="mt-1 text-sm text-[#DC2626]">
-                                                Dibatalkan pada{' '}
-                                                {formatDate(order.cancelled_at)}
-                                                {order.cancel_reason && (
-                                                    <span className="mt-1 block">
-                                                        <strong className="text-[#7f1d1d]">
-                                                            Alasan:
-                                                        </strong>{' '}
-                                                        {order.cancel_reason}
-                                                    </span>
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
+                    {order.cancelled_at && (
+                        <div className="border-t border-[#F3F1EC] p-5 sm:p-6">
+                            <div className="flex items-start gap-3 rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 p-4">
+                                <XCircle
+                                    className="mt-0.5 size-5 shrink-0 text-[#991B1B]"
+                                    aria-hidden="true"
+                                />
+                                <div className="text-sm text-[#991B1B]">
+                                    <p className="font-semibold">
+                                        Pesanan Dibatalkan
+                                    </p>
+                                    <p className="mt-1">
+                                        Dibatalkan pada{' '}
+                                        {formatDate(order.cancelled_at)}.
+                                        {order.cancel_reason && (
+                                            <span className="mt-1 block">
+                                                <strong>Alasan:</strong>{' '}
+                                                {order.cancel_reason}
+                                            </span>
+                                        )}
+                                    </p>
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                            </div>
+                        </div>
+                    )}
+                </section>
+            </div>
         </>
     );
 }
 
 BuyerOrdersShow.layout = {
-    breadcrumbs: [{ title: 'Orders', href: ordersIndex() }],
-};
-
-const paymentStatusClass: Record<string, string> = {
-    unpaid: 'mt-2 rounded-[6px] bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    pending_confirmation:
-        'mt-2 rounded-[6px] bg-amber-50 text-amber-700 ring-1 ring-amber-200',
-    paid: 'mt-2 rounded-[6px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    rejected:
-        'mt-2 rounded-[6px] bg-[#FEF2F2] text-[#DC2626] ring-1 ring-red-200',
+    breadcrumbs: [{ title: 'Pesanan', href: ordersIndex() }],
 };

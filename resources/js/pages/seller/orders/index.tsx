@@ -7,16 +7,7 @@ import {
     ShoppingCart,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { SellerEmptyState } from '@/components/seller/empty-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -37,6 +28,16 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import {
     index as ordersIndex,
@@ -96,23 +97,6 @@ type SellerOrdersProps = {
         next_page_url: string | null;
     };
     filters: { q: string; status: string };
-};
-
-const statusStyles: Record<OrderStatus, string> = {
-    pending: 'bg-[#EFF8FF] text-[#0080FF] border border-[#BCE0FF]',
-    in_production: 'bg-violet-50 text-violet-700 border border-violet-100',
-    ready: 'bg-cyan-50 text-cyan-700 border border-cyan-100',
-    packed: 'bg-[#FFF7ED] text-[#EA580C] border border-[#FFEDD5]',
-    sent: 'bg-indigo-50 text-indigo-700 border border-indigo-100',
-    completed: 'bg-[#ECFDF3] text-[#16A34A] border border-[#BBF7D0]',
-    cancelled: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]',
-};
-
-const paymentStatusStyles: Record<PaymentStatus, string> = {
-    unpaid: 'bg-slate-100 text-slate-700 border border-slate-200',
-    pending_confirmation: 'bg-[#FFF7ED] text-[#EA580C] border border-[#FFEDD5]',
-    paid: 'bg-[#ECFDF3] text-[#16A34A] border border-[#BBF7D0]',
-    rejected: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]',
 };
 
 const nextStatus: Record<
@@ -213,8 +197,6 @@ export default function SellerOrdersIndex({
                     aVal = a.status.label.toLowerCase();
                     bVal = b.status.label.toLowerCase();
                     break;
-                default:
-                    break;
             }
 
             if (aVal < bVal) {
@@ -279,7 +261,6 @@ export default function SellerOrdersIndex({
         }
 
         setStatusError(undefined);
-
         router.put(
             updateStatus(item.id),
             { status: action.code },
@@ -303,7 +284,6 @@ export default function SellerOrdersIndex({
         }
 
         setPaymentError(undefined);
-
         router.post(
             `/seller/orders/${item.id}/payment/approve`,
             {},
@@ -317,782 +297,325 @@ export default function SellerOrdersIndex({
         );
     };
 
-    const tableColumns: {
-        key: string;
-        label: string;
-        sortable: boolean;
-        sortKey?: SortKey;
-    }[] = [
-        { key: 'order', label: 'Order', sortable: false },
-        { key: 'buyer', label: 'Pembeli', sortable: false },
-        { key: 'product', label: 'Produk', sortable: false },
-        { key: 'quantity', label: 'Jumlah', sortable: false },
-        { key: 'amount', label: 'Subtotal', sortable: true, sortKey: 'amount' },
-        { key: 'payment', label: 'Pembayaran', sortable: false },
-        { key: 'status', label: 'Status', sortable: true, sortKey: 'status' },
-        { key: 'time', label: 'Waktu', sortable: true, sortKey: 'time' },
-        { key: 'actions', label: 'Aksi', sortable: false },
-    ];
-
     return (
-        <>
+        <WorkspacePage>
             <Head title="Pesanan Seller" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section>
-                        <Badge className="mb-2 rounded-[6px] border border-[#BCE0FF] bg-[#EFF8FF] text-[#0080FF]">
-                            <ShoppingCart
-                                className="size-3.5"
-                                aria-hidden="true"
-                            />{' '}
-                            {orderItems.total} item pesanan
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Pesanan
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Proses pemenuhan produk yang dibeli dari toko Anda.
-                        </p>
-                    </section>
 
-                    {(flash.success ||
-                        flash.error ||
-                        statusError ||
-                        paymentError) && (
-                        <div
-                            role="status"
-                            className={cn(
-                                'rounded-[14px] border px-4 py-3 text-sm shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                                flash.error || statusError || paymentError
-                                    ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]'
-                                    : 'border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]',
-                            )}
+            <WorkspaceHeader
+                title="Pesanan"
+                description="Proses pemenuhan produk yang dibeli dari toko Anda."
+                badge={
+                    <WorkspaceStatusBadge
+                        tone="info"
+                        label={`${orderItems.total} item pesanan`}
+                    />
+                }
+            />
+
+            <WorkspaceFlashBanner
+                success={flash.success}
+                error={statusError || paymentError || flash.error}
+            />
+
+            <WorkspaceFilterBar onSubmit={submitFilters}>
+                <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            aria-hidden="true"
+                        />
+                        <Input
+                            id="q"
+                            value={q}
+                            onChange={(event) => setQ(event.target.value)}
+                            placeholder="Nomor order, pembeli, atau produk"
+                            aria-label="Cari pesanan"
+                            className="pl-9"
+                        />
+                    </div>
+                    <Select value={status} onValueChange={setStatus}>
+                        <SelectTrigger
+                            aria-label="Filter status pesanan"
+                            className="w-full"
                         >
-                            {statusError ||
-                                paymentError ||
-                                flash.error ||
-                                flash.success}
-                        </div>
-                    )}
+                            <SelectValue placeholder="Pilih status pesanan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectLabel>Status pesanan</SelectLabel>
+                                <SelectItem value="all">
+                                    Semua status
+                                </SelectItem>
+                                <SelectItem value="pending">Menunggu</SelectItem>
+                                <SelectItem value="in_production">
+                                    Diproduksi
+                                </SelectItem>
+                                <SelectItem value="ready">Siap</SelectItem>
+                                <SelectItem value="packed">Dikemas</SelectItem>
+                                <SelectItem value="sent">Dikirim</SelectItem>
+                                <SelectItem value="completed">
+                                    Selesai
+                                </SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                    <div className="flex gap-2">
+                        <Button type="submit" disabled={isFiltering}>
+                            {isFiltering && (
+                                <Spinner
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                            )}
+                            Terapkan
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={resetFilters}
+                        >
+                            Reset
+                        </Button>
+                    </div>
+                </div>
+            </WorkspaceFilterBar>
 
-                    <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none motion-reduce:hover:shadow-sm">
-                        <CardHeader className="border-b border-slate-100 p-5">
-                            <CardTitle>Daftar Pesanan</CardTitle>
-                            <CardDescription>
-                                {orderItems.from ?? 0}-{orderItems.to ?? 0} dari{' '}
-                                {orderItems.total} item
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <form
-                                onSubmit={submitFilters}
-                                className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[1fr_12rem_auto]"
-                            >
-                                <label className="relative">
-                                    <span className="sr-only">
-                                        Cari pesanan
-                                    </span>
-                                    <Search
-                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
-                                        aria-hidden="true"
-                                    />
-                                    <Input
-                                        id="q"
-                                        value={q}
-                                        onChange={(event) =>
-                                            setQ(event.target.value)
-                                        }
-                                        placeholder="Nomor order, pembeli, atau produk"
-                                        aria-describedby="q-filter-error"
-                                        className="h-11 rounded-[10px] border-slate-200 bg-white pl-9 shadow-none transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:border-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 motion-reduce:transition-none"
-                                    />
-                                    <span
-                                        id="q-filter-error"
-                                        className="sr-only"
-                                        aria-live="polite"
-                                    />
-                                </label>
-                                <label>
-                                    <span className="sr-only">
-                                        Status pesanan
-                                    </span>
-                                    <Select
-                                        value={status}
-                                        onValueChange={setStatus}
-                                    >
-                                        <SelectTrigger
-                                            aria-label="Filter status pesanan"
-                                            className="h-11 w-full rounded-[10px] border-slate-200 bg-white shadow-none transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:border-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 motion-reduce:transition-none"
-                                        >
-                                            <SelectValue placeholder="Pilih status pesanan" />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-[14px] bg-white text-slate-900 shadow-lg ring-slate-200">
-                                            <SelectGroup>
-                                                <SelectLabel>
-                                                    Status pesanan
-                                                </SelectLabel>
-                                                <SelectItem value="all">
-                                                    Semua status
-                                                </SelectItem>
-                                                <SelectItem value="pending">
-                                                    Menunggu
-                                                </SelectItem>
-                                                <SelectItem value="in_production">
-                                                    Diproduksi
-                                                </SelectItem>
-                                                <SelectItem value="ready">
-                                                    Siap
-                                                </SelectItem>
-                                                <SelectItem value="packed">
-                                                    Dikemas
-                                                </SelectItem>
-                                                <SelectItem value="sent">
-                                                    Dikirim
-                                                </SelectItem>
-                                                <SelectItem value="completed">
-                                                    Selesai
-                                                </SelectItem>
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                </label>
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="submit"
-                                        disabled={isFiltering}
-                                        className="h-11 rounded-[12px] px-5 font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                    >
-                                        {isFiltering && (
-                                            <Spinner
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        Terapkan
-                                    </Button>
-                                    <Button
+            <WorkspaceSection
+                title="Daftar Pesanan"
+                description={`${orderItems.from ?? 0}-${orderItems.to ?? 0} dari ${orderItems.total} item`}
+                noPadding
+            >
+                <div className="hidden overflow-x-auto md:block">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="px-5">Order</TableHead>
+                                <TableHead className="px-5">Pembeli</TableHead>
+                                <TableHead className="px-5">Produk</TableHead>
+                                <TableHead className="px-5">Jumlah</TableHead>
+                                <TableHead className="px-5">
+                                    <button
                                         type="button"
-                                        variant="outline"
-                                        className="h-11 rounded-[12px] border-slate-200 bg-white px-5 font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                        onClick={resetFilters}
+                                        onClick={() => handleSort('amount')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
                                     >
-                                        Reset
-                                    </Button>
-                                </div>
-                            </form>
-
-                            {/* Desktop table */}
-                            <div className="hidden overflow-x-auto md:block">
-                                <Table>
-                                    <TableHeader className="sticky top-0 z-10 bg-slate-50">
-                                        <TableRow className="bg-slate-50 hover:bg-slate-50">
-                                            {tableColumns.map((col) => (
-                                                <TableHead
-                                                    key={col.key}
-                                                    className="px-5"
-                                                    aria-sort={
-                                                        col.sortKey &&
-                                                        sortKey === col.sortKey
-                                                            ? sortOrder ===
-                                                              'asc'
-                                                                ? 'ascending'
-                                                                : 'descending'
-                                                            : undefined
-                                                    }
-                                                >
-                                                    {col.sortable &&
-                                                    col.sortKey ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleSort(
-                                                                    col.sortKey as SortKey,
-                                                                )
-                                                            }
-                                                            className="-mx-1 inline-flex items-center gap-1.5 rounded-[6px] px-1 font-semibold text-slate-500 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
-                                                            aria-label={`Urutkan ${col.label} ${sortKey === col.sortKey ? (sortOrder === 'asc' ? 'menaik' : 'menurun') : ''}`}
-                                                        >
-                                                            {col.label}
-                                                            <ArrowUpDown
-                                                                className={cn(
-                                                                    'size-3.5 shrink-0 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                                                                    sortKey ===
-                                                                        col.sortKey
-                                                                        ? 'text-[#0080FF]'
-                                                                        : 'text-slate-400',
-                                                                )}
-                                                                aria-hidden="true"
-                                                            />
-                                                        </button>
-                                                    ) : (
-                                                        col.label
-                                                    )}
-                                                </TableHead>
-                                            ))}
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {isFiltering ? (
-                                            Array.from({ length: 5 }).map(
-                                                (_, idx) => (
-                                                    <TableRow
-                                                        key={`skeleton-${idx}`}
-                                                    >
-                                                        <TableCell className="px-5">
-                                                            <div className="space-y-2 py-1">
-                                                                <Skeleton
-                                                                    className="h-4 w-28 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <Skeleton
-                                                                    className="h-3 w-16 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </div>
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-24 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="min-w-52 px-5">
-                                                            <div className="space-y-2 py-1">
-                                                                <Skeleton
-                                                                    className="h-4 w-36 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <Skeleton
-                                                                    className="h-3 w-20 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </div>
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-8 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-20 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <div className="space-y-1">
-                                                                <Skeleton
-                                                                    className="h-5 w-20 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <Skeleton
-                                                                    className="h-3 w-16 rounded-[6px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </div>
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-5 w-20 rounded-full motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-28 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <div className="flex justify-end gap-2">
-                                                                <Skeleton
-                                                                    className="h-11 w-[72px] rounded-[12px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <Skeleton
-                                                                    className="h-11 w-[110px] rounded-[12px] motion-reduce:animate-none"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </div>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ),
-                                            )
-                                        ) : isEmpty ? (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={9}
-                                                    className="p-0"
-                                                >
-                                                    <SellerEmptyState
-                                                        icon={ShoppingCart}
-                                                        title="Tidak ada pesanan"
-                                                        description="Belum ada pesanan yang sesuai filter. Coba ubah kata kunci atau reset filter untuk melihat semua pesanan."
-                                                        actionHref={
-                                                            ordersIndex().url
-                                                        }
-                                                        actionLabel="Reset"
-                                                    />
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : (
-                                            sortedData.map((item) => (
-                                                <TableRow
-                                                    key={item.id}
-                                                    className="transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                                                >
-                                                    <TableCell className="px-5 font-semibold">
-                                                        {item.code ??
-                                                            `#${item.order_id}`}
-                                                        {item.source ===
-                                                            'offline' && (
-                                                            <Badge className="mt-1 block w-fit rounded-[6px] border border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]">
-                                                                Offline/POS
-                                                            </Badge>
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell className="px-5">
-                                                        {item.buyer.name}
-                                                    </TableCell>
-                                                    <TableCell className="min-w-52 px-5">
-                                                        <div>
-                                                            <p className="font-medium text-slate-950">
-                                                                {
-                                                                    item.product_name
-                                                                }
-                                                            </p>
-                                                            {item.is_pre_order && (
-                                                                <p className="mt-1 text-xs text-[#0080FF]">
-                                                                    PO{' '}
-                                                                    {
-                                                                        item.pre_order_estimate_days
-                                                                    }{' '}
-                                                                    hari
-                                                                    {item.pre_order_deadline &&
-                                                                        ` • Deadline ${item.pre_order_deadline}`}
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell className="px-5 tabular-nums">
-                                                        {item.quantity}
-                                                    </TableCell>
-                                                    <TableCell className="px-5 font-medium text-slate-900 tabular-nums">
-                                                        {formatRupiah(
-                                                            item.subtotal,
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <div className="space-y-1">
-                                                            <Badge
-                                                                className={cn(
-                                                                    'rounded-[6px] border font-medium',
-                                                                    paymentStatusStyles[
-                                                                        item
-                                                                            .payment
-                                                                            .status
-                                                                            .code
-                                                                    ],
-                                                                )}
-                                                            >
-                                                                {
-                                                                    item.payment
-                                                                        .status
-                                                                        .label
-                                                                }
-                                                            </Badge>
-                                                            <p className="text-xs text-slate-500">
-                                                                {
-                                                                    item.payment
-                                                                        .method
-                                                                        .label
-                                                                }
-                                                            </p>
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <Badge
-                                                            className={cn(
-                                                                'rounded-full border font-medium',
-                                                                statusStyles[
-                                                                    item.status
-                                                                        .code
-                                                                ],
-                                                            )}
-                                                        >
-                                                            {item.status.label}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell className="min-w-40 px-5 text-sm text-slate-500">
-                                                        <time
-                                                            dateTime={
-                                                                item.created_at
-                                                            }
-                                                        >
-                                                            {formatDate(
-                                                                item.created_at,
-                                                            )}
-                                                        </time>
-                                                    </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <div className="flex justify-end gap-2">
-                                                            <Button
-                                                                asChild
-                                                                variant="outline"
-                                                                className="h-11 rounded-[12px] border-slate-200 bg-white px-3 font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                                aria-label={`Detail ${item.code ?? item.order_id}`}
-                                                            >
-                                                                {item.source ===
-                                                                'online' ? (
-                                                                    <Link
-                                                                        href={ordersShow(
-                                                                            item.id,
-                                                                        )}
-                                                                    >
-                                                                        <Eye
-                                                                            className="size-3.5"
-                                                                            aria-hidden="true"
-                                                                        />{' '}
-                                                                        Detail
-                                                                    </Link>
-                                                                ) : (
-                                                                    <Link
-                                                                        href={
-                                                                            item.detail_url ??
-                                                                            '#'
-                                                                        }
-                                                                    >
-                                                                        <Eye
-                                                                            className="size-3.5"
-                                                                            aria-hidden="true"
-                                                                        />{' '}
-                                                                        Detail
-                                                                    </Link>
-                                                                )}
-                                                            </Button>
-                                                            {item.source ===
-                                                                'online' &&
-                                                                !item.managed_by_up_jurusan &&
-                                                                item.payment
-                                                                    .status
-                                                                    .code !==
-                                                                    'paid' &&
-                                                                item.status
-                                                                    .code !==
-                                                                    'cancelled' &&
-                                                                item.status
-                                                                    .code !==
-                                                                    'completed' && (
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                        className="h-11 rounded-[12px] border-[#BBF7D0] bg-white px-3 font-semibold text-[#16A34A] transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#ECFDF3] focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                                        disabled={
-                                                                            paymentProcessingId ===
-                                                                            item.id
-                                                                        }
-                                                                        onClick={() =>
-                                                                            approvePayment(
-                                                                                item,
-                                                                            )
-                                                                        }
-                                                                        aria-label={`Tandai lunas ${item.code ?? item.order_id}`}
-                                                                    >
-                                                                        {paymentProcessingId ===
-                                                                        item.id ? (
-                                                                            <Spinner
-                                                                                className="size-3.5"
-                                                                                aria-hidden="true"
-                                                                            />
-                                                                        ) : (
-                                                                            <CheckCircle2
-                                                                                className="size-3.5"
-                                                                                aria-hidden="true"
-                                                                            />
-                                                                        )}{' '}
-                                                                        {paymentProcessingId ===
-                                                                        item.id
-                                                                            ? 'Memproses...'
-                                                                            : 'Tandai lunas'}
-                                                                    </Button>
-                                                                )}
-                                                            {item.managed_by_up_jurusan ? (
-                                                                <Badge className="rounded-[6px] border border-slate-200 bg-slate-100 text-slate-700">
-                                                                    Dikelola UP
-                                                                    Jurusan
-                                                                </Badge>
-                                                            ) : nextActionFor(
-                                                                  item,
-                                                              ) ? (
-                                                                <Button
-                                                                    type="button"
-                                                                    className="h-11 rounded-[12px] px-4 font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                                    disabled={
-                                                                        processingId ===
-                                                                        item.id
-                                                                    }
-                                                                    onClick={() =>
-                                                                        advanceStatus(
-                                                                            item,
-                                                                        )
-                                                                    }
-                                                                    aria-label={`${nextActionFor(item)?.action} ${item.code ?? item.order_id}`}
-                                                                >
-                                                                    {processingId ===
-                                                                    item.id ? (
-                                                                        <Spinner
-                                                                            className="size-3.5"
-                                                                            aria-hidden="true"
-                                                                        />
-                                                                    ) : null}
-                                                                    {processingId ===
-                                                                    item.id
-                                                                        ? 'Memproses...'
-                                                                        : nextActionFor(
-                                                                              item,
-                                                                          )
-                                                                              ?.action}
-                                                                </Button>
-                                                            ) : null}
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-
-                            {/* Mobile card-list fallback */}
-                            <div className="grid gap-4 p-4 md:hidden">
-                                {isFiltering ? (
-                                    Array.from({ length: 5 }).map((_, idx) => (
-                                        <Card
-                                            key={`mobile-skeleton-${idx}`}
-                                            className="rounded-[14px] border-slate-100 p-4 shadow-sm"
-                                            aria-hidden="true"
-                                        >
-                                            <div className="space-y-3">
-                                                <div className="flex items-center justify-between gap-3">
-                                                    <Skeleton className="h-4 w-24 rounded-[6px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-5 w-16 rounded-full motion-reduce:animate-none" />
-                                                </div>
-                                                <Skeleton className="h-3 w-20 rounded-[6px] motion-reduce:animate-none" />
-                                                <Skeleton className="h-4 w-3/4 rounded-[6px] motion-reduce:animate-none" />
-                                                <div className="flex flex-wrap gap-2">
-                                                    <Skeleton className="h-4 w-16 rounded-[6px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-4 w-20 rounded-[6px] motion-reduce:animate-none" />
-                                                </div>
-                                                <div className="flex gap-2">
-                                                    <Skeleton className="h-5 w-20 rounded-[6px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-5 w-16 rounded-full motion-reduce:animate-none" />
-                                                </div>
-                                                <div className="flex gap-2 pt-1">
-                                                    <Skeleton className="h-11 flex-1 rounded-[12px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-11 flex-1 rounded-[12px] motion-reduce:animate-none" />
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))
-                                ) : isEmpty ? (
-                                    <div className="rounded-[14px] border border-slate-100 bg-white shadow-sm">
-                                        <SellerEmptyState
-                                            icon={ShoppingCart}
-                                            title="Tidak ada pesanan"
-                                            description="Belum ada pesanan yang sesuai filter. Coba ubah kata kunci atau reset filter untuk melihat semua pesanan."
-                                            actionHref={ordersIndex().url}
-                                            actionLabel="Reset"
+                                        Subtotal
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'amount'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
                                         />
-                                    </div>
-                                ) : (
-                                    sortedData.map((item) => (
-                                        <Card
-                                            key={`mobile-${item.id}`}
-                                            className="rounded-[14px] border-slate-100 p-4 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none motion-reduce:hover:shadow-sm"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0 flex-1">
-                                                    <p
-                                                        className="truncate text-sm font-semibold text-slate-950"
-                                                        title={
-                                                            item.code ??
-                                                            `#${item.order_id}`
-                                                        }
-                                                    >
-                                                        {item.code ??
-                                                            `#${item.order_id}`}
-                                                    </p>
-                                                    <p className="mt-1 truncate text-xs text-slate-500">
-                                                        {item.buyer.name}
-                                                    </p>
-                                                    {item.source ===
-                                                        'offline' && (
-                                                        <Badge className="mt-1.5 rounded-[6px] border border-[#BBF7D0] bg-[#ECFDF3] text-[11px] text-[#16A34A]">
-                                                            Offline/POS
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                                <Badge
-                                                    className={cn(
-                                                        'shrink-0 rounded-full border text-xs font-medium',
-                                                        statusStyles[
-                                                            item.status.code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {item.status.label}
-                                                </Badge>
-                                            </div>
-
-                                            <div className="mt-3">
-                                                <p className="line-clamp-2 text-sm font-medium text-slate-900">
-                                                    {item.product_name}
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5">
+                                    Pembayaran
+                                </TableHead>
+                                <TableHead className="px-5">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSort('status')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                    >
+                                        Status
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'status'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSort('time')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                    >
+                                        Waktu
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'time'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5 text-right">
+                                    Aksi
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {isFiltering ? (
+                                Array.from({ length: 5 }).map((_, idx) => (
+                                    <TableRow key={`skeleton-${idx}`}>
+                                        <TableCell className="px-5" colSpan={9}>
+                                            <Skeleton className="h-6 w-full rounded" />
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : isEmpty ? (
+                                <TableRow>
+                                    <TableCell colSpan={9} className="p-0">
+                                        <WorkspaceEmptyState
+                                            icon={
+                                                <ShoppingCart className="size-5" />
+                                            }
+                                            title="Tidak ada pesanan"
+                                            description="Belum ada pesanan yang sesuai filter."
+                                            action={{
+                                                label: 'Reset Filter',
+                                                href: ordersIndex().url,
+                                            }}
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                sortedData.map((item) => (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="px-5 font-semibold text-slate-900">
+                                            <div className="space-y-1">
+                                                <p className="font-mono text-sm">
+                                                    {item.code ??
+                                                        `#${item.order_id}`}
                                                 </p>
-                                                {item.is_pre_order && (
-                                                    <p className="mt-1 text-xs font-medium text-[#0080FF]">
-                                                        PO{' '}
-                                                        {
-                                                            item.pre_order_estimate_days
-                                                        }{' '}
-                                                        hari
-                                                        {item.pre_order_deadline
-                                                            ? ` • Deadline ${item.pre_order_deadline}`
-                                                            : ''}
-                                                    </p>
+                                                {item.source === 'offline' && (
+                                                    <WorkspaceStatusBadge
+                                                        tone="success"
+                                                        label="Offline/POS"
+                                                    />
                                                 )}
                                             </div>
-
-                                            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                                                <span className="text-xs text-slate-500">
-                                                    Qty {item.quantity}
-                                                </span>
-                                                <span
-                                                    className="text-slate-300"
-                                                    aria-hidden="true"
-                                                >
-                                                    •
-                                                </span>
-                                                <span className="font-semibold text-slate-900 tabular-nums">
-                                                    {formatRupiah(
-                                                        item.subtotal,
-                                                    )}
-                                                </span>
-                                            </div>
-
-                                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                                <Badge
-                                                    className={cn(
-                                                        'rounded-[6px] border text-xs font-medium',
-                                                        paymentStatusStyles[
-                                                            item.payment.status
-                                                                .code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {item.payment.status.label}
-                                                </Badge>
-                                                <span className="text-xs text-slate-500">
-                                                    {item.payment.method.label}
-                                                </span>
-                                            </div>
-
-                                            <p className="mt-3 text-xs text-slate-500">
-                                                <time
-                                                    dateTime={item.created_at}
-                                                >
-                                                    {formatDate(
-                                                        item.created_at,
-                                                    )}
-                                                </time>
+                                        </TableCell>
+                                        <TableCell className="px-5 text-slate-700">
+                                            {item.buyer.name}
+                                        </TableCell>
+                                        <TableCell className="min-w-48 px-5">
+                                            <p className="font-medium text-slate-900">
+                                                {item.product_name}
                                             </p>
-
-                                            <div className="mt-4 flex flex-col gap-2">
-                                                <div className="flex gap-2">
-                                                    <Button
-                                                        asChild
-                                                        variant="outline"
-                                                        className="h-11 flex-1 rounded-[12px] border-slate-200 bg-white font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                        aria-label={`Detail ${item.code ?? item.order_id}`}
-                                                    >
-                                                        {item.source ===
-                                                        'online' ? (
-                                                            <Link
-                                                                href={ordersShow(
-                                                                    item.id,
-                                                                )}
-                                                            >
-                                                                <Eye
-                                                                    className="size-3.5"
-                                                                    aria-hidden="true"
-                                                                />{' '}
-                                                                Detail
-                                                            </Link>
-                                                        ) : (
-                                                            <Link
-                                                                href={
-                                                                    item.detail_url ??
-                                                                    '#'
-                                                                }
-                                                            >
-                                                                <Eye
-                                                                    className="size-3.5"
-                                                                    aria-hidden="true"
-                                                                />{' '}
-                                                                Detail
-                                                            </Link>
-                                                        )}
-                                                    </Button>
-                                                    {item.source === 'online' &&
-                                                        !item.managed_by_up_jurusan &&
+                                            {item.is_pre_order && (
+                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                                    PO{' '}
+                                                    {
+                                                        item.pre_order_estimate_days
+                                                    }{' '}
+                                                    hari
+                                                    {item.pre_order_deadline &&
+                                                        ` / Deadline ${item.pre_order_deadline}`}
+                                                </p>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                            {item.quantity}
+                                        </TableCell>
+                                        <TableCell className="px-5 font-semibold text-slate-900 tabular-nums">
+                                            {formatRupiah(item.subtotal)}
+                                        </TableCell>
+                                        <TableCell className="px-5">
+                                            <div className="space-y-1">
+                                                <WorkspaceStatusBadge
+                                                    status={
+                                                        item.payment.status.code
+                                                    }
+                                                    label={
                                                         item.payment.status
-                                                            .code !== 'paid' &&
-                                                        item.status.code !==
-                                                            'cancelled' &&
-                                                        item.status.code !==
-                                                            'completed' && (
-                                                            <Button
-                                                                type="button"
-                                                                variant="outline"
-                                                                className="h-11 flex-1 rounded-[12px] border-[#BBF7D0] bg-white font-semibold text-[#16A34A] transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#ECFDF3] focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                                disabled={
-                                                                    paymentProcessingId ===
-                                                                    item.id
-                                                                }
-                                                                onClick={() =>
-                                                                    approvePayment(
-                                                                        item,
-                                                                    )
-                                                                }
-                                                                aria-label={`Tandai lunas ${item.code ?? item.order_id}`}
-                                                            >
-                                                                {paymentProcessingId ===
-                                                                item.id ? (
-                                                                    <Spinner
-                                                                        className="size-3.5"
-                                                                        aria-hidden="true"
-                                                                    />
-                                                                ) : (
-                                                                    <CheckCircle2
-                                                                        className="size-3.5"
-                                                                        aria-hidden="true"
-                                                                    />
-                                                                )}
-                                                                {paymentProcessingId ===
+                                                            .label
+                                                    }
+                                                />
+                                                <p className="text-xs text-slate-600">
+                                                    {item.payment.method.label}
+                                                </p>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="px-5">
+                                            <WorkspaceStatusBadge
+                                                status={item.status.code}
+                                                label={item.status.label}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="min-w-36 px-5 text-xs text-slate-600">
+                                            <time dateTime={item.created_at}>
+                                                {formatDate(item.created_at)}
+                                            </time>
+                                        </TableCell>
+                                        <TableCell className="px-5">
+                                            <div className="flex justify-end gap-2">
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="min-h-11 sm:min-h-9"
+                                                    aria-label={`Detail ${item.code ?? item.order_id}`}
+                                                >
+                                                    <Link
+                                                        href={
+                                                            item.source ===
+                                                            'online'
+                                                                ? ordersShow(
+                                                                      item.id,
+                                                                  )
+                                                                : (item.detail_url ??
+                                                                  '#')
+                                                        }
+                                                    >
+                                                        <Eye className="size-3.5" />
+                                                        Detail
+                                                    </Link>
+                                                </Button>
+                                                {item.source === 'online' &&
+                                                    !item.managed_by_up_jurusan &&
+                                                    item.payment.status.code !==
+                                                        'paid' &&
+                                                    item.status.code !==
+                                                        'cancelled' &&
+                                                    item.status.code !==
+                                                        'completed' && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="min-h-11 border-emerald-200 text-emerald-800 hover:bg-emerald-50 sm:min-h-9"
+                                                            disabled={
+                                                                paymentProcessingId ===
                                                                 item.id
-                                                                    ? 'Memproses...'
-                                                                    : 'Tandai lunas'}
-                                                            </Button>
-                                                        )}
-                                                </div>
+                                                            }
+                                                            onClick={() =>
+                                                                approvePayment(
+                                                                    item,
+                                                                )
+                                                            }
+                                                            aria-label={`Tandai lunas ${item.code ?? item.order_id}`}
+                                                        >
+                                                            {paymentProcessingId ===
+                                                            item.id ? (
+                                                                <Spinner className="size-3.5" />
+                                                            ) : (
+                                                                <CheckCircle2 className="size-3.5" />
+                                                            )}
+                                                            {paymentProcessingId ===
+                                                            item.id
+                                                                ? 'Memproses...'
+                                                                : 'Tandai lunas'}
+                                                        </Button>
+                                                    )}
                                                 {item.managed_by_up_jurusan ? (
-                                                    <Badge className="w-fit rounded-[6px] border border-slate-200 bg-slate-100 text-slate-700">
-                                                        Dikelola UP Jurusan
-                                                    </Badge>
+                                                    <WorkspaceStatusBadge
+                                                        tone="neutral"
+                                                        label="Dikelola UP"
+                                                    />
                                                 ) : nextActionFor(item) ? (
                                                     <Button
                                                         type="button"
-                                                        className="h-11 w-full rounded-[12px] font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                                                        size="sm"
+                                                        className="min-h-11 sm:min-h-9"
                                                         disabled={
                                                             processingId ===
                                                             item.id
@@ -1103,12 +626,9 @@ export default function SellerOrdersIndex({
                                                         aria-label={`${nextActionFor(item)?.action} ${item.code ?? item.order_id}`}
                                                     >
                                                         {processingId ===
-                                                        item.id ? (
-                                                            <Spinner
-                                                                className="size-3.5"
-                                                                aria-hidden="true"
-                                                            />
-                                                        ) : null}
+                                                            item.id && (
+                                                            <Spinner className="size-3.5" />
+                                                        )}
                                                         {processingId ===
                                                         item.id
                                                             ? 'Memproses...'
@@ -1118,66 +638,165 @@ export default function SellerOrdersIndex({
                                                     </Button>
                                                 ) : null}
                                             </div>
-                                        </Card>
-                                    ))
-                                )}
-                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
 
-                            {orderItems.last_page > 1 && (
-                                <div className="flex items-center justify-between border-t border-slate-100 p-4">
-                                    <span className="text-sm text-slate-500">
-                                        Halaman {orderItems.current_page} dari{' '}
-                                        {orderItems.last_page}
+                <div className="divide-y divide-slate-200 md:hidden">
+                    {isFiltering ? (
+                        <div className="space-y-3 p-4">
+                            {Array.from({ length: 3 }).map((_, idx) => (
+                                <Skeleton
+                                    key={`ms-${idx}`}
+                                    className="h-28 w-full rounded-lg"
+                                />
+                            ))}
+                        </div>
+                    ) : isEmpty ? (
+                        <WorkspaceEmptyState
+                            icon={<ShoppingCart className="size-5" />}
+                            title="Tidak ada pesanan"
+                            description="Belum ada pesanan yang sesuai filter."
+                            action={{
+                                label: 'Reset Filter',
+                                href: ordersIndex().url,
+                            }}
+                        />
+                    ) : (
+                        sortedData.map((item) => (
+                            <div
+                                key={`mobile-${item.id}`}
+                                className="space-y-3 p-4"
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-mono text-xs font-semibold text-slate-600">
+                                            {item.code ?? `#${item.order_id}`}
+                                        </p>
+                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                            {item.product_name}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-xs text-slate-600">
+                                            {item.buyer.name}
+                                        </p>
+                                    </div>
+                                    <WorkspaceStatusBadge
+                                        status={item.status.code}
+                                        label={item.status.label}
+                                    />
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                    <span className="text-xs text-slate-600">
+                                        Qty {item.quantity}
                                     </span>
+                                    <span className="font-bold text-slate-900 tabular-nums">
+                                        {formatRupiah(item.subtotal)}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <WorkspaceStatusBadge
+                                        status={item.payment.status.code}
+                                        label={item.payment.status.label}
+                                    />
+                                    <span className="text-xs text-slate-600">
+                                        {item.payment.method.label} /{' '}
+                                        {formatDate(item.created_at)}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
                                     <div className="flex gap-2">
                                         <Button
-                                            asChild={Boolean(
-                                                orderItems.prev_page_url,
-                                            )}
-                                            disabled={!orderItems.prev_page_url}
+                                            asChild
                                             variant="outline"
-                                            className="h-11 rounded-[12px] border-slate-200 bg-white font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                                            className="min-h-11 flex-1"
                                         >
-                                            {orderItems.prev_page_url ? (
-                                                <Link
-                                                    href={
-                                                        orderItems.prev_page_url
+                                            <Link
+                                                href={
+                                                    item.source === 'online'
+                                                        ? ordersShow(item.id)
+                                                        : (item.detail_url ??
+                                                          '#')
+                                                }
+                                            >
+                                                <Eye className="size-4" />
+                                                Detail
+                                            </Link>
+                                        </Button>
+                                        {item.source === 'online' &&
+                                            !item.managed_by_up_jurusan &&
+                                            item.payment.status.code !==
+                                                'paid' &&
+                                            item.status.code !== 'cancelled' &&
+                                            item.status.code !==
+                                                'completed' && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="min-h-11 flex-1 border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+                                                    disabled={
+                                                        paymentProcessingId ===
+                                                        item.id
+                                                    }
+                                                    onClick={() =>
+                                                        approvePayment(item)
                                                     }
                                                 >
-                                                    Sebelumnya
-                                                </Link>
-                                            ) : (
-                                                <span>Sebelumnya</span>
+                                                    <CheckCircle2 className="size-4" />
+                                                    {paymentProcessingId ===
+                                                    item.id
+                                                        ? 'Memproses...'
+                                                        : 'Tandai lunas'}
+                                                </Button>
                                             )}
-                                        </Button>
-                                        <Button
-                                            asChild={Boolean(
-                                                orderItems.next_page_url,
-                                            )}
-                                            disabled={!orderItems.next_page_url}
-                                            variant="outline"
-                                            className="h-11 rounded-[12px] border-slate-200 bg-white font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                        >
-                                            {orderItems.next_page_url ? (
-                                                <Link
-                                                    href={
-                                                        orderItems.next_page_url
-                                                    }
-                                                >
-                                                    Berikutnya
-                                                </Link>
-                                            ) : (
-                                                <span>Berikutnya</span>
-                                            )}
-                                        </Button>
                                     </div>
+                                    {item.managed_by_up_jurusan ? (
+                                        <WorkspaceStatusBadge
+                                            tone="neutral"
+                                            label="Dikelola UP Jurusan"
+                                            className="w-fit"
+                                        />
+                                    ) : nextActionFor(item) ? (
+                                        <Button
+                                            type="button"
+                                            className="min-h-11 w-full"
+                                            disabled={processingId === item.id}
+                                            onClick={() => advanceStatus(item)}
+                                        >
+                                            {processingId === item.id && (
+                                                <Spinner className="size-4" />
+                                            )}
+                                            {processingId === item.id
+                                                ? 'Memproses...'
+                                                : nextActionFor(item)?.action}
+                                        </Button>
+                                    ) : null}
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                            </div>
+                        ))
+                    )}
                 </div>
-            </main>
-        </>
+
+                {orderItems.last_page > 1 && (
+                    <WorkspacePagination
+                        prevUrl={orderItems.prev_page_url}
+                        nextUrl={orderItems.next_page_url}
+                        currentPage={orderItems.current_page}
+                        lastPage={orderItems.last_page}
+                        from={orderItems.from}
+                        to={orderItems.to}
+                        total={orderItems.total}
+                        itemLabel="pesanan"
+                    />
+                )}
+            </WorkspaceSection>
+        </WorkspacePage>
     );
 }
 

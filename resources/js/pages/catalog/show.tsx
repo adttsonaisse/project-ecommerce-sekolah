@@ -1,13 +1,25 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { Clock3, Package, ShoppingCart, Star, Store, Tags } from 'lucide-react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    ChevronRight,
+    Clock3,
+    Heart,
+    MapPin,
+    Minus,
+    Package,
+    Plus,
+    ShoppingCart,
+    Star,
+    Store,
+} from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { WorkspaceFlashBanner } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import {
     preOrderDeadlineSummary,
@@ -21,6 +33,7 @@ import { home, login } from '@/routes';
 import { store as storeCartItem } from '@/routes/cart/items';
 import { store as storeReview, update as updateReview } from '@/routes/catalog/reviews';
 import { confirm as checkoutConfirm } from '@/routes/checkout';
+import { toggle as wishlistToggle } from '@/routes/wishlist';
 import type { Auth } from '@/types';
 
 type ReviewSummary = {
@@ -86,6 +99,7 @@ type CatalogProduct = {
     } | null;
     can_review: boolean;
     has_purchased: boolean;
+    is_wishlisted?: boolean;
 };
 
 type CatalogShowProps = {
@@ -110,6 +124,8 @@ const formatDate = (value: string | null) =>
 export default function CatalogShow({ product }: CatalogShowProps) {
     const { auth, flash } = usePage<PageProps>().props;
     const src = productImageUrl(product.image);
+    const [imgError, setImgError] = useState(false);
+
     const isOutOfStock = !product.is_pre_order && product.stock <= 0;
     const preOrderStatus = resolvePreOrderStatus(product);
     const preOrderMeta =
@@ -119,478 +135,638 @@ export default function CatalogShow({ product }: CatalogShowProps) {
     const deadlineSummary = product.pre_order_deadline
         ? preOrderDeadlineSummary(product.pre_order_deadline)
         : null;
+
     const isBuyer = auth.user?.role === 'buyer' || auth.user?.role === 'seller';
+    const minQuantity =
+        product.is_pre_order && product.pre_order_min_quantity
+            ? Math.max(1, product.pre_order_min_quantity)
+            : 1;
+    const maxQuantity = product.is_pre_order
+        ? 1000
+        : Math.max(1, product.stock);
+
+    const [quantity, setQuantity] = useState(minQuantity);
+    const [wishlisted, setWishlisted] = useState(
+        Boolean(product.is_wishlisted),
+    );
+    const [wishlistLoading, setWishlistLoading] = useState(false);
     const [formRating, setFormRating] = useState(
         product.my_review?.rating ?? 0,
     );
     const [hoveredRating, setHoveredRating] = useState(0);
     const activeRating = hoveredRating > 0 ? hoveredRating : formRating;
 
+    const discountPercent =
+        product.original_price !== null &&
+        product.original_price > product.price
+            ? Math.round(
+                  ((product.original_price - product.price) /
+                      product.original_price) *
+                      100,
+              )
+            : null;
+
+    const handleWishlistToggle = () => {
+        if (!auth.user) {
+            router.visit(login().url);
+
+            return;
+        }
+
+        const next = !wishlisted;
+        setWishlisted(next);
+        setWishlistLoading(true);
+
+        router.post(
+            wishlistToggle(product.slug).url,
+            {},
+            {
+                preserveScroll: true,
+                preserveUrl: true,
+                onSuccess: () => {
+                    toast.success(
+                        next
+                            ? 'Ditambahkan ke wishlist'
+                            : 'Dihapus dari wishlist',
+                    );
+                },
+                onError: () => {
+                    setWishlisted(!next);
+                    toast.error('Gagal memperbarui wishlist');
+                },
+                onFinish: () => setWishlistLoading(false),
+            },
+        );
+    };
+
+    const buyNowHref = checkoutConfirm({
+        query: {
+            product: product.slug,
+            quantity,
+        },
+    });
+
     return (
         <>
             <Head title={product.name} />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50">
-                <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-                    <nav
-                        aria-label="Breadcrumb"
-                        className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500"
-                    >
-                        <Link
-                            href={home()}
-                            className="rounded hover:text-[#0080FF] focus-visible:text-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 focus-visible:outline-none"
-                        >
-                            Beranda
-                        </Link>
-                        <span aria-hidden className="text-slate-400">
-                            /
-                        </span>
-                        <span className="text-slate-700">
-                            {product.category.name}
-                        </span>
-                        <span aria-hidden className="text-slate-400">
-                            /
-                        </span>
-                        <span
-                            className="truncate font-medium text-slate-900"
-                            aria-current="page"
-                        >
-                            {product.name}
-                        </span>
-                    </nav>
 
-                    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
-                        <div className="overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                            <div className="aspect-square bg-slate-50">
-                                {src ? (
-                                    <img
-                                        src={src}
-                                        alt={product.name}
-                                        loading="lazy"
-                                        className="size-full object-cover"
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
+                {/* Accessible Breadcrumb */}
+                <nav
+                    aria-label="Breadcrumb"
+                    className="flex flex-wrap items-center gap-1 text-sm text-[#57534E]"
+                >
+                    <Link
+                        href={home()}
+                        className="inline-flex min-h-11 items-center rounded-md px-1.5 font-medium hover:text-[#0059B8] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none sm:min-h-9"
+                    >
+                        Beranda
+                    </Link>
+                    <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                    <Link
+                        href={home({ query: { category: product.category.slug } })}
+                        className="inline-flex min-h-11 items-center rounded-md px-1.5 font-medium hover:text-[#0059B8] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none sm:min-h-9"
+                    >
+                        {product.category.name}
+                    </Link>
+                    <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                    <span
+                        className="truncate px-1.5 font-semibold text-[#111827]"
+                        aria-current="page"
+                    >
+                        {product.name}
+                    </span>
+                </nav>
+
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
+
+                {/* Main Product Grid */}
+                <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start">
+                    {/* Product Media */}
+                    <div className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white">
+                        <div className="aspect-square bg-[#F3F1EC]">
+                            {src && !imgError ? (
+                                <img
+                                    src={src}
+                                    alt={product.name}
+                                    width={800}
+                                    height={800}
+                                    fetchPriority="high"
+                                    onError={() => setImgError(true)}
+                                    className="size-full object-cover"
+                                />
+                            ) : (
+                                <div className="flex size-full items-center justify-center bg-[#EDF4FC] text-[#004999]">
+                                    <Package
+                                        className="size-16"
+                                        aria-hidden="true"
                                     />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Purchase & Info Column */}
+                    <div className="space-y-5 rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6 lg:sticky lg:top-24">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="default">
+                                    {product.category.name}
+                                </Badge>
+                                {product.is_pre_order ? (
+                                    <Badge
+                                        variant={
+                                            isPreOrderClosed
+                                                ? 'destructive'
+                                                : 'warning'
+                                        }
+                                    >
+                                        {isPreOrderClosed
+                                            ? 'Pre-Order Ditutup'
+                                            : `Pre-Order ${product.pre_order_estimate_days} hari`}
+                                    </Badge>
                                 ) : (
-                                    <div className="flex size-full items-center justify-center bg-[#EFF8FF] text-[#0080FF]">
-                                        <Package className="size-16" />
-                                    </div>
+                                    <Badge
+                                        variant={
+                                            isOutOfStock
+                                                ? 'destructive'
+                                                : 'success'
+                                        }
+                                    >
+                                        {isOutOfStock
+                                            ? 'Stok habis'
+                                            : `Stok ${product.stock}`}
+                                    </Badge>
                                 )}
+                            </div>
+
+                            {isBuyer && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    disabled={wishlistLoading}
+                                    onClick={handleWishlistToggle}
+                                    aria-label={
+                                        wishlisted
+                                            ? 'Hapus dari wishlist'
+                                            : 'Simpan ke wishlist'
+                                    }
+                                    aria-pressed={wishlisted}
+                                    className={cn(
+                                        'border-[#E6E2D8]',
+                                        wishlisted &&
+                                            'border-[#FECACA] bg-[#FEE2E2] text-[#991B1B]',
+                                    )}
+                                >
+                                    <Heart
+                                        className={cn(
+                                            'size-4',
+                                            wishlisted &&
+                                                'fill-[#991B1B] text-[#991B1B]',
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                </Button>
+                            )}
+                        </div>
+
+                        {product.is_pre_order &&
+                            preOrderStatus !== null &&
+                            preOrderMeta && (
+                                <div
+                                    className={cn(
+                                        'rounded-xl border px-4 py-3 text-sm',
+                                        preOrderMeta.boxClass,
+                                        preOrderMeta.textClass,
+                                    )}
+                                >
+                                    <p className="font-medium">
+                                        {isPreOrderClosed
+                                            ? 'Pre-order untuk produk ini sudah ditutup.'
+                                            : `Produk pre-order. Estimasi siap dalam ${product.pre_order_estimate_days} hari setelah pesanan dibuat.`}
+                                    </p>
+                                    {product.pre_order_note && (
+                                        <p className="mt-1 text-xs">
+                                            {product.pre_order_note}
+                                        </p>
+                                    )}
+                                    {(deadlineSummary ||
+                                        product.pre_order_min_quantity) && (
+                                        <p className="mt-1.5 text-xs font-medium">
+                                            {deadlineSummary &&
+                                                `Batas PO: ${deadlineSummary}`}
+                                            {deadlineSummary &&
+                                                product.pre_order_min_quantity &&
+                                                ' · '}
+                                            {product.pre_order_min_quantity &&
+                                                `Minimal ${product.pre_order_min_quantity} item`}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                        <div>
+                            <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight text-[#111827] sm:text-3xl">
+                                {product.name}
+                            </h1>
+
+                            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#4B5563]">
+                                <span className="inline-flex items-center gap-1.5 font-medium">
+                                    <Store
+                                        className="size-4 text-[#57534E]"
+                                        aria-hidden="true"
+                                    />
+                                    {product.owner.name}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <MapPin
+                                        className="size-4 text-[#57534E]"
+                                        aria-hidden="true"
+                                    />
+                                    Ambil di{' '}
+                                    {product.pickup_place?.name ??
+                                        'titik pickup sekolah'}
+                                </span>
                             </div>
                         </div>
 
-                        <Card className="rounded-[14px] border border-slate-200 bg-white py-0 shadow-[0_1px_2px_rgba(15,23,42,0.05)] lg:sticky lg:top-24">
-                            <CardContent className="space-y-6 p-5 sm:p-6">
-                                {(flash.success || flash.error) && (
-                                    <div
-                                        className={`rounded-[10px] border px-4 py-3 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
-                                            flash.error
-                                                ? 'border-red-200 bg-[#FEF2F2] text-[#DC2626]'
-                                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                        }`}
-                                        role="status"
-                                    >
-                                        {flash.error || flash.success}
+                        <div className="border-y border-[#F3F1EC] py-4">
+                            {discountPercent !== null &&
+                                product.original_price !== null && (
+                                    <div className="mb-1 flex items-center gap-2">
+                                        <span className="text-sm text-[#57534E] tabular-nums line-through">
+                                            {formatRupiah(
+                                                product.original_price,
+                                            )}
+                                        </span>
+                                        <Badge variant="destructive">
+                                            Hemat {discountPercent}%
+                                        </Badge>
                                     </div>
                                 )}
 
-                                <div className="flex flex-wrap gap-2">
-                                    <Badge className="rounded-full bg-[#EFF8FF] px-2.5 py-0.5 text-[#0080FF] ring-1 ring-[#BCE0FF]">
-                                        <Tags className="size-3.5" />
-                                        {product.category.name}
-                                    </Badge>
-                                    {product.is_pre_order && preOrderMeta && (
-                                        <Badge
-                                            className={cn(
-                                                'rounded-full px-2.5 py-0.5 ring-1',
-                                                preOrderMeta.badgeClass,
-                                            )}
-                                        >
-                                            {isPreOrderClosed
-                                                ? 'Pre-Order Ditutup'
-                                                : `Pre-Order ${product.pre_order_estimate_days} hari`}
-                                        </Badge>
+                            <p className="font-heading text-3xl font-bold tracking-tight text-[#111827] tabular-nums">
+                                {formatRupiah(product.price)}
+                            </p>
+
+                            {(product.review_summary ||
+                                (product.sold_count ?? 0) > 0) && (
+                                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#57534E]">
+                                    {product.review_summary && (
+                                        <span className="inline-flex items-center gap-1 font-semibold text-[#111827]">
+                                            <Star
+                                                className="size-4 fill-amber-500 text-amber-500"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="tabular-nums">
+                                                {
+                                                    product.review_summary
+                                                        .average
+                                                }
+                                            </span>
+                                            <span className="font-normal text-[#57534E] tabular-nums">
+                                                ({product.review_summary.count}{' '}
+                                                ulasan)
+                                            </span>
+                                        </span>
                                     )}
-                                    {!product.is_pre_order && (
-                                        <Badge
-                                            className={
-                                                isOutOfStock
-                                                    ? 'rounded-full bg-[#FEF2F2] text-[#DC2626] ring-1 ring-red-200'
-                                                    : 'rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                            }
+                                    {product.sold_count !== null && (
+                                        <span className="tabular-nums">
+                                            {product.sold_count} terjual
+                                        </span>
+                                    )}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Interactive Quantity + Purchase Actions */}
+                        {isBuyer ? (
+                            <div className="space-y-4">
+                                {!notPurchasable && (
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div>
+                                            <p className="text-sm font-semibold text-[#111827]">
+                                                Jumlah Pesanan
+                                            </p>
+                                            {minQuantity > 1 && (
+                                                <p className="text-xs text-[#57534E]">
+                                                    Minimal {minQuantity} item
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                disabled={
+                                                    quantity <= minQuantity
+                                                }
+                                                onClick={() =>
+                                                    setQuantity((q) =>
+                                                        Math.max(
+                                                            minQuantity,
+                                                            q - 1,
+                                                        ),
+                                                    )
+                                                }
+                                                aria-label="Kurangi jumlah"
+                                                className="border-[#E6E2D8]"
+                                            >
+                                                <Minus
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </Button>
+                                            <span
+                                                aria-live="polite"
+                                                className="min-w-10 text-center text-base font-bold text-[#111827] tabular-nums"
+                                            >
+                                                {quantity}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                disabled={
+                                                    quantity >= maxQuantity
+                                                }
+                                                onClick={() =>
+                                                    setQuantity((q) =>
+                                                        Math.min(
+                                                            maxQuantity,
+                                                            q + 1,
+                                                        ),
+                                                    )
+                                                }
+                                                aria-label="Tambah jumlah"
+                                                className="border-[#E6E2D8]"
+                                            >
+                                                <Plus
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="hidden gap-2.5 lg:flex">
+                                    {notPurchasable ? (
+                                        <Button
+                                            type="button"
+                                            disabled
+                                            className="flex-1"
                                         >
                                             {isOutOfStock
                                                 ? 'Stok habis'
-                                                : `Stok ${product.stock}`}
-                                        </Badge>
-                                    )}
-                                </div>
-
-                                {product.is_pre_order &&
-                                    preOrderStatus !== null &&
-                                    preOrderMeta && (
-                                        <div
-                                            className={cn(
-                                                'rounded-[14px] border px-4 py-3 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.05)]',
-                                                preOrderMeta.boxClass,
-                                                preOrderMeta.textClass,
-                                            )}
-                                        >
-                                            {isPreOrderClosed ? (
-                                                <>
-                                                    Pre-order untuk produk ini{' '}
-                                                    sudah ditutup.
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Produk ini memakai sistem
-                                                    pre-order. Estimasi siap
-                                                    dalam{' '}
-                                                    {
-                                                        product.pre_order_estimate_days
-                                                    }{' '}
-                                                    hari setelah pesanan dibuat.
-                                                </>
-                                            )}
-                                            {product.pre_order_note && (
-                                                <span className="mt-1 block opacity-80">
-                                                    {product.pre_order_note}
-                                                </span>
-                                            )}
-                                            {(deadlineSummary ||
-                                                product.pre_order_min_quantity) && (
-                                                <span className="mt-2 block text-xs opacity-80">
-                                                    {deadlineSummary &&
-                                                        `Deadline: ${deadlineSummary}`}
-                                                    {deadlineSummary &&
-                                                        product.pre_order_min_quantity &&
-                                                        ' • '}
-                                                    {product.pre_order_min_quantity &&
-                                                        `Minimum ${product.pre_order_min_quantity} item per pesanan`}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-
-                                <div>
-                                    <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                                        {product.name}
-                                    </h1>
-                                    <p className="mt-3 flex items-center gap-2 text-sm font-medium text-slate-500">
-                                        <Store className="size-4" />
-                                        {product.owner.name}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    {product.original_price !== null &&
-                                        product.original_price >
-                                            product.price && (
-                                            <div className="mb-1 flex flex-wrap items-center gap-2">
-                                                <p className="text-sm text-slate-400 tabular-nums line-through">
-                                                    {formatRupiah(
-                                                        product.original_price,
-                                                    )}
-                                                </p>
-                                                <Badge className="rounded-full bg-emerald-50 text-emerald-700">
-                                                    -
-                                                    {Math.round(
-                                                        ((product.original_price -
-                                                            product.price) /
-                                                            product.original_price) *
-                                                            100,
-                                                    )}
-                                                    %
-                                                </Badge>
-                                            </div>
-                                        )}
-                                    <p className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
-                                        {formatRupiah(product.price)}
-                                    </p>
-                                    {(product.review_summary ||
-                                        product.sold_count) && (
-                                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
-                                            {product.review_summary && (
-                                                <span className="inline-flex items-center gap-1 font-medium text-amber-600">
-                                                    <Star className="size-4 fill-amber-400 text-amber-400" />
-                                                    {
-                                                        product.review_summary
-                                                            .average
-                                                    }
-                                                    <span className="font-normal text-slate-400">
-                                                        ({' '}
-                                                        {
-                                                            product
-                                                                .review_summary
-                                                                .count
-                                                        }{' '}
-                                                        ulasan)
-                                                    </span>
-                                                </span>
-                                            )}
-                                            {product.sold_count !== null && (
-                                                <span>
-                                                    {product.sold_count} terjual
-                                                </span>
-                                            )}
-                                        </p>
-                                    )}
-                                    <p className="mt-1 text-sm text-slate-500">
-                                        Harga produk dari {product.owner.name}.
-                                    </p>
-                                    <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-                                        <Store className="size-4" />
-                                        Ambil di{' '}
-                                        {product.pickup_place?.name ??
-                                            'titik pickup sekolah'}
-                                    </p>
-                                </div>
-
-                                {isBuyer ? (
-                                    <div className="space-y-3">
-                                        {product.is_pre_order &&
-                                            product.pre_order_min_quantity &&
-                                            product.pre_order_min_quantity >
-                                                1 &&
-                                            !isPreOrderClosed && (
-                                                <p className="hidden text-xs text-slate-500 lg:block">
-                                                    Minimum{' '}
-                                                    {
-                                                        product.pre_order_min_quantity
-                                                    }{' '}
-                                                    item per pesanan pre-order.
-                                                </p>
-                                            )}
-                                        <div className="hidden gap-2 lg:flex lg:flex-wrap">
-                                            {notPurchasable ? (
-                                                <Button
-                                                    type="button"
-                                                    disabled
-                                                    className="h-11 w-full rounded-[12px] px-6 sm:w-fit"
-                                                >
-                                                    {isOutOfStock
-                                                        ? 'Stok habis'
-                                                        : 'Pre-order ditutup'}
-                                                </Button>
-                                            ) : (
-                                                <Button
-                                                    asChild
-                                                    className="h-11 w-full rounded-[12px] bg-[#0080FF] px-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-[#006FE0] active:bg-[#0059B8] sm:w-fit"
-                                                >
-                                                    <Link
-                                                        href={checkoutConfirm({
-                                                            query: {
-                                                                product:
-                                                                    product.slug,
-                                                                quantity:
-                                                                    product.pre_order_min_quantity ??
-                                                                    1,
-                                                            },
-                                                        })}
-                                                        aria-label="Beli Sekarang — primary"
-                                                    >
-                                                        Beli Sekarang
-                                                    </Link>
-                                                </Button>
-                                            )}
-
+                                                : 'Pre-order ditutup'}
+                                        </Button>
+                                    ) : (
+                                        <>
                                             <Form
                                                 {...storeCartItem.form(
                                                     product.slug,
                                                 )}
                                                 disableWhileProcessing
-                                                className="flex items-center gap-2"
+                                                className="flex-1"
                                             >
                                                 {({ processing, errors }) => (
-                                                    <>
+                                                    <div className="space-y-1.5">
                                                         <input
                                                             type="hidden"
                                                             name="quantity"
-                                                            value={
-                                                                product.pre_order_min_quantity ??
-                                                                1
-                                                            }
+                                                            value={quantity}
                                                             readOnly
                                                         />
                                                         <Button
                                                             type="submit"
                                                             disabled={
-                                                                notPurchasable ||
                                                                 processing
                                                             }
                                                             variant="outline"
-                                                            className="h-11 rounded-[12px] border-slate-200 bg-white px-5 text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50"
-                                                            aria-label="Tambah ke Keranjang"
-                                                            title="Tambah ke Keranjang"
+                                                            className="w-full border-[#E6E2D8]"
                                                         >
                                                             {processing ? (
                                                                 <Spinner />
                                                             ) : (
-                                                                <ShoppingCart className="size-4" />
+                                                                <ShoppingCart
+                                                                    className="size-4"
+                                                                    aria-hidden="true"
+                                                                />
                                                             )}
-                                                            Tambah ke Keranjang
+                                                            Keranjang
                                                         </Button>
                                                         <InputError
                                                             message={
                                                                 errors.quantity
                                                             }
                                                         />
-                                                    </>
+                                                    </div>
                                                 )}
                                             </Form>
-                                        </div>
-                                    </div>
-                                ) : auth.user ? (
-                                    <Button
-                                        type="button"
-                                        disabled
-                                        className="h-11 w-full"
-                                    >
-                                        <ShoppingCart className="size-4" />
-                                        Khusus buyer
-                                    </Button>
-                                ) : notPurchasable ? (
-                                    <Button
-                                        type="button"
-                                        disabled
-                                        className="h-11 w-full"
-                                    >
-                                        <ShoppingCart className="size-4" />
-                                        {isOutOfStock
-                                            ? 'Stok habis'
-                                            : 'Pre-order ditutup'}
-                                    </Button>
-                                ) : (
-                                    <Button asChild className="h-11 w-full">
-                                        <Link href={login()}>
-                                            <ShoppingCart className="size-4" />
-                                            Login untuk tambah
-                                        </Link>
-                                    </Button>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </section>
 
-                    <section className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:p-6">
-                        <h2 className="text-xl font-semibold text-slate-900">
-                            Deskripsi produk
-                        </h2>
-                        <p className="mt-3 text-base leading-6 whitespace-pre-line text-slate-600">
-                            {product.description}
-                        </p>
-                    </section>
-
-                    <section className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className="text-xl font-semibold text-slate-900">
-                                Ulasan pembeli
-                            </h2>
-                            {product.review_summary && (
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-700 ring-1 ring-amber-200">
-                                    <Star className="size-4 fill-amber-400 text-amber-400" />
-                                    {product.review_summary.average} / 5
-                                    <span className="font-normal text-amber-600">
-                                        • {product.review_summary.count} ulasan
-                                    </span>
-                                </span>
-                            )}
-                        </div>
-
-                        {isBuyer &&
-                        (product.can_review || product.my_review) ? (
-                            <div className="mt-5 rounded-[14px] border border-slate-200 bg-slate-50 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-sm font-semibold text-slate-800">
-                                        {product.my_review
-                                            ? 'Ulasan kamu'
-                                            : 'Tulis ulasan'}
-                                    </p>
-                                    {product.my_review?.status.code ===
-                                        'pending' && (
-                                        <Badge className="rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-                                            <Clock3 className="size-3.5" />
-                                            Menunggu moderasi
-                                        </Badge>
-                                    )}
-                                    {product.my_review?.status.code ===
-                                        'rejected' && (
-                                        <Badge className="rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-200">
-                                            Ditolak
-                                        </Badge>
+                                            <Button asChild className="flex-1">
+                                                <Link href={buyNowHref}>
+                                                    Beli Sekarang
+                                                </Link>
+                                            </Button>
+                                        </>
                                     )}
                                 </div>
+                            </div>
+                        ) : auth.user ? (
+                            <Button type="button" disabled className="w-full">
+                                <ShoppingCart
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Khusus Akun Pembeli
+                            </Button>
+                        ) : notPurchasable ? (
+                            <Button type="button" disabled className="w-full">
+                                {isOutOfStock
+                                    ? 'Stok habis'
+                                    : 'Pre-order ditutup'}
+                            </Button>
+                        ) : (
+                            <Button asChild className="w-full">
+                                <Link href={login()}>
+                                    Masuk untuk Membeli Produk Ini
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </section>
+
+                {/* Description & Product Details */}
+                <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6">
+                    <h2 className="font-heading text-lg font-bold text-[#111827]">
+                        Tentang Produk
+                    </h2>
+                    <p className="mt-2.5 text-sm leading-7 whitespace-pre-line text-[#4B5563] sm:text-base">
+                        {product.description}
+                    </p>
+                    <dl className="mt-5 grid gap-3 border-t border-[#F3F1EC] pt-4 text-sm sm:grid-cols-3">
+                        <div className="rounded-xl bg-[#FAF9F6] p-3.5">
+                            <dt className="text-xs font-semibold text-[#57534E]">
+                                Jenis Pemenuhan
+                            </dt>
+                            <dd className="mt-1 flex items-center gap-1.5 font-semibold text-[#111827]">
+                                <Clock3
+                                    className="size-4 text-[#0059B8]"
+                                    aria-hidden="true"
+                                />
+                                {product.fulfillment_type.label}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl bg-[#FAF9F6] p-3.5">
+                            <dt className="text-xs font-semibold text-[#57534E]">
+                                Penjual / Pengelola
+                            </dt>
+                            <dd className="mt-1 font-semibold text-[#111827]">
+                                {product.owner.name}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl bg-[#FAF9F6] p-3.5">
+                            <dt className="text-xs font-semibold text-[#57534E]">
+                                Lokasi Pengambilan
+                            </dt>
+                            <dd className="mt-1 font-semibold text-[#111827]">
+                                {product.pickup_place?.name ??
+                                    'Titik Pickup Sekolah'}
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                {/* Reviews Section */}
+                <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-heading text-lg font-bold text-[#111827]">
+                            Ulasan Pembeli
+                        </h2>
+                        {product.review_summary && (
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#111827]">
+                                <Star
+                                    className="size-4 fill-amber-500 text-amber-500"
+                                    aria-hidden="true"
+                                />
+                                <span className="tabular-nums">
+                                    {product.review_summary.average.toFixed(1)}
+                                </span>
+                                <span className="font-normal text-[#57534E] tabular-nums">
+                                    ({product.review_summary.count} ulasan)
+                                </span>
+                            </span>
+                        )}
+                    </div>
+
+                    {isBuyer && product.can_review ? (
+                        <div className="mt-4 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-4 sm:p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="font-heading text-sm font-bold text-[#111827]">
+                                    {product.my_review
+                                        ? 'Ulasan Kamu'
+                                        : 'Tulis Ulasan Kamu'}
+                                </h3>
                                 {product.my_review?.status.code ===
-                                    'rejected' &&
-                                    product.my_review.rejection_reason && (
-                                        <p className="mt-2 rounded-[10px] border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs leading-5 text-[#DC2626]">
-                                            Alasan:{' '}
-                                            {product.my_review.rejection_reason}
-                                        </p>
-                                    )}
-                                {product.my_review && (
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Perubahan ulasan akan dimoderasi ulang
-                                        sebelum tampil kembali.
+                                    'pending' && (
+                                    <Badge variant="warning">
+                                        Menunggu moderasi
+                                    </Badge>
+                                )}
+                                {product.my_review?.status.code ===
+                                    'rejected' && (
+                                    <Badge variant="destructive">Ditolak</Badge>
+                                )}
+                            </div>
+
+                            {product.my_review?.status.code === 'rejected' &&
+                                product.my_review.rejection_reason && (
+                                    <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-3 py-2 text-xs text-[#991B1B]">
+                                        Alasan penolakan:{' '}
+                                        {product.my_review.rejection_reason}
                                     </p>
                                 )}
-                                <Form
-                                    {...(product.my_review
-                                        ? updateReview.form(product.slug)
-                                        : storeReview.form(product.slug))}
-                                    disableWhileProcessing
-                                    className="mt-3 space-y-3"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <input
-                                                type="hidden"
-                                                name="rating"
-                                                value={formRating}
-                                                readOnly
-                                            />
-                                            <div
-                                                className="flex items-center gap-1"
-                                                role="radiogroup"
-                                                aria-label="Pilih rating"
+
+                            {product.my_review && (
+                                <p className="mt-1 text-xs text-[#57534E]">
+                                    Perubahan ulasan akan dimoderasi ulang
+                                    sebelum tampil ke pembeli lain.
+                                </p>
+                            )}
+
+                            <Form
+                                {...(product.my_review
+                                    ? updateReview.form(product.slug)
+                                    : storeReview.form(product.slug))}
+                                disableWhileProcessing
+                                className="mt-3 space-y-3"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <input
+                                            type="hidden"
+                                            name="rating"
+                                            value={formRating}
+                                            readOnly
+                                        />
+                                        <div
+                                            className="flex items-center gap-1"
+                                            role="radiogroup"
+                                            aria-label="Pilih rating"
+                                        >
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <button
+                                                    key={star}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={
+                                                        formRating === star
+                                                    }
+                                                    aria-label={`${star} bintang`}
+                                                    onClick={() =>
+                                                        setFormRating(star)
+                                                    }
+                                                    onMouseEnter={() =>
+                                                        setHoveredRating(star)
+                                                    }
+                                                    onMouseLeave={() =>
+                                                        setHoveredRating(0)
+                                                    }
+                                                    className="grid size-11 place-items-center rounded-[10px] transition-colors hover:bg-[#FEF3C7]/60 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                                                >
+                                                    <Star
+                                                        className={cn(
+                                                            'size-6',
+                                                            activeRating >= star
+                                                                ? 'fill-amber-500 text-amber-500'
+                                                                : 'text-slate-300',
+                                                        )}
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <InputError message={errors.rating} />
+
+                                        <div>
+                                            <label
+                                                htmlFor="review-comment"
+                                                className="sr-only"
                                             >
-                                                {[1, 2, 3, 4, 5].map((star) => (
-                                                    <button
-                                                        key={star}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={
-                                                            formRating === star
-                                                        }
-                                                        aria-label={`${star} bintang`}
-                                                        onClick={() =>
-                                                            setFormRating(star)
-                                                        }
-                                                        onMouseEnter={() =>
-                                                            setHoveredRating(
-                                                                star,
-                                                            )
-                                                        }
-                                                        onMouseLeave={() =>
-                                                            setHoveredRating(0)
-                                                        }
-                                                        className="grid size-11 place-items-center rounded-[12px] transition hover:bg-amber-50 focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 focus-visible:outline-none"
-                                                    >
-                                                        <Star
-                                                            className={cn(
-                                                                'size-6 transition duration-[180ms]',
-                                                                activeRating >=
-                                                                    star
-                                                                    ? 'fill-amber-400 text-amber-400'
-                                                                    : 'text-slate-300',
-                                                            )}
-                                                        />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <InputError
-                                                message={errors.rating}
-                                            />
+                                                Komentar ulasan
+                                            </label>
                                             <Textarea
+                                                id="review-comment"
                                                 name="comment"
-                                                className="min-h-24 rounded-[10px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
+                                                className="border-[#E6E2D8] bg-white"
                                                 placeholder={
                                                     product.my_review
                                                         ?.comment ??
@@ -602,189 +778,153 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                 }
                                                 maxLength={1000}
                                             />
-                                            <InputError
-                                                message={errors.comment}
-                                            />
-                                            <InputError
-                                                message={errors.review}
+                                        </div>
+                                        <InputError message={errors.comment} />
+                                        <InputError message={errors.review} />
+
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                processing ||
+                                                (!product.my_review &&
+                                                    formRating === 0)
+                                            }
+                                        >
+                                            {processing && <Spinner />}
+                                            {product.my_review
+                                                ? 'Perbarui Ulasan'
+                                                : 'Kirim Ulasan'}
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        </div>
+                    ) : isBuyer && !product.has_purchased ? (
+                        <div className="mt-4 rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] px-4 py-3 text-sm font-medium text-[#004999]">
+                            Selesaikan pesanan produk ini terlebih dahulu untuk
+                            memberikan ulasan.
+                        </div>
+                    ) : !auth.user ? (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-4 py-3">
+                            <p className="text-sm text-[#4B5563]">
+                                Masuk terlebih dahulu untuk menulis ulasan.
+                            </p>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={login()}>Masuk</Link>
+                            </Button>
+                        </div>
+                    ) : null}
+
+                    <div className="mt-6 space-y-4">
+                        {product.reviews.length === 0 ? (
+                            <p className="text-sm text-[#57534E]">
+                                Belum ada ulasan untuk produk ini.
+                            </p>
+                        ) : (
+                            product.reviews.map((review) => (
+                                <article
+                                    key={`${review.user_name}-${review.created_at}`}
+                                    className="flex gap-3 border-b border-[#F3F1EC] pb-4 last:border-b-0 last:pb-0"
+                                >
+                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-sm font-bold text-[#004999]">
+                                        {review.user_name.charAt(0)}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                            <p className="text-sm font-semibold text-[#111827]">
+                                                {review.user_name}
+                                            </p>
+                                            <span className="flex items-center gap-0.5">
+                                                {[1, 2, 3, 4, 5].map((star) => (
+                                                    <Star
+                                                        key={star}
+                                                        className={cn(
+                                                            'size-3.5',
+                                                            review.rating >=
+                                                                star
+                                                                ? 'fill-amber-500 text-amber-500'
+                                                                : 'text-slate-300',
+                                                        )}
+                                                        aria-hidden="true"
+                                                    />
+                                                ))}
+                                            </span>
+                                            <span className="text-xs text-[#57534E]">
+                                                {formatDate(review.created_at)}
+                                            </span>
+                                        </div>
+                                        {review.comment && (
+                                            <p className="mt-1.5 text-sm leading-6 text-[#4B5563]">
+                                                {review.comment}
+                                            </p>
+                                        )}
+                                    </div>
+                                </article>
+                            ))
+                        )}
+                    </div>
+                </section>
+            </div>
+
+            {/* Unobstructed Mobile Sticky Purchase Bar (BottomNav auto-hidden on /catalog/*) */}
+            {isBuyer && (
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6E2D8] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:hidden">
+                    <div className="mx-auto flex max-w-lg items-center gap-2.5">
+                        {notPurchasable ? (
+                            <Button
+                                type="button"
+                                disabled
+                                className="flex-1"
+                            >
+                                {isOutOfStock
+                                    ? 'Stok habis'
+                                    : 'Pre-order ditutup'}
+                            </Button>
+                        ) : (
+                            <>
+                                <Form
+                                    {...storeCartItem.form(product.slug)}
+                                    disableWhileProcessing
+                                    className="flex-1"
+                                >
+                                    {({ processing }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="quantity"
+                                                value={quantity}
+                                                readOnly
                                             />
                                             <Button
                                                 type="submit"
-                                                disabled={
-                                                    processing ||
-                                                    (!product.my_review &&
-                                                        formRating === 0)
-                                                }
-                                                className="h-11 w-fit px-5"
+                                                disabled={processing}
+                                                variant="outline"
+                                                className="w-full border-[#E6E2D8]"
                                             >
-                                                {processing && <Spinner />}
-                                                {product.my_review
-                                                    ? 'Perbarui Ulasan'
-                                                    : 'Kirim Ulasan'}
+                                                {processing ? (
+                                                    <Spinner />
+                                                ) : (
+                                                    <ShoppingCart
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                Keranjang
                                             </Button>
                                         </>
                                     )}
                                 </Form>
-                            </div>
-                        ) : isBuyer && !product.has_purchased ? (
-                            <div className="mt-5 rounded-[10px] border border-[#BCE0FF] bg-[#EFF8FF] px-4 py-3 text-sm text-[#0059B8]">
-                                Selesaikan pesanan produk ini terlebih dahulu
-                                untuk memberi ulasan.
-                            </div>
-                        ) : !auth.user ? (
-                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-slate-200 bg-slate-50 px-4 py-3">
-                                <p className="text-sm text-slate-600">
-                                    Login untuk memberi ulasan.
-                                </p>
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="h-11 rounded-[12px]"
-                                >
-                                    <Link href={login()}>Login</Link>
+
+                                <Button asChild className="flex-1">
+                                    <Link href={buyNowHref}>
+                                        Beli Sekarang
+                                    </Link>
                                 </Button>
-                            </div>
-                        ) : null}
-
-                        <div className="mt-6 space-y-4">
-                            {product.reviews.length === 0 ? (
-                                <p className="text-sm text-slate-500">
-                                    Belum ada ulasan untuk produk ini.
-                                </p>
-                            ) : (
-                                product.reviews.map((review) => (
-                                    <article
-                                        key={`${review.user_name}-${review.created_at}`}
-                                        className="flex gap-3 border-b border-slate-100 pb-4 last:border-b-0 last:pb-0"
-                                    >
-                                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#EFF8FF] text-sm font-bold text-[#0080FF]">
-                                            {review.user_name.charAt(0)}
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                                <p className="text-sm font-semibold text-slate-950">
-                                                    {review.user_name}
-                                                </p>
-                                                <span className="flex items-center gap-0.5">
-                                                    {[1, 2, 3, 4, 5].map(
-                                                        (star) => (
-                                                            <Star
-                                                                key={star}
-                                                                className={cn(
-                                                                    'size-3.5',
-                                                                    review.rating >=
-                                                                        star
-                                                                        ? 'fill-amber-400 text-amber-400'
-                                                                        : 'text-slate-300',
-                                                                )}
-                                                            />
-                                                        ),
-                                                    )}
-                                                </span>
-                                                <span className="text-xs text-slate-400">
-                                                    {formatDate(
-                                                        review.created_at,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            {review.comment && (
-                                                <p className="mt-1 text-sm leading-6 text-slate-600">
-                                                    {review.comment}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </article>
-                                ))
-                            )}
-                        </div>
-                    </section>
-
-                    {/* Sticky bottom CTA mobile — §11.3 §16 — single source CTA mobile, card CTA hidden lg:hidden */}
-                    {isBuyer && (
-                        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] lg:hidden">
-                            <div className="flex gap-2">
-                                {notPurchasable ? (
-                                    <Button
-                                        type="button"
-                                        disabled
-                                        className="h-11 flex-1 rounded-[12px]"
-                                    >
-                                        {isOutOfStock
-                                            ? 'Stok habis'
-                                            : 'Pre-order ditutup'}
-                                    </Button>
-                                ) : (
-                                    <>
-                                        <Form
-                                            {...storeCartItem.form(
-                                                product.slug,
-                                            )}
-                                            disableWhileProcessing
-                                            className="flex-1"
-                                        >
-                                            {({ processing }) => (
-                                                <>
-                                                    <input
-                                                        type="hidden"
-                                                        name="quantity"
-                                                        value={
-                                                            product.pre_order_min_quantity ??
-                                                            1
-                                                        }
-                                                        readOnly
-                                                    />
-                                                    <Button
-                                                        type="submit"
-                                                        disabled={processing}
-                                                        variant="outline"
-                                                        className="h-11 w-full rounded-[12px] border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50"
-                                                        aria-label="Tambah ke Keranjang"
-                                                    >
-                                                        {processing ? (
-                                                            <Spinner />
-                                                        ) : (
-                                                            <ShoppingCart className="size-4" />
-                                                        )}
-                                                        Keranjang
-                                                    </Button>
-                                                </>
-                                            )}
-                                        </Form>
-                                        <Button
-                                            asChild
-                                            className="h-11 flex-1 rounded-[12px] bg-[#0080FF] px-4 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-[#006FE0] active:bg-[#0059B8]"
-                                        >
-                                            <Link
-                                                href={checkoutConfirm({
-                                                    query: {
-                                                        product: product.slug,
-                                                        quantity:
-                                                            product.pre_order_min_quantity ??
-                                                            1,
-                                                    },
-                                                })}
-                                                aria-label="Beli Sekarang"
-                                            >
-                                                Beli Sekarang
-                                            </Link>
-                                        </Button>
-                                    </>
-                                )}
-                            </div>
-                            {product.is_pre_order &&
-                                product.pre_order_min_quantity &&
-                                product.pre_order_min_quantity > 1 &&
-                                !isPreOrderClosed && (
-                                    <p className="mt-2 text-center text-xs leading-4 text-slate-500">
-                                        Minimum {product.pre_order_min_quantity}{' '}
-                                        item per pesanan pre-order
-                                    </p>
-                                )}
-                        </div>
-                    )}
+                            </>
+                        )}
+                    </div>
                 </div>
-            </main>
-            {isBuyer && <div className="h-20 lg:hidden" aria-hidden />}
+            )}
         </>
     );
 }

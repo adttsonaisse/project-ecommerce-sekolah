@@ -17,23 +17,32 @@ export function NotificationFilterBar({
     ];
 
     return (
-        <div className="sticky top-16 z-0 border-b border-slate-200 bg-white px-4 py-3">
-            <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-1">
-                {filters.map((filter) => (
+        <div
+            role="tablist"
+            aria-label="Filter notifikasi"
+            className="scrollbar-hide -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        >
+            {filters.map((filter) => {
+                const active = currentFilter === filter.value;
+
+                return (
                     <button
                         key={filter.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
                         onClick={() => onFilterChange(filter.value)}
                         className={cn(
-                            'rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200',
-                            currentFilter === filter.value
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                            'inline-flex min-h-11 shrink-0 items-center rounded-[10px] border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none sm:min-h-9',
+                            active
+                                ? 'border-[#0059B8] bg-[#0059B8] text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                         )}
                     >
                         {filter.label}
                     </button>
-                ))}
-            </div>
+                );
+            })}
         </div>
     );
 }

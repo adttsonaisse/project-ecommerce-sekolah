@@ -100,7 +100,7 @@ export function daysUntil(dateString: string): number {
     return Math.round(diffMs / 86_400_000);
 }
 
-/** "hari ini", "besok", "3 hari lagi" — or null when far from closing. */
+/** "hari ini", "besok", "3 hari lagi" (or null when far from closing). */
 export function deadlineCountdownLabel(
     dateString: string,
     closingSoonDays = 3,

@@ -4,15 +4,14 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Inline style to set the HTML background color based on our theme in app.css --}}
+        {{-- Inline style to set the HTML background color matching EduCart surface --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #faf9f6;
             }
         </style>
 
         <link rel="icon" href="/icoeducart.ico" sizes="any">
-        <link rel="icon" href="/svgeducart.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/educart.png">
 
         @fonts
@@ -20,7 +19,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ config('app.name', 'EduCart') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

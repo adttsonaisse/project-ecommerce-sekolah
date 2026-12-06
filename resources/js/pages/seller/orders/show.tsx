@@ -1,25 +1,21 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
-    ArrowLeft,
     CheckCircle2,
     PackageCheck,
-    ShoppingCart,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    WorkspaceFlashBanner,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { formatDateID } from '@/lib/pre-order';
-import { cn } from '@/lib/utils';
 import { index as ordersIndex, updateStatus } from '@/routes/seller/orders';
 
 type OrderStatus =
@@ -72,23 +68,6 @@ type OrderDetailProps = {
         cancelled_at?: string | null;
         cancel_reason?: string | null;
     };
-};
-
-const statusStyles: Record<OrderStatus, string> = {
-    pending: 'bg-[#EFF8FF] text-[#0080FF] border border-[#BCE0FF]',
-    in_production: 'bg-violet-50 text-violet-700 border border-violet-100',
-    ready: 'bg-cyan-50 text-cyan-700 border border-cyan-100',
-    packed: 'bg-[#FFF7ED] text-[#EA580C] border border-[#FFEDD5]',
-    sent: 'bg-indigo-50 text-indigo-700 border border-indigo-100',
-    completed: 'bg-[#ECFDF3] text-[#16A34A] border border-[#BBF7D0]',
-    cancelled: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]',
-};
-
-const paymentStatusStyles: Record<PaymentStatus, string> = {
-    unpaid: 'bg-slate-100 text-slate-700 border border-slate-200',
-    pending_confirmation: 'bg-[#FFF7ED] text-[#EA580C] border border-[#FFEDD5]',
-    paid: 'bg-[#ECFDF3] text-[#16A34A] border border-[#BBF7D0]',
-    rejected: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]',
 };
 
 const nextStatus = {
@@ -148,7 +127,6 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
         }
 
         setStatusError(undefined);
-
         router.put(
             updateStatus(orderItem.id),
             { status: action.code },
@@ -172,7 +150,6 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
         }
 
         setPaymentError(undefined);
-
         router.post(
             `/seller/orders/${orderItem.id}/payment/approve`,
             {},
@@ -231,7 +208,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
             ? ([
                   ['Omzet POS', formatRupiah(orderItem.gross_amount ?? 0)],
                   ['Komisi UP', formatRupiah(orderItem.commission_amount ?? 0)],
-                  ['Picket', orderItem.picket?.name ?? '-'],
+                  ['Piket', orderItem.picket?.name ?? '-'],
                   ['UP Jurusan', orderItem.up_jurusan?.name ?? '-'],
               ] as Array<[string, React.ReactNode]>)
             : []),
@@ -244,262 +221,178 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
     ];
 
     return (
-        <>
+        <WorkspacePage maxWidth="3xl">
             <Head
                 title={`Pesanan ${orderItem.code ?? `#${orderItem.order_id}`}`}
             />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="mx-auto max-w-3xl space-y-6">
-                    <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div>
-                            <Badge className="mb-2 rounded-[6px] border border-[#BCE0FF] bg-[#EFF8FF] text-[#0080FF]">
-                                <ShoppingCart
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                />{' '}
-                                {isOffline
-                                    ? 'Detail transaksi offline'
-                                    : 'Detail fulfillment'}
-                            </Badge>
-                            <h1 className="text-2xl font-semibold text-slate-950">
-                                {orderItem.code ?? `#${orderItem.order_id}`}
-                            </h1>
-                        </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-11 rounded-[12px] border-slate-200 bg-white font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                        >
-                            <Link href={ordersIndex()}>
-                                <ArrowLeft
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />{' '}
-                                Kembali
-                            </Link>
-                        </Button>
-                    </section>
 
-                    {(flash.success ||
-                        flash.error ||
-                        statusError ||
-                        paymentError) && (
-                        <div
-                            role="status"
-                            className={cn(
-                                'rounded-[14px] border px-4 py-3 text-sm shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                                flash.error || statusError || paymentError
-                                    ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]'
-                                    : 'border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]',
-                            )}
-                        >
-                            {statusError ||
-                                paymentError ||
-                                flash.error ||
-                                flash.success}
+            <WorkspaceHeader
+                backHref={ordersIndex().url}
+                backLabel="Daftar Pesanan"
+                title={orderItem.code ?? `#${orderItem.order_id}`}
+                description={
+                    isOffline
+                        ? 'Detail transaksi offline UP Jurusan.'
+                        : 'Detail pemenuhan pesanan toko.'
+                }
+                badge={
+                    <WorkspaceStatusBadge
+                        status={orderItem.status.code}
+                        label={orderItem.status.label}
+                    />
+                }
+            />
+
+            <WorkspaceFlashBanner
+                success={flash.success}
+                error={statusError || paymentError || flash.error}
+            />
+
+            <WorkspaceSection
+                title={orderItem.product_name}
+                description={orderItem.product.slug}
+                headerAction={
+                    <WorkspaceStatusBadge
+                        tone={isOffline ? 'success' : 'info'}
+                        label={isOffline ? 'Transaksi POS' : 'Pesanan Online'}
+                    />
+                }
+            >
+                <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                    {details.map(([label, value]) => (
+                        <div key={label}>
+                            <dt className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                                {label}
+                            </dt>
+                            <dd className="mt-1 font-medium text-slate-900">
+                                {value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+
+                <div className="mt-6 border-t border-slate-200 pt-5">
+                    {!isOffline && !orderItem.managed_by_up_jurusan && (
+                        <div className="mb-5 flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p className="text-sm font-semibold text-slate-900">
+                                    Pelunasan Tunai
+                                </p>
+                                <div className="mt-1.5">
+                                    <WorkspaceStatusBadge
+                                        status={orderItem.payment.status.code}
+                                        label={orderItem.payment.status.label}
+                                    />
+                                </div>
+                            </div>
+                            {orderItem.payment.status.code !== 'paid' &&
+                                orderItem.status.code !== 'cancelled' &&
+                                orderItem.status.code !== 'completed' && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={paymentProcessing}
+                                        onClick={approvePayment}
+                                        className="min-h-11 border-emerald-200 bg-white font-semibold text-emerald-800 hover:bg-emerald-50 sm:min-h-9"
+                                        aria-label="Tandai lunas"
+                                    >
+                                        {paymentProcessing ? (
+                                            <Spinner
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <CheckCircle2
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {paymentProcessing
+                                            ? 'Memproses...'
+                                            : 'Tandai Lunas'}
+                                    </Button>
+                                )}
                         </div>
                     )}
 
-                    <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
-                        <CardHeader className="flex-row items-center justify-between border-b border-slate-100 p-5">
-                            <div>
-                                <CardTitle>{orderItem.product_name}</CardTitle>
-                                <CardDescription>
-                                    {orderItem.product.slug}
-                                </CardDescription>
-                            </div>
-                            <Badge
-                                className={cn(
-                                    'rounded-[6px] border font-medium',
-                                    statusStyles[orderItem.status.code],
-                                )}
+                    {isOffline ? (
+                        <p className="text-sm font-medium text-slate-700">
+                            Transaksi ini dicatat dari POS piket UP Jurusan.
+                            Seller menerima hak penjualan setelah komisi UP.
+                        </p>
+                    ) : orderItem.cancelled_at ? (
+                        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-900">
+                            <p className="flex items-center gap-2 text-sm font-semibold">
+                                <XCircle className="size-4 shrink-0 text-rose-700" />
+                                Pesanan telah dibatalkan
+                            </p>
+                            <time
+                                dateTime={orderItem.cancelled_at}
+                                className="mt-1 block text-xs text-rose-800"
                             >
-                                {orderItem.status.label}
-                            </Badge>
-                        </CardHeader>
-                        <CardContent className="p-5">
-                            <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                                {details.map(([label, value]) => (
-                                    <div key={label}>
-                                        <dt className="text-sm text-slate-500">
-                                            {label}
-                                        </dt>
-                                        <dd className="mt-1 font-medium text-slate-950">
-                                            {value}
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
-
-                            <div className="mt-6 border-t border-slate-100 pt-5">
-                                {!isOffline &&
-                                    !orderItem.managed_by_up_jurusan && (
-                                        <div className="mb-5 flex flex-col gap-3 rounded-[14px] border border-slate-100 bg-slate-50 p-4 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium text-slate-950">
-                                                    Pelunasan tunai
-                                                </p>
-                                                <Badge
-                                                    className={cn(
-                                                        'mt-2 rounded-[6px] border font-medium',
-                                                        paymentStatusStyles[
-                                                            orderItem.payment
-                                                                .status.code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {
-                                                        orderItem.payment.status
-                                                            .label
-                                                    }
-                                                </Badge>
-                                            </div>
-                                            {orderItem.payment.status.code !==
-                                                'paid' &&
-                                                orderItem.status.code !==
-                                                    'cancelled' &&
-                                                orderItem.status.code !==
-                                                    'completed' && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        disabled={
-                                                            paymentProcessing
-                                                        }
-                                                        onClick={approvePayment}
-                                                        className="h-11 rounded-[12px] border-[#BBF7D0] bg-white font-semibold text-[#16A34A] transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#ECFDF3] focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                                        aria-label="Tandai lunas"
-                                                    >
-                                                        {paymentProcessing ? (
-                                                            <Spinner
-                                                                className="size-4"
-                                                                aria-hidden="true"
-                                                            />
-                                                        ) : (
-                                                            <CheckCircle2
-                                                                className="size-4"
-                                                                aria-hidden="true"
-                                                            />
-                                                        )}
-                                                        {paymentProcessing
-                                                            ? 'Memproses...'
-                                                            : 'Tandai lunas'}
-                                                    </Button>
-                                                )}
-                                        </div>
-                                    )}
-
-                                {isOffline ? (
-                                    <p className="text-sm font-medium text-slate-600">
-                                        Transaksi ini dicatat dari POS picket UP
-                                        Jurusan. Seller menerima hak penjualan
-                                        setelah komisi UP.
-                                    </p>
-                                ) : orderItem.cancelled_at ? (
-                                    <div className="rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] p-4 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
-                                        <p className="flex items-center gap-2 text-sm font-semibold text-[#DC2626]">
-                                            <XCircle
-                                                className="size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            Pesanan telah dibatalkan
-                                        </p>
-                                        <time
-                                            dateTime={orderItem.cancelled_at}
-                                            className="mt-1 block text-xs text-[#DC2626]/80"
-                                        >
-                                            {new Intl.DateTimeFormat('id-ID', {
-                                                dateStyle: 'medium',
-                                                timeStyle: 'short',
-                                            }).format(
-                                                new Date(
-                                                    orderItem.cancelled_at,
-                                                ),
-                                            )}
-                                        </time>
-                                        {orderItem.cancel_reason && (
-                                            <p className="mt-2 flex gap-2 text-sm text-[#DC2626]">
-                                                <AlertCircle
-                                                    className="mt-0.5 size-4 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                                <span>
-                                                    <span className="font-semibold">
-                                                        Alasan:
-                                                    </span>{' '}
-                                                    {orderItem.cancel_reason}
-                                                </span>
-                                            </p>
-                                        )}
-                                    </div>
-                                ) : orderItem.managed_by_up_jurusan ? (
-                                    <p className="text-sm font-medium text-slate-600">
-                                        Status pengiriman dikelola oleh picket
-                                        officer UP Jurusan. Seller hanya
-                                        menerima notifikasi pesanan masuk.
-                                    </p>
-                                ) : orderItem.status.code === 'completed' ? (
-                                    <p className="flex items-center gap-2 text-sm font-medium text-[#16A34A]">
-                                        <PackageCheck
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />{' '}
-                                        Fulfillment selesai.
-                                    </p>
-                                ) : orderItem.status.code === 'sent' ? (
-                                    <p className="flex items-center gap-2 text-sm font-medium text-indigo-700">
-                                        <CheckCircle2
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />
-                                        Pesanan sudah dikirim. Menunggu buyer
-                                        mengonfirmasi barang diterima.
-                                    </p>
-                                ) : orderItem.is_pre_order &&
-                                  orderItem.status.code === 'ready' ? (
-                                    <Button
-                                        type="button"
-                                        disabled={processing}
-                                        onClick={advanceStatus}
-                                        className="h-11 rounded-[12px] font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                    >
-                                        {processing && (
-                                            <Spinner
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        {processing
-                                            ? 'Memproses...'
-                                            : 'Tandai sudah dikirim'}
-                                    </Button>
-                                ) : nextActionFor(orderItem) ? (
-                                    <Button
-                                        type="button"
-                                        disabled={processing}
-                                        onClick={advanceStatus}
-                                        className="h-11 rounded-[12px] font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                        aria-label={
-                                            nextActionFor(orderItem)?.action
-                                        }
-                                    >
-                                        {processing && (
-                                            <Spinner
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        {processing
-                                            ? 'Memproses...'
-                                            : nextActionFor(orderItem)?.action}
-                                    </Button>
-                                ) : null}
-                            </div>
-                        </CardContent>
-                    </Card>
+                                {new Intl.DateTimeFormat('id-ID', {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                }).format(new Date(orderItem.cancelled_at))}
+                            </time>
+                            {orderItem.cancel_reason && (
+                                <p className="mt-2 flex gap-2 text-sm text-rose-900">
+                                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
+                                    <span>
+                                        <span className="font-semibold">
+                                            Alasan:
+                                        </span>{' '}
+                                        {orderItem.cancel_reason}
+                                    </span>
+                                </p>
+                            )}
+                        </div>
+                    ) : orderItem.managed_by_up_jurusan ? (
+                        <p className="text-sm font-medium text-slate-700">
+                            Status pengiriman dikelola oleh petugas piket UP
+                            Jurusan.
+                        </p>
+                    ) : orderItem.status.code === 'completed' ? (
+                        <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                            <PackageCheck className="size-4" />
+                            Fulfillment selesai.
+                        </p>
+                    ) : orderItem.status.code === 'sent' ? (
+                        <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
+                            <CheckCircle2 className="size-4" />
+                            Pesanan sudah dikirim. Menunggu pembeli mengonfirmasi
+                            barang diterima.
+                        </p>
+                    ) : orderItem.is_pre_order &&
+                      orderItem.status.code === 'ready' ? (
+                        <Button
+                            type="button"
+                            disabled={processing}
+                            onClick={advanceStatus}
+                            className="min-h-11 font-semibold sm:min-h-9"
+                        >
+                            {processing && <Spinner className="size-4" />}
+                            {processing
+                                ? 'Memproses...'
+                                : 'Tandai Sudah Dikirim'}
+                        </Button>
+                    ) : nextActionFor(orderItem) ? (
+                        <Button
+                            type="button"
+                            disabled={processing}
+                            onClick={advanceStatus}
+                            className="min-h-11 font-semibold sm:min-h-9"
+                            aria-label={nextActionFor(orderItem)?.action}
+                        >
+                            {processing && <Spinner className="size-4" />}
+                            {processing
+                                ? 'Memproses...'
+                                : nextActionFor(orderItem)?.action}
+                        </Button>
+                    ) : null}
                 </div>
-            </main>
-        </>
+            </WorkspaceSection>
+        </WorkspacePage>
     );
 }
 

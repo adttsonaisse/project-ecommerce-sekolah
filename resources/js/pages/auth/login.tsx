@@ -63,7 +63,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         name="email"
                                         required
                                         autoFocus
-                                        tabIndex={1}
                                         autoComplete="email"
                                         placeholder="contoh@email.com"
                                         className={authInputClassName}
@@ -88,7 +87,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         <Link
                                             href={request()}
                                             className={`ml-auto text-[13px] ${authMutedLinkClassName}`}
-                                            tabIndex={5}
                                         >
                                             Lupa kata sandi?
                                         </Link>
@@ -100,7 +98,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         id="password"
                                         name="password"
                                         required
-                                        tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Masukkan kata sandi"
                                         className={authInputClassName}
@@ -113,17 +110,16 @@ export default function Login({ status, canResetPassword }: Props) {
                                 />
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/70 ring-inset">
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5">
                                 <div className="flex items-center gap-2.5">
                                     <Checkbox
                                         id="remember"
                                         name="remember"
-                                        tabIndex={3}
-                                        className="size-[18px] border-slate-300 bg-white data-checked:border-[#0080FF] data-checked:bg-[#0080FF] data-checked:text-white"
+                                        className="size-[18px] border-slate-300 bg-white data-checked:border-[#0059B8] data-checked:bg-[#0059B8] data-checked:text-white"
                                     />
                                     <Label
                                         htmlFor="remember"
-                                        className="cursor-pointer text-sm font-medium text-slate-600"
+                                        className="cursor-pointer text-sm font-medium text-slate-700"
                                     >
                                         Ingat saya di perangkat ini
                                     </Label>
@@ -133,7 +129,6 @@ export default function Login({ status, canResetPassword }: Props) {
                             <Button
                                 type="submit"
                                 className={authPrimaryButtonClassName}
-                                tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -146,11 +141,10 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="border-t border-slate-100 pt-4 text-center text-sm leading-6 text-slate-500">
+                        <div className="border-t border-[#E6E2D8] pt-4 text-center text-sm leading-6 text-[#57534E]">
                             Belum punya akun?{' '}
                             <Link
                                 href={register()}
-                                tabIndex={6}
                                 className={authMutedLinkClassName}
                             >
                                 Daftar di sini

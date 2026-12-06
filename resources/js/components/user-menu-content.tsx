@@ -46,7 +46,7 @@ export function UserMenuContent({ user }: Props) {
     return (
         <>
             <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                <div className="flex items-center gap-2 px-2 py-2 text-left text-sm">
                     <UserInfo user={user} showEmail={true} />
                 </div>
             </DropdownMenuLabel>
@@ -56,23 +56,26 @@ export function UserMenuContent({ user }: Props) {
                     <DropdownMenuItem asChild>
                         <button
                             type="button"
-                            className="block w-full cursor-pointer"
+                            className="flex min-h-10 w-full cursor-pointer items-center"
                             onClick={() => router.post(leaveShoppingMode().url)}
                         >
-                            <LayoutDashboard className="mr-2" />
-                            Dashboard Seller
+                            <LayoutDashboard
+                                className="mr-2 size-4"
+                                aria-hidden="true"
+                            />
+                            <span>Dashboard Seller</span>
                         </button>
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem asChild>
                     <Link
-                        className="block w-full cursor-pointer"
+                        className="flex min-h-10 w-full cursor-pointer items-center"
                         href={edit()}
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
-                        Settings
+                        <Settings className="mr-2 size-4" aria-hidden="true" />
+                        <span>Pengaturan</span>
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -80,7 +83,7 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuItem asChild>
                 <button
                     type="button"
-                    className="block w-full cursor-pointer"
+                    className="flex min-h-10 w-full cursor-pointer items-center text-[#991B1B]"
                     onClick={handleLogout}
                     disabled={processing}
                     data-test="logout-button"
@@ -88,9 +91,9 @@ export function UserMenuContent({ user }: Props) {
                     {processing ? (
                         <Spinner className="mr-2" />
                     ) : (
-                        <LogOut className="mr-2" />
+                        <LogOut className="mr-2 size-4" aria-hidden="true" />
                     )}
-                    {processing ? 'Logout...' : 'Log out'}
+                    <span>{processing ? 'Keluar...' : 'Keluar'}</span>
                 </button>
             </DropdownMenuItem>
         </>

@@ -1,16 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 import { Package, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -28,7 +21,18 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspacePagination,
+    WorkspaceSection,
+    WorkspaceStatusBadge
+    
+} from '@/components/workspace';
+import type {PaginationLinkItem} from '@/components/workspace';
+import { formatRupiah } from '@/lib/format';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
@@ -46,6 +50,11 @@ type AdminProduct = {
 
 type Paginator<T> = {
     data: T[];
+    links?: PaginationLinkItem[];
+    prev_page_url?: string | null;
+    next_page_url?: string | null;
+    current_page?: number;
+    last_page?: number;
     from: number | null;
     to: number | null;
     total: number;
@@ -57,20 +66,6 @@ type Props = {
     statuses: { code: ProductStatus; name: string }[];
     filters: { q: string; status: string; category_id: string | number };
 };
-
-const statusStyles: Record<ProductStatus, string> = {
-    draft: 'bg-slate-100 text-slate-700',
-    pending: 'bg-amber-50 text-amber-700',
-    approved: 'bg-emerald-50 text-emerald-700',
-    rejected: 'bg-rose-50 text-rose-700',
-};
-
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
 
 export default function AdminProductsIndex({
     products,
@@ -101,181 +96,254 @@ export default function AdminProductsIndex({
 
     return (
         <>
-            <Head title="Admin Produk" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section>
-                        <Badge className="mb-2 rounded-[6px] bg-blue-50 text-blue-700">
-                            <Package className="size-3.5" /> {products.total}{' '}
-                            produk
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Produk
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Pantau produk seller, status moderasi, stok, dan
-                            penjualan.
-                        </p>
-                    </section>
+            <Head title="Produk Admin" />
+            <WorkspacePage>
+                <WorkspaceHeader
+                    title="Katalog Produk"
+                    description={`Pantau seluruh produk penjual, status moderasi, stok, dan jumlah terjual (${products.total} produk).`}
+                />
 
-                    <Card className="gap-0 rounded-[8px] border-slate-100 py-0 shadow-sm">
-                        <CardHeader className="border-b border-slate-100 p-5">
-                            <CardTitle>Daftar Produk</CardTitle>
-                            <CardDescription>
-                                {products.from ?? 0}-{products.to ?? 0} dari{' '}
-                                {products.total} produk
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <form
-                                onSubmit={submitFilters}
-                                className="grid gap-3 border-b border-slate-100 p-5 lg:grid-cols-[1fr_12rem_12rem_auto]"
+                <WorkspaceFilterBar onSubmit={submitFilters}>
+                    <div className="grid gap-3 lg:grid-cols-[1fr_12rem_12rem_auto]">
+                        <div className="relative">
+                            <Label htmlFor="search-product" className="sr-only">
+                                Cari produk
+                            </Label>
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-600"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="search-product"
+                                value={q}
+                                onChange={(event) => setQ(event.target.value)}
+                                placeholder="Nama produk, slug, atau penjual..."
+                                className="pl-10"
+                            />
+                        </div>
+                        <Select value={status} onValueChange={setStatus}>
+                            <SelectTrigger
+                                aria-label="Filter status produk"
+                                className="w-full"
                             >
-                                <label className="relative">
-                                    <span className="sr-only">Cari produk</span>
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-                                    <Input
-                                        value={q}
-                                        onChange={(event) =>
-                                            setQ(event.target.value)
-                                        }
-                                        placeholder="Nama, slug, atau seller"
-                                        className="rounded-[8px] border-slate-200 bg-white pl-9"
-                                    />
-                                </label>
-                                <Select
-                                    value={status}
-                                    onValueChange={setStatus}
-                                >
-                                    <SelectTrigger className="w-full rounded-[8px] border-slate-200 bg-white">
-                                        <SelectValue placeholder="Pilih status" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-[8px] bg-white text-slate-900 ring-slate-200">
-                                        <SelectGroup>
-                                            <SelectLabel>Status</SelectLabel>
-                                            <SelectItem value="all">
-                                                Semua status
-                                            </SelectItem>
-                                            {statuses.map((item) => (
-                                                <SelectItem
-                                                    key={item.code}
-                                                    value={item.code}
-                                                >
-                                                    {item.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                                <Select
-                                    value={categoryId}
-                                    onValueChange={setCategoryId}
-                                >
-                                    <SelectTrigger className="w-full rounded-[8px] border-slate-200 bg-white">
-                                        <SelectValue placeholder="Pilih kategori" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-[8px] bg-white text-slate-900 ring-slate-200">
-                                        <SelectGroup>
-                                            <SelectLabel>Kategori</SelectLabel>
-                                            <SelectItem value="all">
-                                                Semua kategori
-                                            </SelectItem>
-                                            {categories.map((category) => (
-                                                <SelectItem
-                                                    key={category.id}
-                                                    value={String(category.id)}
-                                                >
-                                                    {category.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                                <Button type="submit" className="rounded-[8px]">
-                                    Terapkan
-                                </Button>
-                            </form>
-
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        {[
-                                            'Produk',
-                                            'Seller',
-                                            'Kategori',
-                                            'Harga',
-                                            'Stok',
-                                            'Status',
-                                            'Terjual',
-                                        ].map((heading) => (
-                                            <TableHead
-                                                key={heading}
-                                                className="px-5"
-                                            >
-                                                {heading}
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {products.data.length === 0 && (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="py-10 text-center text-slate-500"
-                                            >
-                                                Tidak ada produk.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    {products.data.map((product) => (
-                                        <TableRow key={product.id}>
-                                            <TableCell className="px-5">
-                                                <div className="font-medium text-slate-950">
-                                                    {product.name}
-                                                </div>
-                                                <div className="text-xs text-slate-500">
-                                                    {product.slug}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <div>{product.seller.name}</div>
-                                                <div className="text-xs text-slate-500">
-                                                    {product.seller.email}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {product.category.name}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {formatRupiah(product.price)}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {product.stock}
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                <Badge
-                                                    className={cn(
-                                                        'rounded-[6px]',
-                                                        statusStyles[
-                                                            product.status.code
-                                                        ],
-                                                    )}
-                                                >
-                                                    {product.status.label}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="px-5">
-                                                {product.order_items_count}
-                                            </TableCell>
-                                        </TableRow>
+                                <SelectValue placeholder="Semua status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Status</SelectLabel>
+                                    <SelectItem value="all">
+                                        Semua status
+                                    </SelectItem>
+                                    {statuses.map((item) => (
+                                        <SelectItem
+                                            key={item.code}
+                                            value={item.code}
+                                        >
+                                            {item.name}
+                                        </SelectItem>
                                     ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <Select
+                            value={categoryId}
+                            onValueChange={setCategoryId}
+                        >
+                            <SelectTrigger
+                                aria-label="Filter kategori produk"
+                                className="w-full"
+                            >
+                                <SelectValue placeholder="Semua kategori" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Kategori</SelectLabel>
+                                    <SelectItem value="all">
+                                        Semua kategori
+                                    </SelectItem>
+                                    {categories.map((category) => (
+                                        <SelectItem
+                                            key={category.id}
+                                            value={String(category.id)}
+                                        >
+                                            {category.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <div className="flex gap-2">
+                            <Button type="submit" className="flex-1 lg:flex-none">
+                                Terapkan
+                            </Button>
+                            {(filters.q ||
+                                filters.status ||
+                                filters.category_id) && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setQ('');
+                                        setStatus('');
+                                        setCategoryId('');
+                                        router.get('/admin/products');
+                                    }}
+                                >
+                                    Reset
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </WorkspaceFilterBar>
+
+                <WorkspaceSection
+                    title="Daftar Produk"
+                    description={`${products.from ?? 0} sampai ${products.to ?? 0} dari ${products.total} produk`}
+                    noPadding
+                >
+                    {products.data.length === 0 ? (
+                        <div className="p-4 sm:p-5">
+                            <WorkspaceEmptyState
+                                icon={Package}
+                                title="Produk tidak ditemukan"
+                                description="Ubah kata kunci pencarian atau pilih status dan kategori lain."
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* Mobile & Tablet Cards */}
+                            <div className="divide-y divide-slate-200 md:hidden">
+                                {products.data.map((product) => (
+                                    <div
+                                        key={product.id}
+                                        className="space-y-2.5 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="font-heading font-bold text-slate-900">
+                                                    {product.name}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-slate-600">
+                                                    {product.seller.name} ·{' '}
+                                                    {product.category.name}
+                                                </p>
+                                            </div>
+                                            <WorkspaceStatusBadge
+                                                status={product.status.code}
+                                                label={product.status.label}
+                                            />
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                                            <div>
+                                                <p className="text-slate-600">
+                                                    Harga
+                                                </p>
+                                                <p className="mt-0.5 font-bold text-slate-900 tabular-nums">
+                                                    {formatRupiah(
+                                                        product.price,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-slate-600">
+                                                    Stok
+                                                </p>
+                                                <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                                                    {product.stock}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-slate-600">
+                                                    Terjual
+                                                </p>
+                                                <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                                                    {product.order_items_count}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Desktop Table */}
+                            <div className="hidden md:block">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Produk</TableHead>
+                                            <TableHead>Penjual</TableHead>
+                                            <TableHead>Kategori</TableHead>
+                                            <TableHead>Harga</TableHead>
+                                            <TableHead>Stok</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>Terjual</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {products.data.map((product) => (
+                                            <TableRow key={product.id}>
+                                                <TableCell>
+                                                    <p className="font-semibold text-slate-900">
+                                                        {product.name}
+                                                    </p>
+                                                    <p className="text-xs text-slate-600">
+                                                        {product.slug}
+                                                    </p>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <p className="font-medium text-slate-900">
+                                                        {product.seller.name}
+                                                    </p>
+                                                    <p className="text-xs text-slate-600">
+                                                        {product.seller.email}
+                                                    </p>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {product.category.name}
+                                                </TableCell>
+                                                <TableCell className="font-semibold text-slate-900 tabular-nums">
+                                                    {formatRupiah(
+                                                        product.price,
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="tabular-nums">
+                                                    {product.stock}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <WorkspaceStatusBadge
+                                                        status={
+                                                            product.status.code
+                                                        }
+                                                        label={
+                                                            product.status.label
+                                                        }
+                                                    />
+                                                </TableCell>
+                                                <TableCell className="tabular-nums">
+                                                    {product.order_items_count}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspacePagination
+                    links={products.links}
+                    prevUrl={products.prev_page_url}
+                    nextUrl={products.next_page_url}
+                    currentPage={products.current_page}
+                    lastPage={products.last_page}
+                    from={products.from}
+                    to={products.to}
+                    total={products.total}
+                    itemLabel="produk"
+                />
+            </WorkspacePage>
         </>
     );
 }

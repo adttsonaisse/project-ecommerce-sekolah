@@ -1,25 +1,36 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, Settings2 } from 'lucide-react';
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { NotificationEmptyState } from '@/components/notifications/NotificationEmptyState';
 import { NotificationFilterBar } from '@/components/notifications/NotificationFilterBar';
 import { NotificationGroup } from '@/components/notifications/NotificationGroup';
 import { Button } from '@/components/ui/button';
+import { WorkspacePagination } from '@/components/workspace';
 import { groupNotificationsByDate } from '@/lib/formatNotificationTimestamp';
 import { destroy as destroyNotification } from '@/routes/notifications';
 import type { PaginatedNotifications } from '@/types/notifications';
 
 type NotificationsPageProps = SharedPageProps & PaginatedNotifications;
 
+const filterEmptyLabel: Record<string, string> = {
+    all: 'Belum ada notifikasi',
+    unread: 'Tidak ada notifikasi yang belum dibaca',
+    read: 'Tidak ada notifikasi yang sudah dibaca',
+    order: 'Tidak ada notifikasi pesanan',
+    stock: 'Tidak ada notifikasi stok',
+    product: 'Tidak ada notifikasi produk',
+    review: 'Tidak ada notifikasi ulasan',
+    payment: 'Tidak ada notifikasi pembayaran',
+    system: 'Tidak ada notifikasi sistem',
+    promotion: 'Tidak ada notifikasi promosi',
+};
+
 export default function NotificationsPage() {
     const props = usePage<NotificationsPageProps>().props;
-
-    const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
     const [filter, setFilter] = useState(props.filter || 'all');
 
-    // Mark all as read
     const handleMarkAllAsRead = useCallback(() => {
         router.post(
             '/notifications/mark-all-as-read',
@@ -35,30 +46,6 @@ export default function NotificationsPage() {
             },
         );
     }, []);
-
-    // Batch mark selected as read
-    const handleBatchMarkAsRead = useCallback(() => {
-        if (selectedKeys.length === 0) {
-            return;
-        }
-
-        router.post(
-            '/notifications/batch-read',
-            { keys: selectedKeys },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setSelectedKeys([]);
-                    toast.success(
-                        `${selectedKeys.length} notifikasi ditandai sebagai dibaca`,
-                    );
-                },
-                onError: () => {
-                    toast.error('Gagal menandai notifikasi sebagai dibaca');
-                },
-            },
-        );
-    }, [selectedKeys]);
 
     const handleMarkAsRead = useCallback(() => {
         router.reload({ only: ['notifications', 'meta', 'notificationBadge'] });
@@ -76,7 +63,6 @@ export default function NotificationsPage() {
         });
     }, []);
 
-    // Get filtered notifications
     const getFilteredNotifications = (): Array<
         PaginatedNotifications['notifications'][number]
     > => {
@@ -111,103 +97,70 @@ export default function NotificationsPage() {
     const groupedNotifications = groupNotificationsByDate(
         filteredNotifications,
     );
-
     const hasUnread = filteredNotifications.some((n) => !n.is_read);
-    const hasSelected = selectedKeys.length > 0;
+
+    const navigatePage = (targetPage: number) => {
+        router.get(
+            '/notifications',
+            {
+                page: targetPage,
+                ...(filter !== 'all' ? { filter } : {}),
+            },
+            { preserveState: true },
+        );
+    };
 
     return (
-        <div className="min-h-screen bg-slate-50">
-            {/* Sticky Header */}
-            <header className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm">
-                <div className="mx-auto max-w-3xl px-4 sm:px-6">
-                    {/* Title bar */}
-                    <div className="flex h-16 items-center justify-between px-4">
-                        <h1 className="text-2xl font-semibold text-slate-900">
+        <>
+            <Head title="Notifikasi" />
+
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+                <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-1">
+                        <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                             Notifikasi
                         </h1>
-
-                        {/* Action buttons */}
-                        <div className="flex items-center gap-2">
-                            <Button
-                                asChild
-                                variant="ghost"
-                                size="icon"
-                                title="Pengaturan notifikasi"
-                                className="text-slate-500 hover:bg-slate-100 hover:text-[#0080FF]"
-                            >
-                                <Link
-                                    href="/notifications/preferences"
-                                    aria-label="Pengaturan notifikasi"
-                                >
-                                    <Settings2 className="size-5" />
-                                </Link>
-                            </Button>
-                            {hasUnread && (
-                                <Button
-                                    onClick={handleMarkAllAsRead}
-                                    size="sm"
-                                    className="hidden sm:inline-flex"
-                                >
-                                    <CheckCircle2 className="mr-2 size-4" />
-                                    Tandai Semua Dibaca
-                                </Button>
-                            )}
-                        </div>
+                        <p className="text-sm text-slate-600">
+                            Pembaruan pesanan, ulasan, dan info penting akunmu.
+                        </p>
                     </div>
 
-                    {/* Filter bar */}
-                    <NotificationFilterBar
-                        currentFilter={filter}
-                        onFilterChange={setFilter}
-                    />
-                </div>
-            </header>
-
-            {/* Batch action bar (only when items selected) */}
-            {hasSelected && (
-                <div className="sticky top-36 z-10 bg-blue-600 text-white shadow-lg">
-                    <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-                        <span className="font-medium">
-                            {selectedKeys.length} notifikasi dipilih
-                        </span>
-                        <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {hasUnread && (
                             <Button
-                                onClick={handleBatchMarkAsRead}
+                                type="button"
+                                onClick={handleMarkAllAsRead}
                                 size="sm"
-                                variant="secondary"
-                                className="bg-white text-blue-600 hover:bg-slate-100"
                             >
-                                <CheckCircle2 className="mr-2 size-4" />
-                                Tandai Dibaca
+                                <CheckCircle2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Tandai Semua Dibaca
                             </Button>
-                            <button
-                                onClick={() => setSelectedKeys([])}
-                                className="rounded-lg p-2 transition-colors hover:bg-blue-700"
-                                aria-label="Batalkan pemilihan"
+                        )}
+                        <Button asChild variant="outline" size="icon">
+                            <Link
+                                href="/notifications/preferences"
+                                aria-label="Pengaturan notifikasi"
+                                title="Pengaturan notifikasi"
                             >
-                                <svg
+                                <Settings2
                                     className="size-5"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                            </button>
-                        </div>
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        </Button>
                     </div>
-                </div>
-            )}
+                </header>
 
-            {/* Main content */}
-            <main className="mx-auto max-w-3xl py-6">
+                <NotificationFilterBar
+                    currentFilter={filter}
+                    onFilterChange={setFilter}
+                />
+
                 {filteredNotifications.length > 0 ? (
-                    <>
+                    <div className="space-y-4">
                         {groupedNotifications.map((group) => (
                             <NotificationGroup
                                 key={group.label}
@@ -217,85 +170,44 @@ export default function NotificationsPage() {
                                 onDismiss={handleDismiss}
                             />
                         ))}
-                    </>
+                    </div>
                 ) : (
                     <NotificationEmptyState
                         title={
-                            filter === 'unread'
-                                ? 'Tidak ada notifikasi yang belum dibaca'
-                                : filter === 'read'
-                                  ? 'Tidak ada notifikasi yang sudah dibaca'
-                                  : `Tidak ada notifikasi ${filter}`
+                            filterEmptyLabel[filter] ?? 'Tidak ada notifikasi'
                         }
-                        description="Coba ubah filter untuk melihat notifikasi lain"
+                        description="Coba pilih filter lain untuk melihat riwayat pemberitahuanmu."
                     />
                 )}
 
-                {/* Pagination info */}
                 {props.meta.total > 0 && (
-                    <div className="mt-8 px-4 text-center">
-                        <p className="text-sm text-slate-500">
-                            Menampilkan {props.meta.from}–{props.meta.to} dari{' '}
-                            {props.meta.total} notifikasi
-                        </p>
-
-                        {/* Simple pagination controls */}
-                        {props.meta.last_page > 1 && (
-                            <div className="mt-4 flex justify-center gap-2">
-                                <Button
-                                    onClick={() =>
-                                        router.get(
-                                            '/notifications',
-                                            {
-                                                page:
-                                                    props.meta.current_page - 1,
-                                                ...(filter !== 'all'
-                                                    ? { filter }
-                                                    : {}),
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                    disabled={props.meta.current_page <= 1}
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    Sebelumnya
-                                </Button>
-
-                                <span className="px-4 py-2 text-sm text-slate-600">
-                                    Halaman {props.meta.current_page} /{' '}
-                                    {props.meta.last_page}
-                                </span>
-
-                                <Button
-                                    onClick={() =>
-                                        router.get(
-                                            '/notifications',
-                                            {
-                                                page:
-                                                    props.meta.current_page + 1,
-                                                ...(filter !== 'all'
-                                                    ? { filter }
-                                                    : {}),
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                    disabled={
-                                        props.meta.current_page >=
-                                        props.meta.last_page
-                                    }
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    Selanjutnya
-                                </Button>
-                            </div>
-                        )}
-                    </div>
+                    <WorkspacePagination
+                        currentPage={props.meta.current_page}
+                        lastPage={props.meta.last_page}
+                        from={props.meta.from}
+                        to={props.meta.to}
+                        total={props.meta.total}
+                        itemLabel="notifikasi"
+                        prevUrl={
+                            props.meta.current_page > 1
+                                ? `/notifications?page=${props.meta.current_page - 1}`
+                                : null
+                        }
+                        nextUrl={
+                            props.meta.current_page < props.meta.last_page
+                                ? `/notifications?page=${props.meta.current_page + 1}`
+                                : null
+                        }
+                        onNavigate={(url) => {
+                            const parsed = new URL(url, window.location.origin);
+                            const nextPage = Number(
+                                parsed.searchParams.get('page') ?? 1,
+                            );
+                            navigatePage(nextPage);
+                        }}
+                    />
                 )}
-            </main>
-        </div>
+            </div>
+        </>
     );
 }

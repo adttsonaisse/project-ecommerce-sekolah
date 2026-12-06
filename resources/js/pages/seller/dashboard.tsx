@@ -16,16 +16,7 @@ import {
     Store,
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { SellerEmptyState } from '@/components/seller/empty-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import {
     ChartContainer,
     ChartTooltip,
@@ -40,6 +31,15 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceHeader,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatCard,
+    WorkspaceStatGrid,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import { dashboard as sellerDashboard } from '@/routes/seller';
 import { index as sellerInventoryIndex } from '@/routes/seller/inventory';
@@ -51,7 +51,12 @@ import {
 
 type StatTone = 'blue' | 'emerald' | 'amber' | 'rose';
 type OrderStatus =
-    'pending' | 'in_production' | 'ready' | 'packed' | 'sent' | 'completed';
+    | 'pending'
+    | 'in_production'
+    | 'ready'
+    | 'packed'
+    | 'sent'
+    | 'completed';
 type SellerIconKey =
     | 'badgeDollarSign'
     | 'boxes'
@@ -118,20 +123,21 @@ const iconMap: Record<SellerIconKey, LucideIcon> = {
     store: Store,
 };
 
-const toneStyles: Record<StatTone, string> = {
-    blue: 'border border-[#BCE0FF] bg-[#EFF8FF] text-[#0080FF]',
-    emerald: 'border border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]',
-    amber: 'border border-[#FFEDD5] bg-[#FFF7ED] text-[#EA580C]',
-    rose: 'border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]',
+const workspaceToneMap: Record<
+    StatTone,
+    'primary' | 'success' | 'warning' | 'danger'
+> = {
+    blue: 'primary',
+    emerald: 'success',
+    amber: 'warning',
+    rose: 'danger',
 };
 
-const statusStyles: Record<OrderStatus, string> = {
-    pending: 'border border-[#BCE0FF] bg-[#EFF8FF] text-[#0080FF]',
-    in_production: 'border border-[#DDD6FE] bg-[#F5F3FF] text-[#7C3AED]',
-    ready: 'border border-[#A5F3FC] bg-[#ECFEFF] text-[#0891B2]',
-    packed: 'border border-[#FFEDD5] bg-[#FFF7ED] text-[#EA580C]',
-    sent: 'border border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA]',
-    completed: 'border border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]',
+const iconToneStyles: Record<StatTone, string> = {
+    blue: 'bg-[#EDF4FC] text-[#004999]',
+    emerald: 'bg-emerald-50 text-emerald-800',
+    amber: 'bg-amber-50 text-amber-800',
+    rose: 'bg-rose-50 text-rose-800',
 };
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -144,7 +150,7 @@ const statusLabels: Record<OrderStatus, string> = {
 };
 
 const salesConfig = {
-    sales: { label: 'Pendapatan seller', color: '#0080FF' },
+    sales: { label: 'Pendapatan seller', color: '#0059B8' },
 } satisfies ChartConfig;
 
 const formatRupiah = (value: number) =>
@@ -153,36 +159,6 @@ const formatRupiah = (value: number) =>
         currency: 'IDR',
         maximumFractionDigits: 0,
     }).format(value);
-
-function StatCard({
-    stat,
-}: {
-    stat: SellerDashboardProps['dashboard']['stats'][number];
-}) {
-    const Icon = iconMap[stat.icon];
-
-    return (
-        <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-            <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <p className="text-sm text-slate-500">{stat.label}</p>
-                        <p className="mt-2 text-2xl font-semibold text-slate-950 tabular-nums">
-                            {stat.value}
-                        </p>
-                    </div>
-                    <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-[10px] ${toneStyles[stat.tone]}`}
-                        aria-hidden="true"
-                    >
-                        <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                </div>
-                <p className="mt-2 text-xs text-slate-500">{stat.context}</p>
-            </CardContent>
-        </Card>
-    );
-}
 
 export default function SellerDashboard({
     dashboard: data,
@@ -201,398 +177,372 @@ export default function SellerDashboard({
     };
 
     return (
-        <>
+        <WorkspacePage>
             <Head title="Dashboard Seller" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-8">
-                    <header>
-                        <Badge className="mb-2 rounded-[6px] border border-[#BBF7D0] bg-[#ECFDF3] text-[#16A34A]">
-                            Pusat Seller
-                        </Badge>
-                        <h1 className="text-2xl font-semibold text-slate-950">
-                            Dashboard Seller
-                        </h1>
-                        <p className="mt-1 max-w-2xl text-sm text-slate-500">
-                            Lihat pendapatan yang diakui dan selesaikan
-                            pekerjaan toko yang masih menunggu.
-                        </p>
-                    </header>
 
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {data.stats.map((stat) => (
-                            <StatCard key={stat.label} stat={stat} />
-                        ))}
-                    </section>
+            <WorkspaceHeader
+                title="Dashboard Seller"
+                description="Pantau pendapatan yang diakui dan selesaikan pekerjaan toko yang masih menunggu."
+            />
 
-                    <section>
-                        <h2 className="mb-3 text-lg font-semibold text-slate-950">
-                            Status Pesanan Aktif
-                        </h2>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            {data.activeOrderData.map((item) => (
-                                <Link
-                                    key={item.key}
-                                    href={sellerOrdersIndex()}
-                                    aria-label={`Lihat pesanan ${item.label}`}
-                                    className="rounded-[14px] border border-slate-100 bg-white p-4 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#BCE0FF] hover:bg-[#EFF8FF]/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            <WorkspaceStatGrid columns={4}>
+                {data.stats.map((stat) => {
+                    const Icon = iconMap[stat.icon];
+
+                    return (
+                        <WorkspaceStatCard
+                            key={stat.label}
+                            label={stat.label}
+                            value={stat.value}
+                            hint={stat.context}
+                            icon={<Icon className="size-4" />}
+                            tone={workspaceToneMap[stat.tone]}
+                        />
+                    );
+                })}
+            </WorkspaceStatGrid>
+
+            <section className="space-y-3">
+                <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                    Status Pesanan Aktif
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {data.activeOrderData.map((item) => (
+                        <Link
+                            key={item.key}
+                            href={sellerOrdersIndex()}
+                            aria-label={`Lihat pesanan ${item.label}`}
+                            className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[#BCE0FF] hover:bg-[#EDF4FC]/40"
+                        >
+                            <p className="text-sm font-medium text-slate-600">
+                                {item.label}
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+                                {item.value}
+                            </p>
+                            <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0059B8]">
+                                Lihat pesanan
+                                <ChevronRight className="size-3.5" />
+                            </span>
+                        </Link>
+                    ))}
+                </div>
+            </section>
+
+            <section className="grid gap-6 lg:grid-cols-2">
+                <WorkspaceSection
+                    title="Tugas Seller"
+                    description="Pekerjaan operasional yang memerlukan perhatian segera."
+                >
+                    {data.tasks.length === 0 ? (
+                        <WorkspaceEmptyState
+                            icon={<Package className="size-5" />}
+                            title="Tidak ada tugas mendesak"
+                            description="Semua pekerjaan operasional sudah selesai. Anda dapat menambah produk baru."
+                            action={{
+                                label: 'Tambah Produk',
+                                href: sellerProductsCreate().url,
+                            }}
+                        />
+                    ) : (
+                        <div className="space-y-3">
+                            {data.tasks.map((task) => {
+                                const Icon = iconMap[task.icon];
+
+                                return (
+                                    <div
+                                        key={task.title}
+                                        className="flex flex-col items-stretch gap-3 rounded-lg border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center"
+                                    >
+                                        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                                            <span
+                                                className={cn(
+                                                    'grid size-9 shrink-0 place-items-center rounded-lg',
+                                                    iconToneStyles[task.tone],
+                                                )}
+                                                aria-hidden="true"
+                                            >
+                                                <Icon className="size-4" />
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-semibold text-slate-900">
+                                                    {task.title}
+                                                </p>
+                                                <p className="text-xs text-slate-600">
+                                                    {task.detail}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            className="min-h-11 w-full shrink-0 sm:min-h-9 sm:w-auto"
+                                        >
+                                            <Link href={taskHref(task.action)}>
+                                                {task.action}
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspaceSection
+                    title="Perhatian Stok"
+                    description="Stok habis dan menipis untuk produk siap jual."
+                >
+                    {data.stockAlerts.length === 0 ? (
+                        <WorkspaceEmptyState
+                            icon={<Search className="size-5" />}
+                            title="Stok produk aman"
+                            description="Tidak ada produk hampir habis. Pantau inventori untuk restock tepat waktu."
+                            action={{
+                                label: 'Kelola Inventori',
+                                href: sellerInventoryIndex().url,
+                            }}
+                        />
+                    ) : (
+                        <div className="space-y-3">
+                            {data.stockAlerts.map((item) => (
+                                <div
+                                    key={item.sku}
+                                    className={cn(
+                                        'flex items-center justify-between gap-3 rounded-lg border p-3.5',
+                                        item.tone === 'danger'
+                                            ? 'border-rose-200 bg-rose-50'
+                                            : 'border-amber-200 bg-amber-50',
+                                    )}
                                 >
-                                    <p className="text-sm text-slate-500">
-                                        {item.label}
-                                    </p>
-                                    <p className="mt-2 text-2xl font-semibold text-slate-950 tabular-nums">
-                                        {item.value}
-                                    </p>
-                                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#0080FF]">
-                                        Lihat pesanan
-                                        <ChevronRight
-                                            className="size-3.5"
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <AlertTriangle
+                                            className={cn(
+                                                'size-4 shrink-0',
+                                                item.tone === 'danger'
+                                                    ? 'text-rose-700'
+                                                    : 'text-amber-700',
+                                            )}
                                             aria-hidden="true"
                                         />
-                                    </span>
-                                </Link>
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-semibold text-slate-900">
+                                                {item.product}
+                                            </p>
+                                            <p className="text-xs text-slate-700">
+                                                Stok {item.stock}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="min-h-11 shrink-0 bg-white sm:min-h-9"
+                                    >
+                                        <Link
+                                            href={sellerInventoryIndex()}
+                                            aria-label={`Kelola stok ${item.product}`}
+                                        >
+                                            Kelola Stok
+                                        </Link>
+                                    </Button>
+                                </div>
                             ))}
                         </div>
-                    </section>
+                    )}
+                </WorkspaceSection>
+            </section>
 
-                    <section className="grid gap-6 lg:grid-cols-2">
-                        <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-                            <CardHeader className="p-5 pb-4">
-                                <CardTitle>Tugas Seller</CardTitle>
-                                <CardDescription>
-                                    Pekerjaan operasional yang memerlukan
-                                    perhatian.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-3 p-5 pt-0">
-                                {data.tasks.length === 0 ? (
-                                    <SellerEmptyState
-                                        icon={Package}
-                                        title="Tidak ada tugas mendesak"
-                                        description="Semua pekerjaan operasional sudah beres. Cek lagi nanti atau tambah produk baru."
-                                        actionHref={sellerProductsCreate().url}
-                                        actionLabel="Tambah Produk"
-                                    />
-                                ) : (
-                                    data.tasks.map((task) => {
-                                        const Icon = iconMap[task.icon];
-
-                                        return (
-                                            <div
-                                                key={task.title}
-                                                className="flex flex-col items-stretch gap-3 rounded-[12px] border border-slate-100 p-3 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#BCE0FF] hover:bg-[#EFF8FF]/30 motion-reduce:transition-none sm:flex-row sm:items-center"
-                                            >
-                                                <div className="flex min-w-0 items-start gap-3 sm:flex-1 sm:items-center">
-                                                    <span
-                                                        className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${toneStyles[task.tone]}`}
-                                                        aria-hidden="true"
-                                                    >
-                                                        <Icon
-                                                            className="size-4"
-                                                            aria-hidden="true"
-                                                        />
-                                                    </span>
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-semibold text-slate-950">
-                                                            {task.title}
-                                                        </p>
-                                                        <p className="text-xs text-slate-500">
-                                                            {task.detail}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    className="h-11 min-h-11 w-full shrink-0 rounded-[12px] border-slate-200 bg-white px-4 font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-auto"
-                                                >
-                                                    <Link
-                                                        href={taskHref(
-                                                            task.action,
-                                                        )}
-                                                    >
-                                                        {task.action}
-                                                    </Link>
-                                                </Button>
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-                            <CardHeader className="p-5 pb-4">
-                                <CardTitle>Perhatian Stok</CardTitle>
-                                <CardDescription>
-                                    Stok habis dan menipis untuk produk siap
-                                    jual.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-3 p-5 pt-0">
-                                {data.stockAlerts.length === 0 ? (
-                                    <SellerEmptyState
-                                        icon={Search}
-                                        title="Stok produk aman"
-                                        description="Tidak ada produk hampir habis. Pantau inventori untuk restock tepat waktu."
-                                        actionHref={sellerInventoryIndex().url}
-                                        actionLabel="Kelola Inventori"
-                                    />
-                                ) : (
-                                    data.stockAlerts.map((item) => (
-                                        <div
-                                            key={item.sku}
-                                            className={cn(
-                                                'flex items-center justify-between gap-3 rounded-[12px] border p-3 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                                                item.tone === 'danger'
-                                                    ? 'border-[#FECACA] bg-[#FEF2F2]/70'
-                                                    : 'border-[#FFEDD5] bg-[#FFF7ED]/70',
-                                            )}
-                                        >
-                                            <div className="flex min-w-0 items-center gap-3">
-                                                <AlertTriangle
-                                                    className={cn(
-                                                        'size-4 shrink-0',
-                                                        item.tone === 'danger'
-                                                            ? 'text-[#DC2626]'
-                                                            : 'text-[#EA580C]',
-                                                    )}
-                                                    aria-hidden="true"
-                                                />
-                                                <div className="min-w-0">
-                                                    <p className="truncate text-sm font-semibold">
-                                                        {item.product}
-                                                    </p>
-                                                    <p className="text-xs text-slate-500">
-                                                        Stok {item.stock}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <Button
-                                                asChild
-                                                variant="outline"
-                                                className="h-11 min-h-11 shrink-0 rounded-[12px] border-slate-200 bg-white px-4 font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                            >
-                                                <Link
-                                                    href={sellerInventoryIndex()}
-                                                    aria-label={`Kelola stok ${item.product}`}
-                                                >
-                                                    Kelola stok
-                                                </Link>
-                                            </Button>
-                                        </div>
-                                    ))
-                                )}
-                            </CardContent>
-                        </Card>
-                    </section>
-
-                    <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-                        <CardHeader className="p-5 pb-0">
-                            <CardTitle>Pendapatan 7 Hari Terakhir</CardTitle>
-                            <CardDescription>
-                                Pendapatan dari pesanan online terbayar dan hak
-                                seller dari POS.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-5">
-                            {!hasSales ? (
-                                <SellerEmptyState
-                                    icon={BarChart3}
-                                    title="Belum ada pendapatan"
-                                    description="Pendapatan 7 hari terakhir kosong. Transaksi terbayar akan muncul di grafik ini."
-                                    actionHref={sellerOrdersIndex().url}
-                                    actionLabel="Lihat Pesanan"
-                                />
-                            ) : (
-                                <ChartContainer
-                                    config={salesConfig}
-                                    className="aspect-auto h-72 w-full"
+            <WorkspaceSection
+                title="Pendapatan 7 Hari Terakhir"
+                description="Pendapatan dari pesanan online terbayar dan hak seller dari POS."
+            >
+                {!hasSales ? (
+                    <WorkspaceEmptyState
+                        icon={<BarChart3 className="size-5" />}
+                        title="Belum ada pendapatan"
+                        description="Pendapatan 7 hari terakhir masih kosong. Transaksi terbayar akan muncul di grafik ini."
+                        action={{
+                            label: 'Lihat Pesanan',
+                            href: sellerOrdersIndex().url,
+                        }}
+                    />
+                ) : (
+                    <ChartContainer
+                        config={salesConfig}
+                        className="aspect-auto h-72 w-full"
+                    >
+                        <AreaChart
+                            accessibilityLayer
+                            data={data.salesData}
+                            margin={{
+                                left: -10,
+                                right: 12,
+                                top: 12,
+                            }}
+                        >
+                            <defs>
+                                <linearGradient
+                                    id="seller-sales"
+                                    x1="0"
+                                    y1="0"
+                                    x2="0"
+                                    y2="1"
                                 >
-                                    <AreaChart
-                                        accessibilityLayer
-                                        data={data.salesData}
-                                        margin={{
-                                            left: -10,
-                                            right: 12,
-                                            top: 12,
-                                        }}
-                                    >
-                                        <defs>
-                                            <linearGradient
-                                                id="seller-sales"
-                                                x1="0"
-                                                y1="0"
-                                                x2="0"
-                                                y2="1"
-                                            >
-                                                <stop
-                                                    offset="5%"
-                                                    stopColor="var(--color-sales)"
-                                                    stopOpacity={0.3}
-                                                />
-                                                <stop
-                                                    offset="95%"
-                                                    stopColor="var(--color-sales)"
-                                                    stopOpacity={0.02}
-                                                />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid vertical={false} />
-                                        <XAxis
-                                            dataKey="day"
-                                            tickLine={false}
-                                            axisLine={false}
-                                            tickMargin={10}
-                                        />
-                                        <YAxis
-                                            tickLine={false}
-                                            axisLine={false}
-                                            width={76}
-                                            tickFormatter={(value) =>
-                                                `Rp ${Number(value) / 1000}rb`
-                                            }
-                                        />
-                                        <ChartTooltip
-                                            cursor={false}
-                                            content={
-                                                <ChartTooltipContent
-                                                    formatter={(value) => (
-                                                        <div className="flex min-w-40 flex-1 items-center justify-between gap-3">
-                                                            <span className="text-muted-foreground">
-                                                                Pendapatan
-                                                                seller
-                                                            </span>
-                                                            <span className="font-mono font-medium">
-                                                                {formatRupiah(
-                                                                    Number(
-                                                                        value,
-                                                                    ),
-                                                                )}
-                                                            </span>
-                                                        </div>
+                                    <stop
+                                        offset="5%"
+                                        stopColor="var(--color-sales)"
+                                        stopOpacity={0.28}
+                                    />
+                                    <stop
+                                        offset="95%"
+                                        stopColor="var(--color-sales)"
+                                        stopOpacity={0.02}
+                                    />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="day"
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={10}
+                            />
+                            <YAxis
+                                tickLine={false}
+                                axisLine={false}
+                                width={76}
+                                tickFormatter={(value) =>
+                                    `Rp ${Number(value) / 1000}rb`
+                                }
+                            />
+                            <ChartTooltip
+                                cursor={false}
+                                content={
+                                    <ChartTooltipContent
+                                        formatter={(value) => (
+                                            <div className="flex min-w-40 flex-1 items-center justify-between gap-3">
+                                                <span className="text-muted-foreground">
+                                                    Pendapatan seller
+                                                </span>
+                                                <span className="font-mono font-medium">
+                                                    {formatRupiah(
+                                                        Number(value),
                                                     )}
-                                                />
-                                            }
-                                        />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="sales"
-                                            stroke="var(--color-sales)"
-                                            fill="url(#seller-sales)"
-                                            strokeWidth={2}
-                                        />
-                                    </AreaChart>
-                                </ChartContainer>
-                            )}
-                        </CardContent>
-                    </Card>
+                                                </span>
+                                            </div>
+                                        )}
+                                    />
+                                }
+                            />
+                            <Area
+                                type="monotone"
+                                dataKey="sales"
+                                stroke="var(--color-sales)"
+                                fill="url(#seller-sales)"
+                                strokeWidth={2}
+                            />
+                        </AreaChart>
+                    </ChartContainer>
+                )}
+            </WorkspaceSection>
 
-                    <section className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-                        <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-                            <CardHeader className="flex-row items-center justify-between border-b border-slate-100 p-5">
-                                <div>
-                                    <CardTitle>Transaksi Terbaru</CardTitle>
-                                    <CardDescription>
-                                        Pesanan online dan penjualan POS
-                                        terbaru.
-                                    </CardDescription>
-                                </div>
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    className="h-11 min-h-11 rounded-[12px] font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                >
-                                    <Link href={sellerOrdersIndex()}>
-                                        Semua transaksi
-                                        <ArrowUpRight
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />
-                                    </Link>
-                                </Button>
-                            </CardHeader>
-                            <CardContent className="overflow-x-auto p-0">
-                                <Table className="min-w-[760px]">
+            <section className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+                <WorkspaceSection
+                    title="Transaksi Terbaru"
+                    description="Pesanan online dan penjualan POS terbaru."
+                    headerAction={
+                        <Button
+                            asChild
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-11 sm:min-h-9"
+                        >
+                            <Link href={sellerOrdersIndex()}>
+                                Semua Transaksi
+                                <ArrowUpRight className="size-4" />
+                            </Link>
+                        </Button>
+                    }
+                    noPadding
+                >
+                    {data.orders.length === 0 ? (
+                        <WorkspaceEmptyState
+                            icon={<Inbox className="size-5" />}
+                            title="Belum ada transaksi"
+                            description="Transaksi online dan POS terbaru akan tampil di sini."
+                            action={{
+                                label: 'Lihat Pesanan',
+                                href: sellerOrdersIndex().url,
+                            }}
+                        />
+                    ) : (
+                        <>
+                            <div className="hidden overflow-x-auto md:block">
+                                <Table>
                                     <TableHeader>
-                                        <TableRow className="bg-slate-50">
+                                        <TableRow>
                                             <TableHead className="px-5">
                                                 Kode
                                             </TableHead>
-                                            <TableHead>Produk</TableHead>
-                                            <TableHead>Nilai</TableHead>
-                                            <TableHead>Status</TableHead>
-                                            <TableHead className="pr-5">
+                                            <TableHead className="px-5">
+                                                Produk
+                                            </TableHead>
+                                            <TableHead className="px-5">
+                                                Nilai
+                                            </TableHead>
+                                            <TableHead className="px-5">
+                                                Status
+                                            </TableHead>
+                                            <TableHead className="px-5 text-right">
                                                 Waktu
                                             </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {data.orders.length === 0 && (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={5}
-                                                    className="p-0"
-                                                >
-                                                    <SellerEmptyState
-                                                        icon={Inbox}
-                                                        title="Belum ada transaksi"
-                                                        description="Transaksi online dan POS terbaru akan tampil di sini."
-                                                        actionHref={
-                                                            sellerOrdersIndex()
-                                                                .url
-                                                        }
-                                                        actionLabel="Lihat Pesanan"
-                                                    />
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
                                         {data.orders.map((order) => (
                                             <TableRow
                                                 key={`${order.source}-${order.id}`}
                                             >
                                                 <TableCell className="px-5 font-medium">
                                                     <div className="space-y-1">
-                                                        <p>
+                                                        <p className="font-mono text-sm font-semibold text-slate-900">
                                                             {order.code ??
                                                                 `#${order.order_id}`}
                                                         </p>
-                                                        <Badge
-                                                            className={
+                                                        <WorkspaceStatusBadge
+                                                            tone={
                                                                 order.source ===
                                                                 'offline'
-                                                                    ? 'bg-emerald-50 text-emerald-700'
-                                                                    : 'bg-blue-50 text-blue-700'
+                                                                    ? 'success'
+                                                                    : 'info'
                                                             }
-                                                        >
-                                                            {order.source ===
-                                                            'offline'
-                                                                ? 'POS'
-                                                                : 'Online'}
-                                                        </Badge>
+                                                            label={
+                                                                order.source ===
+                                                                'offline'
+                                                                    ? 'POS'
+                                                                    : 'Online'
+                                                            }
+                                                        />
                                                     </div>
                                                 </TableCell>
-                                                <TableCell>
+                                                <TableCell className="px-5 text-slate-800">
                                                     {order.product}
                                                 </TableCell>
-                                                <TableCell className="font-semibold">
+                                                <TableCell className="px-5 font-semibold text-slate-900 tabular-nums">
                                                     {order.amount}
                                                 </TableCell>
-                                                <TableCell>
-                                                    <Badge
-                                                        className={
-                                                            statusStyles[
-                                                                order.status
-                                                            ]
-                                                        }
-                                                    >
-                                                        {
+                                                <TableCell className="px-5">
+                                                    <WorkspaceStatusBadge
+                                                        status={order.status}
+                                                        label={
                                                             statusLabels[
                                                                 order.status
                                                             ]
                                                         }
-                                                    </Badge>
+                                                    />
                                                 </TableCell>
-                                                <TableCell className="pr-5 text-slate-500">
+                                                <TableCell className="px-5 text-right text-slate-600">
                                                     <time
                                                         dateTime={order.time}
                                                         className="tabular-nums"
@@ -604,61 +554,106 @@ export default function SellerDashboard({
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </CardContent>
-                        </Card>
+                            </div>
 
-                        <Card className="gap-0 rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none">
-                            <CardHeader className="p-5 pb-4">
-                                <CardTitle>Produk Terlaris Online</CardTitle>
-                                <CardDescription>
-                                    Pesanan online terbayar, sepanjang waktu.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="p-5 pt-0">
-                                {data.topProducts.length === 0 ? (
-                                    <SellerEmptyState
-                                        icon={Package}
-                                        title="Belum ada penjualan"
-                                        description="Produk terlaris dari pesanan terbayar akan muncul di sini."
-                                        actionHref={sellerProductsIndex().url}
-                                        actionLabel="Lihat Produk"
-                                    />
-                                ) : (
-                                    <ul className="space-y-4">
-                                        {data.topProducts.map(
-                                            (product, index) => (
-                                                <li
-                                                    key={product.name}
-                                                    className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0"
-                                                >
-                                                    <div className="min-w-0">
-                                                        <p className="truncate text-sm font-semibold">
-                                                            {index + 1}.{' '}
-                                                            {product.name}
-                                                        </p>
-                                                        <p className="text-xs text-slate-500">
-                                                            {product.category}
-                                                        </p>
-                                                    </div>
-                                                    <div className="shrink-0 text-right">
-                                                        <p className="text-sm font-semibold">
-                                                            {product.sold}
-                                                        </p>
-                                                        <p className="text-xs text-emerald-600">
-                                                            {product.revenue}
-                                                        </p>
-                                                    </div>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ul>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </section>
-                </div>
-            </main>
-        </>
+                            <div className="divide-y divide-slate-200 md:hidden">
+                                {data.orders.map((order) => (
+                                    <div
+                                        key={`m-${order.source}-${order.id}`}
+                                        className="space-y-2 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="font-mono text-xs font-semibold text-slate-600">
+                                                    {order.code ??
+                                                        `#${order.order_id}`}
+                                                </p>
+                                                <p className="truncate text-sm font-semibold text-slate-900">
+                                                    {order.product}
+                                                </p>
+                                            </div>
+                                            <WorkspaceStatusBadge
+                                                status={order.status}
+                                                label={
+                                                    statusLabels[order.status]
+                                                }
+                                            />
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span className="font-bold text-slate-900 tabular-nums">
+                                                {order.amount}
+                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <WorkspaceStatusBadge
+                                                    tone={
+                                                        order.source ===
+                                                        'offline'
+                                                            ? 'success'
+                                                            : 'info'
+                                                    }
+                                                    label={
+                                                        order.source ===
+                                                        'offline'
+                                                            ? 'POS'
+                                                            : 'Online'
+                                                    }
+                                                />
+                                                <span className="text-slate-600 tabular-nums">
+                                                    {order.time}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </WorkspaceSection>
+
+                <WorkspaceSection
+                    title="Produk Terlaris Online"
+                    description="Pesanan online terbayar sepanjang waktu."
+                >
+                    {data.topProducts.length === 0 ? (
+                        <WorkspaceEmptyState
+                            icon={<Package className="size-5" />}
+                            title="Belum ada penjualan"
+                            description="Produk terlaris dari pesanan terbayar akan muncul di sini."
+                            action={{
+                                label: 'Lihat Produk',
+                                href: sellerProductsIndex().url,
+                            }}
+                        />
+                    ) : (
+                        <ul className="divide-y divide-slate-200">
+                            {data.topProducts.map((product, index) => (
+                                <li
+                                    key={product.name}
+                                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                            {index + 1}. {product.name}
+                                        </p>
+                                        <p className="text-xs text-slate-600">
+                                            {product.category}
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className="text-sm font-semibold text-slate-900">
+                                            {product.sold}
+                                        </p>
+                                        <p className="text-xs font-medium text-emerald-800">
+                                            {product.revenue}
+                                        </p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </WorkspaceSection>
+            </section>
+        </WorkspacePage>
     );
 }
 

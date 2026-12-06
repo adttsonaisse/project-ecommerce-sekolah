@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'EduCart';
 
 // Dipanggil sekali secara global agar semua halaman (wishlist, checkout,
 // orders, dll.) mendapat flash toast dari redirect backend.
@@ -44,6 +44,6 @@ createInertiaApp({
         );
     },
     progress: {
-        color: '#0080FF',
+        color: '#0059B8',
     },
 });

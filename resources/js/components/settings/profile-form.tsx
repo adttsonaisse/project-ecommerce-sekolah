@@ -1,6 +1,6 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Form, Link, usePage } from '@inertiajs/react';
-import { CheckCircle2, Mail, Store, UserRound } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Mail, Store } from 'lucide-react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
@@ -38,43 +38,38 @@ export default function ProfileForm() {
         <>
             {(flash?.success || flash?.error) && (
                 <div
-                    className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${
+                    className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
                         flash.error
-                            ? 'border-rose-200 bg-rose-50 text-rose-700'
+                            ? 'border-rose-200 bg-rose-50 text-rose-800'
                             : 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     }`}
                     role="status"
                     aria-live="polite"
                 >
-                    <CheckCircle2
-                        className={`mt-0.5 size-4 shrink-0 ${flash.error ? 'text-rose-600' : 'text-emerald-600'}`}
-                    />
+                    {flash.error ? (
+                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
+                    ) : (
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                    )}
                     <p className="leading-5">{flash.error ?? flash.success}</p>
                 </div>
             )}
 
-            <Card className="rounded-[14px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+            <Card className="rounded-xl border-slate-200 bg-white">
                 <CardHeader className="pb-4">
-                    <div className="flex items-start gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EFF8FF] ring-1 ring-[#BCE0FF]">
-                            <UserRound className="size-5 text-[#0080FF]" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <CardTitle className="text-base leading-none font-semibold text-slate-900">
-                                Profil
-                            </CardTitle>
-                            <CardDescription className="mt-1.5 line-clamp-none text-sm leading-5 text-slate-500">
-                                Perbarui nama dan email akun. Perubahan akan
-                                langsung terlihat di seluruh aplikasi.
-                            </CardDescription>
-                        </div>
-                    </div>
+                    <CardTitle className="text-base font-semibold text-slate-900">
+                        Profil
+                    </CardTitle>
+                    <CardDescription className="text-sm leading-5 text-slate-600">
+                        Perbarui nama dan email akun. Perubahan akan langsung
+                        terlihat di seluruh aplikasi.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                         <Avatar className="size-11 shrink-0 rounded-full border border-slate-200 bg-white">
                             <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="rounded-full bg-[#EFF8FF] text-sm font-semibold text-[#0080FF]">
+                            <AvatarFallback className="rounded-full bg-[#EDF4FC] text-sm font-semibold text-[#004999]">
                                 {getInitials(user.name)}
                             </AvatarFallback>
                         </Avatar>
@@ -82,14 +77,11 @@ export default function ProfileForm() {
                             <p className="truncate text-sm font-semibold text-slate-900">
                                 {user.name}
                             </p>
-                            <p className="flex items-center gap-1 truncate text-xs text-slate-500">
+                            <p className="flex items-center gap-1 truncate text-xs text-slate-600">
                                 <Mail className="size-3 shrink-0" />
                                 {user.email}
                             </p>
                         </div>
-                        <span className="hidden shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200 sm:inline-flex">
-                            Avatar tersimpan
-                        </span>
                     </div>
 
                     <Form
@@ -101,7 +93,7 @@ export default function ProfileForm() {
                     >
                         {({ processing, errors }) => (
                             <>
-                                <div className="grid gap-2">
+                                <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="name"
                                         className="text-sm font-medium text-slate-700"
@@ -121,7 +113,7 @@ export default function ProfileForm() {
                                     <InputError message={errors.name} />
                                 </div>
 
-                                <div className="grid gap-2">
+                                <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="email"
                                         className="text-sm font-medium text-slate-700"
@@ -139,28 +131,28 @@ export default function ProfileForm() {
                                         placeholder="Alamat email"
                                         aria-invalid={Boolean(errors.email)}
                                     />
-                                    <p className="text-xs leading-4 text-slate-500">
+                                    <p className="text-xs leading-4 text-slate-600">
                                         Email digunakan untuk login dan
                                         notifikasi penting.
                                     </p>
                                     <InputError message={errors.email} />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">
                                     <Button
                                         disabled={processing}
                                         data-test="update-profile-button"
-                                        className="h-11 rounded-xl px-5 font-semibold"
+                                        className="min-h-11 px-5 font-semibold sm:min-h-9"
                                     >
                                         {processing && (
                                             <Spinner className="size-4" />
                                         )}
                                         {processing
                                             ? 'Menyimpan...'
-                                            : 'Simpan perubahan'}
+                                            : 'Simpan Perubahan'}
                                     </Button>
-                                    <span className="text-xs text-slate-500">
-                                        Tekan Simpan untuk menerapkan perubahan.
+                                    <span className="text-xs text-slate-600">
+                                        Tekan simpan untuk menerapkan perubahan.
                                     </span>
                                 </div>
                             </>
@@ -170,41 +162,35 @@ export default function ProfileForm() {
             </Card>
 
             {user.role === 'buyer' && (
-                <Card className="rounded-[14px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+                <Card className="rounded-xl border-slate-200 bg-white">
                     <CardHeader>
-                        <div className="flex items-start gap-3">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 ring-1 ring-emerald-200">
-                                <Store className="size-5 text-emerald-600" />
-                            </span>
-                            <div>
-                                <CardTitle className="text-base font-semibold text-slate-900">
-                                    Akun seller
-                                </CardTitle>
-                                <CardDescription className="mt-1 line-clamp-none text-sm leading-5 text-slate-500">
-                                    Ajukan akun seller jika ingin mulai menjual
-                                    produk di EduCart.
-                                </CardDescription>
-                            </div>
-                        </div>
+                        <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                            <Store className="size-4 text-emerald-700" />
+                            Akun Seller
+                        </CardTitle>
+                        <CardDescription className="text-sm leading-5 text-slate-600">
+                            Ajukan akun seller jika ingin mulai menjual produk di
+                            EduCart.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
                                     <h3 className="text-sm font-semibold text-slate-900">
-                                        Ajukan jadi seller
+                                        Ajukan Jadi Seller
                                     </h3>
-                                    <p className="mt-1 text-sm leading-5 text-slate-500">
+                                    <p className="mt-1 text-sm leading-5 text-slate-600">
                                         Admin akan meninjau data toko sebelum
-                                        akun kamu berubah menjadi seller.
+                                        akun Anda berubah menjadi seller.
                                     </p>
                                 </div>
                                 <Button
                                     asChild
-                                    className="h-11 w-full shrink-0 rounded-xl px-5 font-semibold sm:w-auto"
+                                    className="min-h-11 w-full shrink-0 px-5 font-semibold sm:min-h-9 sm:w-auto"
                                 >
                                     <Link href="/seller-application">
-                                        Buka pengajuan
+                                        Buka Pengajuan
                                     </Link>
                                 </Button>
                             </div>

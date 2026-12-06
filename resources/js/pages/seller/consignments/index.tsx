@@ -1,17 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ArrowUpDown, Package, Plus, Search } from 'lucide-react';
-import type { SubmitEvent } from 'react';
 import { useMemo, useState } from 'react';
-import { SellerEmptyState } from '@/components/seller/empty-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -32,6 +22,15 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    WorkspaceEmptyState,
+    WorkspaceFilterBar,
+    WorkspaceHeader,
+    WorkspaceHeaderLinkButton,
+    WorkspacePage,
+    WorkspaceSection,
+    WorkspaceStatusBadge,
+} from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import { index as sellerConsignmentsIndex } from '@/routes/seller/consignments';
 import { create as sellerProductsCreate } from '@/routes/seller/products';
@@ -58,15 +57,6 @@ type Props = {
         unpaid_amount: number;
         status: { code: ConsignmentStatus; label: string };
     }[];
-};
-
-const statusStyles: Record<ConsignmentStatus, string> = {
-    pending_approval: 'bg-[#FFF7ED] text-[#EA580C] border border-[#FFEDD5]',
-    approved: 'bg-[#EFF8FF] text-[#0080FF] border border-[#BCE0FF]',
-    received: 'bg-cyan-50 text-cyan-700 border border-cyan-100',
-    completed: 'bg-[#ECFDF3] text-[#16A34A] border border-[#BBF7D0]',
-    rejected: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]',
-    cancelled: 'bg-slate-100 text-slate-700 border border-slate-200',
 };
 
 const formatRupiah = (value: number) =>
@@ -97,9 +87,10 @@ export default function SellerConsignments({ consignments }: Props) {
         }
     };
 
-    const submitFilters = (event: SubmitEvent) => {
+    const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsFiltering(true);
+        setCurrentPage(1);
         router.get(
             sellerConsignmentsIndex(),
             Object.fromEntries(
@@ -114,22 +105,18 @@ export default function SellerConsignments({ consignments }: Props) {
                 onFinish: () => setIsFiltering(false),
             },
         );
-        setCurrentPage(1);
-        // simulate brief loading for client filter feedback
-        setTimeout(() => setIsFiltering(false), 180);
     };
 
     const resetFilters = () => {
         setQ('');
         setStatusFilter('all');
         setIsFiltering(true);
+        setCurrentPage(1);
         router.get(sellerConsignmentsIndex().url, undefined, {
             preserveState: true,
             replace: true,
             onFinish: () => setIsFiltering(false),
         });
-        setCurrentPage(1);
-        setTimeout(() => setIsFiltering(false), 180);
     };
 
     const filteredAndSorted = useMemo(() => {
@@ -170,8 +157,6 @@ export default function SellerConsignments({ consignments }: Props) {
                         aVal = a.status.label.toLowerCase();
                         bVal = b.status.label.toLowerCase();
                         break;
-                    default:
-                        break;
                 }
 
                 if (aVal < bVal) {
@@ -193,7 +178,6 @@ export default function SellerConsignments({ consignments }: Props) {
         1,
         Math.ceil(filteredAndSorted.length / perPage),
     );
-    // Clamp halaman saat ini tanpa effect agar tidak memicu cascading renders.
     const safeCurrentPage = Math.min(currentPage, totalPages);
 
     const paginatedData = useMemo(() => {
@@ -206,593 +190,363 @@ export default function SellerConsignments({ consignments }: Props) {
     const showPagination = totalPages > 1;
 
     return (
-        <>
+        <WorkspacePage>
             <Head title="Titip Barang" />
-            <main className="min-h-[calc(100svh-4rem)] bg-slate-50 p-4 sm:p-6">
-                <div className="space-y-6">
-                    <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div>
-                            <Badge className="mb-2 rounded-[6px] border border-[#BCE0FF] bg-[#EFF8FF] text-[#0080FF]">
-                                <Package
-                                    className="size-3.5"
+
+            <WorkspaceHeader
+                title="Titip Barang UP Jurusan"
+                description="Pantau status produk yang dijual melalui UP Jurusan."
+                badge={
+                    <WorkspaceStatusBadge
+                        tone="info"
+                        label={`${consignments.length} titipan`}
+                    />
+                }
+                actions={
+                    <WorkspaceHeaderLinkButton href={sellerProductsCreate()}>
+                        <Plus className="size-4" />
+                        Tambah Produk Titipan
+                    </WorkspaceHeaderLinkButton>
+                }
+            />
+
+            <WorkspaceFilterBar onSubmit={submitFilters}>
+                <div className="grid w-full gap-3 md:grid-cols-[1fr_12rem_auto]">
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            aria-hidden="true"
+                        />
+                        <Input
+                            value={q}
+                            onChange={(event) => setQ(event.target.value)}
+                            placeholder="Cari produk atau UP Jurusan"
+                            aria-label="Cari titipan"
+                            className="pl-9"
+                        />
+                    </div>
+                    <Select
+                        value={statusFilter}
+                        onValueChange={setStatusFilter}
+                    >
+                        <SelectTrigger
+                            aria-label="Filter status titipan"
+                            className="w-full"
+                        >
+                            <SelectValue placeholder="Pilih status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectLabel>Status</SelectLabel>
+                                <SelectItem value="all">
+                                    Semua status
+                                </SelectItem>
+                                <SelectItem value="pending_approval">
+                                    Menunggu persetujuan
+                                </SelectItem>
+                                <SelectItem value="approved">
+                                    Disetujui
+                                </SelectItem>
+                                <SelectItem value="received">
+                                    Diterima
+                                </SelectItem>
+                                <SelectItem value="completed">
+                                    Selesai
+                                </SelectItem>
+                                <SelectItem value="rejected">
+                                    Ditolak
+                                </SelectItem>
+                                <SelectItem value="cancelled">
+                                    Dibatalkan
+                                </SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                    <div className="flex gap-2">
+                        <Button type="submit" disabled={isFiltering}>
+                            {isFiltering && (
+                                <Spinner
+                                    className="size-4"
                                     aria-hidden="true"
                                 />
-                                {consignments.length} titipan
-                            </Badge>
-                            <h1 className="text-2xl font-semibold text-slate-950">
-                                Titip Barang UP Jurusan
-                            </h1>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Pantau status produk yang dijual lewat UP
-                                Jurusan.
-                            </p>
-                        </div>
-                        <Button
-                            asChild
-                            className="h-11 rounded-[12px] bg-[#0080FF] px-5 font-semibold text-white transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#006FE0] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 active:bg-[#0059B8] motion-reduce:transition-none"
-                        >
-                            <Link href={sellerProductsCreate()}>
-                                <Plus className="size-4" aria-hidden="true" />{' '}
-                                Tambah Produk Titipan
-                            </Link>
+                            )}
+                            Terapkan
                         </Button>
-                    </section>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={resetFilters}
+                        >
+                            Reset
+                        </Button>
+                    </div>
+                </div>
+            </WorkspaceFilterBar>
 
-                    <Card className="gap-0 overflow-hidden rounded-[14px] border-slate-100 py-0 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none motion-reduce:hover:shadow-sm">
-                        <CardHeader className="space-y-4 border-b border-slate-100 p-5">
-                            <div>
-                                <CardTitle>Daftar Titipan</CardTitle>
-                                <CardDescription>
-                                    {filteredAndSorted.length === 0
-                                        ? 'Belum ada produk titipan'
-                                        : `${filteredAndSorted.length} produk titipan • Pantau stok diterima, terjual, dan saldo`}
-                                </CardDescription>
-                            </div>
-                            <form
-                                onSubmit={submitFilters}
-                                className="grid gap-3 md:grid-cols-[1fr_12rem_auto]"
-                            >
-                                <label className="relative">
-                                    <span className="sr-only">
-                                        Cari titipan
-                                    </span>
-                                    <Search
-                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
-                                        aria-hidden="true"
-                                    />
-                                    <Input
-                                        value={q}
-                                        onChange={(event) =>
-                                            setQ(event.target.value)
-                                        }
-                                        placeholder="Cari produk atau UP Jurusan"
-                                        aria-describedby="consignment-q-error"
-                                        className="h-11 rounded-[10px] border-slate-200 bg-white pl-9 shadow-none transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:border-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 motion-reduce:transition-none"
-                                    />
-                                    <span
-                                        id="consignment-q-error"
-                                        className="sr-only"
-                                        aria-live="polite"
-                                    />
-                                </label>
-                                <label>
-                                    <span className="sr-only">Status</span>
-                                    <Select
-                                        value={statusFilter}
-                                        onValueChange={setStatusFilter}
-                                    >
-                                        <SelectTrigger
-                                            aria-label="Filter status titipan"
-                                            className="h-11 w-full rounded-[10px] border-slate-200 bg-white shadow-none transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:border-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20 motion-reduce:transition-none"
-                                        >
-                                            <SelectValue placeholder="Pilih status" />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-[14px] bg-white text-slate-900 shadow-lg ring-slate-200">
-                                            <SelectGroup>
-                                                <SelectLabel>
-                                                    Status
-                                                </SelectLabel>
-                                                <SelectItem value="all">
-                                                    Semua status
-                                                </SelectItem>
-                                                <SelectItem value="pending_approval">
-                                                    Menunggu persetujuan
-                                                </SelectItem>
-                                                <SelectItem value="approved">
-                                                    Disetujui
-                                                </SelectItem>
-                                                <SelectItem value="received">
-                                                    Diterima
-                                                </SelectItem>
-                                                <SelectItem value="completed">
-                                                    Selesai
-                                                </SelectItem>
-                                                <SelectItem value="rejected">
-                                                    Ditolak
-                                                </SelectItem>
-                                                <SelectItem value="cancelled">
-                                                    Dibatalkan
-                                                </SelectItem>
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                </label>
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="submit"
-                                        disabled={isFiltering}
-                                        className="h-11 rounded-[12px] px-5 font-semibold transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
-                                    >
-                                        {isFiltering && (
-                                            <Spinner
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        Terapkan
-                                    </Button>
-                                    <Button
+            <WorkspaceSection
+                title="Daftar Titipan"
+                description={
+                    filteredAndSorted.length === 0
+                        ? 'Belum ada produk titipan'
+                        : `${filteredAndSorted.length} produk titipan - pantau stok diterima, terjual, dan saldo`
+                }
+                noPadding
+            >
+                <div className="hidden overflow-x-auto md:block">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="px-5">
+                                    <button
                                         type="button"
-                                        variant="outline"
-                                        onClick={resetFilters}
-                                        className="h-11 rounded-[12px] border-slate-200 bg-white px-5 font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                                        onClick={() => handleSort('product')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
                                     >
-                                        Reset
-                                    </Button>
-                                </div>
-                            </form>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            {/* Desktop table */}
-                            <div className="hidden overflow-x-auto md:block">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-slate-50 hover:bg-slate-50">
-                                            <TableHead
-                                                className="px-5"
-                                                aria-sort={
-                                                    sortKey === 'product'
-                                                        ? sortOrder === 'asc'
-                                                            ? 'ascending'
-                                                            : 'descending'
-                                                        : undefined
-                                                }
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSort('product')
-                                                    }
-                                                    className="-mx-1 inline-flex items-center gap-1.5 rounded-[6px] px-1 font-semibold text-slate-500 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
-                                                    aria-label={`Urutkan Produk ${sortKey === 'product' ? (sortOrder === 'asc' ? 'menaik' : 'menurun') : ''}`}
-                                                >
-                                                    Produk
-                                                    <ArrowUpDown
-                                                        className={cn(
-                                                            'size-3.5 shrink-0 transition-colors duration-[180ms]',
-                                                            sortKey ===
-                                                                'product'
-                                                                ? 'text-[#0080FF]'
-                                                                : 'text-slate-400',
-                                                        )}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
-                                            </TableHead>
-                                            <TableHead
-                                                className="px-5"
-                                                aria-sort={
-                                                    sortKey === 'up_jurusan'
-                                                        ? sortOrder === 'asc'
-                                                            ? 'ascending'
-                                                            : 'descending'
-                                                        : undefined
-                                                }
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSort('up_jurusan')
-                                                    }
-                                                    className="-mx-1 inline-flex items-center gap-1.5 rounded-[6px] px-1 font-semibold text-slate-500 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
-                                                    aria-label={`Urutkan UP Jurusan ${sortKey === 'up_jurusan' ? (sortOrder === 'asc' ? 'menaik' : 'menurun') : ''}`}
-                                                >
-                                                    UP Jurusan
-                                                    <ArrowUpDown
-                                                        className={cn(
-                                                            'size-3.5 shrink-0 transition-colors duration-[180ms]',
-                                                            sortKey ===
-                                                                'up_jurusan'
-                                                                ? 'text-[#0080FF]'
-                                                                : 'text-slate-400',
-                                                        )}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
-                                            </TableHead>
-                                            <TableHead className="px-5">
-                                                Request
-                                            </TableHead>
-                                            <TableHead className="px-5">
-                                                Diterima
-                                            </TableHead>
-                                            <TableHead className="px-5">
-                                                Terjual
-                                            </TableHead>
-                                            <TableHead className="px-5">
-                                                Komisi
-                                            </TableHead>
-                                            <TableHead
-                                                className="px-5"
-                                                aria-sort={
-                                                    sortKey === 'unpaid_amount'
-                                                        ? sortOrder === 'asc'
-                                                            ? 'ascending'
-                                                            : 'descending'
-                                                        : undefined
-                                                }
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSort(
-                                                            'unpaid_amount',
-                                                        )
-                                                    }
-                                                    className="-mx-1 inline-flex items-center gap-1.5 rounded-[6px] px-1 font-semibold text-slate-500 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
-                                                    aria-label={`Urutkan Saldo Belum Dibayar ${sortKey === 'unpaid_amount' ? (sortOrder === 'asc' ? 'menaik' : 'menurun') : ''}`}
-                                                >
-                                                    Saldo Belum Dibayar
-                                                    <ArrowUpDown
-                                                        className={cn(
-                                                            'size-3.5 shrink-0 transition-colors duration-[180ms]',
-                                                            sortKey ===
-                                                                'unpaid_amount'
-                                                                ? 'text-[#0080FF]'
-                                                                : 'text-slate-400',
-                                                        )}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
-                                            </TableHead>
-                                            <TableHead
-                                                className="px-5"
-                                                aria-sort={
-                                                    sortKey === 'status'
-                                                        ? sortOrder === 'asc'
-                                                            ? 'ascending'
-                                                            : 'descending'
-                                                        : undefined
-                                                }
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSort('status')
-                                                    }
-                                                    className="-mx-1 inline-flex items-center gap-1.5 rounded-[6px] px-1 font-semibold text-slate-500 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
-                                                    aria-label={`Urutkan Status ${sortKey === 'status' ? (sortOrder === 'asc' ? 'menaik' : 'menurun') : ''}`}
-                                                >
-                                                    Status
-                                                    <ArrowUpDown
-                                                        className={cn(
-                                                            'size-3.5 shrink-0 transition-colors duration-[180ms]',
-                                                            sortKey === 'status'
-                                                                ? 'text-[#0080FF]'
-                                                                : 'text-slate-400',
-                                                        )}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
-                                            </TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {isFiltering ? (
-                                            Array.from({ length: 5 }).map(
-                                                (_, idx) => (
-                                                    <TableRow
-                                                        key={`skeleton-${idx}`}
-                                                    >
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-32 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-28 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-12 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-12 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-12 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-10 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-4 w-24 rounded-[6px] motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="px-5">
-                                                            <Skeleton
-                                                                className="h-5 w-20 rounded-full motion-reduce:animate-none"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ),
-                                            )
-                                        ) : isEmpty ? (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={8}
-                                                    className="p-0"
-                                                >
-                                                    <SellerEmptyState
-                                                        icon={Package}
-                                                        title="Belum ada titipan"
-                                                        description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
-                                                        actionHref={
-                                                            sellerProductsCreate()
-                                                                .url
-                                                        }
-                                                        actionLabel="Tambah Produk Titipan"
-                                                    />
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : (
-                                            paginatedData.map((item) => (
-                                                <TableRow
-                                                    key={item.id}
-                                                    className="transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                                                >
-                                                    <TableCell className="min-w-56 px-5 font-medium text-slate-950">
-                                                        <p
-                                                            className="max-w-[20ch] truncate font-semibold"
-                                                            title={
-                                                                item.product_name
-                                                            }
-                                                        >
-                                                            {item.product_name}
-                                                        </p>
-                                                    </TableCell>
-                                                    <TableCell className="px-5 text-slate-600">
-                                                        {item.up_jurusan_name}
-                                                    </TableCell>
-                                                    <TableCell className="px-5 tabular-nums">
-                                                        {
-                                                            item.requested_quantity
-                                                        }
-                                                    </TableCell>
-                                                    <TableCell className="px-5 tabular-nums">
-                                                        {item.received_quantity}
-                                                    </TableCell>
-                                                    <TableCell className="px-5 tabular-nums">
-                                                        {item.sold_quantity}
-                                                    </TableCell>
-                                                    <TableCell className="px-5 tabular-nums">
-                                                        {item.commission_rate}%
-                                                    </TableCell>
-                                                    <TableCell className="px-5 font-medium tabular-nums">
-                                                        {formatRupiah(
-                                                            item.unpaid_amount,
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell className="px-5">
-                                                        <Badge
-                                                            className={cn(
-                                                                'rounded-full px-2.5 py-0.5 font-medium',
-                                                                statusStyles[
-                                                                    item.status
-                                                                        .code
-                                                                ] ??
-                                                                    'border border-slate-200 bg-slate-100 text-slate-700',
-                                                            )}
-                                                        >
-                                                            {item.status.label}
-                                                        </Badge>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-
-                            {/* Mobile card-list fallback */}
-                            <div className="grid gap-4 p-4 md:hidden">
-                                {isFiltering ? (
-                                    Array.from({ length: 5 }).map((_, idx) => (
-                                        <Card
-                                            key={`mobile-skeleton-${idx}`}
-                                            className="rounded-[14px] border-slate-100 p-4 shadow-sm"
-                                            aria-hidden="true"
-                                        >
-                                            <div className="space-y-3">
-                                                <Skeleton className="h-4 w-3/4 rounded-[6px] motion-reduce:animate-none" />
-                                                <Skeleton className="h-3 w-1/2 rounded-[6px] motion-reduce:animate-none" />
-                                                <div className="flex gap-2">
-                                                    <Skeleton className="h-5 w-16 rounded-full motion-reduce:animate-none" />
-                                                    <Skeleton className="h-5 w-20 rounded-full motion-reduce:animate-none" />
-                                                </div>
-                                                <div className="grid grid-cols-3 gap-2">
-                                                    <Skeleton className="h-12 rounded-[10px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-12 rounded-[10px] motion-reduce:animate-none" />
-                                                    <Skeleton className="h-12 rounded-[10px] motion-reduce:animate-none" />
-                                                </div>
-                                                <Skeleton className="h-4 w-32 rounded-[6px] motion-reduce:animate-none" />
-                                            </div>
-                                        </Card>
-                                    ))
-                                ) : isEmpty ? (
-                                    <div className="rounded-[14px] border border-slate-100 bg-white shadow-sm">
-                                        <SellerEmptyState
-                                            icon={Package}
+                                        Produk
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'product'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSort('up_jurusan')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                    >
+                                        UP Jurusan
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'up_jurusan'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5">Request</TableHead>
+                                <TableHead className="px-5">Diterima</TableHead>
+                                <TableHead className="px-5">Terjual</TableHead>
+                                <TableHead className="px-5">Komisi</TableHead>
+                                <TableHead className="px-5">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleSort('unpaid_amount')
+                                        }
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                    >
+                                        Saldo Belum Dibayar
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'unpaid_amount'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                                <TableHead className="px-5">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSort('status')}
+                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                    >
+                                        Status
+                                        <ArrowUpDown
+                                            className={cn(
+                                                'size-3.5 shrink-0',
+                                                sortKey === 'status'
+                                                    ? 'text-[#0059B8]'
+                                                    : 'text-slate-500',
+                                            )}
+                                        />
+                                    </button>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {isFiltering ? (
+                                Array.from({ length: 5 }).map((_, idx) => (
+                                    <TableRow key={`skeleton-${idx}`}>
+                                        <TableCell className="px-5" colSpan={8}>
+                                            <Skeleton className="h-5 w-full rounded" />
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : isEmpty ? (
+                                <TableRow>
+                                    <TableCell colSpan={8} className="p-0">
+                                        <WorkspaceEmptyState
+                                            icon={<Package className="size-5" />}
                                             title="Belum ada titipan"
                                             description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
-                                            actionHref={
-                                                sellerProductsCreate().url
-                                            }
-                                            actionLabel="Tambah Produk Titipan"
+                                            action={{
+                                                label: 'Tambah Produk Titipan',
+                                                href: sellerProductsCreate().url,
+                                            }}
                                         />
-                                    </div>
-                                ) : (
-                                    paginatedData.map((item) => (
-                                        <Card
-                                            key={`mobile-${item.id}`}
-                                            className="rounded-[14px] border-slate-100 p-4 shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md motion-reduce:transition-none"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0 flex-1">
-                                                    <p
-                                                        className="truncate text-sm font-semibold text-slate-950"
-                                                        title={
-                                                            item.product_name
-                                                        }
-                                                    >
-                                                        {item.product_name}
-                                                    </p>
-                                                    <p className="mt-1 text-xs text-slate-500">
-                                                        {item.up_jurusan_name}
-                                                    </p>
-                                                </div>
-                                                <Badge
-                                                    className={cn(
-                                                        'shrink-0 rounded-full font-medium',
-                                                        statusStyles[
-                                                            item.status.code
-                                                        ] ??
-                                                            'border border-slate-200 bg-slate-100 text-slate-700',
-                                                    )}
-                                                >
-                                                    {item.status.label}
-                                                </Badge>
-                                            </div>
-                                            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                                                <div className="rounded-[10px] border border-slate-100 bg-slate-50 px-2 py-2">
-                                                    <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                                        Request
-                                                    </p>
-                                                    <p className="mt-1 text-sm font-semibold text-slate-900 tabular-nums">
-                                                        {
-                                                            item.requested_quantity
-                                                        }
-                                                    </p>
-                                                </div>
-                                                <div className="rounded-[10px] border border-slate-100 bg-slate-50 px-2 py-2">
-                                                    <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                                        Diterima
-                                                    </p>
-                                                    <p className="mt-1 text-sm font-semibold text-slate-900 tabular-nums">
-                                                        {item.received_quantity}
-                                                    </p>
-                                                </div>
-                                                <div className="rounded-[10px] border border-slate-100 bg-slate-50 px-2 py-2">
-                                                    <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                                        Terjual
-                                                    </p>
-                                                    <p className="mt-1 text-sm font-semibold text-slate-900 tabular-nums">
-                                                        {item.sold_quantity}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className="mt-3 flex items-center justify-between gap-2">
-                                                <div>
-                                                    <p className="text-xs text-slate-500">
-                                                        Saldo belum dibayar
-                                                    </p>
-                                                    <p className="text-sm font-semibold text-slate-900 tabular-nums">
-                                                        {formatRupiah(
-                                                            item.unpaid_amount,
-                                                        )}
-                                                    </p>
-                                                    <p className="text-xs text-slate-500 tabular-nums">
-                                                        {item.commission_rate}%
-                                                        komisi
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))
-                                )}
-                            </div>
-
-                            {showPagination ? (
-                                <div className="flex items-center justify-between border-t border-slate-100 p-4">
-                                    <span className="text-sm text-slate-500">
-                                        Halaman {safeCurrentPage} dari{' '}
-                                        {totalPages} •{' '}
-                                        {filteredAndSorted.length} titipan
-                                    </span>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={safeCurrentPage <= 1}
-                                            onClick={() =>
-                                                setCurrentPage((p) =>
-                                                    Math.max(1, p - 1),
-                                                )
-                                            }
-                                            className="h-11 rounded-[12px] border-slate-200 bg-white px-4 font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 disabled:opacity-50 motion-reduce:transition-none"
-                                        >
-                                            Sebelumnya
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={
-                                                safeCurrentPage >= totalPages
-                                            }
-                                            onClick={() =>
-                                                setCurrentPage((p) =>
-                                                    Math.min(totalPages, p + 1),
-                                                )
-                                            }
-                                            className="h-11 rounded-[12px] border-slate-200 bg-white px-4 font-semibold text-slate-700 transition-all duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0080FF] focus-visible:ring-offset-2 disabled:opacity-50 motion-reduce:transition-none"
-                                        >
-                                            Berikutnya
-                                        </Button>
-                                    </div>
-                                </div>
-                            ) : !isEmpty && !isFiltering ? (
-                                <div className="flex items-center justify-between border-t border-slate-100 p-4">
-                                    <span className="text-sm text-slate-500">
-                                        {filteredAndSorted.length} titipan
-                                    </span>
-                                    <span className="text-xs text-slate-400">
-                                        Halaman 1 dari 1
-                                    </span>
-                                </div>
-                            ) : null}
-                        </CardContent>
-                    </Card>
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                paginatedData.map((item) => (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="min-w-52 px-5 font-semibold text-slate-900">
+                                            {item.product_name}
+                                        </TableCell>
+                                        <TableCell className="px-5 text-slate-700">
+                                            {item.up_jurusan_name}
+                                        </TableCell>
+                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                            {item.requested_quantity}
+                                        </TableCell>
+                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                            {item.received_quantity}
+                                        </TableCell>
+                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                            {item.sold_quantity}
+                                        </TableCell>
+                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                            {item.commission_rate}%
+                                        </TableCell>
+                                        <TableCell className="px-5 font-semibold text-slate-900 tabular-nums">
+                                            {formatRupiah(item.unpaid_amount)}
+                                        </TableCell>
+                                        <TableCell className="px-5">
+                                            <WorkspaceStatusBadge
+                                                status={item.status.code}
+                                                label={item.status.label}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
                 </div>
-            </main>
-        </>
+
+                <div className="divide-y divide-slate-200 md:hidden">
+                    {isFiltering ? (
+                        <div className="space-y-3 p-4">
+                            {Array.from({ length: 3 }).map((_, idx) => (
+                                <Skeleton
+                                    key={`ms-${idx}`}
+                                    className="h-24 w-full rounded-lg"
+                                />
+                            ))}
+                        </div>
+                    ) : isEmpty ? (
+                        <WorkspaceEmptyState
+                            icon={<Package className="size-5" />}
+                            title="Belum ada titipan"
+                            description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
+                            action={{
+                                label: 'Tambah Produk Titipan',
+                                href: sellerProductsCreate().url,
+                            }}
+                        />
+                    ) : (
+                        paginatedData.map((item) => (
+                            <div
+                                key={`mobile-${item.id}`}
+                                className="space-y-3 p-4"
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                            {item.product_name}
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-slate-600">
+                                            {item.up_jurusan_name}
+                                        </p>
+                                    </div>
+                                    <WorkspaceStatusBadge
+                                        status={item.status.code}
+                                        label={item.status.label}
+                                    />
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                                        <span className="block text-slate-600">
+                                            Request
+                                        </span>
+                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                            {item.requested_quantity}
+                                        </span>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                                        <span className="block text-slate-600">
+                                            Diterima
+                                        </span>
+                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                            {item.received_quantity}
+                                        </span>
+                                    </div>
+                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                                        <span className="block text-slate-600">
+                                            Terjual
+                                        </span>
+                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                            {item.sold_quantity}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between text-xs text-slate-700">
+                                    <span>Komisi {item.commission_rate}%</span>
+                                    <span className="font-bold text-slate-900 tabular-nums">
+                                        Belum dibayar:{' '}
+                                        {formatRupiah(item.unpaid_amount)}
+                                    </span>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+
+                {showPagination && (
+                    <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
+                        <span className="text-xs font-medium text-slate-600 tabular-nums">
+                            Halaman {safeCurrentPage} dari {totalPages}
+                        </span>
+                        <div className="flex gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 sm:min-h-9"
+                                disabled={safeCurrentPage <= 1}
+                                onClick={() =>
+                                    setCurrentPage((p) => Math.max(1, p - 1))
+                                }
+                            >
+                                Sebelumnya
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-11 sm:min-h-9"
+                                disabled={safeCurrentPage >= totalPages}
+                                onClick={() =>
+                                    setCurrentPage((p) =>
+                                        Math.min(totalPages, p + 1),
+                                    )
+                                }
+                            >
+                                Berikutnya
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </WorkspaceSection>
+        </WorkspacePage>
     );
 }
 

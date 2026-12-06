@@ -63,8 +63,8 @@ export default function TwoFactorChallenge() {
             <Head title="Verifikasi dua langkah" />
 
             <div className="flex flex-col gap-4">
-                <div className="mx-auto grid size-11 place-items-center rounded-2xl bg-[#EFF8FF] ring-1 ring-[#BCE0FF]">
-                    <ShieldCheck className="size-5 text-[#0080FF]" />
+                <div className="mx-auto grid size-11 place-items-center rounded-xl border border-[#BCE0FF] bg-[#EDF4FC]">
+                    <ShieldCheck className="size-5 text-[#0059B8]" />
                 </div>
 
                 <Form
@@ -91,7 +91,7 @@ export default function TwoFactorChallenge() {
                                         autoFocus={showRecoveryInput}
                                         required
                                         autoComplete="one-time-code"
-                                        className="h-11 rounded-[10px] border-slate-200 bg-white px-4 text-[15px] shadow-none placeholder:text-slate-400 focus-visible:border-[#0080FF] focus-visible:ring-2 focus-visible:ring-[#0080FF]/20"
+                                        className="h-11 rounded-[10px] border-[#E6E2D8] bg-white px-4 text-[15px] shadow-none placeholder:text-[#57534E]/75 focus-visible:border-[#0059B8] focus-visible:ring-2 focus-visible:ring-[#0059B8]/20"
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -148,7 +148,7 @@ export default function TwoFactorChallenge() {
                                 Lanjut verifikasi
                             </Button>
 
-                            <div className="border-t border-slate-100 pt-4 text-center text-sm text-slate-500">
+                            <div className="border-t border-[#E6E2D8] pt-4 text-center text-sm text-[#57534E]">
                                 <span>atau kamu bisa </span>
                                 <button
                                     type="button"

@@ -1,13 +1,13 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Package, Search, X } from 'lucide-react';
+import { Package } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ProductCard } from '@/components/product/product-card';
 import type { ProductCardProduct } from '@/components/product/product-card';
 import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
+import { ProductSearchInput } from '@/components/search/product-search-input';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     WorkspaceEmptyState,
     WorkspacePagination,
@@ -53,16 +53,7 @@ export default function CatalogIndex({
     products,
 }: CatalogIndexProps) {
     const { auth } = usePage<PageProps>().props;
-    const [searchInput, setSearchInput] = useState(filters.search);
-    const [syncedFilterSearch, setSyncedFilterSearch] = useState(
-        filters.search,
-    );
     const [isLoading, setIsLoading] = useState(false);
-
-    if (syncedFilterSearch !== filters.search) {
-        setSyncedFilterSearch(filters.search);
-        setSearchInput(filters.search);
-    }
 
     useEffect(() => {
         const stopStart = router.on('start', (event) => {
@@ -96,21 +87,7 @@ export default function CatalogIndex({
             },
         }).url;
 
-    const submitInlineSearch = (event: React.FormEvent) => {
-        event.preventDefault();
-        const trimmed = searchInput.trim();
-        router.visit(
-            home({
-                query: {
-                    ...(trimmed ? { search: trimmed } : {}),
-                    ...(filters.category ? { category: filters.category } : {}),
-                },
-            }),
-        );
-    };
-
     const clearAllFilters = () => {
-        setSearchInput('');
         router.visit(home());
     };
 
@@ -139,38 +116,15 @@ export default function CatalogIndex({
                         </div>
 
                         {/* Mobile-visible inline search */}
-                        <form
-                            onSubmit={submitInlineSearch}
-                            className="flex w-full gap-2 md:hidden"
-                        >
-                            <div className="relative flex-1">
-                                <Search
-                                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#57534E]"
-                                    aria-hidden="true"
-                                />
-                                <Input
-                                    value={searchInput}
-                                    onChange={(event) =>
-                                        setSearchInput(event.target.value)
-                                    }
-                                    type="search"
-                                    placeholder="Cari produk atau kategori..."
-                                    aria-label="Cari produk di katalog"
-                                    className="border-[#E6E2D8] bg-[#FAF9F6] pr-9 pl-10"
-                                />
-                                {searchInput && (
-                                    <button
-                                        type="button"
-                                        onClick={clearAllFilters}
-                                        aria-label="Hapus kata kunci"
-                                        className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#57534E] hover:bg-[#F3F1EC]"
-                                    >
-                                        <X className="size-4" aria-hidden="true" />
-                                    </button>
-                                )}
-                            </div>
-                            <Button type="submit">Cari</Button>
-                        </form>
+                        <div className="w-full md:hidden">
+                            <ProductSearchInput
+                                initialQuery={filters.search}
+                                preserveCategory={filters.category || undefined}
+                                placeholder="Cari produk atau kategori..."
+                                ariaLabel="Cari produk di katalog"
+                                variant="inline"
+                            />
+                        </div>
                     </div>
 
                     {/* Category Rail */}
@@ -279,15 +233,18 @@ export default function CatalogIndex({
                 )}
 
                 {/* Product Grid Section */}
-                <section aria-label="Daftar produk katalog" className="space-y-4">
+                <section
+                    aria-label="Daftar produk katalog"
+                    className="space-y-4"
+                >
                     <div className="flex items-end justify-between gap-4">
                         <div>
                             <h2 className="font-heading text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
                                 {activeCategoryName ?? 'Produk Pilihan'}
                             </h2>
                             <p className="mt-0.5 text-sm text-[#57534E]">
-                                Harga transparan dan siap diambil di titik pickup
-                                sekolah atau diantar.
+                                Harga transparan dan siap diambil di titik
+                                pickup sekolah atau diantar.
                             </p>
                         </div>
                     </div>

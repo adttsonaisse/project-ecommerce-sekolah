@@ -1,6 +1,10 @@
 <?php
 
+use App\Enums\SanctionStatus;
+use App\Enums\SanctionType;
 use App\Enums\UserRole;
+use App\Models\Sanction;
+use App\Models\SchoolMember;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -170,4 +174,110 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('activated students can authenticate using NIS', function () {
+    $user = User::factory()->create([
+        'role' => UserRole::Buyer,
+    ]);
+    SchoolMember::factory()->student()->claimedBy($user)->create([
+        'identity_number' => '1024001',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => ' 1024 001 ',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('home', absolute: false));
+});
+
+test('activated teachers can authenticate using NIP', function () {
+    $user = User::factory()->create([
+        'role' => UserRole::Seller,
+    ]);
+    SchoolMember::factory()->teacher()->claimedBy($user)->create([
+        'identity_number' => '198501012010011001',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => '198501012010011001',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('seller.dashboard', absolute: false));
+});
+
+test('unactivated school members cannot authenticate using NIS or NIP', function () {
+    SchoolMember::factory()->student()->create([
+        'identity_number' => '1024999',
+        'user_id' => null,
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => '1024999',
+        'password' => 'password',
+    ]);
+
+    $this->assertGuest();
+});
+
+test('users cannot authenticate using NIS or NIP with invalid password', function () {
+    $user = User::factory()->create([
+        'role' => UserRole::Buyer,
+    ]);
+    SchoolMember::factory()->student()->claimedBy($user)->create([
+        'identity_number' => '1024002',
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => '1024002',
+        'password' => 'wrong-password',
+    ]);
+
+    $this->assertGuest();
+});
+
+test('permanently banned user cannot authenticate using NIS or NIP', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $user = User::factory()->create(['role' => UserRole::Buyer]);
+    SchoolMember::factory()->student()->claimedBy($user)->create([
+        'identity_number' => '1024003',
+    ]);
+
+    Sanction::query()->create([
+        'user_id' => $user->id,
+        'issued_by' => $admin->id,
+        'type' => SanctionType::PermanentBan->value,
+        'status' => SanctionStatus::Active->value,
+        'reason' => 'Pelanggaran berat.',
+        'starts_at' => now()->subMinute(),
+    ]);
+
+    $this->from(route('login'))
+        ->post(route('login.store'), [
+            'email' => '1024003',
+            'password' => 'password',
+        ])
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
+test('login using NIS or NIP is rate limited', function () {
+    $user = User::factory()->create();
+    SchoolMember::factory()->student()->claimedBy($user)->create([
+        'identity_number' => '1024004',
+    ]);
+
+    $throttleKey = Str::transliterate('1024004|127.0.0.1');
+
+    RateLimiter::increment(md5('login'.$throttleKey), amount: 5);
+
+    $this->post(route('login.store'), [
+        'email' => '1024004',
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
 });

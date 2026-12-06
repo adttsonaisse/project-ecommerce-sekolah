@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowRight, Lock, Mail } from 'lucide-react';
+import { ArrowRight, IdCard, Lock, Mail } from 'lucide-react';
+import { useState } from 'react';
 import {
     authErrorClassName,
     authFieldClassName,
@@ -17,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -26,7 +28,23 @@ type Props = {
     canResetPassword: boolean;
 };
 
+type LoginMode = 'email' | 'identity';
+
 export default function Login({ status, canResetPassword }: Props) {
+    const [loginMode, setLoginMode] = useState<LoginMode>('email');
+    const [identifier, setIdentifier] = useState('');
+
+    const isIdentityMode = loginMode === 'identity';
+
+    const switchMode = (nextMode: LoginMode) => {
+        if (nextMode === loginMode) {
+            return;
+        }
+
+        setLoginMode(nextMode);
+        setIdentifier('');
+    };
+
     return (
         <>
             <Head title="Masuk" />
@@ -47,24 +65,80 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
                         )}
 
+                        <div
+                            role="tablist"
+                            aria-label="Metode masuk"
+                            className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-1"
+                        >
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={!isIdentityMode}
+                                onClick={() => switchMode('email')}
+                                className={cn(
+                                    'inline-flex h-9 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold transition-colors',
+                                    !isIdentityMode
+                                        ? 'bg-white text-[#004999] shadow-xs ring-1 ring-[#0059B8]/25'
+                                        : 'text-[#57534E] hover:text-[#111827]',
+                                )}
+                            >
+                                <Mail className="size-4" aria-hidden="true" />
+                                Email
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={isIdentityMode}
+                                onClick={() => switchMode('identity')}
+                                className={cn(
+                                    'inline-flex h-9 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold transition-colors',
+                                    isIdentityMode
+                                        ? 'bg-white text-[#004999] shadow-xs ring-1 ring-[#0059B8]/25'
+                                        : 'text-[#57534E] hover:text-[#111827]',
+                                )}
+                            >
+                                <IdCard className="size-4" aria-hidden="true" />
+                                NIS / NIP
+                            </button>
+                        </div>
+
                         <div className="flex flex-col gap-4">
                             <div className={authFieldClassName}>
                                 <Label
                                     htmlFor="email"
                                     className={authLabelClassName}
                                 >
-                                    Email
+                                    {isIdentityMode ? 'NIS / NIP' : 'Email'}
                                 </Label>
                                 <div className="relative">
-                                    <Mail className={authIconClassName} />
+                                    {isIdentityMode ? (
+                                        <IdCard className={authIconClassName} />
+                                    ) : (
+                                        <Mail className={authIconClassName} />
+                                    )}
                                     <Input
                                         id="email"
-                                        type="email"
+                                        type={isIdentityMode ? 'text' : 'email'}
                                         name="email"
+                                        value={identifier}
+                                        onChange={(event) =>
+                                            setIdentifier(event.target.value)
+                                        }
                                         required
                                         autoFocus
-                                        autoComplete="email"
-                                        placeholder="contoh@email.com"
+                                        inputMode={
+                                            isIdentityMode ? 'text' : 'email'
+                                        }
+                                        autoComplete={
+                                            isIdentityMode
+                                                ? 'username'
+                                                : 'email'
+                                        }
+                                        placeholder={
+                                            isIdentityMode
+                                                ? 'Masukkan NIS siswa atau NIP guru'
+                                                : 'contoh@email.com'
+                                        }
                                         className={authInputClassName}
                                         aria-invalid={Boolean(errors.email)}
                                     />
@@ -159,5 +233,6 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
     title: 'Masuk ke EduCart',
-    description: 'Masuk untuk mulai jual beli di lingkungan sekolah.',
+    description:
+        'Masuk dengan email, NIS, atau NIP untuk mulai jual beli di lingkungan sekolah.',
 };

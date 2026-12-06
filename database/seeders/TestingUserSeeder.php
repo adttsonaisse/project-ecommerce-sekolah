@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Position;
 use App\Models\SchoolClass;
+use App\Models\SchoolMember;
 use App\Models\UpJurusan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -57,6 +58,72 @@ class TestingUserSeeder extends Seeder
         );
 
         $picket->update(['up_jurusan_id' => $upJurusan->id]);
+
+        $buyer = User::query()
+            ->where('email', 'buyer@educart.test')
+            ->firstOrFail();
+        $seller = User::query()
+            ->where('email', 'seller@educart.test')
+            ->firstOrFail();
+
+        $buyerMember = SchoolMember::query()->updateOrCreate(
+            [
+                'position_id' => $studentPosition->id,
+                'identity_number' => '10240001',
+            ],
+            [
+                'name' => $buyer->name,
+                'class_id' => $studentClassId,
+            ],
+        );
+        $buyerMember->user_id = $buyer->id;
+        $buyerMember->save();
+
+        $sellerMember = SchoolMember::query()->updateOrCreate(
+            [
+                'position_id' => $teacherPosition->id,
+                'identity_number' => '198501012010011001',
+            ],
+            [
+                'name' => $seller->name,
+                'class_id' => null,
+            ],
+        );
+        $sellerMember->user_id = $seller->id;
+        $sellerMember->save();
+
+        SchoolMember::query()->updateOrCreate(
+            [
+                'position_id' => $studentPosition->id,
+                'identity_number' => '10240002',
+            ],
+            [
+                'name' => 'Budi Santoso',
+                'class_id' => $studentClassId,
+            ],
+        );
+
+        SchoolMember::query()->updateOrCreate(
+            [
+                'position_id' => $studentPosition->id,
+                'identity_number' => '10240003',
+            ],
+            [
+                'name' => 'Siti Aminah',
+                'class_id' => $studentClassId,
+            ],
+        );
+
+        SchoolMember::query()->updateOrCreate(
+            [
+                'position_id' => $teacherPosition->id,
+                'identity_number' => '198702022011012001',
+            ],
+            [
+                'name' => 'Ahmad Fauzi, S.Pd.',
+                'class_id' => null,
+            ],
+        );
     }
 
     /**

@@ -12,6 +12,13 @@ declare module '@inertiajs/core' {
             success?: string;
             error?: string;
             receipt_url?: string;
+            import_summary?: {
+                position_code: 'student' | 'teacher';
+                created: number;
+                updated: number;
+                skipped: number;
+                errors: Array<{ row: number; message: string }>;
+            } | null;
         };
         notificationBadge: NotificationBadgeProps;
         adminHeader: HeaderNotificationData | null;

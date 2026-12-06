@@ -23,6 +23,7 @@ use App\Models\OrderItem;
 use App\Models\Position;
 use App\Models\Product;
 use App\Models\Review;
+use App\Models\SchoolMember;
 use App\Models\SellerViolation;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
@@ -444,14 +445,19 @@ test('SystemActor email cannot register, log in, or receive password reset notif
         ['code' => Position::TEACHER],
         ['name' => 'Guru'],
     );
+    SchoolMember::factory()->teacher()->create([
+        'position_id' => $position->id,
+        'identity_number' => '198501012010011999',
+        'name' => 'Attacker',
+    ]);
     $systemEmail = SystemActor::email();
 
     $this->from(route('register'))
         ->post(route('register.store'), [
-            'name' => 'Attacker',
             'email' => $systemEmail,
             'phone' => '081234567890',
             'position_id' => $position->id,
+            'identity_number' => '198501012010011999',
             'password' => 'SuperSecret123!',
             'password_confirmation' => 'SuperSecret123!',
         ])

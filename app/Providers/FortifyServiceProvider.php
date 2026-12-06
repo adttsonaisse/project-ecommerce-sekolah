@@ -14,7 +14,7 @@ use App\Http\Responses\Auth\RegisterResponse;
 use App\Http\Responses\Auth\TwoFactorLoginResponse;
 use App\Models\Position;
 use App\Models\Sanction;
-use App\Models\SchoolClass;
+use App\Models\SchoolMember;
 use App\Models\User;
 use App\Support\SystemActor;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,16 +69,56 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::createUsersUsing(CreateNewUser::class);
 
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $email = Str::lower(trim((string) $request->input(Fortify::username(), '')));
+            $identifier = trim((string) $request->input(Fortify::username(), ''));
+            $password = (string) $request->input('password', '');
 
-            if ($email === '' || $email === SystemActor::email()) {
+            if ($identifier === '') {
                 return null;
             }
 
             /** @var User|null $user */
-            $user = User::query()->where('email', $email)->first();
+            $user = null;
 
-            if ($user === null || ! Hash::check((string) $request->input('password', ''), $user->password)) {
+            if (str_contains($identifier, '@')) {
+                $email = Str::lower($identifier);
+
+                if ($email === SystemActor::email()) {
+                    return null;
+                }
+
+                $candidate = User::query()->where('email', $email)->first();
+
+                if ($candidate !== null && Hash::check($password, $candidate->password)) {
+                    $user = $candidate;
+                }
+            } else {
+                $normalizedIdentity = SchoolMember::normalizeIdentityNumber($identifier);
+
+                if ($normalizedIdentity === '') {
+                    return null;
+                }
+
+                $members = SchoolMember::query()
+                    ->with('user')
+                    ->whereNotNull('user_id')
+                    ->where('identity_number', $normalizedIdentity)
+                    ->get();
+
+                foreach ($members as $member) {
+                    $candidate = $member->user;
+
+                    if (
+                        $candidate !== null
+                        && strtolower((string) $candidate->email) !== SystemActor::email()
+                        && Hash::check($password, $candidate->password)
+                    ) {
+                        $user = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            if ($user === null) {
                 return null;
             }
 
@@ -130,19 +170,6 @@ class FortifyServiceProvider extends ServiceProvider
                 ->select(['id', 'code', 'name'])
                 ->orderBy('name')
                 ->get(),
-            'classes' => SchoolClass::query()
-                ->with(['major.majorGroup'])
-                ->orderBy('grade_level')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (SchoolClass $schoolClass) => [
-                    'id' => $schoolClass->id,
-                    'name' => $schoolClass->name,
-                    'grade_level' => $schoolClass->grade_level,
-                    'major_code' => $schoolClass->major->code,
-                    'major_name' => $schoolClass->major->name,
-                    'major_group_name' => $schoolClass->major->majorGroup->name,
-                ]),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
@@ -194,6 +221,14 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('picket-create', function (Request $request) {
             return Limit::perMinute(10)->by('picket-create|'.$this->rateLimitSubject($request));
+        });
+
+        RateLimiter::for('register-lookup', function (Request $request) {
+            return Limit::perMinute(15)->by('register-lookup|'.(string) $request->ip());
+        });
+
+        RateLimiter::for('search-suggestions', function (Request $request) {
+            return Limit::perMinute(60)->by('search-suggestions|'.(string) $request->ip());
         });
     }
 

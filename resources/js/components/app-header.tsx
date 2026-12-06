@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
     Heart,
@@ -6,12 +6,12 @@ import {
     PackageCheck,
     Search,
     ShoppingCart,
-    X,
 } from 'lucide-react';
 import { useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
+import { ProductSearchInput } from '@/components/search/product-search-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +27,6 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
@@ -46,33 +45,14 @@ export function AppHeader() {
         usePage().props;
     const { url } = usePage();
     const { isCurrentUrl } = useCurrentUrl();
-    const [search, setSearch] = useState(() => getSearchParam(url));
-    const [syncedUrl, setSyncedUrl] = useState(url);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-
-    if (url !== syncedUrl) {
-        setSyncedUrl(url);
-        setSearch(getSearchParam(url));
-    }
 
     const getInitials = useInitials();
     const canShop =
         auth.user?.role === 'buyer' ||
         (auth.user?.role === 'seller' && shoppingMode === 'buyer');
-    const query = search.trim();
+    const currentSearchQuery = getSearchParam(url);
     const navItems = getBuyerNavItems(canShop);
-
-    const submitSearch = (event: React.FormEvent) => {
-        event.preventDefault();
-        setMobileSearchOpen(false);
-        router.visit(query ? home({ query: { search: query } }) : home());
-    };
-
-    const clearSearch = () => {
-        setSearch('');
-        setMobileSearchOpen(false);
-        router.visit(home());
-    };
 
     return (
         <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-[#FAF9F6]/95 backdrop-blur-sm">
@@ -87,33 +67,10 @@ export function AppHeader() {
                     </Link>
                 </div>
 
-                <form
-                    onSubmit={submitSearch}
-                    className="relative hidden w-full max-w-xl md:block"
-                >
-                    <Search
-                        className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-[#57534E]"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        className="h-11 rounded-[10px] border-[#E6E2D8] bg-white pr-11 pl-10 text-sm text-[#111827] placeholder:text-[#57534E] focus-visible:border-[#0059B8]"
-                        placeholder="Cari seragam, alat praktik, atau makanan sekolah..."
-                        type="search"
-                        aria-label="Cari produk sekolah"
-                    />
-                    {search && (
-                        <button
-                            type="button"
-                            onClick={clearSearch}
-                            className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#57534E] transition hover:bg-[#F3F1EC] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
-                            aria-label="Hapus pencarian"
-                        >
-                            <X className="size-4" aria-hidden="true" />
-                        </button>
-                    )}
-                </form>
+                <ProductSearchInput
+                    initialQuery={currentSearchQuery}
+                    className="hidden max-w-xl md:block"
+                />
 
                 <nav
                     aria-label="Navigasi utama pembeli"
@@ -152,39 +109,11 @@ export function AppHeader() {
                                     jurusan, dan karya siswa.
                                 </DialogDescription>
                             </DialogHeader>
-                            <form onSubmit={submitSearch} className="space-y-3">
-                                <div className="relative">
-                                    <Search
-                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#57534E]"
-                                        aria-hidden="true"
-                                    />
-                                    <Input
-                                        value={search}
-                                        onChange={(event) =>
-                                            setSearch(event.target.value)
-                                        }
-                                        placeholder="Ketik nama produk..."
-                                        type="search"
-                                        aria-label="Cari produk sekolah"
-                                        className="border-[#E6E2D8] bg-white pl-10"
-                                        autoFocus
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Button type="submit" className="flex-1">
-                                        Cari Sekarang
-                                    </Button>
-                                    {search && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={clearSearch}
-                                        >
-                                            Reset
-                                        </Button>
-                                    )}
-                                </div>
-                            </form>
+                            <ProductSearchInput
+                                initialQuery={currentSearchQuery}
+                                autoFocus
+                                onNavigate={() => setMobileSearchOpen(false)}
+                            />
                         </DialogContent>
                     </Dialog>
 
@@ -219,7 +148,7 @@ export function AppHeader() {
                                         aria-hidden="true"
                                     />
                                     {Boolean(buyerHeader?.cartItemsCount) && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-[#FAF9F6] tabular-nums">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-[#FAF9F6]">
                                             {buyerHeader?.cartItemsCount}
                                         </span>
                                     )}
@@ -294,10 +223,9 @@ export function AppHeader() {
 
 function getSearchParam(pageUrl: string): string {
     try {
-        return (
-            new URL(pageUrl, 'http://localhost').searchParams.get('search') ??
-            ''
-        );
+        const params = new URL(pageUrl, 'http://localhost').searchParams;
+
+        return params.get('q') ?? params.get('search') ?? '';
     } catch {
         return '';
     }

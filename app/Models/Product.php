@@ -9,6 +9,7 @@ use App\Enums\ProductStatus;
 use App\Enums\UpJurusanConsignmentStatus;
 use App\Events\LowStockDetected;
 use App\Support\PreOrderRules;
+use App\Support\SellerSanctionService;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -300,5 +301,48 @@ class Product extends Model
                 '=',
                 'products.id',
             );
+    }
+
+    /**
+     * Scope that limits products to storefront-visible items (approved, not from
+     * a suspended seller, and available via ready stock, consignment stock, or pre-order).
+     *
+     * @param  Builder<Product>  $query
+     * @param  array<int, int>|null  $suspendedSellerIds
+     * @return Builder<Product>
+     */
+    public function scopeStorefrontVisible(Builder $query, ?array $suspendedSellerIds = null): Builder
+    {
+        return self::applyStorefrontVisibility($query, $suspendedSellerIds);
+    }
+
+    /**
+     * Reusable storefront visibility constraint usable both on Product builders
+     * and inside relation closures (whereHas / withCount).
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<int, int>|null  $suspendedSellerIds
+     * @return Builder<TModel>
+     */
+    public static function applyStorefrontVisibility(Builder $query, ?array $suspendedSellerIds = null): Builder
+    {
+        $suspendedSellerIds ??= SellerSanctionService::suspendedSellerIds();
+
+        return $query
+            ->where('products.status', ProductStatus::Approved)
+            ->where(fn (Builder $q) => $q
+                ->whereNull('products.seller_id')
+                ->orWhereNotIn('products.seller_id', $suspendedSellerIds))
+            ->where(fn (Builder $q) => $q
+                ->where('products.fulfillment_type', ProductFulfillmentType::PreOrder)
+                ->orWhere('products.stock', '>', 0)
+                ->orWhereHas('upJurusanConsignments', fn (Builder $cq) => $cq
+                    ->whereIn('status', [
+                        UpJurusanConsignmentStatus::Received->value,
+                        UpJurusanConsignmentStatus::Completed->value,
+                    ])
+                    ->whereColumn('received_quantity', '>', 'sold_quantity')));
     }
 }

@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ProductFulfillmentType;
-use App\Enums\ProductStatus;
-use App\Enums\UpJurusanConsignmentStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\CatalogProductPayload;
@@ -32,20 +29,7 @@ class BuyerCatalogController extends Controller
                 'category' => $category,
             ],
             'categories' => Category::query()
-                ->whereHas('products', fn ($query) => $query
-                    ->where('status', ProductStatus::Approved)
-                    ->where(fn ($query) => $query
-                        ->whereNull('seller_id')
-                        ->orWhereNotIn('seller_id', $suspendedSellerIds))
-                    ->where(fn ($query) => $query
-                        ->where('fulfillment_type', ProductFulfillmentType::PreOrder)
-                        ->orWhere('stock', '>', 0)
-                        ->orWhereHas('upJurusanConsignments', fn ($query) => $query
-                            ->whereIn('status', [
-                                UpJurusanConsignmentStatus::Received->value,
-                                UpJurusanConsignmentStatus::Completed->value,
-                            ])
-                            ->whereColumn('received_quantity', '>', 'sold_quantity'))))
+                ->whereHas('products', fn (Builder $query) => Product::applyStorefrontVisibility($query, $suspendedSellerIds))
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug'])
                 ->map(fn (Category $category) => [
@@ -56,19 +40,7 @@ class BuyerCatalogController extends Controller
                 ->all(),
             'products' => Product::query()
                 ->tap(fn (Builder $q) => $this->payload->cardRelations($q, $user))
-                ->where('status', ProductStatus::Approved)
-                ->where(fn ($query) => $query
-                    ->whereNull('seller_id')
-                    ->orWhereNotIn('seller_id', $suspendedSellerIds))
-                ->where(fn ($query) => $query
-                    ->where('fulfillment_type', ProductFulfillmentType::PreOrder)
-                    ->orWhere('stock', '>', 0)
-                    ->orWhereHas('upJurusanConsignments', fn ($query) => $query
-                        ->whereIn('status', [
-                            UpJurusanConsignmentStatus::Received->value,
-                            UpJurusanConsignmentStatus::Completed->value,
-                        ])
-                        ->whereColumn('received_quantity', '>', 'sold_quantity')))
+                ->storefrontVisible($suspendedSellerIds)
                 ->when($search !== '', function ($query) use ($search) {
                     $escaped = addcslashes($search, '%_\\');
 

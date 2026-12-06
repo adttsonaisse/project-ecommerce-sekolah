@@ -6,8 +6,10 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Enums\UserRole;
 use App\Models\Position;
+use App\Models\SchoolMember;
 use App\Models\User;
 use App\Support\SystemActor;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -36,50 +38,114 @@ class CreateNewUser implements CreatesNewUsers
         // Successful signups keep counting toward the ip limit: the goal is
         // capping account-creation volume per ip, not just failed attempts.
         RateLimiter::hit($throttleKey);
+
         $validator = Validator::make($input, [
-            ...$this->profileRules(),
+            'position_id' => ['required', 'integer', Rule::exists('positions', 'id')],
+            'identity_number' => ['required', 'string', 'max:64'],
+            'email' => $this->emailRules(),
             // Phone stays nullable on profile updates, but registration requires it.
             'phone' => ['required', 'string', 'max:32', 'regex:/^(\+?62|0)[0-9]{8,14}$/'],
-            'position_id' => ['required', 'integer', Rule::exists('positions', 'id')],
-            'class_id' => ['nullable', 'integer', Rule::exists('classes', 'id')],
             'password' => $this->passwordRules(),
         ]);
 
-        $validator->after(function ($validator) use ($input) {
+        $validator->after(function ($validator) use ($input): void {
             if (strtolower(trim((string) ($input['email'] ?? ''))) === SystemActor::email()) {
                 $validator->errors()->add('email', __('Email ini tidak tersedia untuk pendaftaran.'));
             }
 
-            $studentPositionId = Position::query()
-                ->where('code', Position::STUDENT)
-                ->value('id');
+            $positionId = (int) ($input['position_id'] ?? 0);
+            $identityRaw = (string) ($input['identity_number'] ?? '');
+            $normalizedIdentity = SchoolMember::normalizeIdentityNumber($identityRaw);
 
-            if ($studentPositionId !== null && (int) ($input['position_id'] ?? 0) === (int) $studentPositionId && blank($input['class_id'] ?? null)) {
-                $validator->errors()->add('class_id', __('The class field is required for students.'));
+            if ($positionId <= 0 || $normalizedIdentity === '') {
+                return;
+            }
+
+            /** @var Position|null $position */
+            $position = Position::query()->find($positionId);
+            if ($position === null) {
+                return;
+            }
+
+            $isStudent = $position->code === Position::STUDENT;
+            $identityLabel = $isStudent ? 'NIS' : 'NIP';
+
+            /** @var SchoolMember|null $member */
+            $member = SchoolMember::query()
+                ->where('position_id', $position->id)
+                ->where('identity_number', $normalizedIdentity)
+                ->first();
+
+            if ($member === null) {
+                $validator->errors()->add('identity_number', "{$identityLabel} tidak terdaftar di data sekolah. Silakan hubungi admin.");
+
+                return;
+            }
+
+            if ($member->isActivated()) {
+                $validator->errors()->add('identity_number', "{$identityLabel} ini sudah terdaftar. Silakan masuk menggunakan akun Anda.");
+
+                return;
+            }
+
+            if ($isStudent && $member->class_id === null) {
+                $validator->errors()->add('identity_number', 'Data kelas siswa belum lengkap. Silakan hubungi admin.');
             }
         });
 
         $validator->validate();
 
         $positionId = (int) $input['position_id'];
-        $isStudent = Position::query()
-            ->whereKey($positionId)
-            ->where('code', Position::STUDENT)
-            ->exists();
+        $normalizedIdentity = SchoolMember::normalizeIdentityNumber((string) $input['identity_number']);
 
-        $user = new User([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'phone' => $input['phone'],
-            'password' => $input['password'],
-        ]);
-        // Role and ownership FKs are not mass-assignable (see User::$guarded);
-        // registration always hardcodes the Buyer role explicitly.
-        $user->role = UserRole::Buyer;
-        $user->position_id = $positionId;
-        $user->class_id = $isStudent ? (int) $input['class_id'] : null;
-        $user->save();
+        /** @var Position $position */
+        $position = Position::query()->findOrFail($positionId);
+        $isStudent = $position->code === Position::STUDENT;
+        $identityLabel = $isStudent ? 'NIS' : 'NIP';
 
-        return $user;
+        return DB::transaction(function () use ($position, $normalizedIdentity, $isStudent, $identityLabel, $input): User {
+            /** @var SchoolMember|null $member */
+            $member = SchoolMember::query()
+                ->where('position_id', $position->id)
+                ->where('identity_number', $normalizedIdentity)
+                ->lockForUpdate()
+                ->first();
+
+            if ($member === null) {
+                throw ValidationException::withMessages([
+                    'identity_number' => "{$identityLabel} tidak terdaftar di data sekolah. Silakan hubungi admin.",
+                ]);
+            }
+
+            if ($member->isActivated()) {
+                throw ValidationException::withMessages([
+                    'identity_number' => "{$identityLabel} ini sudah terdaftar. Silakan masuk menggunakan akun Anda.",
+                ]);
+            }
+
+            if ($isStudent && $member->class_id === null) {
+                throw ValidationException::withMessages([
+                    'identity_number' => 'Data kelas siswa belum lengkap. Silakan hubungi admin.',
+                ]);
+            }
+
+            // Name, position_id, and class_id are locked from school_members.
+            // Role is not mass-assignable; registration always hardcodes Buyer.
+            $user = new User([
+                'name' => $member->name,
+                'email' => $input['email'],
+                'phone' => $input['phone'],
+                'password' => $input['password'],
+            ]);
+            $user->role = UserRole::Buyer;
+            $user->position_id = $member->position_id;
+            $user->class_id = $isStudent ? $member->class_id : null;
+            $user->save();
+
+            $member->user_id = $user->id;
+            $member->save();
+
+            return $user;
+        });
     }
 }

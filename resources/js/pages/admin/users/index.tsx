@@ -1,7 +1,38 @@
-import { Head, router } from '@inertiajs/react';
-import { Search, UserPlus, Users } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Download,
+    FileSpreadsheet,
+    GraduationCap,
+    Search,
+    Shield,
+    Trash2,
+    Upload,
+    UserPlus,
+    Users,
+    X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import InputError from '@/components/input-error';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,6 +44,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -24,18 +56,46 @@ import {
 import {
     WorkspaceEmptyState,
     WorkspaceFilterBar,
+    WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspaceHeaderLinkButton,
     WorkspacePage,
     WorkspacePagination,
     WorkspaceSection,
-    WorkspaceStatusBadge
-    
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem, StatusTone} from '@/components/workspace';
+import type { PaginationLinkItem, StatusTone } from '@/components/workspace';
+import { cn } from '@/lib/utils';
 
-type AdminUser = {
+type TabKey = 'student' | 'teacher' | 'staff';
+
+type SchoolClassOption = {
+    id: number;
+    name: string;
+    grade_level: number;
+    major_code: string;
+    major_name: string;
+};
+
+type MemberRow = {
+    id: number;
+    identity_number: string;
+    name: string;
+    is_activated: boolean;
+    school_class: SchoolClassOption | null;
+    user: {
+        id: number;
+        email: string;
+        phone: string | null;
+        role: { code: string; label: string };
+        products_count: number;
+        orders_count: number;
+        created_at: string | null;
+    } | null;
+    created_at: string | null;
+};
+
+type StaffUser = {
     id: number;
     name: string;
     email: string;
@@ -45,20 +105,36 @@ type AdminUser = {
     created_at: string | null;
 };
 
+type Paginated<T> = {
+    data: T[];
+    links?: PaginationLinkItem[];
+    prev_page_url?: string | null;
+    next_page_url?: string | null;
+    current_page?: number;
+    last_page?: number;
+    from: number | null;
+    to: number | null;
+    total: number;
+};
+
 type Props = {
-    users: {
-        data: AdminUser[];
-        links?: PaginationLinkItem[];
-        prev_page_url?: string | null;
-        next_page_url?: string | null;
-        current_page?: number;
-        last_page?: number;
-        from: number | null;
-        to: number | null;
-        total: number;
+    tab: TabKey;
+    counts: {
+        student: number;
+        teacher: number;
+        staff: number;
     };
-    roles: { code: string; name: string }[];
-    filters: { q: string; role: string };
+    members: Paginated<MemberRow> | null;
+    users: Paginated<StaffUser> | null;
+    classes: SchoolClassOption[];
+    staffRoles: { code: string; name: string }[];
+    memberRoles: { code: string; name: string }[];
+    filters: {
+        q: string;
+        status: string;
+        class_id: string;
+        role: string;
+    };
 };
 
 const roleToneMap: Record<string, StatusTone> = {
@@ -76,23 +152,182 @@ const formatDate = (value: string | null) =>
           )
         : '-';
 
-export default function AdminUsersIndex({ users, roles, filters }: Props) {
+function gradeLabel(gradeLevel: number): string {
+    switch (gradeLevel) {
+        case 10:
+            return 'Kelas X';
+        case 11:
+            return 'Kelas XI';
+        case 12:
+            return 'Kelas XII';
+        default:
+            return `Kelas ${gradeLevel}`;
+    }
+}
+
+export default function AdminUsersIndex({
+    tab,
+    counts,
+    members,
+    users,
+    classes,
+    staffRoles,
+    filters,
+}: Props) {
+    const { flash } = usePage().props;
     const [q, setQ] = useState(filters.q);
+    const [status, setStatus] = useState(filters.status || '');
+    const [classId, setClassId] = useState(filters.class_id || '');
     const [role, setRole] = useState(filters.role || '');
+
+    const [addOpen, setAddOpen] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
+    const [summaryDismissed, setSummaryDismissed] = useState(false);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [selectedGrade, setSelectedGrade] = useState('');
+
+    const addForm = useForm({
+        position_code: tab === 'teacher' ? 'teacher' : 'student',
+        identity_number: '',
+        name: '',
+        class_id: '',
+    });
+
+    const importForm = useForm<{
+        position_code: string;
+        file: File | null;
+    }>({
+        position_code: tab === 'teacher' ? 'teacher' : 'student',
+        file: null,
+    });
+
+    const gradeLevels = useMemo(
+        () =>
+            Array.from(
+                new Set(classes.map((schoolClass) => schoolClass.grade_level)),
+            ).sort((a, b) => a - b),
+        [classes],
+    );
+
+    const filteredModalClasses = useMemo(
+        () =>
+            classes.filter(
+                (schoolClass) =>
+                    String(schoolClass.grade_level) === selectedGrade,
+            ),
+        [classes, selectedGrade],
+    );
+
+    const isStudentTab = tab === 'student';
+    const isTeacherTab = tab === 'teacher';
+    const isStaffTab = tab === 'staff';
+    const identityLabel = isStudentTab ? 'NIS' : 'NIP';
+
+    const switchTab = (nextTab: TabKey) => {
+        if (nextTab === tab) {
+            return;
+        }
+
+        router.get('/admin/users', { tab: nextTab }, { preserveState: false });
+    };
 
     const submitFilters = (event: React.FormEvent) => {
         event.preventDefault();
-        router.get(
-            '/admin/users',
-            Object.fromEntries(
-                Object.entries({
-                    q,
-                    role: role === 'all' ? '' : role,
-                }).filter(([, value]) => value),
-            ),
-            { preserveState: true, replace: true },
-        );
+        const params: Record<string, string> = { tab };
+
+        if (q.trim()) {
+            params.q = q.trim();
+        }
+
+        if (!isStaffTab && status && status !== 'all') {
+            params.status = status;
+        }
+
+        if (isStudentTab && classId && classId !== 'all') {
+            params.class_id = classId;
+        }
+
+        if (isStaffTab && role && role !== 'all') {
+            params.role = role;
+        }
+
+        router.get('/admin/users', params, {
+            preserveState: true,
+            replace: true,
+        });
     };
+
+    const resetFilters = () => {
+        setQ('');
+        setStatus('');
+        setClassId('');
+        setRole('');
+        router.get('/admin/users', { tab }, { preserveState: false });
+    };
+
+    const openAddDialog = () => {
+        addForm.reset();
+        addForm.clearErrors();
+        addForm.setData({
+            position_code: isTeacherTab ? 'teacher' : 'student',
+            identity_number: '',
+            name: '',
+            class_id: '',
+        });
+        setSelectedGrade('');
+        setAddOpen(true);
+    };
+
+    const submitAddMember = (event: React.FormEvent) => {
+        event.preventDefault();
+        addForm.post('/admin/users/members', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setAddOpen(false);
+                addForm.reset();
+                setSelectedGrade('');
+            },
+        });
+    };
+
+    const openImportDialog = () => {
+        importForm.reset();
+        importForm.clearErrors();
+        importForm.setData({
+            position_code: isTeacherTab ? 'teacher' : 'student',
+            file: null,
+        });
+        setImportOpen(true);
+    };
+
+    const submitImport = (event: React.FormEvent) => {
+        event.preventDefault();
+        importForm.post('/admin/users/members/import', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setImportOpen(false);
+                importForm.reset();
+                setSummaryDismissed(false);
+            },
+        });
+    };
+
+    const deleteMember = (memberId: number) => {
+        setDeletingId(memberId);
+        router.delete(`/admin/users/members/${memberId}`, {
+            preserveScroll: true,
+            onFinish: () => setDeletingId(null),
+        });
+    };
+
+    const hasActiveFilters = Boolean(
+        filters.q || filters.status || filters.class_id || filters.role,
+    );
+
+    const activePagination = isStaffTab ? users : members;
+    const totalRecords = activePagination?.total ?? 0;
+    const importSummary = !summaryDismissed ? flash.import_summary : null;
 
     return (
         <>
@@ -100,20 +335,205 @@ export default function AdminUsersIndex({ users, roles, filters }: Props) {
             <WorkspacePage>
                 <WorkspaceHeader
                     title="Daftar Pengguna"
-                    description={`Pantau akun, peran, dan ringkasan aktivitas pengguna (${users.total} akun).`}
+                    description="Kelola data siswa dan guru dari Excel serta akun pengelola EduCart."
                     actions={
-                        <WorkspaceHeaderLinkButton
-                            href="/admin/users/create-admin-jurusan"
-                            variant="default"
-                        >
-                            <UserPlus className="size-4" aria-hidden="true" />
-                            Buat Admin Jurusan
-                        </WorkspaceHeaderLinkButton>
+                        isStaffTab ? (
+                            <WorkspaceHeaderLinkButton
+                                href="/admin/users/create-admin-jurusan"
+                                variant="default"
+                            >
+                                <UserPlus
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Buat Admin Jurusan
+                            </WorkspaceHeaderLinkButton>
+                        ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                    href={`/admin/users/members/template/${tab}`}
+                                    download
+                                    className={cn(
+                                        buttonVariants({
+                                            variant: 'outline',
+                                            size: 'sm',
+                                        }),
+                                    )}
+                                >
+                                    <Download
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Template Excel
+                                </a>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={openImportDialog}
+                                >
+                                    <Upload
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Import Excel
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={openAddDialog}
+                                >
+                                    <UserPlus
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {isStudentTab
+                                        ? 'Tambah Siswa'
+                                        : 'Tambah Guru'}
+                                </Button>
+                            </div>
+                        )
                     }
                 />
 
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
+
+                {importSummary && (
+                    <div
+                        role="status"
+                        className="rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-4 text-sm text-slate-900"
+                    >
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <FileSpreadsheet
+                                        className="size-4 text-[#0059B8]"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="font-heading font-semibold text-[#004999]">
+                                        Ringkasan Import{' '}
+                                        {importSummary.position_code ===
+                                        'teacher'
+                                            ? 'Guru'
+                                            : 'Siswa'}
+                                    </span>
+                                    <WorkspaceStatusBadge
+                                        tone="success"
+                                        label={`${importSummary.created} baru`}
+                                    />
+                                    <WorkspaceStatusBadge
+                                        tone="info"
+                                        label={`${importSummary.updated} diperbarui`}
+                                    />
+                                    {importSummary.skipped > 0 && (
+                                        <WorkspaceStatusBadge
+                                            tone="warning"
+                                            label={`${importSummary.skipped} dilewati`}
+                                        />
+                                    )}
+                                </div>
+                                {importSummary.errors.length > 0 && (
+                                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-[#C7DEF9] bg-white/80 p-3 text-xs text-slate-700">
+                                        {importSummary.errors.map(
+                                            (err, idx) => (
+                                                <li key={`${err.row}-${idx}`}>
+                                                    <span className="font-semibold text-slate-900">
+                                                        Baris {err.row}:
+                                                    </span>{' '}
+                                                    {err.message}
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSummaryDismissed(true)}
+                                aria-label="Tutup ringkasan import"
+                                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-white/70"
+                            >
+                                <X className="size-4" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Tab Navigation */}
+                <div
+                    role="tablist"
+                    aria-label="Kategori pengguna"
+                    className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isStudentTab}
+                        onClick={() => switchTab('student')}
+                        className={cn(
+                            'inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors',
+                            isStudentTab
+                                ? 'border-[#0059B8] bg-[#EDF4FC] text-[#004999]'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                        )}
+                    >
+                        <GraduationCap className="size-4" aria-hidden="true" />
+                        Siswa
+                        <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs tabular-nums ring-1 ring-slate-200">
+                            {counts.student}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isTeacherTab}
+                        onClick={() => switchTab('teacher')}
+                        className={cn(
+                            'inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors',
+                            isTeacherTab
+                                ? 'border-[#0059B8] bg-[#EDF4FC] text-[#004999]'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                        )}
+                    >
+                        <Users className="size-4" aria-hidden="true" />
+                        Guru
+                        <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs tabular-nums ring-1 ring-slate-200">
+                            {counts.teacher}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isStaffTab}
+                        onClick={() => switchTab('staff')}
+                        className={cn(
+                            'inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors',
+                            isStaffTab
+                                ? 'border-[#0059B8] bg-[#EDF4FC] text-[#004999]'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                        )}
+                    >
+                        <Shield className="size-4" aria-hidden="true" />
+                        Pengelola
+                        <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs tabular-nums ring-1 ring-slate-200">
+                            {counts.staff}
+                        </span>
+                    </button>
+                </div>
+
+                {/* Filter Bar */}
                 <WorkspaceFilterBar onSubmit={submitFilters}>
-                    <div className="grid gap-3 lg:grid-cols-[1fr_12rem_auto]">
+                    <div
+                        className={cn(
+                            'grid gap-3',
+                            isStudentTab
+                                ? 'lg:grid-cols-[1fr_11rem_13rem_auto]'
+                                : 'lg:grid-cols-[1fr_12rem_auto]',
+                        )}
+                    >
                         <div className="relative">
                             <Label htmlFor="search-users" className="sr-only">
                                 Cari pengguna
@@ -126,47 +546,104 @@ export default function AdminUsersIndex({ users, roles, filters }: Props) {
                                 id="search-users"
                                 value={q}
                                 onChange={(event) => setQ(event.target.value)}
-                                placeholder="Nama atau alamat email..."
+                                placeholder={
+                                    isStaffTab
+                                        ? 'Nama atau alamat email...'
+                                        : `Nama, ${identityLabel}, atau email...`
+                                }
                                 className="pl-10"
                             />
                         </div>
-                        <Select value={role} onValueChange={setRole}>
-                            <SelectTrigger
-                                aria-label="Filter peran pengguna"
-                                className="w-full"
-                            >
-                                <SelectValue placeholder="Semua peran" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectLabel>Peran</SelectLabel>
-                                    <SelectItem value="all">
-                                        Semua peran
-                                    </SelectItem>
-                                    {roles.map((item) => (
-                                        <SelectItem
-                                            key={item.code}
-                                            value={item.code}
-                                        >
-                                            {item.name}
+
+                        {!isStaffTab ? (
+                            <Select value={status} onValueChange={setStatus}>
+                                <SelectTrigger
+                                    aria-label="Filter status aktivasi"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Semua status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Status Akun</SelectLabel>
+                                        <SelectItem value="all">
+                                            Semua status
                                         </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                                        <SelectItem value="active">
+                                            Aktif
+                                        </SelectItem>
+                                        <SelectItem value="pending">
+                                            Belum Aktivasi
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        ) : (
+                            <Select value={role} onValueChange={setRole}>
+                                <SelectTrigger
+                                    aria-label="Filter peran pengelola"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Semua peran" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Peran</SelectLabel>
+                                        <SelectItem value="all">
+                                            Semua peran
+                                        </SelectItem>
+                                        {staffRoles.map((item) => (
+                                            <SelectItem
+                                                key={item.code}
+                                                value={item.code}
+                                            >
+                                                {item.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        {isStudentTab && (
+                            <Select value={classId} onValueChange={setClassId}>
+                                <SelectTrigger
+                                    aria-label="Filter kelas siswa"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Semua kelas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Kelas</SelectLabel>
+                                        <SelectItem value="all">
+                                            Semua kelas
+                                        </SelectItem>
+                                        {classes.map((item) => (
+                                            <SelectItem
+                                                key={item.id}
+                                                value={String(item.id)}
+                                            >
+                                                {item.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
                         <div className="flex gap-2">
-                            <Button type="submit" className="flex-1 lg:flex-none">
+                            <Button
+                                type="submit"
+                                className="flex-1 lg:flex-none"
+                            >
                                 Terapkan
                             </Button>
-                            {(filters.q || filters.role) && (
+                            {hasActiveFilters && (
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    onClick={() => {
-                                        setQ('');
-                                        setRole('');
-                                        router.get('/admin/users');
-                                    }}
+                                    onClick={resetFilters}
                                 >
                                     Reset
                                 </Button>
@@ -175,141 +652,700 @@ export default function AdminUsersIndex({ users, roles, filters }: Props) {
                     </div>
                 </WorkspaceFilterBar>
 
-                <WorkspaceSection
-                    title="Akun Terdaftar"
-                    description={`${users.from ?? 0} sampai ${users.to ?? 0} dari ${users.total} pengguna`}
-                    noPadding
-                >
-                    {users.data.length === 0 ? (
-                        <div className="p-4 sm:p-5">
-                            <WorkspaceEmptyState
-                                icon={Users}
-                                title="Pengguna tidak ditemukan"
-                                description="Coba ubah kata kunci pencarian atau pilih peran lain."
-                            />
-                        </div>
-                    ) : (
-                        <>
-                            {/* Mobile Cards */}
-                            <div className="divide-y divide-slate-200 md:hidden">
-                                {users.data.map((user) => (
-                                    <div key={user.id} className="space-y-2.5 p-4">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="min-w-0">
-                                                <p className="font-heading font-bold text-slate-900">
-                                                    {user.name}
-                                                </p>
-                                                <p className="truncate text-xs text-slate-600">
-                                                    {user.email}
-                                                </p>
-                                            </div>
-                                            <WorkspaceStatusBadge
-                                                tone={
-                                                    roleToneMap[
-                                                        user.role.code
-                                                    ] ?? 'neutral'
-                                                }
-                                                label={user.role.label}
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
-                                            <div>
-                                                <p className="text-slate-600">
-                                                    Produk
-                                                </p>
-                                                <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
-                                                    {user.products_count}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-slate-600">
-                                                    Pesanan
-                                                </p>
-                                                <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
-                                                    {user.orders_count}
-                                                </p>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="text-slate-600">
-                                                    Terdaftar
-                                                </p>
-                                                <p className="mt-0.5 font-semibold text-slate-900">
-                                                    {formatDate(
-                                                        user.created_at,
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
+                {/* Table Section */}
+                {isStaffTab && users && (
+                    <WorkspaceSection
+                        title="Akun Pengelola"
+                        description={`${users.from ?? 0} sampai ${users.to ?? 0} dari ${users.total} pengelola`}
+                        noPadding
+                    >
+                        {users.data.length === 0 ? (
+                            <div className="p-4 sm:p-5">
+                                <WorkspaceEmptyState
+                                    icon={Shield}
+                                    title="Pengelola tidak ditemukan"
+                                    description="Coba ubah kata kunci pencarian atau pilih peran lain."
+                                />
                             </div>
-
-                            {/* Desktop Table */}
-                            <div className="hidden md:block">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Pengguna</TableHead>
-                                            <TableHead>Peran</TableHead>
-                                            <TableHead>Produk</TableHead>
-                                            <TableHead>Pesanan</TableHead>
-                                            <TableHead>Terdaftar</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {users.data.map((user) => (
-                                            <TableRow key={user.id}>
-                                                <TableCell>
-                                                    <p className="font-semibold text-slate-900">
+                        ) : (
+                            <>
+                                <div className="divide-y divide-slate-200 md:hidden">
+                                    {users.data.map((user) => (
+                                        <div
+                                            key={user.id}
+                                            className="space-y-2.5 p-4"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <p className="font-heading font-bold text-slate-900">
                                                         {user.name}
                                                     </p>
-                                                    <p className="text-xs text-slate-600">
+                                                    <p className="truncate text-xs text-slate-600">
                                                         {user.email}
                                                     </p>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <WorkspaceStatusBadge
-                                                        tone={
-                                                            roleToneMap[
-                                                                user.role.code
-                                                            ] ?? 'neutral'
-                                                        }
-                                                        label={user.role.label}
-                                                    />
-                                                </TableCell>
-                                                <TableCell className="tabular-nums">
-                                                    {user.products_count}
-                                                </TableCell>
-                                                <TableCell className="tabular-nums">
-                                                    {user.orders_count}
-                                                </TableCell>
-                                                <TableCell className="text-slate-600">
-                                                    {formatDate(
-                                                        user.created_at,
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </>
-                    )}
-                </WorkspaceSection>
+                                                </div>
+                                                <WorkspaceStatusBadge
+                                                    tone={
+                                                        roleToneMap[
+                                                            user.role.code
+                                                        ] ?? 'neutral'
+                                                    }
+                                                    label={user.role.label}
+                                                />
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                                                <div>
+                                                    <p className="text-slate-600">
+                                                        Produk
+                                                    </p>
+                                                    <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                                                        {user.products_count}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-slate-600">
+                                                        Pesanan
+                                                    </p>
+                                                    <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                                                        {user.orders_count}
+                                                    </p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-slate-600">
+                                                        Terdaftar
+                                                    </p>
+                                                    <p className="mt-0.5 font-semibold text-slate-900">
+                                                        {formatDate(
+                                                            user.created_at,
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
 
-                <WorkspacePagination
-                    links={users.links}
-                    prevUrl={users.prev_page_url}
-                    nextUrl={users.next_page_url}
-                    currentPage={users.current_page}
-                    lastPage={users.last_page}
-                    from={users.from}
-                    to={users.to}
-                    total={users.total}
-                    itemLabel="pengguna"
-                />
+                                <div className="hidden md:block">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Pengguna</TableHead>
+                                                <TableHead>Peran</TableHead>
+                                                <TableHead>Produk</TableHead>
+                                                <TableHead>Pesanan</TableHead>
+                                                <TableHead>Terdaftar</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {users.data.map((user) => (
+                                                <TableRow key={user.id}>
+                                                    <TableCell>
+                                                        <p className="font-semibold text-slate-900">
+                                                            {user.name}
+                                                        </p>
+                                                        <p className="text-xs text-slate-600">
+                                                            {user.email}
+                                                        </p>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <WorkspaceStatusBadge
+                                                            tone={
+                                                                roleToneMap[
+                                                                    user.role
+                                                                        .code
+                                                                ] ?? 'neutral'
+                                                            }
+                                                            label={
+                                                                user.role.label
+                                                            }
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="tabular-nums">
+                                                        {user.products_count}
+                                                    </TableCell>
+                                                    <TableCell className="tabular-nums">
+                                                        {user.orders_count}
+                                                    </TableCell>
+                                                    <TableCell className="text-slate-600">
+                                                        {formatDate(
+                                                            user.created_at,
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </>
+                        )}
+                    </WorkspaceSection>
+                )}
+
+                {!isStaffTab && members && (
+                    <WorkspaceSection
+                        title={isStudentTab ? 'Data Siswa' : 'Data Guru'}
+                        description={`${members.from ?? 0} sampai ${members.to ?? 0} dari ${members.total} ${isStudentTab ? 'siswa' : 'guru'}`}
+                        noPadding
+                    >
+                        {members.data.length === 0 ? (
+                            <div className="p-4 sm:p-5">
+                                <WorkspaceEmptyState
+                                    icon={isStudentTab ? GraduationCap : Users}
+                                    title={
+                                        isStudentTab
+                                            ? 'Belum ada data siswa'
+                                            : 'Belum ada data guru'
+                                    }
+                                    description={
+                                        hasActiveFilters
+                                            ? 'Coba ubah kata kunci atau filter yang dipilih.'
+                                            : `Import file Excel atau tambah data ${isStudentTab ? 'siswa' : 'guru'} secara manual.`
+                                    }
+                                />
+                            </div>
+                        ) : (
+                            <>
+                                {/* Mobile Cards */}
+                                <div className="divide-y divide-slate-200 md:hidden">
+                                    {members.data.map((member) => (
+                                        <div
+                                            key={member.id}
+                                            className="space-y-3 p-4"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-semibold text-[#0059B8] tabular-nums">
+                                                        {identityLabel}:{' '}
+                                                        {member.identity_number}
+                                                    </p>
+                                                    <p className="font-heading font-bold text-slate-900">
+                                                        {member.name}
+                                                    </p>
+                                                    {member.user ? (
+                                                        <p className="truncate text-xs text-slate-600">
+                                                            {member.user.email}
+                                                        </p>
+                                                    ) : (
+                                                        <p className="text-xs text-slate-500">
+                                                            Belum mendaftar di
+                                                            EduCart
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <WorkspaceStatusBadge
+                                                    tone={
+                                                        member.is_activated
+                                                            ? 'success'
+                                                            : 'warning'
+                                                    }
+                                                    label={
+                                                        member.is_activated
+                                                            ? 'Aktif'
+                                                            : 'Belum Aktivasi'
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                                                {isStudentTab && (
+                                                    <div>
+                                                        <p className="text-slate-600">
+                                                            Kelas / Jurusan
+                                                        </p>
+                                                        <p className="mt-0.5 font-semibold text-slate-900">
+                                                            {member.school_class
+                                                                ?.name ?? '-'}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <p className="text-slate-600">
+                                                        Peran & Aktivitas
+                                                    </p>
+                                                    <p className="mt-0.5 font-semibold text-slate-900">
+                                                        {member.user
+                                                            ? `${member.user.role.label} · ${member.user.products_count} prd · ${member.user.orders_count} psn`
+                                                            : '-'}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            {!member.is_activated && (
+                                                <div className="flex justify-end">
+                                                    <DeleteMemberButton
+                                                        member={member}
+                                                        identityLabel={
+                                                            identityLabel
+                                                        }
+                                                        busy={
+                                                            deletingId ===
+                                                            member.id
+                                                        }
+                                                        onConfirm={() =>
+                                                            deleteMember(
+                                                                member.id,
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Desktop Table */}
+                                <div className="hidden md:block">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>
+                                                    {identityLabel}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {isStudentTab
+                                                        ? 'Siswa'
+                                                        : 'Guru'}
+                                                </TableHead>
+                                                {isStudentTab && (
+                                                    <TableHead>
+                                                        Kelas / Jurusan
+                                                    </TableHead>
+                                                )}
+                                                <TableHead>Status</TableHead>
+                                                <TableHead>Peran</TableHead>
+                                                <TableHead>Aktivitas</TableHead>
+                                                <TableHead className="text-right">
+                                                    Aksi
+                                                </TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {members.data.map((member) => (
+                                                <TableRow key={member.id}>
+                                                    <TableCell className="font-mono text-xs font-semibold text-slate-800">
+                                                        {member.identity_number}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <p className="font-semibold text-slate-900">
+                                                            {member.name}
+                                                        </p>
+                                                        {member.user ? (
+                                                            <p className="text-xs text-slate-600">
+                                                                {
+                                                                    member.user
+                                                                        .email
+                                                                }
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-xs text-slate-500">
+                                                                Belum aktivasi
+                                                            </p>
+                                                        )}
+                                                    </TableCell>
+                                                    {isStudentTab && (
+                                                        <TableCell>
+                                                            {member.school_class ? (
+                                                                <div>
+                                                                    <p className="font-medium text-slate-900">
+                                                                        {
+                                                                            member
+                                                                                .school_class
+                                                                                .name
+                                                                        }
+                                                                    </p>
+                                                                    <p className="text-xs text-slate-600">
+                                                                        {
+                                                                            member
+                                                                                .school_class
+                                                                                .major_name
+                                                                        }
+                                                                    </p>
+                                                                </div>
+                                                            ) : (
+                                                                <span className="text-slate-400">
+                                                                    -
+                                                                </span>
+                                                            )}
+                                                        </TableCell>
+                                                    )}
+                                                    <TableCell>
+                                                        <WorkspaceStatusBadge
+                                                            tone={
+                                                                member.is_activated
+                                                                    ? 'success'
+                                                                    : 'warning'
+                                                            }
+                                                            label={
+                                                                member.is_activated
+                                                                    ? 'Aktif'
+                                                                    : 'Belum Aktivasi'
+                                                            }
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {member.user ? (
+                                                            <WorkspaceStatusBadge
+                                                                tone={
+                                                                    roleToneMap[
+                                                                        member
+                                                                            .user
+                                                                            .role
+                                                                            .code
+                                                                    ] ??
+                                                                    'neutral'
+                                                                }
+                                                                label={
+                                                                    member.user
+                                                                        .role
+                                                                        .label
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            <span className="text-slate-400">
+                                                                -
+                                                            </span>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-xs text-slate-700 tabular-nums">
+                                                        {member.user
+                                                            ? `${member.user.products_count} produk · ${member.user.orders_count} pesanan`
+                                                            : '-'}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {!member.is_activated ? (
+                                                            <DeleteMemberButton
+                                                                member={member}
+                                                                identityLabel={
+                                                                    identityLabel
+                                                                }
+                                                                busy={
+                                                                    deletingId ===
+                                                                    member.id
+                                                                }
+                                                                onConfirm={() =>
+                                                                    deleteMember(
+                                                                        member.id,
+                                                                    )
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            <span className="text-xs text-slate-400">
+                                                                -
+                                                            </span>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </>
+                        )}
+                    </WorkspaceSection>
+                )}
+
+                {activePagination && totalRecords > 0 && (
+                    <WorkspacePagination
+                        links={activePagination.links}
+                        prevUrl={activePagination.prev_page_url}
+                        nextUrl={activePagination.next_page_url}
+                        currentPage={activePagination.current_page}
+                        lastPage={activePagination.last_page}
+                        from={activePagination.from}
+                        to={activePagination.to}
+                        total={activePagination.total}
+                        itemLabel={
+                            isStudentTab
+                                ? 'siswa'
+                                : isTeacherTab
+                                  ? 'guru'
+                                  : 'pengelola'
+                        }
+                    />
+                )}
             </WorkspacePage>
+
+            {/* Manual Add Dialog */}
+            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>
+                            {isStudentTab
+                                ? 'Tambah Data Siswa'
+                                : 'Tambah Data Guru'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Data yang ditambahkan dapat langsung digunakan untuk
+                            registrasi akun di EduCart.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitAddMember} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="add-identity-number">
+                                {identityLabel}
+                            </Label>
+                            <Input
+                                id="add-identity-number"
+                                value={addForm.data.identity_number}
+                                onChange={(event) =>
+                                    addForm.setData(
+                                        'identity_number',
+                                        event.target.value,
+                                    )
+                                }
+                                placeholder={
+                                    isStudentTab
+                                        ? 'Contoh: 10240001'
+                                        : 'Contoh: 198501012010011001'
+                                }
+                                required
+                            />
+                            <InputError
+                                message={addForm.errors.identity_number}
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <Label htmlFor="add-name">Nama Lengkap</Label>
+                            <Input
+                                id="add-name"
+                                value={addForm.data.name}
+                                onChange={(event) =>
+                                    addForm.setData('name', event.target.value)
+                                }
+                                placeholder="Masukkan nama lengkap"
+                                required
+                            />
+                            <InputError message={addForm.errors.name} />
+                        </div>
+
+                        {isStudentTab && (
+                            <>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="add-grade-level">
+                                        Kelas
+                                    </Label>
+                                    <Select
+                                        value={selectedGrade}
+                                        onValueChange={(value) => {
+                                            setSelectedGrade(value);
+                                            addForm.setData('class_id', '');
+                                        }}
+                                    >
+                                        <SelectTrigger id="add-grade-level">
+                                            <SelectValue placeholder="Pilih kelas" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>Kelas</SelectLabel>
+                                                {gradeLevels.map((level) => (
+                                                    <SelectItem
+                                                        key={level}
+                                                        value={String(level)}
+                                                    >
+                                                        {gradeLabel(level)}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="add-class-id">
+                                        Jurusan
+                                    </Label>
+                                    <Select
+                                        value={addForm.data.class_id}
+                                        onValueChange={(value) =>
+                                            addForm.setData('class_id', value)
+                                        }
+                                        disabled={!selectedGrade}
+                                    >
+                                        <SelectTrigger id="add-class-id">
+                                            <SelectValue
+                                                placeholder={
+                                                    selectedGrade
+                                                        ? 'Pilih jurusan'
+                                                        : 'Pilih kelas dulu'
+                                                }
+                                            />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>
+                                                    Jurusan
+                                                </SelectLabel>
+                                                {filteredModalClasses.map(
+                                                    (item) => (
+                                                        <SelectItem
+                                                            key={item.id}
+                                                            value={String(
+                                                                item.id,
+                                                            )}
+                                                        >
+                                                            {item.major_code} —{' '}
+                                                            {item.major_name}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={addForm.errors.class_id}
+                                    />
+                                </div>
+                            </>
+                        )}
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setAddOpen(false)}
+                                disabled={addForm.processing}
+                            >
+                                Batal
+                            </Button>
+                            <Button type="submit" disabled={addForm.processing}>
+                                {addForm.processing && <Spinner />}
+                                Simpan Data
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Import Excel Dialog */}
+            <Dialog open={importOpen} onOpenChange={setImportOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Import Data {isStudentTab ? 'Siswa' : 'Guru'} dari
+                            Excel
+                        </DialogTitle>
+                        <DialogDescription>
+                            Unggah file Excel (.xlsx atau .xls) sesuai template
+                            EduCart. Data dengan {identityLabel} yang sama akan
+                            diperbarui otomatis.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitImport} className="space-y-4">
+                        <div className="rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-3.5 text-xs text-slate-700">
+                            <p className="font-semibold text-[#004999]">
+                                Kolom wajib pada sheet pertama:
+                            </p>
+                            <p className="mt-1 font-mono text-[11px] text-slate-900">
+                                {isStudentTab
+                                    ? 'nis, nama_lengkap, kelas, jurusan'
+                                    : 'nip, nama_lengkap'}
+                            </p>
+                            <a
+                                href={`/admin/users/members/template/${tab}`}
+                                download
+                                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#0059B8] hover:underline"
+                            >
+                                <Download
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                Download template{' '}
+                                {isStudentTab ? 'siswa' : 'guru'}
+                            </a>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <Label htmlFor="import-excel-file">
+                                File Excel (.xlsx / .xls)
+                            </Label>
+                            <Input
+                                id="import-excel-file"
+                                type="file"
+                                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                                onChange={(event) => {
+                                    const picked =
+                                        event.target.files?.[0] ?? null;
+                                    importForm.setData('file', picked);
+                                }}
+                                required
+                            />
+                            <InputError message={importForm.errors.file} />
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setImportOpen(false)}
+                                disabled={importForm.processing}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    importForm.processing ||
+                                    !importForm.data.file
+                                }
+                            >
+                                {importForm.processing && <Spinner />}
+                                Mulai Import
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </>
+    );
+}
+
+function DeleteMemberButton({
+    member,
+    identityLabel,
+    busy,
+    onConfirm,
+}: {
+    member: MemberRow;
+    identityLabel: string;
+    busy: boolean;
+    onConfirm: () => void;
+}) {
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={busy}
+                    className="text-[#B91C1C] hover:bg-[#FEE2E2] hover:text-[#991B1B]"
+                >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    Hapus
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Hapus data sekolah?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Data{' '}
+                        <span className="font-semibold">{member.name}</span> (
+                        {identityLabel}: {member.identity_number}) akan dihapus
+                        dari daftar dan tidak dapat dipakai untuk mendaftar.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                    <AlertDialogAction
+                        onClick={onConfirm}
+                        className="bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+                    >
+                        Ya, Hapus
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
 

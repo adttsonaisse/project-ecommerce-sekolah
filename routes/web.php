@@ -19,12 +19,15 @@ use App\Http\Controllers\BuyerCatalogController;
 use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\BuyerProductDetailController;
 use App\Http\Controllers\BuyerReviewController;
+use App\Http\Controllers\BuyerSearchController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\PicketUpJurusanConsignmentController;
 use App\Http\Controllers\ProductImageController;
+use App\Http\Controllers\RegistrationLookupController;
+use App\Http\Controllers\SearchSuggestionController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\SellerConsignmentController;
 use App\Http\Controllers\SellerDashboardController;
@@ -52,6 +55,14 @@ Route::get('product-images/{path}', [ProductImageController::class, 'show'])
 
 Route::get('catalog', BuyerCatalogController::class)->name('catalog.index');
 Route::get('catalog/{product:slug}', BuyerProductDetailController::class)->name('catalog.show');
+Route::get('search', BuyerSearchController::class)->name('search.index');
+Route::get('search/suggestions', SearchSuggestionController::class)
+    ->middleware('throttle:search-suggestions')
+    ->name('search.suggestions');
+
+Route::post('register/lookup', RegistrationLookupController::class)
+    ->middleware(['guest', 'throttle:register-lookup'])
+    ->name('register.lookup');
 
 // Notification routes
 Route::middleware('auth')->group(function () {
@@ -117,6 +128,12 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::get('admin/users/create-admin-jurusan', [AdminUserController::class, 'createAdminJurusan'])->name('admin.users.create-admin-jurusan');
     Route::post('admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
+    Route::post('admin/users/members', [AdminUserController::class, 'storeMember'])->name('admin.users.members.store');
+    Route::delete('admin/users/members/{schoolMember}', [AdminUserController::class, 'destroyMember'])->name('admin.users.members.destroy');
+    Route::get('admin/users/members/template/{position}', [AdminUserController::class, 'downloadTemplate'])
+        ->whereIn('position', ['student', 'teacher'])
+        ->name('admin.users.members.template');
+    Route::post('admin/users/members/import', [AdminUserController::class, 'importMembers'])->name('admin.users.members.import');
     Route::get('admin/seller-applications', [AdminSellerApplicationController::class, 'index'])->name('admin.seller-applications.index');
     Route::post('admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
     Route::post('admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');

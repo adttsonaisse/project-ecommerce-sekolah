@@ -2,6 +2,7 @@
 
 use App\Models\Position;
 use App\Models\SchoolClass;
+use App\Models\SchoolMember;
 use App\Models\User;
 use Database\Seeders\SchoolReferenceSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,13 +18,24 @@ function registrationPayload(int $index): array
 {
     $studentPosition = Position::query()->where('code', Position::STUDENT)->firstOrFail();
     $schoolClass = SchoolClass::query()->firstOrFail();
+    $identityNumber = "1024900{$index}";
+
+    SchoolMember::query()->firstOrCreate(
+        [
+            'position_id' => $studentPosition->id,
+            'identity_number' => $identityNumber,
+        ],
+        [
+            'name' => "Registrant {$index}",
+            'class_id' => $schoolClass->id,
+        ],
+    );
 
     return [
-        'name' => "Registrant {$index}",
         'email' => "registrant{$index}@example.com",
         'phone' => '08123456789',
         'position_id' => $studentPosition->id,
-        'class_id' => $schoolClass->id,
+        'identity_number' => $identityNumber,
         'password' => 'password',
         'password_confirmation' => 'password',
     ];

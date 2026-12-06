@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'receipt_url' => $request->session()->get('receipt_url'),
+                'import_summary' => $request->session()->get('import_summary'),
             ],
         ];
     }

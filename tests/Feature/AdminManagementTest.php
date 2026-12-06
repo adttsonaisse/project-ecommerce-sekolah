@@ -103,23 +103,25 @@ test('admin cannot delete category that has products', function () {
 
 test('admin can list and filter users', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    User::factory()->create(['name' => 'Budi Seller', 'role' => UserRole::Seller]);
-    User::factory()->create(['name' => 'Ani Buyer', 'role' => UserRole::Buyer]);
+    User::factory()->create(['name' => 'Budi Jurusan', 'role' => UserRole::AdminJurusan]);
+    User::factory()->create(['name' => 'Ani Piket', 'role' => UserRole::PicketOfficer]);
 
     $this->actingAs($admin)
         ->get(route('admin.users.index', [
+            'tab' => 'staff',
             'q' => 'budi',
-            'role' => UserRole::Seller->value,
+            'role' => UserRole::AdminJurusan->value,
         ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/users/index')
+            ->where('tab', 'staff')
             ->has('users.data', 1)
-            ->where('users.data.0.name', 'Budi Seller')
-            ->where('users.data.0.role.code', UserRole::Seller->value)
+            ->where('users.data.0.name', 'Budi Jurusan')
+            ->where('users.data.0.role.code', UserRole::AdminJurusan->value)
             ->where('filters.q', 'budi')
-            ->where('filters.role', UserRole::Seller->value)
-            ->has('roles', 5),
+            ->where('filters.role', UserRole::AdminJurusan->value)
+            ->has('staffRoles', 3),
         );
 });
 

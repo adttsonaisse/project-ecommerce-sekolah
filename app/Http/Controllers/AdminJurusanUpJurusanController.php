@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
+use App\Services\ProductExportService;
 use App\Support\ActorLifecycle;
 use App\Support\ProductSlug;
 use App\Support\ReportAggregationService;
@@ -22,11 +23,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminJurusanUpJurusanController extends Controller
 {
@@ -150,6 +153,31 @@ class AdminJurusanUpJurusanController extends Controller
                 ->get(['id', 'name'])
                 ->all(),
         ]);
+    }
+
+    public function exportProducts(
+        Request $request,
+        UpJurusan $upJurusan,
+        ProductExportService $exportService,
+    ): StreamedResponse {
+        /** @var User $adminJurusan */
+        $adminJurusan = $request->user();
+
+        abort_unless($upJurusan->admin_jurusan_id === $adminJurusan->id, 403);
+
+        $products = Product::query()
+            ->with('category:id,name')
+            ->where('up_jurusan_id', $upJurusan->id)
+            ->whereNull('seller_id')
+            ->latest()
+            ->get();
+
+        $spreadsheet = $exportService->buildForUpJurusan($products);
+        $upSlug = Str::slug($upJurusan->name);
+        $identifier = $upSlug !== '' ? $upSlug : (string) $upJurusan->id;
+        $filename = 'export-produk-up-'.$identifier.'-'.now()->format('Y-m-d').'.xlsx';
+
+        return $exportService->streamResponse($spreadsheet, $filename);
     }
 
     public function store(Request $request): RedirectResponse

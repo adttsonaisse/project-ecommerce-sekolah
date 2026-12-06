@@ -119,6 +119,7 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
 Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('dashboard', AdminDashboardController::class)->name('dashboard');
     Route::get('admin/products', [AdminProductController::class, 'index'])->name('admin.products.index');
+    Route::get('admin/products/export', [AdminProductController::class, 'export'])->name('admin.products.export');
     Route::get('admin/products/moderation', [AdminProductModerationController::class, 'index'])->name('admin.products.moderation.index');
     Route::get('admin/reviews', [AdminReviewModerationController::class, 'index'])->name('admin.reviews.index');
     Route::post('admin/reviews/{review}/approve', [AdminReviewModerationController::class, 'approve'])->name('admin.reviews.approve');
@@ -160,6 +161,7 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
     ->group(function () {
         Route::get('dashboard', SellerDashboardController::class)->name('dashboard');
         Route::get('products', [SellerProductController::class, 'index'])->name('products.index');
+        Route::get('products/export', [SellerProductController::class, 'export'])->name('products.export');
         Route::get('products/import', [SellerProductImportController::class, 'index'])
             ->middleware('seller.not-banned:listing')
             ->name('products.import.index');
@@ -222,6 +224,8 @@ Route::middleware(['auth', EnsureUserIsAdminJurusan::class])
             ->name('up-jurusan.products.import.store');
         Route::post('up-jurusan/{upJurusan}/products/import/photos', [AdminJurusanProductImportController::class, 'storePhotos'])
             ->name('up-jurusan.products.import.photos.store');
+        Route::get('up-jurusan/{upJurusan}/products/export', [AdminJurusanUpJurusanController::class, 'exportProducts'])
+            ->name('up-jurusan.products.export');
         Route::get('consignments', [AdminJurusanConsignmentController::class, 'index'])->name('consignments.index');
         Route::get('consignments/{consignment}', [AdminJurusanConsignmentController::class, 'show'])->name('consignments.show');
         Route::get('reports', [AdminJurusanReportController::class, 'index'])->name('reports.index');

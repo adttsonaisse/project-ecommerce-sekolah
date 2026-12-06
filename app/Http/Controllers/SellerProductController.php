@@ -17,7 +17,9 @@ use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanPayout;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
+use App\Services\ProductExportService;
 use App\Support\ProductSlug;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -29,6 +31,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SellerProductController extends Controller
 {
@@ -37,45 +40,8 @@ class SellerProductController extends Controller
         /** @var User $seller */
         $seller = $request->user();
 
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::enum(ProductStatus::class)],
-            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
-            'stock' => ['nullable', Rule::in(['all', 'low', 'out'])],
-            'page' => ['nullable', 'integer', 'min:1'],
-        ]);
-
-        $query = Product::query()
-            ->select('products.*')
-            ->selectRaw(Product::REAL_STOCK_SQL.' as real_stock')
-            ->with('category:id,name,slug')
-            ->where('seller_id', $seller->id);
-
-        if ($search = $validated['q'] ?? null) {
-            $escaped = addcslashes($search, '%_\\');
-            $query->where(function ($q) use ($escaped) {
-                $q->where('name', 'like', "%{$escaped}%")
-                    ->orWhere('slug', 'like', "%{$escaped}%");
-            });
-        }
-
-        if ($status = $validated['status'] ?? null) {
-            $query->where('status', $status);
-        }
-
-        if ($categoryId = $validated['category_id'] ?? null) {
-            $query->where('category_id', $categoryId);
-        }
-
-        if ($stock = $validated['stock'] ?? null) {
-            match ($stock) {
-                'out' => $query->whereRaw(Product::REAL_STOCK_SQL.' = 0'),
-                'low' => $query
-                    ->whereRaw(Product::REAL_STOCK_SQL.' > 0')
-                    ->whereRaw(Product::REAL_STOCK_SQL.' <= ?', [Product::LOW_STOCK_THRESHOLD]),
-                default => null,
-            };
-        }
+        $validated = $this->validateFilters($request);
+        $query = $this->filteredProductsQuery($seller, $validated);
 
         $perPage = 10;
 
@@ -114,6 +80,80 @@ class SellerProductController extends Controller
                 'stock' => $validated['stock'] ?? '',
             ],
         ]);
+    }
+
+    public function export(Request $request, ProductExportService $exportService): StreamedResponse
+    {
+        /** @var User $seller */
+        $seller = $request->user();
+
+        $validated = $this->validateFilters($request);
+        $products = $this->filteredProductsQuery($seller, $validated)
+            ->latest()
+            ->get();
+
+        $spreadsheet = $exportService->buildForSeller($products);
+        $filename = 'export-produk-seller-'.now()->format('Y-m-d').'.xlsx';
+
+        return $exportService->streamResponse($spreadsheet, $filename);
+    }
+
+    /**
+     * @return array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, page?: int|string|null}
+     */
+    private function validateFilters(Request $request): array
+    {
+        /** @var array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, page?: int|string|null} $validated */
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::enum(ProductStatus::class)],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
+            'stock' => ['nullable', Rule::in(['all', 'low', 'out'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return $validated;
+    }
+
+    /**
+     * @param  array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null}  $validated
+     * @return Builder<Product>
+     */
+    private function filteredProductsQuery(User $seller, array $validated): Builder
+    {
+        $query = Product::query()
+            ->select('products.*')
+            ->selectRaw(Product::REAL_STOCK_SQL.' as real_stock')
+            ->with('category:id,name,slug')
+            ->where('seller_id', $seller->id);
+
+        if ($search = $validated['q'] ?? null) {
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('slug', 'like', "%{$escaped}%");
+            });
+        }
+
+        if ($status = $validated['status'] ?? null) {
+            $query->where('status', $status);
+        }
+
+        if ($categoryId = $validated['category_id'] ?? null) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($stock = $validated['stock'] ?? null) {
+            match ($stock) {
+                'out' => $query->whereRaw(Product::REAL_STOCK_SQL.' = 0'),
+                'low' => $query
+                    ->whereRaw(Product::REAL_STOCK_SQL.' > 0')
+                    ->whereRaw(Product::REAL_STOCK_SQL.' <= ?', [Product::LOW_STOCK_THRESHOLD]),
+                default => null,
+            };
+        }
+
+        return $query;
     }
 
     public function create(): Response

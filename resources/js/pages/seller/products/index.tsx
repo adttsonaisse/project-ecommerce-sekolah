@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowUpDown,
+    Download,
     FileSpreadsheet,
     Package,
     Pencil,
@@ -55,6 +56,7 @@ import {
     create as sellerProductsCreate,
     destroy as sellerProductsDestroy,
     edit as sellerProductsEdit,
+    exportMethod as sellerProductsExport,
     index as sellerProductsIndex,
 } from '@/routes/seller/products';
 import { index as sellerProductsImport } from '@/routes/seller/products/import';
@@ -252,6 +254,17 @@ export default function SellerProductsIndex({
 
     const isEmpty = !isFiltering && sortedData.length === 0;
 
+    const exportUrl = sellerProductsExport.url({
+        query: Object.fromEntries(
+            Object.entries({
+                q: q.trim(),
+                status: status === 'all' ? '' : status,
+                category_id: categoryId === 'all' ? '' : categoryId,
+                stock: stock === 'all' ? '' : stock,
+            }).filter(([, value]) => Boolean(value)),
+        ),
+    });
+
     return (
         <WorkspacePage>
             <Head title="Produk Seller" />
@@ -267,6 +280,15 @@ export default function SellerProductsIndex({
                 }
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild variant="outline">
+                            <a href={exportUrl} download>
+                                <Download
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Export Excel
+                            </a>
+                        </Button>
                         <WorkspaceHeaderLinkButton
                             href={sellerProductsImport()}
                             variant="outline"

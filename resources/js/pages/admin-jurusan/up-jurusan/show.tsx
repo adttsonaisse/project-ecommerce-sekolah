@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     Boxes,
+    Download,
     FileSpreadsheet,
     FileText,
     ImagePlus,
@@ -55,6 +56,7 @@ import {
     WorkspaceSection,
     WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { exportMethod as upJurusanProductsExport } from '@/routes/admin-jurusan/up-jurusan/products';
 import { index as upJurusanProductsImport } from '@/routes/admin-jurusan/up-jurusan/products/import';
 
 type UpJurusan = {
@@ -257,6 +259,22 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                 />
                             </div>
                         )}
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="w-full sm:w-auto"
+                        >
+                            <a
+                                href={upJurusanProductsExport.url(up.id)}
+                                download
+                            >
+                                <Download
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Export Excel
+                            </a>
+                        </Button>
                         <Button
                             asChild
                             variant="outline"

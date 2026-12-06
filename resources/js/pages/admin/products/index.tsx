@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Package, Search } from 'lucide-react';
+import { Download, Package, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,11 +28,11 @@ import {
     WorkspacePage,
     WorkspacePagination,
     WorkspaceSection,
-    WorkspaceStatusBadge
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
+import { exportMethod as adminProductsExport } from '@/routes/admin/products';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
@@ -94,6 +94,16 @@ export default function AdminProductsIndex({
         );
     };
 
+    const exportUrl = adminProductsExport.url({
+        query: Object.fromEntries(
+            Object.entries({
+                q: q.trim(),
+                status: status === 'all' ? '' : status,
+                category_id: categoryId === 'all' ? '' : categoryId,
+            }).filter(([, value]) => Boolean(value)),
+        ),
+    });
+
     return (
         <>
             <Head title="Produk Admin" />
@@ -101,6 +111,17 @@ export default function AdminProductsIndex({
                 <WorkspaceHeader
                     title="Katalog Produk"
                     description={`Pantau seluruh produk penjual, status moderasi, stok, dan jumlah terjual (${products.total} produk).`}
+                    actions={
+                        <Button asChild variant="outline">
+                            <a href={exportUrl} download>
+                                <Download
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Export Excel
+                            </a>
+                        </Button>
+                    }
                 />
 
                 <WorkspaceFilterBar onSubmit={submitFilters}>
@@ -173,7 +194,10 @@ export default function AdminProductsIndex({
                             </SelectContent>
                         </Select>
                         <div className="flex gap-2">
-                            <Button type="submit" className="flex-1 lg:flex-none">
+                            <Button
+                                type="submit"
+                                className="flex-1 lg:flex-none"
+                            >
                                 Terapkan
                             </Button>
                             {(filters.q ||

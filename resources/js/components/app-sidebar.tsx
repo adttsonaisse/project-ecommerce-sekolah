@@ -310,40 +310,50 @@ function getMainNavItems(
         ];
     }
 
+    if (role === 'admin') {
+        return [
+            {
+                title: 'Dashboard',
+                href: dashboardHref,
+                icon: LayoutDashboard,
+            },
+            {
+                title: 'Moderasi Produk',
+                href: adminProductModerationIndex(),
+                icon: ClipboardCheck,
+            },
+            {
+                title: 'Moderasi Ulasan',
+                href: adminReviewsIndex(),
+                icon: MessageSquareWarning,
+            },
+            {
+                title: 'Pengajuan Seller',
+                href: '/admin/seller-applications',
+                icon: Store,
+            },
+            { title: 'Produk', href: '/admin/products', icon: Package },
+            { title: 'Kategori', href: '/admin/categories', icon: Tags },
+            { title: 'Pesanan', href: '/admin/orders', icon: ShoppingCart },
+            { title: 'Pengguna', href: '/admin/users', icon: Users },
+            {
+                title: 'Sanksi Buyer',
+                href: '/admin/sanctions',
+                icon: ShieldAlert,
+            },
+            {
+                title: 'Biaya Antar',
+                href: adminDeliveryFeeEdit(),
+                icon: Settings,
+            },
+        ];
+    }
+
     return [
         {
-            title: 'Dashboard',
-            href: dashboardHref,
-            icon: LayoutDashboard,
-        },
-        {
-            title: 'Moderasi Produk',
-            href: adminProductModerationIndex(),
-            icon: ClipboardCheck,
-        },
-        {
-            title: 'Moderasi Ulasan',
-            href: adminReviewsIndex(),
-            icon: MessageSquareWarning,
-        },
-        {
-            title: 'Pengajuan Seller',
-            href: '/admin/seller-applications',
-            icon: Store,
-        },
-        { title: 'Produk', href: '/admin/products', icon: Package },
-        { title: 'Kategori', href: '/admin/categories', icon: Tags },
-        { title: 'Pesanan', href: '/admin/orders', icon: ShoppingCart },
-        { title: 'Pengguna', href: '/admin/users', icon: Users },
-        {
-            title: 'Sanksi Buyer',
-            href: '/admin/sanctions',
-            icon: ShieldAlert,
-        },
-        {
-            title: 'Biaya Antar',
-            href: adminDeliveryFeeEdit(),
-            icon: Settings,
+            title: 'Katalog',
+            href: catalogIndex(),
+            icon: Package,
         },
     ];
 }

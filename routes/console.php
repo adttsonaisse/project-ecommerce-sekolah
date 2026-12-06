@@ -8,5 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('orders:expire-unpaid')->hourly();
-Schedule::command('orders:detect-stuck')->hourly();
+Schedule::command('orders:expire-unpaid')->hourly()->withoutOverlapping();
+Schedule::command('orders:detect-stuck')->hourly()->withoutOverlapping();

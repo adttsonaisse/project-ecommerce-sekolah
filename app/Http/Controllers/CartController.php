@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\PreOrderRules;
+use App\Support\SellerSanctionService;
 use App\Support\UniqueViolationRetry;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Http\RedirectResponse;
@@ -82,6 +83,12 @@ class CartController extends Controller
     {
         abort_unless($product->status === ProductStatus::Approved, 404);
 
+        if ($product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $product->seller_id)) {
+            throw ValidationException::withMessages([
+                'cart' => 'Produk dari penjual yang sedang disuspend tidak dapat ditambahkan ke keranjang.',
+            ]);
+        }
+
         /** @var User $user */
         $user = $request->user();
         $quantity = $this->validatedQuantity($request);
@@ -95,6 +102,12 @@ class CartController extends Controller
                     ->first();
 
                 $nextQuantity = $quantity + ($existing->quantity ?? 0);
+
+                if ($nextQuantity > 1000) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'Quantity maksimal per produk di keranjang adalah 1000.',
+                    ]);
+                }
 
                 $this->ensureQuantityDoesNotExceedStock($nextQuantity, $product);
                 PreOrderRules::assertPurchasable($product, $nextQuantity);
@@ -135,6 +148,14 @@ class CartController extends Controller
             abort_unless($current->user_id === $user->id, 404);
 
             $current->load('product');
+
+            if ($current->product->status !== ProductStatus::Approved
+                || ($current->product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $current->product->seller_id))
+            ) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Produk ini tidak lagi tersedia.',
+                ]);
+            }
 
             $this->ensureQuantityDoesNotExceedStock($quantity, $current->product);
             PreOrderRules::assertPurchasable($current->product, $quantity);

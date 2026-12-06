@@ -6,11 +6,15 @@ use App\Models\NotificationPreference;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class NotificationPreferencesController extends Controller
 {
+    /** @var list<string> */
+    private const ALLOWED_TYPES = ['order', 'stock', 'product', 'review', 'payment', 'system'];
+
     /**
      * Display notification preferences page.
      */
@@ -28,8 +32,7 @@ class NotificationPreferencesController extends Controller
         // email_enabled selalu false dan tidak diekspos sebagai opsi.
         // 'promotion' sengaja tidak didaftarkan: tidak ada listener yang
         // mengirim type itu (enum case dipertahankan untuk kompatibilitas DB).
-        $allTypes = ['order', 'stock', 'product', 'review', 'payment', 'system'];
-        foreach ($allTypes as $type) {
+        foreach (self::ALLOWED_TYPES as $type) {
             if (! $preferences->has($type)) {
                 $preferences[$type] = new NotificationPreference([
                     'type' => $type,
@@ -50,14 +53,23 @@ class NotificationPreferencesController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'preferences.*.in_app_enabled' => 'boolean',
+            'preferences' => ['required', 'array', 'max:10'],
+            'preferences.*' => ['required', 'array'],
+            'preferences.*.in_app_enabled' => ['required', 'boolean'],
         ]);
 
         /** @var User $user */
         $user = $request->user();
 
         /** @var array<string, array<string, bool>> $preferences */
-        $preferences = $validated['preferences'] ?? [];
+        $preferences = $validated['preferences'];
+
+        $invalidKeys = array_diff(array_keys($preferences), self::ALLOWED_TYPES);
+        if ($invalidKeys !== []) {
+            throw ValidationException::withMessages([
+                'preferences' => 'Tipe notifikasi tidak valid.',
+            ]);
+        }
 
         collect($preferences)->each(function (array $prefData, string $type) use ($user): void {
             NotificationPreference::updateOrCreate(

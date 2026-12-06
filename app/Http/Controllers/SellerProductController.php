@@ -129,16 +129,6 @@ class SellerProductController extends Controller
         /** @var User $seller */
         $seller = $request->user();
         $validated = $request->validated();
-        $imagePath = null;
-        $newImagePath = null;
-        $image = $request->file('image');
-
-        if ($image instanceof UploadedFile) {
-            $storedImage = $image->store('products', 'r2');
-            $imagePath = $storedImage === false ? null : $storedImage;
-            $newImagePath = $imagePath;
-        }
-
         $salesMethod = ProductSalesMethod::from(
             $validated['sales_method'] ?? ProductSalesMethod::SelfManaged->value,
         );
@@ -150,6 +140,16 @@ class SellerProductController extends Controller
             throw ValidationException::withMessages([
                 'fulfillment_type' => 'Produk titipan UP Jurusan tidak mendukung pre-order.',
             ]);
+        }
+
+        $imagePath = null;
+        $newImagePath = null;
+        $image = $request->file('image');
+
+        if ($image instanceof UploadedFile) {
+            $storedImage = $image->store('products', 'r2');
+            $imagePath = $storedImage === false ? null : $storedImage;
+            $newImagePath = $imagePath;
         }
 
         $requestedStatus = $salesMethod === ProductSalesMethod::UpJurusan
@@ -319,6 +319,33 @@ class SellerProductController extends Controller
     {
         $this->authorizeOwner($request, $product);
         $validated = $request->validated();
+
+        $fulfillmentType = ProductFulfillmentType::from(
+            $validated['fulfillment_type'] ?? ProductFulfillmentType::ReadyStock->value,
+        );
+
+        if ($product->sales_method === ProductSalesMethod::UpJurusan && $fulfillmentType === ProductFulfillmentType::PreOrder) {
+            throw ValidationException::withMessages([
+                'fulfillment_type' => 'Produk titipan UP Jurusan tidak mendukung pre-order.',
+            ]);
+        }
+
+        $requestedPrice = (int) ($validated['price'] ?? $product->price);
+        if (
+            $product->sales_method === ProductSalesMethod::UpJurusan
+            && $requestedPrice !== (int) $product->price
+            && $product->upJurusanConsignments()
+                ->whereIn('status', [
+                    UpJurusanConsignmentStatus::Approved->value,
+                    UpJurusanConsignmentStatus::Received->value,
+                ])
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'price' => 'Harga produk titipan tidak dapat diubah selama masih ada titipan aktif di UP Jurusan.',
+            ]);
+        }
+
         $oldImagePath = $product->image;
         $imagePath = $product->image;
         $newImagePath = null;
@@ -330,16 +357,6 @@ class SellerProductController extends Controller
                 $imagePath = $storedImage;
                 $newImagePath = $storedImage;
             }
-        }
-
-        $fulfillmentType = ProductFulfillmentType::from(
-            $validated['fulfillment_type'] ?? ProductFulfillmentType::ReadyStock->value,
-        );
-
-        if ($product->sales_method === ProductSalesMethod::UpJurusan && $fulfillmentType === ProductFulfillmentType::PreOrder) {
-            throw ValidationException::withMessages([
-                'fulfillment_type' => 'Produk titipan UP Jurusan tidak mendukung pre-order.',
-            ]);
         }
 
         $requestedStatus = ProductStatus::from(
@@ -419,7 +436,7 @@ class SellerProductController extends Controller
                 : ProductStatus::Draft;
         }
 
-        if ($product->status === ProductStatus::Approved && $product->sales_method === ProductSalesMethod::SelfManaged) {
+        if ($product->status === ProductStatus::Approved) {
             return ProductStatus::Pending;
         }
 
@@ -430,42 +447,50 @@ class SellerProductController extends Controller
     {
         $this->authorizeOwner($request, $product);
 
-        if ($product->orderItems()->exists()) {
-            throw ValidationException::withMessages([
-                'product' => 'Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan.',
-            ])->redirectTo(route('seller.products.index'));
+        $oldImagePath = DB::transaction(function () use ($product): ?string {
+            /** @var Product $locked */
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+
+            if ($locked->orderItems()->exists()) {
+                throw ValidationException::withMessages([
+                    'product' => 'Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan.',
+                ])->redirectTo(route('seller.products.index'));
+            }
+
+            // Ledger guards first: consignments, stock movements, and payouts are
+            // ON DELETE RESTRICT, so refuse with a friendly 422 before the
+            // database raises a QueryException. (cart_items and wishlists are
+            // cascadeOnDelete, so they are removed automatically with the product
+            // and need no guard here.)
+            $consignmentIds = $locked->upJurusanConsignments()->pluck('id');
+
+            if ($consignmentIds->isNotEmpty()) {
+                $hasPayout = UpJurusanPayout::query()
+                    ->whereIn('up_jurusan_consignment_id', $consignmentIds)
+                    ->exists();
+
+                throw ValidationException::withMessages([
+                    'product' => $hasPayout
+                        ? 'Produk tidak dapat dihapus karena sudah memiliki riwayat payout UP Jurusan.'
+                        : 'Produk tidak dapat dihapus karena memiliki riwayat titipan UP Jurusan.',
+                ])->redirectTo(route('seller.products.index'));
+            }
+
+            if (UpJurusanStockMovement::query()->where('product_id', $locked->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'product' => 'Produk tidak dapat dihapus karena memiliki riwayat pergerakan stok UP Jurusan.',
+                ])->redirectTo(route('seller.products.index'));
+            }
+
+            $imagePath = $locked->image;
+            $locked->delete();
+
+            return $imagePath;
+        });
+
+        if ($oldImagePath) {
+            $this->deleteProductImage($oldImagePath);
         }
-
-        // Ledger guards first: consignments, stock movements, and payouts are
-        // ON DELETE RESTRICT, so refuse with a friendly 422 before the
-        // database raises a QueryException. (cart_items and wishlists are
-        // cascadeOnDelete, so they are removed automatically with the product
-        // and need no guard here.)
-        $consignmentIds = $product->upJurusanConsignments()->pluck('id');
-
-        if ($consignmentIds->isNotEmpty()) {
-            $hasPayout = UpJurusanPayout::query()
-                ->whereIn('up_jurusan_consignment_id', $consignmentIds)
-                ->exists();
-
-            throw ValidationException::withMessages([
-                'product' => $hasPayout
-                    ? 'Produk tidak dapat dihapus karena sudah memiliki riwayat payout UP Jurusan.'
-                    : 'Produk tidak dapat dihapus karena memiliki riwayat titipan UP Jurusan.',
-            ])->redirectTo(route('seller.products.index'));
-        }
-
-        if (UpJurusanStockMovement::query()->where('product_id', $product->id)->exists()) {
-            throw ValidationException::withMessages([
-                'product' => 'Produk tidak dapat dihapus karena memiliki riwayat pergerakan stok UP Jurusan.',
-            ])->redirectTo(route('seller.products.index'));
-        }
-
-        if ($product->image) {
-            $this->deleteProductImage($product->image);
-        }
-
-        $product->delete();
 
         return to_route('seller.products.index')
             ->with('success', 'Produk berhasil dihapus.');

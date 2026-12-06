@@ -47,6 +47,7 @@ Route::get('/', BuyerCatalogController::class)->name('home');
 // fallback ke disk lokal untuk file lama sebelum migrasi R2.
 Route::get('product-images/{path}', [ProductImageController::class, 'show'])
     ->where('path', '.*')
+    ->middleware('throttle:product-images')
     ->name('product-images.show');
 
 Route::get('catalog', BuyerCatalogController::class)->name('catalog.index');
@@ -58,12 +59,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/recent', [NotificationController::class, 'getRecent'])->name('notifications.recent');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::get('/notifications/preferences', [NotificationPreferencesController::class, 'index'])->name('notifications.preferences.index');
-    Route::match(['put', 'patch'], '/notifications/preferences', [NotificationPreferencesController::class, 'update'])->name('notifications.preferences.update');
-    Route::post('/notifications/mark-all-as-read', [NotificationController::class, 'markAllAsRead']);
-    Route::post('/notifications/batch-read', [NotificationController::class, 'batchMarkAsRead']);
-    Route::post('/notifications/{key}/read', [NotificationController::class, 'markAsRead']);
-    Route::delete('/notifications/{key}', [NotificationController::class, 'dismiss'])->name('notifications.destroy');
-    Route::put('/notifications/{key}/restore', [NotificationController::class, 'restore'])->name('notifications.restore');
+    Route::match(['put', 'patch'], '/notifications/preferences', [NotificationPreferencesController::class, 'update'])
+        ->middleware('throttle:notifications-write')
+        ->name('notifications.preferences.update');
+    Route::post('/notifications/mark-all-as-read', [NotificationController::class, 'markAllAsRead'])
+        ->middleware('throttle:notifications-write');
+    Route::post('/notifications/batch-read', [NotificationController::class, 'batchMarkAsRead'])
+        ->middleware('throttle:notifications-write');
+    Route::post('/notifications/{key}/read', [NotificationController::class, 'markAsRead'])
+        ->middleware('throttle:notifications-write');
+    Route::delete('/notifications/{key}', [NotificationController::class, 'dismiss'])
+        ->middleware('throttle:notifications-write')
+        ->name('notifications.destroy');
+    Route::put('/notifications/{key}/restore', [NotificationController::class, 'restore'])
+        ->middleware('throttle:notifications-write')
+        ->name('notifications.restore');
 
     // Seller shopping-mode toggle (UI only - the role never changes)
     Route::post('shopping-mode/buyer', [ShoppingModeController::class, 'enter'])->name('shopping-mode.enter');
@@ -85,10 +95,10 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::get('orders/{order}', [BuyerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/complete', [BuyerOrderController::class, 'complete'])->name('orders.complete');
     Route::post('orders/{order}/cancel', [BuyerOrderController::class, 'cancel'])->name('orders.cancel');
-    Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware('buyer.not-banned:review');
-    Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware('buyer.not-banned:review');
+    Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
+    Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::get('seller-application', [SellerApplicationController::class, 'index'])->name('seller-application.index');
-    Route::post('seller-application', [SellerApplicationController::class, 'store'])->name('seller-application.store');
+    Route::post('seller-application', [SellerApplicationController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.store');
 });
 
 Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
@@ -137,7 +147,8 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
             ->middleware('seller.not-banned:listing');
         Route::put('products/{product}', [SellerProductController::class, 'update'])->name('products.update')
             ->middleware('seller.not-banned:listing');
-        Route::delete('products/{product}', [SellerProductController::class, 'destroy'])->name('products.destroy');
+        Route::delete('products/{product}', [SellerProductController::class, 'destroy'])->name('products.destroy')
+            ->middleware('seller.not-banned:listing');
 
         Route::get('inventory', [SellerInventoryController::class, 'index'])->name('inventory.index');
         Route::patch('inventory/{product}', [SellerInventoryController::class, 'update'])->name('inventory.update')
@@ -166,7 +177,9 @@ Route::middleware(['auth', EnsureUserIsAdminJurusan::class])
         Route::get('picket-officer/create', [AdminJurusanUpJurusanController::class, 'createPicket'])->name('picket-officer.create');
         Route::post('up-jurusan/{upJurusan}/assign-picket', [AdminJurusanUpJurusanController::class, 'assignPicket'])->name('up-jurusan.assign-picket');
         Route::post('up-jurusan/{upJurusan}/unassign-picket', [AdminJurusanUpJurusanController::class, 'unassignPicket'])->name('up-jurusan.unassign-picket');
-        Route::post('up-jurusan/{upJurusan}/pickets', [AdminJurusanUpJurusanController::class, 'storePicket'])->name('up-jurusan.pickets.store');
+        Route::post('up-jurusan/{upJurusan}/pickets', [AdminJurusanUpJurusanController::class, 'storePicket'])
+            ->middleware('throttle:picket-create')
+            ->name('up-jurusan.pickets.store');
         Route::post('products', [AdminJurusanUpJurusanController::class, 'storeProduct'])->name('products.store');
         Route::get('consignments', [AdminJurusanConsignmentController::class, 'index'])->name('consignments.index');
         Route::get('consignments/{consignment}', [AdminJurusanConsignmentController::class, 'show'])->name('consignments.show');

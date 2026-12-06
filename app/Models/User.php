@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Support\SystemActor;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,6 +16,11 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
+ * Role and up_jurusan_id are intentionally NOT mass-assignable: every flow sets
+ * them explicitly (see CreateNewUser, AdminUserController::store,
+ * AdminJurusanUpJurusanController) so crafted requests cannot escalate privilege
+ * or reassign UP Jurusan ownership via fill().
+ *
  * @property int $id
  * @property string $name
  * @property string $email
@@ -30,24 +36,12 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'position_id', 'class_id', 'up_jurusan_id'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'position_id', 'class_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
-
-    /**
-     * Role is intentionally NOT mass-assignable: every flow sets it
-     * explicitly (see CreateNewUser, AdminUserController::store,
-     * AdminJurusanUpJurusanController::storePicket) so a crafted request
-     * can never escalate privilege via fill(). Ownership FKs
-     * (position_id, class_id, up_jurusan_id) remain fillable for
-     * admin/picket assignment flows and test fixtures.
-     *
-     * @var list<string>
-     */
-    protected $guarded = ['id', 'role'];
 
     /**
      * Get the attributes that should be cast.
@@ -61,6 +55,15 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        if (strtolower((string) $this->email) === SystemActor::email()) {
+            return;
+        }
+
+        parent::sendPasswordResetNotification($token);
     }
 
     /**

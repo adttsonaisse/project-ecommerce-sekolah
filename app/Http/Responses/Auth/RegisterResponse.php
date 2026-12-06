@@ -13,6 +13,7 @@ class RegisterResponse implements RegisterResponseContract
         Auth::guard(config('fortify.guard', 'web'))->logout();
 
         if ($request->hasSession()) {
+            $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
 

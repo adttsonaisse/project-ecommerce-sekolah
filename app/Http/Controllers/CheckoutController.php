@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\StockMovementSource;
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Events\OrderItemsAwaitingVerification;
 use App\Events\PendingOrderCreated;
 use App\Models\CartItem;
@@ -23,6 +24,7 @@ use App\Support\DeliveryFeeSettings;
 use App\Support\MoneyCalculationService;
 use App\Support\OrderItemCancellation;
 use App\Support\PreOrderRules;
+use App\Support\SellerSanctionService;
 use App\Support\TransactionCode;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Database\QueryException;
@@ -186,7 +188,9 @@ class CheckoutController extends Controller
                     $cartItems = CartItem::query()
                         ->where('user_id', $user->id)
                         ->when($selectedIds !== [], fn ($query) => $query->whereIn('id', $selectedIds))
+                        ->orderBy('product_id')
                         ->orderBy('id')
+                        ->lockForUpdate()
                         ->get();
 
                     if ($cartItems->isEmpty()) {
@@ -343,8 +347,12 @@ class CheckoutController extends Controller
             ->where('slug', $request->query('product'))
             ->firstOrFail();
         abort_unless($product->status === ProductStatus::Approved, 404);
+        abort_if(
+            $product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $product->seller_id),
+            404,
+        );
 
-        $quantity = max(1, (int) $request->integer('quantity', 1));
+        $quantity = min(1000, max(1, (int) $request->integer('quantity', 1)));
         $invalidReasons = PreOrderRules::invalidReasons($product, $quantity);
 
         return [
@@ -412,6 +420,18 @@ class CheckoutController extends Controller
         if ($product->status !== ProductStatus::Approved) {
             throw ValidationException::withMessages([
                 'cart' => "Produk {$product->name} tidak tersedia untuk checkout.",
+            ]);
+        }
+
+        if ($product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $product->seller_id)) {
+            throw ValidationException::withMessages([
+                'cart' => "Produk {$product->name} tidak tersedia karena penjual sedang disuspend.",
+            ]);
+        }
+
+        if ($quantity < 1 || $quantity > 1000) {
+            throw ValidationException::withMessages([
+                'cart' => "Quantity {$product->name} harus antara 1 sampai 1000.",
             ]);
         }
 
@@ -582,6 +602,10 @@ class CheckoutController extends Controller
         $remaining = $quantity;
         $consignments = UpJurusanConsignment::query()
             ->where('product_id', $product->id)
+            ->whereIn('status', [
+                UpJurusanConsignmentStatus::Received->value,
+                UpJurusanConsignmentStatus::Completed->value,
+            ])
             ->when($upJurusanId !== null, fn ($query) => $query->where('up_jurusan_id', $upJurusanId))
             ->whereColumn('received_quantity', '>', 'sold_quantity')
             ->orderBy('id')

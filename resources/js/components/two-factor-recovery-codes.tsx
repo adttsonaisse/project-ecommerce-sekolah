@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,12 +43,6 @@ export default function TwoFactorRecoveryCodes({
             });
         }
     }, [codesAreVisible, recoveryCodesList.length, fetchRecoveryCodes]);
-
-    useEffect(() => {
-        if (!recoveryCodesList.length) {
-            fetchRecoveryCodes();
-        }
-    }, [recoveryCodesList.length, fetchRecoveryCodes]);
 
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
@@ -104,66 +98,69 @@ export default function TwoFactorRecoveryCodes({
                         </Form>
                     )}
                 </div>
-                <div
-                    id="recovery-codes-section"
-                    className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
-                    aria-hidden={!codesAreVisible}
-                >
-                    <div className="mt-3 space-y-3">
-                        {errors?.length ? (
-                            <AlertError errors={errors} />
-                        ) : (
-                            <>
-                                <div
-                                    ref={codesSectionRef}
-                                    className="grid gap-1 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"
-                                    role="list"
-                                    aria-label="Kode pemulihan"
-                                >
-                                    {recoveryCodesList.length ? (
-                                        recoveryCodesList.map((code, index) => (
-                                            <div
-                                                key={index}
-                                                role="listitem"
-                                                className="select-text"
-                                            >
-                                                {code}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="space-y-2"
-                                            aria-label="Memuat kode pemulihan"
-                                        >
-                                            {Array.from(
-                                                { length: 8 },
-                                                (_, index) => (
+                {codesAreVisible && (
+                    <div
+                        id="recovery-codes-section"
+                        className="relative overflow-hidden transition-all duration-300"
+                    >
+                        <div className="mt-3 space-y-3">
+                            {errors?.length ? (
+                                <AlertError errors={errors} />
+                            ) : (
+                                <>
+                                    <div
+                                        ref={codesSectionRef}
+                                        className="grid gap-1 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"
+                                        role="list"
+                                        aria-label="Kode pemulihan"
+                                    >
+                                        {recoveryCodesList.length ? (
+                                            recoveryCodesList.map(
+                                                (code, index) => (
                                                     <div
                                                         key={index}
-                                                        className="h-4 animate-pulse rounded bg-slate-200"
-                                                        aria-hidden="true"
-                                                    />
+                                                        role="listitem"
+                                                        className="select-text"
+                                                    >
+                                                        {code}
+                                                    </div>
                                                 ),
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+                                            )
+                                        ) : (
+                                            <div
+                                                className="space-y-2"
+                                                aria-label="Memuat kode pemulihan"
+                                            >
+                                                {Array.from(
+                                                    { length: 8 },
+                                                    (_, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="h-4 animate-pulse rounded bg-slate-200"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
 
-                                <div className="text-xs leading-4 text-slate-500 select-none">
-                                    <p id="regenerate-warning">
-                                        Tiap kode hanya bisa dipakai sekali dan
-                                        akan terhapus setelah dipakai. Butuh
-                                        kode baru? Klik{' '}
-                                        <span className="font-semibold text-slate-700">
-                                            Buat ulang kode
-                                        </span>{' '}
-                                        di atas.
-                                    </p>
-                                </div>
-                            </>
-                        )}
+                                    <div className="text-xs leading-4 text-slate-500 select-none">
+                                        <p id="regenerate-warning">
+                                            Tiap kode hanya bisa dipakai sekali
+                                            dan akan terhapus setelah dipakai.
+                                            Butuh kode baru? Klik{' '}
+                                            <span className="font-semibold text-slate-700">
+                                                Buat ulang kode
+                                            </span>{' '}
+                                            di atas.
+                                        </p>
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
             </CardContent>
         </Card>
     );

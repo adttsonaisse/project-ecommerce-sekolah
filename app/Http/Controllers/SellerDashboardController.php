@@ -6,6 +6,7 @@ use App\Enums\OrderItemStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductStatus;
+use App\Enums\StockMovementSource;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\UpJurusanStockMovement;
@@ -232,6 +233,7 @@ class SellerDashboardController extends Controller
                 'posSale:id,code',
             ])
             ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
             ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
             ->latest()
             ->limit(5)

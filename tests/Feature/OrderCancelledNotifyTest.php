@@ -109,6 +109,7 @@ it('reaches the seller even for system-side expiry cancellations', function () {
         $systemActor,
         'Otomatis dibatalkan karena melewati batas waktu pembayaran',
         true,
+        isExpiry: true,
     );
 
     expect(Notification::query()

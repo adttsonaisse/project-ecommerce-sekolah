@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -55,13 +56,16 @@ class PaymentTransitionService
                 ],
             );
 
-            OrderPaymentSync::sync($current->order);
-            OrderSettlementService::sync($current->order);
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($current->order_id);
 
-            $current->order->refresh();
+            OrderPaymentSync::sync($lockedOrder);
+            OrderSettlementService::sync($lockedOrder->fresh(['items']));
 
-            if ($current->order->payment_status === PaymentStatus::Paid) {
-                DeliveryFeeService::recordForOrder($current->order, $actor);
+            $lockedOrder->refresh();
+
+            if ($lockedOrder->payment_status === PaymentStatus::Paid) {
+                DeliveryFeeService::recordForOrder($lockedOrder, $actor);
             }
         });
     }
@@ -109,8 +113,11 @@ class PaymentTransitionService
                 ],
             );
 
-            OrderPaymentSync::sync($current->order);
-            OrderSettlementService::sync($current->order);
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($current->order_id);
+
+            OrderPaymentSync::sync($lockedOrder);
+            OrderSettlementService::sync($lockedOrder->fresh(['items']));
 
             OrderItemCancellation::cancelItem(
                 $current->fresh(),

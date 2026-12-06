@@ -98,7 +98,11 @@ class BuyerProductDetailController extends Controller
                 ->exists();
         }
 
-        $canReview = $viewer !== null && $hasCompletedPurchase && $myReview === null;
+        $isProductOwner = $viewer !== null
+            && $product->seller_id !== null
+            && (int) $product->seller_id === (int) $viewer->id;
+
+        $canReview = $viewer !== null && ! $isProductOwner && $hasCompletedPurchase && $myReview === null;
 
         $reviews = Review::query()
             ->where('product_id', $product->id)

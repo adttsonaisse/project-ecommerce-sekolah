@@ -287,23 +287,29 @@ class AdminJurusanUpJurusanController extends Controller
 
         abort_unless($upJurusan->admin_jurusan_id === $adminJurusan->id, 403);
 
-        ActorLifecycle::assertCanReassignPicket($upJurusan);
-        $this->authorize('reassignPicket', $upJurusan);
+        DB::transaction(function () use ($upJurusan): void {
+            /** @var UpJurusan $locked */
+            $locked = UpJurusan::query()->lockForUpdate()->findOrFail($upJurusan->id);
 
-        $picket = User::query()
-            ->where('role', UserRole::PicketOfficer)
-            ->where('up_jurusan_id', $upJurusan->id)
-            ->first();
+            ActorLifecycle::assertCanReassignPicket($locked);
+            $this->authorize('reassignPicket', $locked);
 
-        if ($picket === null) {
-            throw ValidationException::withMessages([
-                'picket_id' => 'UP Jurusan ini belum memiliki picket officer.',
-            ])->redirectTo(route('admin-jurusan.up-jurusan.index'));
-        }
+            $picket = User::query()
+                ->where('role', UserRole::PicketOfficer)
+                ->where('up_jurusan_id', $locked->id)
+                ->lockForUpdate()
+                ->first();
 
-        // up_jurusan_id is not mass-assignable; assign explicitly.
-        $picket->up_jurusan_id = null;
-        $picket->save();
+            if ($picket === null) {
+                throw ValidationException::withMessages([
+                    'picket_id' => 'UP Jurusan ini belum memiliki picket officer.',
+                ])->redirectTo(route('admin-jurusan.up-jurusan.index'));
+            }
+
+            // up_jurusan_id is not mass-assignable; assign explicitly.
+            $picket->up_jurusan_id = null;
+            $picket->save();
+        });
 
         return to_route('admin-jurusan.up-jurusan.index')
             ->with('success', 'Picket officer berhasil dilepas.');
@@ -316,10 +322,15 @@ class AdminJurusanUpJurusanController extends Controller
 
         abort_unless($upJurusan->admin_jurusan_id === $adminJurusan->id, 403);
 
-        ActorLifecycle::assertCanDeleteUpJurusan($upJurusan);
-        $this->authorize('delete', $upJurusan);
+        DB::transaction(function () use ($upJurusan): void {
+            /** @var UpJurusan $locked */
+            $locked = UpJurusan::query()->lockForUpdate()->findOrFail($upJurusan->id);
 
-        $upJurusan->delete();
+            ActorLifecycle::assertCanDeleteUpJurusan($locked);
+            $this->authorize('delete', $locked);
+
+            $locked->delete();
+        });
 
         return to_route('admin-jurusan.up-jurusan.index')
             ->with('success', 'UP Jurusan berhasil dihapus.');
@@ -355,8 +366,12 @@ class AdminJurusanUpJurusanController extends Controller
             $picket->up_jurusan_id = $upJurusan->id;
             $picket->save();
         } catch (UniqueConstraintViolationException) {
+            $emailExists = User::query()->where('email', $validated['email'])->exists();
+
             throw ValidationException::withMessages([
-                'email' => 'UP Jurusan ini sudah memiliki satu picket officer.',
+                'email' => $emailExists
+                    ? 'Email sudah digunakan oleh akun lain.'
+                    : 'UP Jurusan ini sudah memiliki satu picket officer.',
             ])->redirectTo(route('admin-jurusan.picket-officer.create'));
         }
 

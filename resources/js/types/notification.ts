@@ -3,13 +3,20 @@ export type NotificationType =
     | 'order' // Buyer/Seller orders
     | 'stock' // Low stock warnings
     | 'product' // Product approvals/moderation
+    | 'review' // Review submissions/moderation
     | 'payment' // Payment confirmations (future)
     | 'system' // System maintenance/announcements (future)
     | 'promotion'; // Promotional messages (future)
 
 // Icon name mapping (matches lucide-react icon names)
 export type NotificationIconName =
-    'ShoppingCart' | 'Boxes' | 'Package' | 'CreditCard' | 'Settings' | 'Gift';
+    | 'ShoppingCart'
+    | 'Boxes'
+    | 'Package'
+    | 'MessageSquare'
+    | 'CreditCard'
+    | 'Settings'
+    | 'Gift';
 
 // Configuration for each notification type
 export interface NotificationTypeConfig {
@@ -73,6 +80,13 @@ export const NOTIFICATION_TYPE_STYLE: Record<
         iconBg: '#ECFDF3',
         iconColor: '#16A34A',
     },
+    review: {
+        accent: '#0284C7',
+        bg: '#F0F9FF',
+        border: '#BAE6FD',
+        iconBg: '#F0F9FF',
+        iconColor: '#0284C7',
+    },
     system: {
         accent: '#64748B',
         bg: '#F8FAFC',
@@ -101,6 +115,11 @@ export const NOTIFICATION_TYPE_CONFIG: Record<
         icon: 'Package',
         accentColor: NOTIFICATION_TYPE_STYLE.product.accent,
         label: 'Produk',
+    },
+    review: {
+        icon: 'MessageSquare',
+        accentColor: NOTIFICATION_TYPE_STYLE.review.accent,
+        label: 'Ulasan',
     },
     payment: {
         icon: 'CreditCard',

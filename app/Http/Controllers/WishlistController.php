@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductStatus;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Support\CatalogProductPayload;
+use App\Support\SellerSanctionService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +24,12 @@ class WishlistController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $suspendedSellers = SellerSanctionService::suspendedSellerIds();
+
         $products = Product::query()
             ->tap(fn ($q) => $this->payload->cardRelations($q, $user))
+            ->where('status', ProductStatus::Approved)
+            ->when($suspendedSellers !== [], fn ($q) => $q->where(fn ($qq) => $qq->whereNull('seller_id')->orWhereNotIn('seller_id', $suspendedSellers)))
             ->whereHas('wishlists', fn ($q) => $q->where('user_id', $user->id))
             ->orderByDesc(Wishlist::select('created_at')->whereColumn('product_id', 'products.id')->where('user_id', $user->id))
             ->paginate(12)
@@ -55,6 +61,12 @@ class WishlistController extends Controller
 
             $payload = ['is_wishlisted' => false, 'message' => 'Dihapus dari wishlist.'];
         } else {
+            abort_unless($product->status === ProductStatus::Approved, 404);
+            abort_if(
+                $product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $product->seller_id),
+                404,
+            );
+
             try {
                 Wishlist::query()->create([
                     'user_id' => $user->id,

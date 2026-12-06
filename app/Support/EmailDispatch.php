@@ -32,16 +32,6 @@ class EmailDispatch
             return false;
         }
 
-        if (! Cache::add(self::cacheKey($userId, $key), true, now()->addDay())) {
-            Log::info('Email skipped as duplicate', [
-                'user_id' => $userId,
-                'type' => $type,
-                'key' => $key,
-            ]);
-
-            return false;
-        }
-
         $user = User::query()->select(['id', 'name', 'email'])->find($userId);
 
         $email = (string) ($user->email ?? '');
@@ -55,14 +45,44 @@ class EmailDispatch
             return false;
         }
 
-        $href = $attributes['href'] ?? null;
+        $cacheKey = self::cacheKey($userId, $key);
 
-        Mail::to($email)->queue(new ImportantNotificationMail(
-            recipientName: $user->name,
-            notificationTitle: $attributes['title'],
-            notificationDescription: (string) ($attributes['description'] ?? ''),
-            actionUrl: is_string($href) && $href !== '' ? url($href) : null,
-        ));
+        if (! Cache::add($cacheKey, true, now()->addDay())) {
+            Log::info('Email skipped as duplicate', [
+                'user_id' => $userId,
+                'type' => $type,
+                'key' => $key,
+            ]);
+
+            return false;
+        }
+
+        $href = $attributes['href'] ?? null;
+        $actionUrl = null;
+
+        if (is_string($href) && $href !== '') {
+            $candidate = str_starts_with($href, '/') && ! str_starts_with($href, '//')
+                ? url($href)
+                : $href;
+            $appPrefix = rtrim((string) config('app.url'), '/').'/';
+
+            if (str_starts_with($candidate, $appPrefix)) {
+                $actionUrl = $candidate;
+            }
+        }
+
+        try {
+            Mail::to($email)->queue(new ImportantNotificationMail(
+                recipientName: $user->name,
+                notificationTitle: $attributes['title'],
+                notificationDescription: (string) ($attributes['description'] ?? ''),
+                actionUrl: $actionUrl,
+            ));
+        } catch (\Throwable $exception) {
+            Cache::forget($cacheKey);
+
+            throw $exception;
+        }
 
         return true;
     }

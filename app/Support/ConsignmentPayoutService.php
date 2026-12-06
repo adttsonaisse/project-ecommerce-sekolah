@@ -26,6 +26,12 @@ class ConsignmentPayoutService
         int $amount,
         ?string $note = null,
     ): UpJurusanPayout {
+        if ($amount < 1) {
+            throw ValidationException::withMessages([
+                'amount' => 'Jumlah pencairan minimal Rp 1.',
+            ]);
+        }
+
         return DB::transaction(function () use ($consignment, $adminJurusan, $amount, $note) {
             /** @var UpJurusanConsignment $current */
             $current = UpJurusanConsignment::query()

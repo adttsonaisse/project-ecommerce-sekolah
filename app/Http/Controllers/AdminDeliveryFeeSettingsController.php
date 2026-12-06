@@ -22,8 +22,8 @@ class AdminDeliveryFeeSettingsController extends Controller
     {
         $validated = $request->validate([
             'tiers' => ['required', 'array', 'min:1', 'max:'.DeliveryFeeSettings::MAX_TIERS],
-            'tiers.*.min_spend' => ['required', 'integer', 'min:0'],
-            'tiers.*.fee' => ['required', 'integer', 'min:0'],
+            'tiers.*.min_spend' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'tiers.*.fee' => ['required', 'integer', 'min:0', 'max:100000000'],
         ]);
 
         $tiers = [];

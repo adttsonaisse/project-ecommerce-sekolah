@@ -6,6 +6,7 @@ use App\Enums\ProductSalesMethod;
 use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\CartItem;
+use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -137,7 +138,7 @@ test('checkout allows self-purchase of own product without seller notification',
 
     $order = Order::query()->where('user_id', $seller->id)->sole();
     expect($order->items()->count())->toBe(1)
-        ->and(\App\Models\Notification::query()->where('key', 'like', "order-pending:{$order->id}:%")->count())->toBe(0);
+        ->and(Notification::query()->where('key', 'like', "order-pending:{$order->id}:%")->count())->toBe(0);
 });
 
 test('checkout enforces buy now quantity max 1000', function () {

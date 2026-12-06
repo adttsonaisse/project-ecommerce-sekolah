@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Enums\UserRole;
 use App\Models\Position;
 use App\Models\User;
+use App\Support\SystemActor;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,10 @@ class CreateNewUser implements CreatesNewUsers
         ]);
 
         $validator->after(function ($validator) use ($input) {
+            if (strtolower(trim((string) ($input['email'] ?? ''))) === SystemActor::email()) {
+                $validator->errors()->add('email', __('Email ini tidak tersedia untuk pendaftaran.'));
+            }
+
             $studentPositionId = Position::query()
                 ->where('code', Position::STUDENT)
                 ->value('id');

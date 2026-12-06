@@ -4,6 +4,7 @@ import {
     Boxes,
     CreditCard,
     Gift,
+    MessageSquare,
     Package,
     Settings,
     ShoppingCart,
@@ -13,6 +14,7 @@ import { createElement, useState } from 'react';
 import { toast } from 'sonner';
 
 import { formatNotificationTimestamp } from '@/lib/formatNotificationTimestamp';
+import { safeInternalHref } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { destroy as destroyNotification } from '@/routes/notifications';
 import {
@@ -25,6 +27,7 @@ const typeIcons = {
     order: ShoppingCart,
     stock: Boxes,
     product: Package,
+    review: MessageSquare,
     payment: CreditCard,
     system: Settings,
     promotion: Gift,
@@ -57,6 +60,7 @@ export function HeaderNotificationItem({
     const label = config?.label ?? 'Notifikasi';
     const iconBg = style?.iconBg ?? '#F1F5F9';
     const iconColor = style?.iconColor ?? accent;
+    const safeHref = safeInternalHref(notification.href, '/notifications');
     const [navigating, setNavigating] = useState(false);
 
     const dismiss = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -90,7 +94,7 @@ export function HeaderNotificationItem({
                 preserveScroll: true,
                 onFinish: () => {
                     setNavigating(false);
-                    router.visit(notification.href);
+                    router.visit(safeHref);
                 },
             },
         );
@@ -157,7 +161,7 @@ export function HeaderNotificationItem({
             </button>
 
             <Link
-                href={notification.href}
+                href={safeHref}
                 onClick={handleClick}
                 className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[10px] pr-8 outline-none focus-visible:ring-2 focus-visible:ring-[rgba(0,128,255,0.45)] focus-visible:ring-offset-2"
             >

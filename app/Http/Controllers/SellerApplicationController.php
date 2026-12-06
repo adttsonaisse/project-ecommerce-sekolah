@@ -8,6 +8,7 @@ use App\Events\SellerApplicationPending;
 use App\Models\SellerApplication;
 use App\Models\User;
 use App\Support\ActorLifecycle;
+use App\Support\BuyerSanctionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,14 +56,9 @@ class SellerApplicationController extends Controller
             abort(403);
         }
 
-        $hasPendingApplication = SellerApplication::query()
-            ->where('user_id', $user->id)
-            ->where('status', SellerApplication::PENDING)
-            ->exists();
-
-        if ($hasPendingApplication) {
+        if (BuyerSanctionService::activeCheckoutBlocker($user) !== null) {
             throw ValidationException::withMessages([
-                'store_name' => 'Pengajuan seller kamu masih menunggu review admin.',
+                'store_name' => 'Akun dengan sanksi aktif tidak dapat mengajukan diri menjadi seller.',
             ]);
         }
 
@@ -73,16 +69,26 @@ class SellerApplicationController extends Controller
             'reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        SellerApplication::query()->create([
-            ...$validated,
-            'user_id' => $user->id,
-            'status' => SellerApplication::PENDING,
-        ]);
+        $application = DB::transaction(function () use ($user, $validated): SellerApplication {
+            User::query()->lockForUpdate()->findOrFail($user->id);
 
-        $application = SellerApplication::query()
-            ->where('user_id', $user->id)
-            ->latest()
-            ->first();
+            $hasPendingApplication = SellerApplication::query()
+                ->where('user_id', $user->id)
+                ->where('status', SellerApplication::PENDING)
+                ->exists();
+
+            if ($hasPendingApplication) {
+                throw ValidationException::withMessages([
+                    'store_name' => 'Pengajuan seller kamu masih menunggu review admin.',
+                ]);
+            }
+
+            return SellerApplication::query()->create([
+                ...$validated,
+                'user_id' => $user->id,
+                'status' => SellerApplication::PENDING,
+            ]);
+        });
 
         SellerApplicationPending::dispatch(
             applicationId: $application->id,

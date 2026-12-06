@@ -447,6 +447,7 @@ class OrderLivenessService
                         $actor,
                         'Otomatis dibatalkan karena melewati batas waktu pembayaran',
                         true,
+                        isExpiry: true,
                     );
                     $cancelled++;
                     $orderCancelled = true;

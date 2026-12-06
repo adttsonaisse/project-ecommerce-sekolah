@@ -51,7 +51,7 @@ class AdminOrderController extends Controller
             adminId: $admin->id,
             type: 'order',
             title: "Pesanan {$order->code} dibatalkan",
-            description: 'Total: Rp '.number_format($order->total_price, 0, ',', '.').''.$validated['cancel_reason'],
+            description: 'Total: Rp '.number_format($order->total_price, 0, ',', '.').(($validated['cancel_reason'] ?? null) !== null ? ' Alasan: '.$validated['cancel_reason'] : ''),
             href: route('admin.orders.index', false),
             data: [
                 'order_id' => $order->id,
@@ -183,16 +183,17 @@ class AdminOrderController extends Controller
             ->withCount('items');
 
         if ($search = $validated['q'] ?? null) {
-            $query->where(function ($q) use ($search) {
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($search, $escaped) {
                 $looksLikeCode = str_contains($search, '-');
 
                 $q->when(is_numeric($search), fn ($query) => $query->where('id', (int) $search))
-                    ->when($looksLikeCode, fn ($query) => $query->orWhere('code', 'like', "%{$search}%"))
+                    ->when($looksLikeCode, fn ($query) => $query->orWhere('code', 'like', "%{$escaped}%"))
                     ->orWhereHas('user', fn ($user) => $user
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%"))
+                        ->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('email', 'like', "%{$escaped}%"))
                     ->orWhereHas('items', fn ($item) => $item
-                        ->where('product_name', 'like', "%{$search}%"));
+                        ->where('product_name', 'like', "%{$escaped}%"));
             });
         }
 

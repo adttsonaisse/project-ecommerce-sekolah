@@ -10,6 +10,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
+use App\Models\UpJurusanDailyReport;
+use App\Models\UpJurusanPayout;
+use App\Models\UpJurusanPosSale;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -154,6 +158,12 @@ class ActorLifecycle
             ]);
         }
 
+        if (BuyerSanctionService::activeCheckoutBlocker($user) !== null) {
+            throw ValidationException::withMessages([
+                'application' => 'Pengajuan seller tidak dapat disetujui selama akun memiliki sanksi aktif.',
+            ]);
+        }
+
         if (self::userHasActiveOrders($user)) {
             throw ValidationException::withMessages([
                 'application' => 'Pengajuan seller tidak dapat disetujui selama buyer masih memiliki pesanan aktif.',
@@ -207,6 +217,29 @@ class ActorLifecycle
                     'password' => 'Akun admin jurusan tidak dapat dihapus selama UP Jurusan masih memiliki transaksi aktif.',
                 ]);
             }
+        }
+
+        if ($user->role === UserRole::Admin && User::query()->where('role', UserRole::Admin)->count() <= 1) {
+            throw ValidationException::withMessages([
+                'password' => 'Akun admin terakhir tidak dapat dihapus.',
+            ]);
+        }
+
+        $hasFinancialHistory = Order::query()->where('user_id', $user->id)->exists()
+            || UpJurusan::query()->where('admin_jurusan_id', $user->id)->exists()
+            || UpJurusanConsignment::query()->where('seller_id', $user->id)->exists()
+            || UpJurusanPayout::query()
+                ->where('seller_id', $user->id)
+                ->orWhere('user_id', $user->id)
+                ->exists()
+            || UpJurusanStockMovement::query()->where('user_id', $user->id)->exists()
+            || UpJurusanPosSale::query()->where('user_id', $user->id)->exists()
+            || UpJurusanDailyReport::query()->where('user_id', $user->id)->exists();
+
+        if ($hasFinancialHistory) {
+            throw ValidationException::withMessages([
+                'password' => 'Akun tidak dapat dihapus karena masih memiliki riwayat transaksi keuangan.',
+            ]);
         }
     }
 

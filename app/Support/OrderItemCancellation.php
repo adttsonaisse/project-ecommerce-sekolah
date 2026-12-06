@@ -7,6 +7,7 @@ use App\Enums\OrderItemStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SellerViolationType;
 use App\Enums\StockMovementSource;
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Events\OrderItemCancelled;
 use App\Models\Order;
@@ -27,9 +28,11 @@ class OrderItemCancellation
         User $actor,
         ?string $reason = null,
         bool $force = false,
+        bool $isExpiry = false,
+        bool $asBuyer = false,
     ): void {
-        DB::transaction(function () use ($item, $actor, $reason, $force) {
-            self::cancelItemWithinTransaction($item->id, $actor, $reason, $force);
+        DB::transaction(function () use ($item, $actor, $reason, $force, $isExpiry, $asBuyer) {
+            self::cancelItemWithinTransaction($item->id, $actor, $reason, $force, $isExpiry, $asBuyer);
         });
     }
 
@@ -43,8 +46,9 @@ class OrderItemCancellation
         ?string $reason = null,
         bool $force = false,
         bool $clearOrderFlags = false,
+        bool $asBuyer = false,
     ): array {
-        return DB::transaction(function () use ($order, $actor, $reason, $force, $clearOrderFlags) {
+        return DB::transaction(function () use ($order, $actor, $reason, $force, $clearOrderFlags, $asBuyer) {
             /** @var Order $current */
             $current = Order::query()
                 ->with([
@@ -58,12 +62,13 @@ class OrderItemCancellation
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
-            $hadInProduction = $current->items
+            $cancellableItems = $current->items
+                ->filter(fn (OrderItem $item) => self::prohibitedCancellationReason($item, $actor, $force, $asBuyer) === null);
+
+            $hadInProduction = $cancellableItems
                 ->contains(fn (OrderItem $item) => $item->status === OrderItemStatus::InProduction);
 
-            $cancellableIds = $current->items
-                ->filter(fn (OrderItem $item) => self::prohibitedCancellationReason($item, $actor, $force) === null)
-                ->pluck('id');
+            $cancellableIds = $cancellableItems->pluck('id');
 
             if ($cancellableIds->isEmpty()) {
                 $allCancelled = $current->items
@@ -77,7 +82,7 @@ class OrderItemCancellation
             }
 
             foreach ($cancellableIds as $itemId) {
-                self::cancelItemWithinTransaction((int) $itemId, $actor, $reason, $force);
+                self::cancelItemWithinTransaction((int) $itemId, $actor, $reason, $force, isExpiry: false, asBuyer: $asBuyer);
             }
 
             DomainEventService::record(
@@ -108,6 +113,8 @@ class OrderItemCancellation
         User $actor,
         ?string $reason,
         bool $force,
+        bool $isExpiry = false,
+        bool $asBuyer = false,
     ): void {
         /** @var OrderItem $current */
         $current = OrderItem::query()
@@ -122,13 +129,11 @@ class OrderItemCancellation
             return;
         }
 
-        self::assertCanCancel($current, $actor, $force);
+        self::assertCanCancel($current, $actor, $force, $asBuyer);
         self::restock($current, $actor);
 
         $restoredQuantity = (int) $current->quantity;
         $previousStatus = $current->status;
-        $isExpiry = is_string($reason)
-            && str_contains($reason, 'melewati batas waktu pembayaran');
 
         $current->update([
             'status' => OrderItemStatus::Cancelled,
@@ -166,7 +171,8 @@ class OrderItemCancellation
                 order: $current->order,
                 description: 'Pesanan tidak dibayar sampai batas waktu '.self::UNPAID_EXPIRY_HOURS.' jam',
             );
-        } elseif ($actor->role === UserRole::Seller
+        } elseif (! $asBuyer
+            && $actor->role === UserRole::Seller
             && (int) ($current->product->seller_id ?? 0) === (int) $actor->id
         ) {
             $wasInProduction = in_array($previousStatus, [
@@ -187,17 +193,37 @@ class OrderItemCancellation
         OrderPaymentSync::sync($current->order);
         OrderSettlementService::sync($current->order->fresh(['items']));
 
-        OrderItemCancelled::dispatch(
-            orderItemId: $current->id,
-            orderId: $current->order_id,
-            productName: $current->product_name,
-            sellerId: (int) ($current->product->seller_id ?? 0),
-            buyerId: (int) $current->order->user_id,
-            actorId: $actor->id,
-            actorRole: $actor->role->value,
-            reason: $reason,
-            isExpiry: $isExpiry,
-        );
+        $itemIdVal = $current->id;
+        $orderIdVal = $current->order_id;
+        $productName = $current->product_name;
+        $sellerId = (int) ($current->product->seller_id ?? 0);
+        $buyerId = (int) $current->order->user_id;
+        $actorId = $actor->id;
+        $actorRole = $actor->role->value;
+
+        DB::afterCommit(static function () use (
+            $itemIdVal,
+            $orderIdVal,
+            $productName,
+            $sellerId,
+            $buyerId,
+            $actorId,
+            $actorRole,
+            $reason,
+            $isExpiry,
+        ): void {
+            OrderItemCancelled::dispatch(
+                orderItemId: $itemIdVal,
+                orderId: $orderIdVal,
+                productName: $productName,
+                sellerId: $sellerId,
+                buyerId: $buyerId,
+                actorId: $actorId,
+                actorRole: $actorRole,
+                reason: $reason,
+                isExpiry: $isExpiry,
+            );
+        });
 
         $order = $current->order->fresh(['items']);
         if ($order->items->every(fn (OrderItem $orderItem) => $orderItem->status === OrderItemStatus::Cancelled)) {
@@ -211,9 +237,9 @@ class OrderItemCancellation
         }
     }
 
-    public static function assertCanCancel(OrderItem $item, User $actor, bool $force = false): void
+    public static function assertCanCancel(OrderItem $item, User $actor, bool $force = false, bool $asBuyer = false): void
     {
-        $prohibitedReason = self::prohibitedCancellationReason($item, $actor, $force);
+        $prohibitedReason = self::prohibitedCancellationReason($item, $actor, $force, $asBuyer);
 
         if ($prohibitedReason !== null) {
             throw ValidationException::withMessages([
@@ -226,7 +252,7 @@ class OrderItemCancellation
      * Single source of truth for item cancellability. Returns the message that
      * would block cancellation, or null when the item may be cancelled.
      */
-    private static function prohibitedCancellationReason(OrderItem $item, User $actor, bool $force): ?string
+    private static function prohibitedCancellationReason(OrderItem $item, User $actor, bool $force, bool $asBuyer = false): ?string
     {
         if ($item->status === OrderItemStatus::Cancelled) {
             return 'Item pesanan sudah dibatalkan.';
@@ -244,6 +270,10 @@ class OrderItemCancellation
             return $actor->role === UserRole::Admin
                 ? null
                 : 'Hanya admin yang dapat memaksa pembatalan item ini.';
+        }
+
+        if ($asBuyer) {
+            return self::buyerProhibitedCancellationReason($item, $actor);
         }
 
         return match ($actor->role) {
@@ -301,6 +331,10 @@ class OrderItemCancellation
             || UpJurusanConsignment::query()
                 ->where('product_id', $product->id)
                 ->where('up_jurusan_id', $actor->up_jurusan_id)
+                ->whereNotIn('status', [
+                    UpJurusanConsignmentStatus::Rejected->value,
+                    UpJurusanConsignmentStatus::Cancelled->value,
+                ])
                 ->exists();
 
         if (! $assigned) {

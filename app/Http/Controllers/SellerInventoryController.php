@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,9 +32,10 @@ class SellerInventoryController extends Controller
             ->where('seller_id', $seller->id);
 
         if ($search = $validated['q'] ?? null) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('slug', 'like', "%{$escaped}%");
             });
         }
 
@@ -112,9 +114,14 @@ class SellerInventoryController extends Controller
             abort(403);
         }
 
-        $product->update([
-            'stock' => $request->integer('stock'),
-        ]);
+        DB::transaction(function () use ($request, $product): void {
+            /** @var Product $locked */
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+
+            $locked->update([
+                'stock' => $request->integer('stock'),
+            ]);
+        });
 
         return to_route('seller.inventory.index')
             ->with('success', 'Stok produk berhasil diperbarui.');

@@ -27,10 +27,11 @@ class AdminProductController extends Controller
             ->withCount('orderItems');
 
         if ($search = $validated['q'] ?? null) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%")
-                    ->orWhereHas('seller', fn ($seller) => $seller->where('name', 'like', "%{$search}%"));
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('slug', 'like', "%{$escaped}%")
+                    ->orWhereHas('seller', fn ($seller) => $seller->where('name', 'like', "%{$escaped}%"));
             });
         }
 

@@ -69,11 +69,15 @@ class BuyerOrderController extends Controller
         DB::transaction(function () use ($order) {
             /** @var Order $current */
             $current = Order::query()
-                ->with('items:id,order_id,status,payment_status')
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
-            $sentItems = $current->items
+            $lockedItems = OrderItem::query()
+                ->where('order_id', $current->id)
+                ->lockForUpdate()
+                ->get(['id', 'order_id', 'status', 'payment_status']);
+
+            $sentItems = $lockedItems
                 ->filter(fn (OrderItem $item) => $item->status === OrderItemStatus::Sent);
 
             if ($sentItems->isEmpty()) {
@@ -88,6 +92,8 @@ class BuyerOrderController extends Controller
 
             OrderItem::query()
                 ->whereIn('id', $sentItems->pluck('id'))
+                ->where('status', OrderItemStatus::Sent)
+                ->where('payment_status', PaymentStatus::Paid)
                 ->update(['status' => OrderItemStatus::Completed, 'status_changed_at' => now()]);
 
             OrderSettlementService::sync($current->fresh(['items']));
@@ -112,6 +118,7 @@ class BuyerOrderController extends Controller
             $order,
             $buyer,
             $validated['cancel_reason'] ?? 'Dibatalkan oleh pembeli',
+            asBuyer: true,
         );
 
         $hadInProduction = $result['had_in_production'];
@@ -160,7 +167,9 @@ class BuyerOrderController extends Controller
             'cancelled_at' => $order->cancelled_at?->toIso8601String(),
             'cancel_reason' => $order->cancel_reason,
             'cancellable_items' => $order->items
-                ->filter(fn (OrderItem $item) => $item->payment_status !== PaymentStatus::Paid)
+                ->filter(fn (OrderItem $item) => $item->status !== OrderItemStatus::Cancelled
+                    && $item->status !== OrderItemStatus::Completed
+                    && $item->payment_status !== PaymentStatus::Paid)
                 ->map(fn (OrderItem $item) => [
                     'id' => $item->id,
                     'name' => $item->product_name,

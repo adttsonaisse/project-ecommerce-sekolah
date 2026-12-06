@@ -49,6 +49,6 @@ class ProductImageController extends Controller
             return false;
         }
 
-        return str_starts_with($path, 'products/');
+        return preg_match('#^products/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$#i', $path) === 1;
     }
 }

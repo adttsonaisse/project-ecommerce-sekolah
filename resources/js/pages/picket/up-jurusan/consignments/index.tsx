@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     CreditCard,
     Loader2,
@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { safeInternalHref } from '@/lib/url';
 
 type PosProduct = {
     id: number;
@@ -205,10 +206,15 @@ export default function PicketUpJurusanConsignments({
                                         size="sm"
                                         className="rounded-full bg-emerald-600 hover:bg-emerald-700"
                                     >
-                                        <a href={flash.receipt_url}>
+                                        <Link
+                                            href={safeInternalHref(
+                                                flash.receipt_url,
+                                                '/picket/pos',
+                                            )}
+                                        >
                                             <ReceiptText className="size-4" />
                                             Lihat Nota
-                                        </a>
+                                        </Link>
                                     </Button>
                                 </AlertDescription>
                             </Alert>

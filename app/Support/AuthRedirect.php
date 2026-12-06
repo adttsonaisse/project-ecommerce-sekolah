@@ -58,7 +58,12 @@ class AuthRedirect
 
         $path = $parts['path'] ?? '/';
 
-        if (! str_starts_with($path, '/')) {
+        if (
+            ! str_starts_with($path, '/')
+            || str_starts_with($path, '//')
+            || str_contains($path, '\\')
+            || preg_match('/[\x00-\x1F\x7F]/', $path) === 1
+        ) {
             return null;
         }
 
@@ -71,20 +76,22 @@ class AuthRedirect
     {
         $pathOnly = parse_url($path, PHP_URL_PATH) ?: '/';
 
-        return match ($pathOnly) {
-            route('dashboard', absolute: false) => $user?->role === UserRole::Admin,
-            route('admin-jurusan.dashboard', absolute: false) => $user?->role === UserRole::AdminJurusan,
-            route('admin-jurusan.up-jurusan.index', absolute: false) => $user?->role === UserRole::AdminJurusan,
-            route('admin-jurusan.consignments.index', absolute: false) => $user?->role === UserRole::AdminJurusan,
-            route('admin-jurusan.reports.index', absolute: false) => $user?->role === UserRole::AdminJurusan,
-            route('seller.dashboard', absolute: false) => $user?->role === UserRole::Seller,
-            route('picket.dashboard', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            route('picket.receiving', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            route('picket.pos', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            route('picket.orders', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            route('picket.reports', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            route('picket.up-jurusan.consignments.index', absolute: false) => $user?->role === UserRole::PicketOfficer,
-            default => true,
-        };
+        if ($pathOnly === '/dashboard' || $pathOnly === '/admin' || str_starts_with($pathOnly, '/admin/')) {
+            return $user?->role === UserRole::Admin;
+        }
+
+        if ($pathOnly === '/admin-jurusan' || str_starts_with($pathOnly, '/admin-jurusan/')) {
+            return $user?->role === UserRole::AdminJurusan;
+        }
+
+        if ($pathOnly === '/seller' || str_starts_with($pathOnly, '/seller/')) {
+            return $user?->role === UserRole::Seller;
+        }
+
+        if ($pathOnly === '/picket' || str_starts_with($pathOnly, '/picket/')) {
+            return $user?->role === UserRole::PicketOfficer;
+        }
+
+        return true;
     }
 }

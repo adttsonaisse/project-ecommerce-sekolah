@@ -49,6 +49,7 @@ class Sanction extends Model
     public function isActive(): bool
     {
         return $this->status === SanctionStatus::Active
+            && ! $this->starts_at->isFuture()
             && ($this->ends_at === null || $this->ends_at->isFuture());
     }
 

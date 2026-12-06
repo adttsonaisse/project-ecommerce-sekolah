@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\OrderItemStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\StockMovementSource;
 use App\Events\OrderItemStatusChanged;
 use App\Events\OrderPaymentApproved;
 use App\Http\Requests\Seller\UpdateOrderItemStatusRequest;
@@ -54,6 +55,7 @@ class SellerOrderController extends Controller
             ->selectRaw("'offline' as source")
             ->selectRaw('up_jurusan_stock_movements.created_at')
             ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
             ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id));
 
         if ($search !== null) {
@@ -210,6 +212,7 @@ class SellerOrderController extends Controller
         $movement = UpJurusanStockMovement::query()
             ->whereKey($movement->id)
             ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
             ->whereHas('consignment', fn ($query) => $query->where('seller_id', $seller->id))
             ->firstOrFail();
 
@@ -250,7 +253,7 @@ class SellerOrderController extends Controller
         DB::transaction(function () use ($orderItem, $newStatus, $seller) {
             /** @var OrderItem $current */
             $current = OrderItem::query()
-                ->with('order:id')
+                ->with(['order:id,user_id', 'order.user:id,name'])
                 ->lockForUpdate()
                 ->findOrFail($orderItem->id);
 

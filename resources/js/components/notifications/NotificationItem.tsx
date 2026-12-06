@@ -1,6 +1,7 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { formatNotificationTimestamp } from '@/lib/formatNotificationTimestamp';
+import { safeInternalHref } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { destroy as destroyNotification } from '@/routes/notifications';
 import { NOTIFICATION_TYPE_CONFIG } from '@/types/notification';
@@ -26,8 +27,10 @@ export function NotificationItem({
 }: NotificationItemProps) {
     const configType =
         notification.type as keyof typeof NOTIFICATION_TYPE_CONFIG;
-    const config = NOTIFICATION_TYPE_CONFIG[configType];
+    const config =
+        NOTIFICATION_TYPE_CONFIG[configType] ?? NOTIFICATION_TYPE_CONFIG.system;
     const accentColor = config.accentColor;
+    const safeHref = safeInternalHref(notification.href, '/notifications');
     const [navigating, setNavigating] = useState(false);
 
     const handleDismissClick = (e: React.MouseEvent) => {
@@ -59,10 +62,10 @@ export function NotificationItem({
                 preserveScroll: true,
                 onSuccess: () => {
                     onMarkAsRead(notification.key);
-                    router.visit(notification.href);
+                    router.visit(safeHref);
                 },
                 onError: () => {
-                    router.visit(notification.href);
+                    router.visit(safeHref);
                 },
                 onFinish: () => {
                     setNavigating(false);
@@ -72,8 +75,8 @@ export function NotificationItem({
     };
 
     return (
-        <a
-            href={notification.href}
+        <Link
+            href={safeHref}
             onClick={handleClick}
             className={cn(
                 'group flex items-start gap-3 p-4 transition-all duration-200',
@@ -182,6 +185,6 @@ export function NotificationItem({
                     )}
                 </>
             )}
-        </a>
+        </Link>
     );
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductStatus;
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\CatalogProductPayload;
@@ -39,7 +40,12 @@ class BuyerCatalogController extends Controller
                     ->where(fn ($query) => $query
                         ->where('fulfillment_type', ProductFulfillmentType::PreOrder)
                         ->orWhere('stock', '>', 0)
-                        ->orWhereHas('upJurusanConsignments', fn ($query) => $query->whereColumn('received_quantity', '>', 'sold_quantity'))))
+                        ->orWhereHas('upJurusanConsignments', fn ($query) => $query
+                            ->whereIn('status', [
+                                UpJurusanConsignmentStatus::Received->value,
+                                UpJurusanConsignmentStatus::Completed->value,
+                            ])
+                            ->whereColumn('received_quantity', '>', 'sold_quantity'))))
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug'])
                 ->map(fn (Category $category) => [
@@ -57,12 +63,21 @@ class BuyerCatalogController extends Controller
                 ->where(fn ($query) => $query
                     ->where('fulfillment_type', ProductFulfillmentType::PreOrder)
                     ->orWhere('stock', '>', 0)
-                    ->orWhereHas('upJurusanConsignments', fn ($query) => $query->whereColumn('received_quantity', '>', 'sold_quantity')))
-                ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                    $query
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                }))
+                    ->orWhereHas('upJurusanConsignments', fn ($query) => $query
+                        ->whereIn('status', [
+                            UpJurusanConsignmentStatus::Received->value,
+                            UpJurusanConsignmentStatus::Completed->value,
+                        ])
+                        ->whereColumn('received_quantity', '>', 'sold_quantity')))
+                ->when($search !== '', function ($query) use ($search) {
+                    $escaped = addcslashes($search, '%_\\');
+
+                    return $query->where(function ($query) use ($escaped) {
+                        $query
+                            ->where('name', 'like', "%{$escaped}%")
+                            ->orWhere('description', 'like', "%{$escaped}%");
+                    });
+                })
                 ->when($category !== '', fn ($query) => $query->whereHas(
                     'category',
                     fn ($query) => $query->where('slug', $category),

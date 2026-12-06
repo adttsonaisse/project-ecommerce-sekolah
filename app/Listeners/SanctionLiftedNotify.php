@@ -47,7 +47,7 @@ class SanctionLiftedNotify
     {
         $role = User::query()->whereKey($userId)->value('role');
 
-        return $role === UserRole::Seller->value
+        return $role === UserRole::Seller || $role === UserRole::Seller->value
             ? route('seller.dashboard', absolute: false)
             : route('orders.index', absolute: false);
     }

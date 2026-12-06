@@ -24,8 +24,9 @@ class NotificationController extends Controller
             return redirect()->route('login');
         }
 
-        $page = $request->get('page', 1);
-        $filter = $request->get('filter', 'all'); // all, unread, read, order, stock, product, review, payment, system
+        $allowedFilters = ['all', 'unread', 'read', 'order', 'stock', 'product', 'review', 'payment', 'system'];
+        $rawFilter = $request->query('filter', 'all');
+        $filter = is_string($rawFilter) && in_array($rawFilter, $allowedFilters, true) ? $rawFilter : 'all';
 
         $query = Notification::query()
             ->where('user_id', $user->id)
@@ -64,6 +65,8 @@ class NotificationController extends Controller
      */
     public function markAsRead(Request $request, string $key): RedirectResponse
     {
+        abort_if(strlen($key) > 255, 404);
+
         $notification = Notification::where('user_id', $request->user()?->id)
             ->where('key', $key)
             ->firstOrFail();
@@ -117,19 +120,27 @@ class NotificationController extends Controller
      */
     public function dismiss(Request $request, string $key): RedirectResponse
     {
-        $notification = Notification::where('user_id', auth()->id())
+        if (strlen($key) > 255) {
+            return back()->with('toast', ['type' => 'success', 'message' => 'Notifikasi dihapus']);
+        }
+
+        $userId = (int) $request->user()?->id;
+
+        $notification = Notification::where('user_id', $userId)
             ->where('key', $key)
             ->active()
             ->first();
 
-        NotificationDismissal::firstOrCreate([
-            'user_id' => (int) $request->user()?->id,
-            'key' => $key,
-        ]);
+        if ($notification !== null) {
+            NotificationDismissal::firstOrCreate([
+                'user_id' => $userId,
+                'key' => $key,
+            ]);
 
-        $notification?->markAsDismissed();
+            $notification->markAsDismissed();
+        }
 
-        return back()->with('toast', ['message' => 'Notifikasi dihapus']);
+        return back()->with('toast', ['type' => 'success', 'message' => 'Notifikasi dihapus']);
     }
 
     /**
@@ -137,6 +148,8 @@ class NotificationController extends Controller
      */
     public function restore(Request $request, string $key): RedirectResponse
     {
+        abort_if(strlen($key) > 255, 404);
+
         NotificationDismissal::where('user_id', $request->user()?->id)
             ->where('key', $key)
             ->delete();
@@ -149,7 +162,7 @@ class NotificationController extends Controller
                 'dismissed_at' => null,
             ]));
 
-        return back()->with('toast', ['message' => 'Notifikasi dipulihkan']);
+        return back()->with('toast', ['type' => 'success', 'message' => 'Notifikasi dipulihkan']);
     }
 
     /**

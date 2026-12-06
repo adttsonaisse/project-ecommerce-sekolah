@@ -42,6 +42,15 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $cachedNotifications = null;
+        $notificationsFor = function (User $user) use (&$cachedNotifications): array {
+            if ($cachedNotifications === null) {
+                $cachedNotifications = $this->persistedNotificationsFor($user);
+            }
+
+            return $cachedNotifications;
+        };
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -49,11 +58,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $this->authenticatedUserPayload($request),
             ],
             'notificationBadge' => fn () => $this->notificationBadge($request),
-            'adminHeader' => fn () => $this->adminHeader($request),
-            'sellerHeader' => fn () => $this->sellerHeader($request),
-            'adminJurusanHeader' => fn () => $this->adminJurusanHeader($request),
-            'picketOfficerHeader' => fn () => $this->picketOfficerHeader($request),
-            'buyerHeader' => fn () => $this->buyerHeader($request),
+            'adminHeader' => fn () => $this->adminHeader($request, $notificationsFor),
+            'sellerHeader' => fn () => $this->sellerHeader($request, $notificationsFor),
+            'adminJurusanHeader' => fn () => $this->adminJurusanHeader($request, $notificationsFor),
+            'picketOfficerHeader' => fn () => $this->picketOfficerHeader($request, $notificationsFor),
+            'buyerHeader' => fn () => $this->buyerHeader($request, $notificationsFor),
             'shoppingMode' => fn () => $this->shoppingMode($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => [
@@ -107,15 +116,19 @@ class HandleInertiaRequests extends Middleware
         $count = Notification::where('user_id', $user->id)
             ->unread()
             ->active()
+            ->whereNotIn('key', NotificationDismissal::query()
+                ->where('user_id', $user->id)
+                ->select('key'))
             ->count();
 
         return ['count' => (int) $count];
     }
 
     /**
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
      */
-    private function adminHeader(Request $request): ?array
+    private function adminHeader(Request $request, \Closure $notificationsFor): ?array
     {
         /** @var User|null $admin */
         $admin = $request->user();
@@ -125,15 +138,16 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'notifications' => $this->persistedNotificationsFor($admin),
+            'notifications' => $notificationsFor($admin),
             'supportEmail' => config('mail.from.address'),
         ];
     }
 
     /**
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
      */
-    private function sellerHeader(Request $request): ?array
+    private function sellerHeader(Request $request, \Closure $notificationsFor): ?array
     {
         /** @var User|null $seller */
         $seller = $request->user();
@@ -143,7 +157,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'notifications' => $this->persistedNotificationsFor($seller),
+            'notifications' => $notificationsFor($seller),
             'supportEmail' => config('mail.from.address'),
         ];
     }
@@ -176,34 +190,32 @@ class HandleInertiaRequests extends Middleware
                 'read_at',
                 'created_at',
             ])
-            ->map(fn (Notification $notification) => [
-                'key' => $notification->key,
-                'type' => $notification->type,
-                'title' => $notification->title,
-                'description' => $notification->description,
-                'href' => $notification->href,
-                'is_read' => $notification->read_at !== null,
-                'created_at' => $notification->created_at->toISOString(),
-            ])
+            ->map(fn (Notification $notification): array => $this->formatNotificationRow($notification))
             ->values()
             ->all();
     }
 
     /**
-     * @return array<int, string>
+     * @return array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}
      */
-    private function dismissedNotificationKeys(User $user): array
+    private function formatNotificationRow(Notification $notification): array
     {
-        return NotificationDismissal::query()
-            ->where('user_id', $user->id)
-            ->pluck('key')
-            ->all();
+        return [
+            'key' => $notification->key,
+            'type' => $notification->type,
+            'title' => $notification->title,
+            'description' => $notification->description,
+            'href' => $notification->href,
+            'is_read' => $notification->read_at !== null,
+            'created_at' => $notification->created_at->toISOString(),
+        ];
     }
 
     /**
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
      */
-    private function adminJurusanHeader(Request $request): ?array
+    private function adminJurusanHeader(Request $request, \Closure $notificationsFor): ?array
     {
         /** @var User|null $adminJurusan */
         $adminJurusan = $request->user();
@@ -213,15 +225,16 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'notifications' => $this->persistedNotificationsFor($adminJurusan),
+            'notifications' => $notificationsFor($adminJurusan),
             'supportEmail' => config('mail.from.address'),
         ];
     }
 
     /**
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
      */
-    private function picketOfficerHeader(Request $request): ?array
+    private function picketOfficerHeader(Request $request, \Closure $notificationsFor): ?array
     {
         /** @var User|null $picket */
         $picket = $request->user();
@@ -231,7 +244,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'notifications' => $this->persistedNotificationsFor($picket),
+            'notifications' => $notificationsFor($picket),
             'supportEmail' => config('mail.from.address'),
         ];
     }
@@ -252,9 +265,10 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array{id: int, cartItemsCount: int}|null
+     * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
+     * @return array{id: int, cartItemsCount: int, notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>}|null
      */
-    private function buyerHeader(Request $request): ?array
+    private function buyerHeader(Request $request, \Closure $notificationsFor): ?array
     {
         /** @var User|null $buyer */
         $buyer = $request->user();
@@ -265,43 +279,12 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $dismissedKeys = $this->dismissedNotificationKeys($buyer);
-
-        // Persisted notifications addressed to this buyer (order progress,
-        // payment decisions, cancellations), newest first.
-        $notifications = Notification::query()
-            ->where('user_id', $buyer->id)
-            ->active()
-            ->orderBy('created_at', 'desc')
-            ->limit(self::HEADER_NOTIFICATION_LIMIT)
-            ->get([
-                'key',
-                'type',
-                'title',
-                'description',
-                'href',
-                'read_at',
-                'created_at',
-            ])
-            ->map(fn (Notification $notification) => [
-                'key' => $notification->key,
-                'type' => $notification->type,
-                'title' => $notification->title,
-                'description' => $notification->description,
-                'href' => $notification->href,
-                'is_read' => $notification->read_at !== null,
-                'created_at' => $notification->created_at->toISOString(),
-            ])
-            ->reject(fn (array $notification) => in_array($notification['key'], $dismissedKeys, true))
-            ->values()
-            ->all();
-
         return [
             'id' => $buyer->id,
             'cartItemsCount' => (int) CartItem::query()
                 ->where('user_id', $buyer->id)
                 ->count(),
-            'notifications' => $notifications,
+            'notifications' => $notificationsFor($buyer),
         ];
     }
 }

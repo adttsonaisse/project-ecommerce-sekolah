@@ -51,8 +51,12 @@ class OrderPaymentSync
             return;
         }
 
-        if ($items->every(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Paid)) {
-            $latestConfirmation = $items
+        $activeItems = $items->reject(
+            fn (OrderItem $item) => $item->status === OrderItemStatus::Cancelled,
+        );
+
+        if ($activeItems->isNotEmpty() && $activeItems->every(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Paid)) {
+            $latestConfirmation = $activeItems
                 ->filter(fn (OrderItem $item) => $item->payment_confirmed_at !== null)
                 ->sortByDesc('payment_confirmed_at')
                 ->first();
@@ -68,7 +72,7 @@ class OrderPaymentSync
         }
 
         $order->update([
-            'payment_status' => $items->contains(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Paid)
+            'payment_status' => $activeItems->contains(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Paid)
                 ? PaymentStatus::PendingConfirmation
                 : PaymentStatus::Unpaid,
             'payment_confirmed_at' => null,

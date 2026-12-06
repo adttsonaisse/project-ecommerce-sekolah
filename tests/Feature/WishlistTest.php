@@ -2,6 +2,7 @@
 
 use App\Enums\OrderItemStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\ReviewStatus;
 use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -63,6 +64,7 @@ test('catalog payload exposes wishlist state review summary sold count and disco
         'product_id' => $product->id,
         'user_id' => User::factory()->create(['role' => UserRole::Buyer])->id,
         'rating' => 5,
+        'status' => ReviewStatus::Approved,
         'comment' => 'Mantap.',
     ]);
     Wishlist::query()->create([

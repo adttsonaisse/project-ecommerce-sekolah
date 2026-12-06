@@ -1,31 +1,15 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, Settings2 } from 'lucide-react';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { toast } from 'sonner';
 import { NotificationEmptyState } from '@/components/notifications/NotificationEmptyState';
 import { NotificationFilterBar } from '@/components/notifications/NotificationFilterBar';
 import { NotificationGroup } from '@/components/notifications/NotificationGroup';
 import { Button } from '@/components/ui/button';
 import { groupNotificationsByDate } from '@/lib/formatNotificationTimestamp';
+import { destroy as destroyNotification } from '@/routes/notifications';
 import type { PaginatedNotifications } from '@/types/notifications';
-
-interface Toast {
-    id: string;
-    message: string;
-    type: 'success' | 'error' | 'info';
-}
-
-const toasts = {
-    success(message: string) {
-        const id = Math.random().toString(36).substring(7);
-        window.__toasts__ = window.__toasts__ || [];
-        window.__toasts__.push({ id, message, type: 'success' as const });
-        setTimeout(() => {
-            const updatedToasts = window.__toasts__ ?? [];
-            window.__toasts__ = updatedToasts.filter((t: Toast) => t.id !== id);
-        }, 4000);
-    },
-};
 
 type NotificationsPageProps = SharedPageProps & PaginatedNotifications;
 
@@ -43,10 +27,10 @@ export default function NotificationsPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    toasts.success('Semua notifikasi ditandai sebagai dibaca');
+                    toast.success('Semua notifikasi ditandai sebagai dibaca');
                 },
                 onError: () => {
-                    toasts.success('Gagal menandai semua sebagai dibaca');
+                    toast.error('Gagal menandai semua sebagai dibaca');
                 },
             },
         );
@@ -65,16 +49,32 @@ export default function NotificationsPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setSelectedKeys([]);
-                    toasts.success(
+                    toast.success(
                         `${selectedKeys.length} notifikasi ditandai sebagai dibaca`,
                     );
                 },
                 onError: () => {
-                    toasts.success('Gagal menandai notifikasi sebagai dibaca');
+                    toast.error('Gagal menandai notifikasi sebagai dibaca');
                 },
             },
         );
     }, [selectedKeys]);
+
+    const handleMarkAsRead = useCallback(() => {
+        router.reload({ only: ['notifications', 'meta', 'notificationBadge'] });
+    }, []);
+
+    const handleDismiss = useCallback((key: string) => {
+        router.delete(destroyNotification(key).url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success('Notifikasi dihapus');
+            },
+            onError: () => {
+                toast.error('Gagal menghapus notifikasi');
+            },
+        });
+    }, []);
 
     // Get filtered notifications
     const getFilteredNotifications = (): Array<
@@ -95,6 +95,7 @@ export default function NotificationsPage() {
                 'order',
                 'stock',
                 'product',
+                'review',
                 'payment',
                 'system',
                 'promotion',
@@ -212,6 +213,8 @@ export default function NotificationsPage() {
                                 key={group.label}
                                 label={group.label}
                                 items={[...group.items]}
+                                onMarkAsRead={handleMarkAsRead}
+                                onDismiss={handleDismiss}
                             />
                         ))}
                     </>
@@ -242,9 +245,14 @@ export default function NotificationsPage() {
                                 <Button
                                     onClick={() =>
                                         router.get(
-                                            '/notifications?page=' +
-                                                (props.meta.current_page - 1),
-                                            {},
+                                            '/notifications',
+                                            {
+                                                page:
+                                                    props.meta.current_page - 1,
+                                                ...(filter !== 'all'
+                                                    ? { filter }
+                                                    : {}),
+                                            },
                                             { preserveState: true },
                                         )
                                     }
@@ -263,9 +271,14 @@ export default function NotificationsPage() {
                                 <Button
                                     onClick={() =>
                                         router.get(
-                                            '/notifications?page=' +
-                                                (props.meta.current_page + 1),
-                                            {},
+                                            '/notifications',
+                                            {
+                                                page:
+                                                    props.meta.current_page + 1,
+                                                ...(filter !== 'all'
+                                                    ? { filter }
+                                                    : {}),
+                                            },
                                             { preserveState: true },
                                         )
                                     }
@@ -283,43 +296,6 @@ export default function NotificationsPage() {
                     </div>
                 )}
             </main>
-
-            {/* Toast Notifications */}
-            <ToastContainer />
-        </div>
-    );
-}
-
-function ToastContainer() {
-    const [toastsList, setToasts] = useState<(Toast & { id: string })[]>([]);
-
-    useEffect(() => {
-        const updateToasts = () => {
-            setToasts(window.__toasts__ ?? []);
-        };
-
-        updateToasts();
-        const interval = setInterval(updateToasts, 100);
-
-        return () => clearInterval(interval);
-    }, []);
-
-    return (
-        <div className="pointer-events-none fixed right-4 bottom-4 z-50 space-y-2">
-            {toastsList.map((toast) => (
-                <div
-                    key={toast.id}
-                    className={`pointer-events-auto max-w-sm translate-y-0 transform rounded-lg px-4 py-3 opacity-100 shadow-lg transition-all duration-300 ${
-                        toast.type === 'success'
-                            ? 'bg-green-600 text-white'
-                            : toast.type === 'error'
-                              ? 'bg-red-600 text-white'
-                              : 'bg-blue-600 text-white'
-                    }`}
-                >
-                    <p className="text-sm font-medium">{toast.message}</p>
-                </div>
-            ))}
         </div>
     );
 }

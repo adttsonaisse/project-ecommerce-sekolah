@@ -4,11 +4,15 @@ import { NotificationItem } from './NotificationItem';
 export function NotificationGroup({
     label,
     items,
+    onMarkAsRead,
+    onDismiss,
 }: {
     label: string;
     items: Array<
         Notification & { isSelectable?: boolean; isSelected?: boolean }
     >;
+    onMarkAsRead?: (key: string) => void;
+    onDismiss?: (key: string) => void;
 }) {
     return (
         <div className="mb-8">
@@ -23,6 +27,8 @@ export function NotificationGroup({
                     <NotificationItem
                         key={notification.key}
                         notification={notification as Notification}
+                        onMarkAsRead={onMarkAsRead}
+                        onDismiss={onDismiss}
                         showActions={true}
                         isSelectable={notification.isSelectable ?? false}
                         isSelected={notification.isSelected ?? false}

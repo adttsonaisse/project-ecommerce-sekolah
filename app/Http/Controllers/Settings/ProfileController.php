@@ -18,6 +18,7 @@ use App\Support\ActorLifecycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -93,9 +94,10 @@ class ProfileController extends Controller
         ActorLifecycle::assertCanDeleteAccount($user);
         $this->authorize('delete', $user);
 
-        Auth::logout();
-
-        $user->delete();
+        DB::transaction(static function () use ($user): void {
+            Auth::logout();
+            $user->delete();
+        });
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

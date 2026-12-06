@@ -137,7 +137,13 @@ export default function AccountIndex({
 
                                 router.flushAll();
                                 setLoggingOut(true);
-                                router.post(logout().url, {});
+                                router.post(
+                                    logout().url,
+                                    {},
+                                    {
+                                        onFinish: () => setLoggingOut(false),
+                                    },
+                                );
                             },
                         },
                     ]}

@@ -23,7 +23,9 @@ export function formatRupiah(value: number | string): string {
             return 'Rp0';
         }
 
-        const numeric = Number(trimmed.replace(/[^0-9-]/g, ''));
+        const numeric = /^-?\d+(\.\d+)?$/.test(trimmed)
+            ? Math.round(Number(trimmed))
+            : Number(trimmed.replace(/[^0-9-]/g, ''));
 
         if (Number.isNaN(numeric)) {
             return 'Rp0';

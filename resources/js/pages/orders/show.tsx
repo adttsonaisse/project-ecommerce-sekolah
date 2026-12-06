@@ -38,6 +38,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { formatRupiah } from '@/lib/format';
 import { formatDateID } from '@/lib/pre-order';
+import { safeMediaUrl } from '@/lib/url';
 import {
     cancel as cancelOrder,
     complete as completeOrder,
@@ -202,17 +203,27 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 <p className="mt-2 text-xs text-slate-500">
                                     {order.payment.method.label}
                                 </p>
-                                {order.payment.proof_url && (
-                                    <a
-                                        href={order.payment.proof_url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#0080FF] hover:text-[#006FE0]"
-                                    >
-                                        <ExternalLink className="size-3.5" />
-                                        Bukti bayar
-                                    </a>
-                                )}
+                                {(() => {
+                                    const proofUrl = safeMediaUrl(
+                                        order.payment.proof_url,
+                                    );
+
+                                    if (!proofUrl) {
+                                        return null;
+                                    }
+
+                                    return (
+                                        <a
+                                            href={proofUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#0080FF] hover:text-[#006FE0]"
+                                        >
+                                            <ExternalLink className="size-3.5" />
+                                            Bukti bayar
+                                        </a>
+                                    );
+                                })()}
                                 {order.payment.rejection_reason && (
                                     <p className="mt-2 rounded-[6px] border border-red-200 bg-[#FEF2F2] px-2 py-1 text-xs leading-4 text-[#DC2626]">
                                         {order.payment.rejection_reason}

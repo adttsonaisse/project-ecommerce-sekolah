@@ -76,12 +76,29 @@ function ChartContainer({
   )
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme ?? config.color
-  )
+const SAFE_CSS_IDENT = /^[a-zA-Z0-9_-]+$/
+const SAFE_CSS_COLOR =
+  /^(#[0-9a-fA-F]{3,8}|(?:rgb|hsl|oklch|oklab|var)\([a-zA-Z0-9_.,%\s/-]+\)|[a-zA-Z]+)$/
 
-  if (!colorConfig.length) {
+const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+  if (!SAFE_CSS_IDENT.test(id)) {
+    return null
+  }
+
+  const colorRules = Object.entries(config)
+    .filter(([key, itemConfig]) => {
+      if (!SAFE_CSS_IDENT.test(key)) {
+        return false
+      }
+      const color = itemConfig.theme?.light ?? itemConfig.color
+      return typeof color === "string" && SAFE_CSS_COLOR.test(color.trim())
+    })
+    .map(([key, itemConfig]) => {
+      const color = (itemConfig.theme?.light ?? itemConfig.color)!.trim()
+      return `  --color-${key}: ${color};`
+    })
+
+  if (!colorRules.length) {
     return null
   }
 
@@ -90,12 +107,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
       dangerouslySetInnerHTML={{
         __html: `
 [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.light ?? itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
-  })
-  .join("\n")}
+${colorRules.join("\n")}
 }
 `,
       }}

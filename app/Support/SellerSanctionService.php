@@ -15,6 +15,7 @@ use App\Models\SellerViolation;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SellerSanctionService
@@ -113,6 +114,9 @@ class SellerSanctionService
                 ->where('user_id', $current->id)
                 ->where('type', $type->value)
                 ->where('status', SanctionStatus::Active->value)
+                ->where(fn ($query) => $query
+                    ->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now()))
                 ->exists();
 
             if ($duplicate) {
@@ -136,12 +140,24 @@ class SellerSanctionService
                 ],
             ]);
 
-            SanctionIssued::dispatch(
-                sanctionId: (int) $sanction->id,
-                userId: (int) $sanction->user_id,
-                type: $sanction->type,
-                reason: $sanction->reason,
-            );
+            if ($type === SanctionType::PermanentBan) {
+                DB::table('sessions')->where('user_id', $current->id)->delete();
+                $current->forceFill(['remember_token' => Str::random(60)])->save();
+            }
+
+            $sanctionId = (int) $sanction->id;
+            $userId = (int) $sanction->user_id;
+            $sanctionType = $sanction->type;
+            $sanctionReason = $sanction->reason;
+
+            DB::afterCommit(static function () use ($sanctionId, $userId, $sanctionType, $sanctionReason): void {
+                SanctionIssued::dispatch(
+                    sanctionId: $sanctionId,
+                    userId: $userId,
+                    type: $sanctionType,
+                    reason: $sanctionReason,
+                );
+            });
 
             return $sanction;
         });
@@ -167,11 +183,17 @@ class SellerSanctionService
                 'lifted_at' => now(),
             ]);
 
-            SanctionLifted::dispatch(
-                sanctionId: (int) $current->id,
-                userId: (int) $current->user_id,
-                type: $current->type,
-            );
+            $sanctionId = (int) $current->id;
+            $userId = (int) $current->user_id;
+            $sanctionType = $current->type;
+
+            DB::afterCommit(static function () use ($sanctionId, $userId, $sanctionType): void {
+                SanctionLifted::dispatch(
+                    sanctionId: $sanctionId,
+                    userId: $userId,
+                    type: $sanctionType,
+                );
+            });
         });
     }
 
@@ -202,6 +224,9 @@ class SellerSanctionService
         return Sanction::query()
             ->where('status', SanctionStatus::Active->value)
             ->where(fn ($query) => $query
+                ->whereNull('starts_at')
+                ->orWhere('starts_at', '<=', now()))
+            ->where(fn ($query) => $query
                 ->whereNull('ends_at')
                 ->orWhere('ends_at', '>', now()))
             ->get(['user_id', 'type'])
@@ -222,6 +247,9 @@ class SellerSanctionService
         $sanctions = Sanction::query()
             ->where('user_id', $user->id)
             ->where('status', SanctionStatus::Active->value)
+            ->where(fn ($query) => $query
+                ->whereNull('starts_at')
+                ->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query
                 ->whereNull('ends_at')
                 ->orWhere('ends_at', '>', now()))
@@ -269,12 +297,19 @@ class SellerSanctionService
             ],
         ]);
 
-        SanctionIssued::dispatch(
-            sanctionId: (int) $warning->id,
-            userId: (int) $warning->user_id,
-            type: $warning->type,
-            reason: $warning->reason,
-        );
+        $warningId = (int) $warning->id;
+        $warningUserId = (int) $warning->user_id;
+        $warningType = $warning->type;
+        $warningReason = $warning->reason;
+
+        DB::afterCommit(static function () use ($warningId, $warningUserId, $warningType, $warningReason): void {
+            SanctionIssued::dispatch(
+                sanctionId: $warningId,
+                userId: $warningUserId,
+                type: $warningType,
+                reason: $warningReason,
+            );
+        });
     }
 
     private static function windowPoints(int $userId, ?CarbonInterface $now = null): int

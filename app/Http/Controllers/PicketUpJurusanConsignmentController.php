@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OrderItemStatus;
+use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
 use App\Enums\StockMovementSource;
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Events\DailyReportSubmitted;
 use App\Events\OrderItemStatusChanged;
 use App\Events\OrderPaymentApproved;
@@ -35,6 +37,11 @@ use Inertia\Response;
 
 class PicketUpJurusanConsignmentController extends Controller
 {
+    private const EXCLUDED_CONSIGNMENT_STATUSES = [
+        UpJurusanConsignmentStatus::Rejected->value,
+        UpJurusanConsignmentStatus::Cancelled->value,
+    ];
+
     public function index(Request $request): Response
     {
         return $this->pos($request);
@@ -173,20 +180,33 @@ class PicketUpJurusanConsignmentController extends Controller
                 'product.seller:id,name',
                 'product.upJurusan:id,name',
             ])
+            ->whereHas('product', fn ($pq) => $pq->where('sales_method', ProductSalesMethod::UpJurusan))
             ->where(function ($query) use ($upId) {
                 $query
                     ->whereExists(function ($exists) use ($upId) {
                         $exists->select(DB::raw(1))
                             ->from('up_jurusan_stock_movements as m')
                             ->whereColumn('m.order_id', 'order_items.order_id')
+                            ->where(function ($src): void {
+                                $src->whereNull('m.source')
+                                    ->orWhere('m.source', '!=', StockMovementSource::DeliveryFee->value);
+                            })
                             ->where(function ($mm) use ($upId) {
                                 $mm->whereIn('m.up_jurusan_consignment_id', function ($sq) use ($upId) {
-                                    $sq->select('id')->from('up_jurusan_consignments')->where('up_jurusan_id', $upId);
+                                    $sq->select('id')
+                                        ->from('up_jurusan_consignments')
+                                        ->where('up_jurusan_id', $upId)
+                                        ->whereColumn('product_id', 'order_items.product_id');
                                 })
-                                    ->orWhereIn('m.product_id', function ($sq) use ($upId) {
-                                        $sq->select('id')->from('products')->where('up_jurusan_id', $upId)->whereNull('seller_id');
-                                    })
-                                    ->orWhere('m.up_jurusan_id', $upId);
+                                    ->orWhere(function ($prod) use ($upId) {
+                                        $prod->whereColumn('m.product_id', 'order_items.product_id')
+                                            ->whereIn('m.product_id', function ($sq) use ($upId) {
+                                                $sq->select('id')
+                                                    ->from('products')
+                                                    ->where('up_jurusan_id', $upId)
+                                                    ->whereNull('seller_id');
+                                            });
+                                    });
                             });
                     })
                     ->orWhere(function ($fallback) use ($upId) {
@@ -194,11 +214,25 @@ class PicketUpJurusanConsignmentController extends Controller
                             ->whereNotExists(function ($exists) {
                                 $exists->select(DB::raw(1))
                                     ->from('up_jurusan_stock_movements as m2')
-                                    ->whereColumn('m2.order_id', 'order_items.order_id');
+                                    ->whereColumn('m2.order_id', 'order_items.order_id')
+                                    ->where(function ($src): void {
+                                        $src->whereNull('m2.source')
+                                            ->orWhere('m2.source', '!=', StockMovementSource::DeliveryFee->value);
+                                    })
+                                    ->where(function ($match): void {
+                                        $match->whereColumn('m2.product_id', 'order_items.product_id')
+                                            ->orWhereIn('m2.up_jurusan_consignment_id', function ($sq) {
+                                                $sq->select('id')
+                                                    ->from('up_jurusan_consignments')
+                                                    ->whereColumn('product_id', 'order_items.product_id');
+                                            });
+                                    });
                             })
                             ->whereHas('product', function ($pq) use ($upId) {
-                                $pq->where('up_jurusan_id', $upId)
-                                    ->orWhereHas('upJurusanConsignments', fn ($qq) => $qq->where('up_jurusan_id', $upId));
+                                $pq->where(fn ($owned) => $owned->where('up_jurusan_id', $upId)->whereNull('seller_id'))
+                                    ->orWhereHas('upJurusanConsignments', fn ($qq) => $qq
+                                        ->where('up_jurusan_id', $upId)
+                                        ->whereNotIn('status', self::EXCLUDED_CONSIGNMENT_STATUSES));
                             });
                     });
             })
@@ -680,24 +714,36 @@ class PicketUpJurusanConsignmentController extends Controller
     {
         abort_unless($picket->up_jurusan_id !== null, 403);
 
+        $orderItem->loadMissing('product');
+
+        abort_unless(
+            $orderItem->product->sales_method === ProductSalesMethod::UpJurusan,
+            403,
+        );
+
         $upId = (int) $picket->up_jurusan_id;
+        $productId = (int) $orderItem->product_id;
 
-        // Strict: bila order sudah punya movement, kepemilikan ditentukan dari
-        // movement order_id itu (bukan contains longgar di katalog produk yang
-        // bisa milik banyak UP). Fallback katalog hanya untuk order tanpa
-        // movement (pre-order / fixture lama).
-        $hasMovement = UpJurusanStockMovement::query()
+        // Strict item-level scope via stock movements for THIS order_id AND product_id,
+        // excluding delivery_fee rows. Fallback applies only when this item has no
+        // movement yet (e.g. pre-order) and restricts consignments to active statuses.
+        $itemMovementBase = UpJurusanStockMovement::query()
             ->where('order_id', $orderItem->order_id)
-            ->exists();
+            ->where(function ($q): void {
+                $q->whereNull('source')
+                    ->orWhere('source', '!=', StockMovementSource::DeliveryFee->value);
+            })
+            ->where(function ($q) use ($productId): void {
+                $q->where('product_id', $productId)
+                    ->orWhereHas('consignment', fn ($cq) => $cq->where('product_id', $productId));
+            });
 
-        if ($hasMovement) {
-            $belongs = UpJurusanStockMovement::query()
-                ->where('order_id', $orderItem->order_id)
+        if ((clone $itemMovementBase)->exists()) {
+            $belongs = (clone $itemMovementBase)
                 ->where(function ($query) use ($upId) {
                     $query
                         ->whereHas('consignment', fn ($q) => $q->where('up_jurusan_id', $upId))
-                        ->orWhereHas('product', fn ($q) => $q->where('up_jurusan_id', $upId))
-                        ->orWhere('up_jurusan_id', $upId);
+                        ->orWhereHas('product', fn ($q) => $q->where('up_jurusan_id', $upId)->whereNull('seller_id'));
                 })
                 ->exists();
 
@@ -706,11 +752,14 @@ class PicketUpJurusanConsignmentController extends Controller
             return;
         }
 
-        abort_unless(
-            $orderItem->product->up_jurusan_id === $picket->up_jurusan_id
-                || $orderItem->product->upJurusanConsignments->contains('up_jurusan_id', $picket->up_jurusan_id),
-            403,
-        );
+        $belongsByOwnership = ($orderItem->product->seller_id === null && (int) $orderItem->product->up_jurusan_id === $upId)
+            || UpJurusanConsignment::query()
+                ->where('product_id', $productId)
+                ->where('up_jurusan_id', $upId)
+                ->whereNotIn('status', self::EXCLUDED_CONSIGNMENT_STATUSES)
+                ->exists();
+
+        abort_unless($belongsByOwnership, 403);
     }
 
     private function ensureDailyReportIsOpen(User $picket): void

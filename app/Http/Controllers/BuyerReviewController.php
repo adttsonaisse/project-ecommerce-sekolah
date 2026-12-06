@@ -23,6 +23,7 @@ class BuyerReviewController extends Controller
 
         $validated = $this->validatePayload($request);
 
+        self::assertNotProductOwner($product, $user);
         self::assertHasCompletedPurchase($product, $user);
         self::assertNotReviewedYet($product, $user);
 
@@ -58,6 +59,8 @@ class BuyerReviewController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        self::assertNotProductOwner($product, $user);
 
         /** @var Review|null $review */
         $review = Review::query()
@@ -103,6 +106,15 @@ class BuyerReviewController extends Controller
             'rating' => (int) $validated['rating'],
             'comment' => $validated['comment'] ?? null,
         ];
+    }
+
+    private static function assertNotProductOwner(Product $product, User $user): void
+    {
+        if ($product->seller_id !== null && (int) $product->seller_id === (int) $user->id) {
+            throw ValidationException::withMessages([
+                'review' => 'Anda tidak dapat memberi ulasan pada produk Anda sendiri.',
+            ])->redirectTo(route('catalog.show', $product));
+        }
     }
 
     private static function assertHasCompletedPurchase(Product $product, User $user): void

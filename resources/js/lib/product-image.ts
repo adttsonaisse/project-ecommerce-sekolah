@@ -14,7 +14,12 @@ export function productImageUrl(
         return null;
     }
 
-    if (image.startsWith('http') || image.startsWith('/')) {
+    if (
+        /^https?:\/\//i.test(image) ||
+        (image.startsWith('/') &&
+            !image.startsWith('//') &&
+            !image.includes('\\'))
+    ) {
         return image;
     }
 

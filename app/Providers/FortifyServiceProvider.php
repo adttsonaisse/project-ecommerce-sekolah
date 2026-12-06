@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\SanctionStatus;
+use App\Enums\SanctionType;
 use App\Http\Responses\Auth\LoginResponse;
 use App\Http\Responses\Auth\PasswordConfirmedResponse;
 use App\Http\Responses\Auth\PasswordResetResponse;
@@ -11,13 +13,18 @@ use App\Http\Responses\Auth\RedirectAsIntended;
 use App\Http\Responses\Auth\RegisterResponse;
 use App\Http\Responses\Auth\TwoFactorLoginResponse;
 use App\Models\Position;
+use App\Models\Sanction;
 use App\Models\SchoolClass;
+use App\Models\User;
+use App\Support\SystemActor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\PasswordConfirmedResponse as PasswordConfirmedResponseContract;
@@ -60,6 +67,41 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $email = Str::lower(trim((string) $request->input(Fortify::username(), '')));
+
+            if ($email === '' || $email === SystemActor::email()) {
+                return null;
+            }
+
+            /** @var User|null $user */
+            $user = User::query()->where('email', $email)->first();
+
+            if ($user === null || ! Hash::check((string) $request->input('password', ''), $user->password)) {
+                return null;
+            }
+
+            $isPermanentlyBanned = Sanction::query()
+                ->where('user_id', $user->id)
+                ->where('type', SanctionType::PermanentBan->value)
+                ->where('status', SanctionStatus::Active->value)
+                ->where(fn ($query) => $query
+                    ->whereNull('starts_at')
+                    ->orWhere('starts_at', '<=', now()))
+                ->where(fn ($query) => $query
+                    ->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now()))
+                ->exists();
+
+            if ($isPermanentlyBanned) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => 'Akun Anda telah diblokir permanen oleh admin.',
+                ]);
+            }
+
+            return $user;
+        });
     }
 
     /**
@@ -120,19 +162,45 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                Limit::perMinute(30)->by('login-ip|'.$request->ip()),
+            ];
         });
 
         RateLimiter::for('payout', function (Request $request) {
-            $key = (string) ($request->user()->id ?? $request->ip());
-
-            return Limit::perMinute(5)->by('payout|'.$key);
+            return Limit::perMinute(5)->by('payout|'.$this->rateLimitSubject($request));
         });
 
         RateLimiter::for('checkout', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                'checkout|'.(string) ($request->user()->id ?? $request->ip()),
-            );
+            return Limit::perMinute(10)->by('checkout|'.$this->rateLimitSubject($request));
         });
+
+        RateLimiter::for('product-images', function (Request $request) {
+            return Limit::perMinute(120)->by('product-images|'.$request->ip());
+        });
+
+        RateLimiter::for('reviews', function (Request $request) {
+            return Limit::perMinute(10)->by('reviews|'.$this->rateLimitSubject($request));
+        });
+
+        RateLimiter::for('seller-application', function (Request $request) {
+            return Limit::perMinute(5)->by('seller-app|'.$this->rateLimitSubject($request));
+        });
+
+        RateLimiter::for('notifications-write', function (Request $request) {
+            return Limit::perMinute(60)->by('notif-write|'.$this->rateLimitSubject($request));
+        });
+
+        RateLimiter::for('picket-create', function (Request $request) {
+            return Limit::perMinute(10)->by('picket-create|'.$this->rateLimitSubject($request));
+        });
+    }
+
+    private function rateLimitSubject(Request $request): string
+    {
+        $user = $request->user();
+
+        return $user !== null ? (string) $user->id : (string) $request->ip();
     }
 }

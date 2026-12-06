@@ -74,12 +74,13 @@ function TwoFactorSetupStep({
                         <div className="mx-auto aspect-square w-64 rounded-xl border border-slate-200 bg-white shadow-sm">
                             <div className="z-10 flex h-full w-full items-center justify-center p-5">
                                 {qrCodeSvg ? (
-                                    <div
-                                        className="aspect-square w-full rounded-lg bg-white p-2 [&_svg]:size-full"
-                                        dangerouslySetInnerHTML={{
-                                            __html: qrCodeSvg,
-                                        }}
-                                    />
+                                    <div className="aspect-square w-full rounded-lg bg-white p-2">
+                                        <img
+                                            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCodeSvg)}`}
+                                            alt="Kode QR 2FA"
+                                            className="size-full"
+                                        />
+                                    </div>
                                 ) : (
                                     <Spinner />
                                 )}

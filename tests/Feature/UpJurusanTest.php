@@ -1176,7 +1176,7 @@ test('picket officer can update assigned up jurusan order item status', function
 
     expect($orderItem->fresh()->status)->toBe(OrderItemStatus::Packed);
 
-    $picket->update(['up_jurusan_id' => $otherUpJurusan->id]);
+    $picket->forceFill(['up_jurusan_id' => $otherUpJurusan->id])->save();
 
     $this->actingAs($picket)
         ->put(route('picket.orders.update-status', $orderItem), [

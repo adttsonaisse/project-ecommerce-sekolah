@@ -2,8 +2,12 @@
 
 namespace App\Support;
 
+use App\Enums\PaymentStatus;
+use App\Enums\StockMovementSource;
 use App\Models\UpJurusanPayout;
 use App\Models\UpJurusanStockMovement;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class MoneyCalculationService
 {
@@ -104,10 +108,11 @@ class MoneyCalculationService
      */
     public static function sellerEarningsFromOutMovements(int $consignmentId): int
     {
-        $outs = UpJurusanStockMovement::query()
-            ->where('up_jurusan_consignment_id', $consignmentId)
-            ->where('type', 'out')
-            ->pluck('seller_amount', 'id');
+        $outs = self::applyPaidOnlineOrderFilter(
+            UpJurusanStockMovement::query()
+                ->where('up_jurusan_consignment_id', $consignmentId)
+                ->where('type', 'out')
+        )->pluck('seller_amount', 'id');
 
         if ($outs->isEmpty()) {
             return 0;
@@ -168,10 +173,11 @@ class MoneyCalculationService
             return [];
         }
 
-        $outs = UpJurusanStockMovement::query()
-            ->whereIn('up_jurusan_consignment_id', $ids)
-            ->where('type', 'out')
-            ->get(['id', 'up_jurusan_consignment_id', 'seller_amount']);
+        $outs = self::applyPaidOnlineOrderFilter(
+            UpJurusanStockMovement::query()
+                ->whereIn('up_jurusan_consignment_id', $ids)
+                ->where('type', 'out')
+        )->get(['id', 'up_jurusan_consignment_id', 'seller_amount']);
 
         if ($outs->isEmpty()) {
             return [];
@@ -229,6 +235,30 @@ class MoneyCalculationService
             ->pluck('total', 'up_jurusan_consignment_id')
             ->map(fn (mixed $total): int => (int) $total)
             ->all();
+    }
+
+    /**
+     * Exclude online_order movements linked to an unpaid order item so
+     * unconfirmed/unpaid orders never inflate payable seller balances.
+     *
+     * @param  Builder<UpJurusanStockMovement>  $query
+     * @return Builder<UpJurusanStockMovement>
+     */
+    private static function applyPaidOnlineOrderFilter(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->where('up_jurusan_stock_movements.source', '!=', StockMovementSource::OnlineOrder->value)
+                ->orWhereNull('up_jurusan_stock_movements.source')
+                ->orWhereNull('up_jurusan_stock_movements.order_id')
+                ->orWhereExists(function ($sq): void {
+                    $sq->select(DB::raw(1))
+                        ->from('order_items')
+                        ->join('up_jurusan_consignments as ujc', 'ujc.product_id', '=', 'order_items.product_id')
+                        ->whereColumn('order_items.order_id', 'up_jurusan_stock_movements.order_id')
+                        ->whereColumn('ujc.id', 'up_jurusan_stock_movements.up_jurusan_consignment_id')
+                        ->where('order_items.payment_status', PaymentStatus::Paid->value);
+                });
+        });
     }
 
     /**

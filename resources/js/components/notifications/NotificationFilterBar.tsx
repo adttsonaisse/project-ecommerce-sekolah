@@ -13,6 +13,7 @@ export function NotificationFilterBar({
         { value: 'order', label: 'Pesanan' },
         { value: 'stock', label: 'Stok' },
         { value: 'product', label: 'Produk' },
+        { value: 'review', label: 'Ulasan' },
     ];
 
     return (

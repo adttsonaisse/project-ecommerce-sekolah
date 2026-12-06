@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\OrderItemStatus;
+use App\Enums\ReviewStatus;
 use App\Models\Product;
 use App\Models\User;
 use App\Traits\OwnerPayloadHelper;
@@ -23,8 +24,8 @@ class CatalogProductPayload
             ->with(['category:id,name,slug', 'seller:id,name', 'upJurusan:id,name'])
             ->with('upJurusanConsignments:id,product_id,status,received_quantity,sold_quantity')
             ->withSum(['orderItems as sold_count' => fn (Builder $q) => $q->where('status', OrderItemStatus::Completed)], 'quantity')
-            ->withCount(['reviews as review_count'])
-            ->withAvg(['reviews as review_avg' => fn (Builder $q) => $q], 'rating')
+            ->withCount(['reviews as review_count' => fn (Builder $q) => $q->where('status', ReviewStatus::Approved)])
+            ->withAvg(['reviews as review_avg' => fn (Builder $q) => $q->where('status', ReviewStatus::Approved)], 'rating')
             ->when($user, fn (Builder $q) => $q->withExists(['wishlists as is_wishlisted' => fn (Builder $qq) => $qq->where('user_id', $user->id)]));
     }
 

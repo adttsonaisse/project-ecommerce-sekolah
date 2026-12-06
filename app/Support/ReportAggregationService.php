@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\PaymentStatus;
 use App\Enums\StockMovementSource;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanDailyReportTransaction;
@@ -9,6 +10,7 @@ use App\Models\UpJurusanStockMovement;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ReportAggregationService
 {
@@ -32,6 +34,22 @@ class ReportAggregationService
         return UpJurusanStockMovement::query()
             ->where('type', 'out')
             ->whereIn('source', $sources)
+            ->whereDoesntHave('reversedBy')
+            ->where(function (Builder $q): void {
+                $q->where('up_jurusan_stock_movements.source', '!=', StockMovementSource::OnlineOrder->value)
+                    ->orWhereNull('up_jurusan_stock_movements.order_id')
+                    ->orWhereExists(function ($sq): void {
+                        $sq->select(DB::raw(1))
+                            ->from('order_items')
+                            ->leftJoin('up_jurusan_consignments as ujc', 'ujc.id', '=', 'up_jurusan_stock_movements.up_jurusan_consignment_id')
+                            ->whereColumn('order_items.order_id', 'up_jurusan_stock_movements.order_id')
+                            ->where('order_items.payment_status', PaymentStatus::Paid->value)
+                            ->where(function ($match): void {
+                                $match->whereColumn('order_items.product_id', 'up_jurusan_stock_movements.product_id')
+                                    ->orWhereColumn('order_items.product_id', 'ujc.product_id');
+                            });
+                    });
+            })
             ->where(function (Builder $query) use ($upJurusanId) {
                 $query->whereHas('consignment', fn (Builder $q) => $q->where('up_jurusan_id', $upJurusanId))
                     ->orWhereHas('product', fn (Builder $q) => $q->where('up_jurusan_id', $upJurusanId))

@@ -105,31 +105,31 @@ export function AppSidebar() {
         <Sidebar
             collapsible="icon"
             variant="sidebar"
-            className="border-r border-[#272729] bg-black text-[#f5f5f7]"
+            className="border-r border-[#d2d2d7]/70 bg-[#f5f5f7] text-[#1d1d1f]"
             style={
                 {
-                    '--sidebar': '#000000',
-                    '--sidebar-foreground': '#f5f5f7',
-                    '--sidebar-accent': '#1d1d1f',
-                    '--sidebar-accent-foreground': '#ffffff',
-                    '--sidebar-border': '#272729',
-                    '--sidebar-primary': '#2997ff',
+                    '--sidebar': '#f5f5f7',
+                    '--sidebar-foreground': '#1d1d1f',
+                    '--sidebar-accent': '#e8e8ed',
+                    '--sidebar-accent-foreground': '#1d1d1f',
+                    '--sidebar-border': '#d2d2d7',
+                    '--sidebar-primary': '#0071e3',
                     '--sidebar-primary-foreground': '#ffffff',
-                    '--sidebar-ring': '#2997ff',
+                    '--sidebar-ring': '#0071e3',
                 } as CSSProperties
             }
         >
-            <SidebarHeader className="border-b border-[#272729] px-3 py-3.5">
+            <SidebarHeader className="border-b border-[#d2d2d7]/60 px-3 py-3.5">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="h-auto rounded-[8px] px-2 py-1.5 text-[#f5f5f7] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#1d1d1f] hover:text-white data-[state=open]:bg-[#1d1d1f]"
+                            className="h-auto rounded-[8px] px-2 py-1.5 text-[#1d1d1f] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#e8e8ed]/70 hover:text-[#1d1d1f] data-[state=open]:bg-[#e8e8ed]"
                         >
                             <Link href={dashboardHref} prefetch>
                                 <AppLogo
-                                    variant="dark"
+                                    variant="light"
                                     subtitle={
                                         role
                                             ? (roleSubtitleMap[role] ??
@@ -149,7 +149,7 @@ export function AppSidebar() {
                         key={group.label}
                         className="p-0 pb-3 last:pb-0"
                     >
-                        <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-[#98989d] uppercase group-data-[collapsible=icon]:hidden">
+                        <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase group-data-[collapsible=icon]:hidden">
                             {group.label}
                         </SidebarGroupLabel>
                         <SidebarGroupContent>
@@ -168,10 +168,10 @@ export function AppSidebar() {
                                                     ...darkTooltip,
                                                 }}
                                                 className={cn(
-                                                    'relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#d2d2d7] transition-colors duration-150',
-                                                    'hover:bg-[#1d1d1f] hover:text-white',
+                                                    'relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#424245] transition-colors duration-150',
+                                                    'hover:bg-[#e8e8ed]/70 hover:text-[#1d1d1f]',
                                                     'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!',
-                                                    'data-active:bg-[#1d1d1f] data-active:font-semibold data-active:text-white data-active:hover:bg-[#1d1d1f]',
+                                                    'data-active:bg-white data-active:font-semibold data-active:text-[#1d1d1f] data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)] data-active:hover:bg-white',
                                                 )}
                                             >
                                                 <Link
@@ -187,7 +187,7 @@ export function AppSidebar() {
                                                     {isActive && (
                                                         <span
                                                             aria-hidden="true"
-                                                            className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#2997ff]"
+                                                            className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#0071e3]"
                                                         />
                                                     )}
                                                     {item.icon && (
@@ -195,8 +195,8 @@ export function AppSidebar() {
                                                             className={cn(
                                                                 'size-4.5 shrink-0',
                                                                 isActive
-                                                                    ? 'text-[#2997ff]'
-                                                                    : 'text-[#98989d]',
+                                                                    ? 'text-[#0071e3]'
+                                                                    : 'text-[#6e6e73]',
                                                             )}
                                                             aria-hidden="true"
                                                         />
@@ -211,7 +211,7 @@ export function AppSidebar() {
                                                         Boolean(
                                                             buyerHeader?.cartItemsCount,
                                                         ) && (
-                                                            <span className="ml-auto rounded-full bg-[#2997ff]/20 px-2 py-0.5 text-xs font-semibold text-[#2997ff] tabular-nums group-data-[collapsible=icon]:hidden">
+                                                            <span className="ml-auto rounded-full bg-[#0071e3]/12 px-2 py-0.5 text-xs font-semibold text-[#0071e3] tabular-nums group-data-[collapsible=icon]:hidden">
                                                                 {
                                                                     buyerHeader?.cartItemsCount
                                                                 }
@@ -224,7 +224,7 @@ export function AppSidebar() {
                                                             item.title ===
                                                                 'Chat Pembeli') &&
                                                         chatUnreadCount > 0 && (
-                                                            <span className="ml-auto rounded-full bg-[#2997ff]/20 px-2 py-0.5 text-xs font-semibold text-[#2997ff] tabular-nums group-data-[collapsible=icon]:hidden">
+                                                            <span className="ml-auto rounded-full bg-[#0071e3]/12 px-2 py-0.5 text-xs font-semibold text-[#0071e3] tabular-nums group-data-[collapsible=icon]:hidden">
                                                                 {
                                                                     chatUnreadCount
                                                                 }
@@ -242,7 +242,7 @@ export function AppSidebar() {
             </SidebarContent>
 
             {auth.user && (
-                <SidebarFooter className="border-t border-[#272729] px-2.5 py-3">
+                <SidebarFooter className="border-t border-[#d2d2d7]/60 px-2.5 py-3">
                     <SidebarMenu className="gap-1">
                         {role === 'seller' && (
                             <SidebarMenuItem>
@@ -252,7 +252,7 @@ export function AppSidebar() {
                                         children: 'Mode Belanja',
                                         ...darkTooltip,
                                     }}
-                                    className="h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#d2d2d7] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#1d1d1f] hover:text-white"
+                                    className="h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#424245] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#e8e8ed]/70 hover:text-[#1d1d1f]"
                                 >
                                     <button
                                         type="button"
@@ -262,7 +262,7 @@ export function AppSidebar() {
                                         }
                                     >
                                         <ShoppingBag
-                                            className="size-4.5 shrink-0 text-[#2997ff]"
+                                            className="size-4.5 shrink-0 text-[#0071e3]"
                                             aria-hidden="true"
                                         />
                                         <span className="group-data-[collapsible=icon]:hidden">
@@ -281,7 +281,7 @@ export function AppSidebar() {
                                     children: 'Pengaturan',
                                     ...darkTooltip,
                                 }}
-                                className="relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#d2d2d7] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#1d1d1f] hover:text-white data-active:bg-[#1d1d1f] data-active:text-white"
+                                className="relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#424245] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-[#e8e8ed]/70 hover:text-[#1d1d1f] data-active:bg-white data-active:font-semibold data-active:text-[#1d1d1f] data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                             >
                                 <Link
                                     href={edit()}
@@ -289,7 +289,7 @@ export function AppSidebar() {
                                     aria-label="Pengaturan"
                                 >
                                     <Settings
-                                        className="size-4.5 shrink-0"
+                                        className="size-4.5 shrink-0 text-[#6e6e73]"
                                         aria-hidden="true"
                                     />
                                     <span className="group-data-[collapsible=icon]:hidden">

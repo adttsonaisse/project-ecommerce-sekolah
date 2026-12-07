@@ -371,7 +371,7 @@ export function ProductSearchInput({
                         variant === 'dark-glass'
                             ? 'h-10 rounded-[8px] border-white/15 bg-white/10 pr-20 pl-10 text-sm text-[#f5f5f7] placeholder:text-[#98989d] focus-visible:border-[#2997ff] focus-visible:bg-white/15 focus-visible:ring-[#2997ff]/25'
                             : variant === 'header'
-                              ? 'h-10 rounded-[8px] border-[#d2d2d7] bg-white pr-20 pl-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus-visible:border-[#0071e3]'
+                              ? 'h-10 rounded-[8px] border-[#d2d2d7]/80 bg-[#f5f5f7] pr-20 pl-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus-visible:border-[#0071e3] focus-visible:bg-white'
                               : 'h-11 rounded-[8px] border-[#d2d2d7] bg-[#f5f5f7] pr-20 pl-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus-visible:border-[#0071e3] focus-visible:bg-white',
                         inputClassName,
                     )}

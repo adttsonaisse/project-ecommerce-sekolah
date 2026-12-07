@@ -95,19 +95,32 @@ export default function CatalogIndex({
             <Head title="EduCart" />
 
             <div className="flex w-full flex-col">
-                {/* Binary Black Hero Section */}
-                <section className="w-full bg-black text-white">
-                    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-20">
-                        <div className="max-w-3xl space-y-4">
-                            <p className="text-xs font-semibold tracking-[0.06em] text-[#2997ff] uppercase">
+                {/* Apple Store Light Editorial Hero */}
+                <section className="w-full border-b border-[#d2d2d7]/50 bg-[#f5f5f7] text-[#1d1d1f]">
+                    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 sm:py-10 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-12">
+                        <div className="max-w-3xl space-y-3">
+                            <p className="text-xs font-semibold tracking-[0.06em] text-[#0066cc] uppercase">
                                 Etalase Komunitas Sekolah
                             </p>
-                            <h1 className="font-heading text-3xl leading-[1.08] font-semibold tracking-[-0.032em] text-white sm:text-5xl lg:text-[56px]">
-                                {firstName
-                                    ? `Halo, ${firstName}. Cari kebutuhan sekolahmu.`
-                                    : 'Belanja karya siswa dan perlengkapan sekolah.'}
+                            <h1 className="font-heading text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-[#1d1d1f] sm:text-4xl lg:text-[44px]">
+                                {firstName ? (
+                                    <>
+                                        Halo, {firstName}.{' '}
+                                        <span className="text-[#6e6e73]">
+                                            Cari kebutuhan sekolahmu.
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        EduCart.{' '}
+                                        <span className="text-[#6e6e73]">
+                                            Belanja karya siswa dan perlengkapan
+                                            sekolah.
+                                        </span>
+                                    </>
+                                )}
                             </h1>
-                            <p className="max-w-2xl text-base leading-relaxed text-[#98989d] sm:text-[17px]">
+                            <p className="max-w-2xl text-sm leading-relaxed text-[#6e6e73] sm:text-base">
                                 Pilih produk siap ambil atau pesan pre-order
                                 langsung dari unit produksi jurusan dan toko
                                 siswa terverifikasi.
@@ -117,11 +130,11 @@ export default function CatalogIndex({
                         <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
                             <a
                                 href="#katalog-produk"
-                                className="inline-flex h-11 items-center justify-center rounded-[980px] bg-[#0071e3] px-6 text-sm font-medium text-white transition hover:opacity-88 focus-visible:ring-2 focus-visible:ring-[#2997ff] focus-visible:outline-none"
+                                className="inline-flex h-10.5 items-center justify-center rounded-[980px] bg-[#0071e3] px-6 text-sm font-medium text-white transition hover:opacity-88 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                             >
                                 Lihat Produk
                             </a>
-                            <span className="inline-flex h-11 items-center rounded-[980px] bg-[#1d1d1f] px-5 text-xs font-medium text-[#f5f5f7] tabular-nums">
+                            <span className="inline-flex h-10.5 items-center rounded-[980px] border border-[#d2d2d7]/80 bg-white px-5 text-xs font-medium text-[#1d1d1f] tabular-nums">
                                 {products.total} produk tersedia
                             </span>
                         </div>

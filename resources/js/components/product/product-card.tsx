@@ -253,11 +253,11 @@ export function ProductCard({
     return (
         <article
             className={cn(
-                'group/card flex h-full flex-col overflow-hidden rounded-[8px] border-0 bg-[#f5f5f7] transition-[box-shadow,transform] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.16)]',
+                'group/card flex h-full flex-col overflow-hidden rounded-[12px] border border-[#d2d2d7]/55 bg-white transition-[box-shadow,border-color] duration-200 hover:border-[#d2d2d7] hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)]',
                 className,
             )}
         >
-            <div className="relative aspect-square overflow-hidden bg-white">
+            <div className="relative aspect-square overflow-hidden bg-[#f5f5f7]">
                 <Link
                     href={catalogShow(product.slug)}
                     className="block size-full focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none focus-visible:ring-inset"

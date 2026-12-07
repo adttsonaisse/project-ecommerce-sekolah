@@ -214,7 +214,7 @@ export default function SellerConsignments({ consignments }: Props) {
                 <div className="grid w-full gap-3 md:grid-cols-[1fr_12rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                             aria-hidden="true"
                         />
                         <Input
@@ -292,7 +292,7 @@ export default function SellerConsignments({ consignments }: Props) {
                 }
                 noPadding
             >
-                <div className="hidden overflow-x-auto md:block">
+                <div className="hidden overflow-x-auto bg-white md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -300,15 +300,15 @@ export default function SellerConsignments({ consignments }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => handleSort('product')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                     >
                                         Produk
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'product'
-                                                    ? 'text-[#0059B8]'
-                                                    : 'text-slate-500',
+                                                    ? 'text-[#0071e3]'
+                                                    : 'text-[#6e6e73]',
                                             )}
                                         />
                                     </button>
@@ -317,15 +317,15 @@ export default function SellerConsignments({ consignments }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => handleSort('up_jurusan')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                     >
                                         UP Jurusan
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'up_jurusan'
-                                                    ? 'text-[#0059B8]'
-                                                    : 'text-slate-500',
+                                                    ? 'text-[#0071e3]'
+                                                    : 'text-[#6e6e73]',
                                             )}
                                         />
                                     </button>
@@ -340,15 +340,15 @@ export default function SellerConsignments({ consignments }: Props) {
                                         onClick={() =>
                                             handleSort('unpaid_amount')
                                         }
-                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                     >
                                         Saldo Belum Dibayar
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'unpaid_amount'
-                                                    ? 'text-[#0059B8]'
-                                                    : 'text-slate-500',
+                                                    ? 'text-[#0071e3]'
+                                                    : 'text-[#6e6e73]',
                                             )}
                                         />
                                     </button>
@@ -357,15 +357,15 @@ export default function SellerConsignments({ consignments }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => handleSort('status')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                     >
                                         Status
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'status'
-                                                    ? 'text-[#0059B8]'
-                                                    : 'text-slate-500',
+                                                    ? 'text-[#0071e3]'
+                                                    : 'text-[#6e6e73]',
                                             )}
                                         />
                                     </button>
@@ -385,12 +385,15 @@ export default function SellerConsignments({ consignments }: Props) {
                                 <TableRow>
                                     <TableCell colSpan={8} className="p-0">
                                         <WorkspaceEmptyState
-                                            icon={<Package className="size-5" />}
+                                            icon={
+                                                <Package className="size-5" />
+                                            }
                                             title="Belum ada titipan"
                                             description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
                                             action={{
                                                 label: 'Tambah Produk Titipan',
-                                                href: sellerProductsCreate().url,
+                                                href: sellerProductsCreate()
+                                                    .url,
                                             }}
                                         />
                                     </TableCell>
@@ -398,25 +401,25 @@ export default function SellerConsignments({ consignments }: Props) {
                             ) : (
                                 paginatedData.map((item) => (
                                     <TableRow key={item.id}>
-                                        <TableCell className="min-w-52 px-5 font-semibold text-slate-900">
+                                        <TableCell className="min-w-52 px-5 font-semibold text-[#1d1d1f]">
                                             {item.product_name}
                                         </TableCell>
-                                        <TableCell className="px-5 text-slate-700">
+                                        <TableCell className="px-5 text-[#6e6e73]">
                                             {item.up_jurusan_name}
                                         </TableCell>
-                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                        <TableCell className="px-5 text-[#1d1d1f] tabular-nums">
                                             {item.requested_quantity}
                                         </TableCell>
-                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                        <TableCell className="px-5 text-[#1d1d1f] tabular-nums">
                                             {item.received_quantity}
                                         </TableCell>
-                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                        <TableCell className="px-5 text-[#1d1d1f] tabular-nums">
                                             {item.sold_quantity}
                                         </TableCell>
-                                        <TableCell className="px-5 tabular-nums text-slate-800">
+                                        <TableCell className="px-5 text-[#1d1d1f] tabular-nums">
                                             {item.commission_rate}%
                                         </TableCell>
-                                        <TableCell className="px-5 font-semibold text-slate-900 tabular-nums">
+                                        <TableCell className="px-5 font-semibold text-[#1d1d1f] tabular-nums">
                                             {formatRupiah(item.unpaid_amount)}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -432,13 +435,13 @@ export default function SellerConsignments({ consignments }: Props) {
                     </Table>
                 </div>
 
-                <div className="divide-y divide-slate-200 md:hidden">
+                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-lg"
+                                    className="h-24 w-full rounded-[8px]"
                                 />
                             ))}
                         </div>
@@ -460,10 +463,10 @@ export default function SellerConsignments({ consignments }: Props) {
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                             {item.product_name}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-slate-600">
+                                        <p className="mt-0.5 text-xs text-[#6e6e73]">
                                             {item.up_jurusan_name}
                                         </p>
                                     </div>
@@ -473,34 +476,34 @@ export default function SellerConsignments({ consignments }: Props) {
                                     />
                                 </div>
                                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                        <span className="block text-slate-600">
+                                    <div className="rounded-[8px] bg-[#f5f5f7] p-2">
+                                        <span className="block text-[#6e6e73]">
                                             Request
                                         </span>
-                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                        <span className="mt-0.5 block font-semibold text-[#1d1d1f] tabular-nums">
                                             {item.requested_quantity}
                                         </span>
                                     </div>
-                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                        <span className="block text-slate-600">
+                                    <div className="rounded-[8px] bg-[#f5f5f7] p-2">
+                                        <span className="block text-[#6e6e73]">
                                             Diterima
                                         </span>
-                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                        <span className="mt-0.5 block font-semibold text-[#1d1d1f] tabular-nums">
                                             {item.received_quantity}
                                         </span>
                                     </div>
-                                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                        <span className="block text-slate-600">
+                                    <div className="rounded-[8px] bg-[#f5f5f7] p-2">
+                                        <span className="block text-[#6e6e73]">
                                             Terjual
                                         </span>
-                                        <span className="mt-0.5 block font-semibold text-slate-900 tabular-nums">
+                                        <span className="mt-0.5 block font-semibold text-[#1d1d1f] tabular-nums">
                                             {item.sold_quantity}
                                         </span>
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-between text-xs text-slate-700">
+                                <div className="flex items-center justify-between text-xs text-[#6e6e73]">
                                     <span>Komisi {item.commission_rate}%</span>
-                                    <span className="font-bold text-slate-900 tabular-nums">
+                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                         Belum dibayar:{' '}
                                         {formatRupiah(item.unpaid_amount)}
                                     </span>
@@ -511,8 +514,8 @@ export default function SellerConsignments({ consignments }: Props) {
                 </div>
 
                 {showPagination && (
-                    <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
-                        <span className="text-xs font-medium text-slate-600 tabular-nums">
+                    <div className="flex items-center justify-between border-t border-[#d2d2d7]/60 px-5 py-3">
+                        <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
                             Halaman {safeCurrentPage} dari {totalPages}
                         </span>
                         <div className="flex gap-2">

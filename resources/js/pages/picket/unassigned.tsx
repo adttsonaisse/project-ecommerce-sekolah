@@ -18,18 +18,20 @@ export default function PicketUnassigned() {
             <WorkspaceHeader
                 title="Akun Belum Ditugaskan ke UP Jurusan"
                 description="Dashboard piket, POS, penerimaan barang, pesanan, dan laporan baru dapat digunakan setelah akun Anda dihubungkan ke satu UP Jurusan."
-                badge={<WorkspaceStatusBadge tone="warning" label="Akses Piket" />}
+                badge={
+                    <WorkspaceStatusBadge tone="warning" label="Akses Piket" />
+                }
             />
 
             <WorkspaceSection
                 title="Hubungi Admin Jurusan"
                 description="Admin jurusan perlu menghubungkan akun petugas piket ini ke UP Jurusan yang dikelola. Setelah terhubung, akses terbuka otomatis."
             >
-                <div className="space-y-4 text-sm leading-6 text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-                        <ClipboardList className="size-4 shrink-0 text-amber-700" />
+                <div className="space-y-4 text-sm leading-6 text-[#6e6e73]">
+                    <div className="flex flex-wrap items-center gap-2 rounded-[8px] border-l-4 border-l-[#ff9500] bg-white px-4 py-3">
+                        <ClipboardList className="size-4 shrink-0 text-[#9a5500]" />
                         <span>Status akun:</span>
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-semibold text-[#1d1d1f]">
                             Menunggu penugasan UP Jurusan
                         </span>
                     </div>
@@ -62,7 +64,7 @@ export default function PicketUnassigned() {
             </WorkspaceSection>
 
             <WorkspaceSection title="Mengapa Halaman Ini Tampil?">
-                <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
+                <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#6e6e73]">
                     <li>
                         Akun petugas piket sudah dibuat tetapi belum terhubung
                         ke UP Jurusan tertentu.

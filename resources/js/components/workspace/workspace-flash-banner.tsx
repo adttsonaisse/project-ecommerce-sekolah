@@ -36,17 +36,17 @@ export function WorkspaceFlashBanner({
 
     const styles =
         tone === 'error'
-            ? 'border-[#FECACA] bg-[#FEE2E2]/60 text-[#991B1B]'
+            ? 'border-l-[#ff3b30] bg-[#ff3b30]/8 text-[#c92a22]'
             : tone === 'success'
-              ? 'border-[#BBF7D0] bg-[#DCFCE7]/60 text-[#166534]'
-              : 'border-[#C7DEF9] bg-[#EDF4FC] text-[#004999]';
+              ? 'border-l-[#34c759] bg-[#34c759]/10 text-[#1b7432]'
+              : 'border-l-[#0071e3] bg-[#f5f5f7] text-[#1d1d1f]';
 
     return (
         <div
             role={tone === 'error' ? 'alert' : 'status'}
             aria-live="polite"
             className={cn(
-                'flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium',
+                'flex items-start justify-between gap-3 rounded-[8px] border-0 border-l-4 px-4 py-3 text-sm font-medium',
                 styles,
                 className,
             )}
@@ -61,7 +61,7 @@ export function WorkspaceFlashBanner({
                     type="button"
                     onClick={() => setDismissedMessage(message)}
                     aria-label="Tutup pemberitahuan"
-                    className="-my-1 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none sm:size-9"
+                    className="-my-1 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-[8px] transition-colors hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:size-9"
                 >
                     <X className="size-4" aria-hidden="true" />
                 </button>

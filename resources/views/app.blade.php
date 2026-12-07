@@ -5,10 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        {{-- Inline style to set the HTML background color matching EduCart surface --}}
+        {{-- Inline style to set the HTML background color matching Apple Design System surface --}}
         <style>
             html {
-                background-color: #faf9f6;
+                background-color: #ffffff;
             }
         </style>
 

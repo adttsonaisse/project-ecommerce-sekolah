@@ -23,24 +23,24 @@ export function MenuGroup({
     return (
         <section
             aria-label={title}
-            className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white"
+            className="overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7]"
         >
-            <h2 className="border-b border-[#F3F1EC] px-4 py-3 text-xs font-bold tracking-wider text-[#57534E] uppercase">
+            <h2 className="border-b border-[#d2d2d7]/50 px-4 py-3 text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                 {title}
             </h2>
-            <div className="divide-y divide-[#F3F1EC]">
+            <div className="divide-y divide-[#d2d2d7]/40">
                 {items.map((item) => {
                     const Icon = item.icon;
                     const isDanger = item.tone === 'danger';
                     const cls =
-                        'flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:ring-inset focus-visible:outline-none';
+                        'flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-[#e8e8ed]/70 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-inset focus-visible:outline-none';
                     const inner = (
                         <>
                             <span
                                 className={
                                     isDanger
-                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#991B1B]'
-                                        : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#4B5563]'
+                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[#ff3b30]/12 text-[#c92a22]'
+                                        : 'flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#1d1d1f]'
                                 }
                             >
                                 <Icon className="size-4.5" aria-hidden="true" />
@@ -49,18 +49,18 @@ export function MenuGroup({
                                 <span
                                     className={
                                         isDanger
-                                            ? 'block truncate text-sm font-semibold text-[#991B1B]'
-                                            : 'block truncate text-sm font-semibold text-[#111827]'
+                                            ? 'block truncate text-sm font-semibold text-[#c92a22]'
+                                            : 'block truncate text-sm font-semibold text-[#1d1d1f]'
                                     }
                                 >
                                     {item.label}
                                 </span>
-                                <span className="block truncate text-xs text-[#57534E]">
+                                <span className="block truncate text-xs text-[#6e6e73]">
                                     {item.description}
                                 </span>
                             </span>
                             <ChevronRight
-                                className="size-4 shrink-0 text-[#57534E]"
+                                className="size-4 shrink-0 text-[#6e6e73]"
                                 aria-hidden="true"
                             />
                         </>

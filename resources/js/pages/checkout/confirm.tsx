@@ -122,8 +122,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
     const hasInvalidPreOrder = invalidPreOrderItems.length > 0;
     const hasBlockingIssue = hasInvalidStock || hasInvalidPreOrder;
     const hasPendingCheckout = items.length > 0;
-    const buyNowItem =
-        items.find((item) => item.source === 'buy_now') ?? null;
+    const buyNowItem = items.find((item) => item.source === 'buy_now') ?? null;
 
     useEffect(() => {
         if (!hasPendingCheckout) {
@@ -155,7 +154,10 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                 return;
             }
 
-            if (event.detail.visit.method !== 'get' || event.detail.visit.prefetch) {
+            if (
+                event.detail.visit.method !== 'get' ||
+                event.detail.visit.prefetch
+            ) {
                 return;
             }
 
@@ -191,20 +193,20 @@ export default function CheckoutConfirm({ items, summary }: Props) {
             <Head title="Konfirmasi Pembayaran" />
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
-                <header className="flex flex-col gap-4 border-b border-[#E6E2D8] pb-5 sm:flex-row sm:items-end sm:justify-between">
+                <header className="flex flex-col gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
                             Konfirmasi Pesanan
                         </h1>
-                        <p className="text-sm text-[#4B5563]">
-                            Periksa kembali daftar item dan pilih cara pengambilan
-                            sebelum membuat pesanan.
+                        <p className="text-sm text-[#6e6e73]">
+                            Periksa kembali daftar item dan pilih cara
+                            pengambilan sebelum membuat pesanan.
                         </p>
                     </div>
                     <Button
                         asChild
                         variant="outline"
-                        className="w-fit border-[#E6E2D8]"
+                        className="w-fit rounded-[980px] border-[#d2d2d7]"
                     >
                         <Link href={cartIndex()}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -216,28 +218,28 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
                     {/* Buyer & Order Items */}
                     <div className="space-y-5">
-                        <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5">
-                            <h2 className="font-heading flex items-center gap-2 text-base font-bold text-[#111827]">
+                        <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6">
+                            <h2 className="flex items-center gap-2 font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                 <User
-                                    className="size-4.5 text-[#0059B8]"
+                                    className="size-4.5 text-[#0071e3]"
                                     aria-hidden="true"
                                 />
                                 Data Pemesan
                             </h2>
                             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                                <div className="rounded-xl bg-[#FAF9F6] p-3.5">
-                                    <dt className="text-xs font-semibold text-[#57534E]">
+                                <div className="rounded-[8px] bg-white p-3.5">
+                                    <dt className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                         Nama
                                     </dt>
-                                    <dd className="mt-1 font-semibold text-[#111827]">
+                                    <dd className="mt-1 font-semibold text-[#1d1d1f]">
                                         {buyer?.name ?? '-'}
                                     </dd>
                                 </div>
-                                <div className="rounded-xl bg-[#FAF9F6] p-3.5">
-                                    <dt className="text-xs font-semibold text-[#57534E]">
+                                <div className="rounded-[8px] bg-white p-3.5">
+                                    <dt className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                         Email
                                     </dt>
-                                    <dd className="mt-1 font-semibold break-all text-[#111827]">
+                                    <dd className="mt-1 font-semibold break-all text-[#1d1d1f]">
                                         {buyer?.email ?? '-'}
                                     </dd>
                                 </div>
@@ -253,11 +255,10 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     label: 'Jelajahi Katalog',
                                     href: home(),
                                 }}
-                                className="border-[#E6E2D8]"
                             />
                         ) : (
                             <section className="space-y-3">
-                                <h2 className="font-heading text-base font-bold text-[#111827]">
+                                <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                     Daftar Produk ({items.length})
                                 </h2>
                                 {items.map((item) => {
@@ -272,9 +273,9 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     return (
                                         <div
                                             key={item.id}
-                                            className="flex gap-3.5 rounded-2xl border border-[#E6E2D8] bg-white p-4"
+                                            className="flex gap-3.5 rounded-[12px] border-0 bg-[#f5f5f7] p-4"
                                         >
-                                            <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-[#E6E2D8] bg-[#F3F1EC]">
+                                            <div className="size-20 shrink-0 overflow-hidden rounded-[8px] bg-white">
                                                 {src ? (
                                                     <img
                                                         src={src}
@@ -285,7 +286,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                         className="size-full object-cover"
                                                     />
                                                 ) : (
-                                                    <div className="flex size-full items-center justify-center bg-[#EDF4FC] text-[#004999]">
+                                                    <div className="flex size-full items-center justify-center bg-white text-[#6e6e73]">
                                                         <Package
                                                             className="size-6"
                                                             aria-hidden="true"
@@ -295,10 +296,10 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             </div>
 
                                             <div className="min-w-0 flex-1 space-y-1">
-                                                <p className="font-heading line-clamp-2 text-sm font-bold text-[#111827] sm:text-base">
+                                                <p className="line-clamp-2 font-heading text-sm font-semibold tracking-[-0.018em] text-[#1d1d1f] sm:text-base">
                                                     {item.product.name}
                                                 </p>
-                                                <p className="flex items-center gap-1.5 text-xs text-[#57534E]">
+                                                <p className="flex items-center gap-1.5 text-xs text-[#6e6e73]">
                                                     <Store
                                                         className="size-3.5 shrink-0"
                                                         aria-hidden="true"
@@ -310,7 +311,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                         }
                                                     </span>
                                                 </p>
-                                                <p className="flex items-center gap-1.5 text-xs text-[#57534E]">
+                                                <p className="flex items-center gap-1.5 text-xs text-[#6e6e73]">
                                                     <MapPin
                                                         className="size-3.5 shrink-0"
                                                         aria-hidden="true"
@@ -330,8 +331,8 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                             stockIssue ||
                                                                 item.is_valid ===
                                                                     false
-                                                                ? 'text-[#991B1B]'
-                                                                : 'text-[#57534E]',
+                                                                ? 'text-[#c92a22]'
+                                                                : 'text-[#6e6e73]',
                                                         )}
                                                     >
                                                         {item.quantity} item
@@ -348,7 +349,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                                 'closed' &&
                                                             ' · Pre-order ditutup'}
                                                     </span>
-                                                    <span className="font-heading font-bold text-[#111827] tabular-nums">
+                                                    <span className="font-heading font-semibold text-[#1d1d1f] tabular-nums">
                                                         {formatRupiah(
                                                             item.subtotal,
                                                         )}
@@ -358,7 +359,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 {item.is_valid === false &&
                                                     !!item.invalid_reasons
                                                         ?.length && (
-                                                        <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-2.5 py-1.5 text-xs font-medium text-[#991B1B]">
+                                                        <p className="mt-2 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-2.5 py-1.5 text-xs font-medium text-[#c92a22]">
                                                             {
                                                                 item
                                                                     .invalid_reasons[0]
@@ -374,26 +375,26 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                     </div>
 
                     {/* Payment & Pickup Form */}
-                    <section className="h-fit rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6 lg:sticky lg:top-24">
-                        <h2 className="font-heading text-lg font-bold text-[#111827]">
+                    <section className="h-fit rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6 lg:sticky lg:top-24">
+                        <h2 className="font-heading text-[19px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                             Pengambilan & Pembayaran
                         </h2>
 
-                        <dl className="mt-4 space-y-2.5 border-b border-[#F3F1EC] pb-4 text-sm">
-                            <div className="flex justify-between text-[#4B5563]">
+                        <dl className="mt-4 space-y-2.5 border-b border-[#d2d2d7]/60 pb-4 text-sm">
+                            <div className="flex justify-between text-[#6e6e73]">
                                 <dt>Total item</dt>
-                                <dd className="font-semibold text-[#111827] tabular-nums">
+                                <dd className="font-semibold text-[#1d1d1f] tabular-nums">
                                     {summary.total_items} item
                                 </dd>
                             </div>
-                            <div className="flex justify-between text-[#4B5563]">
+                            <div className="flex justify-between text-[#6e6e73]">
                                 <dt>Subtotal produk</dt>
-                                <dd className="font-semibold text-[#111827] tabular-nums">
+                                <dd className="font-semibold text-[#1d1d1f] tabular-nums">
                                     {formatRupiah(summary.total_price)}
                                 </dd>
                             </div>
                             {pickupMethod === 'delivery' && (
-                                <div className="flex justify-between text-[#0059B8]">
+                                <div className="flex justify-between text-[#0071e3]">
                                     <dt>Biaya antar sekolah</dt>
                                     <dd className="font-semibold tabular-nums">
                                         {deliveryFee > 0
@@ -402,11 +403,11 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </dd>
                                 </div>
                             )}
-                            <div className="flex justify-between border-t border-[#F3F1EC] pt-3">
-                                <dt className="font-semibold text-[#111827]">
+                            <div className="flex justify-between border-t border-[#d2d2d7]/60 pt-3">
+                                <dt className="font-semibold text-[#1d1d1f]">
                                     Total bayar
                                 </dt>
-                                <dd className="font-heading text-xl font-bold text-[#111827] tabular-nums">
+                                <dd className="font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
                                     {formatRupiah(grandTotal)}
                                 </dd>
                             </div>
@@ -451,11 +452,11 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     )}
 
                                     <fieldset className="space-y-2.5">
-                                        <legend className="text-sm font-semibold text-[#111827]">
+                                        <legend className="text-sm font-semibold text-[#1d1d1f]">
                                             Metode pengambilan
                                         </legend>
                                         <div className="grid gap-2.5">
-                                            <Label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-[#E6E2D8] bg-white p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#0059B8] hover:bg-[#FAF9F6] has-checked:border-[#0059B8] has-checked:bg-[#EDF4FC]/60">
+                                            <Label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[8px] border border-[#d2d2d7]/60 bg-white p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#0071e3] has-checked:border-[#0071e3] has-checked:ring-1 has-checked:ring-[#0071e3]">
                                                 <input
                                                     type="radio"
                                                     name="pickup_method"
@@ -469,18 +470,18 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                             'pickup',
                                                         )
                                                     }
-                                                    className="mt-1 size-4 accent-[#0059B8]"
+                                                    className="mt-1 size-4 accent-[#0071e3]"
                                                 />
                                                 <span className="flex min-w-0 gap-2.5">
                                                     <MapPin
-                                                        className="mt-0.5 size-4 shrink-0 text-[#0059B8]"
+                                                        className="mt-0.5 size-4 shrink-0 text-[#0071e3]"
                                                         aria-hidden="true"
                                                     />
                                                     <span>
-                                                        <span className="block text-sm font-semibold text-[#111827]">
+                                                        <span className="block text-sm font-semibold text-[#1d1d1f]">
                                                             Ambil di tempat
                                                         </span>
-                                                        <span className="block text-xs leading-5 text-[#57534E]">
+                                                        <span className="block text-xs leading-5 text-[#6e6e73]">
                                                             Ambil langsung di
                                                             titik pickup sekolah
                                                             tanpa biaya antar.
@@ -489,7 +490,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 </span>
                                             </Label>
 
-                                            <Label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-[#E6E2D8] bg-white p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#0059B8] hover:bg-[#FAF9F6] has-checked:border-[#0059B8] has-checked:bg-[#EDF4FC]/60">
+                                            <Label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[8px] border border-[#d2d2d7]/60 bg-white p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#0071e3] has-checked:border-[#0071e3] has-checked:ring-1 has-checked:ring-[#0071e3]">
                                                 <input
                                                     type="radio"
                                                     name="pickup_method"
@@ -503,19 +504,19 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                             'delivery',
                                                         )
                                                     }
-                                                    className="mt-1 size-4 accent-[#0059B8]"
+                                                    className="mt-1 size-4 accent-[#0071e3]"
                                                 />
                                                 <span className="flex min-w-0 gap-2.5">
                                                     <Truck
-                                                        className="mt-0.5 size-4 shrink-0 text-[#0059B8]"
+                                                        className="mt-0.5 size-4 shrink-0 text-[#0071e3]"
                                                         aria-hidden="true"
                                                     />
                                                     <span>
-                                                        <span className="block text-sm font-semibold text-[#111827]">
+                                                        <span className="block text-sm font-semibold text-[#1d1d1f]">
                                                             Diantar di area
                                                             sekolah
                                                         </span>
-                                                        <span className="block text-xs leading-5 text-[#57534E]">
+                                                        <span className="block text-xs leading-5 text-[#6e6e73]">
                                                             Tulis lokasi kelas
                                                             atau titik titip
                                                             yang jelas.
@@ -542,7 +543,6 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="border-[#E6E2D8]"
                                                     placeholder="Contoh: ruang piket gedung A, depan kelas XI RPL 1, atau pos satpam."
                                                     required
                                                 />
@@ -556,7 +556,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </fieldset>
 
                                     <div className="space-y-2">
-                                        <p className="text-sm font-semibold text-[#111827]">
+                                        <p className="text-sm font-semibold text-[#1d1d1f]">
                                             Metode pembayaran
                                         </p>
                                         <input
@@ -565,16 +565,16 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             value="cash"
                                             readOnly
                                         />
-                                        <div className="flex items-start gap-3 rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-3.5">
+                                        <div className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#0071e3] bg-white p-3.5">
                                             <CreditCard
-                                                className="mt-0.5 size-4 shrink-0 text-[#004999]"
+                                                className="mt-0.5 size-4 shrink-0 text-[#0071e3]"
                                                 aria-hidden="true"
                                             />
                                             <div>
-                                                <p className="text-sm font-semibold text-[#111827]">
+                                                <p className="text-sm font-semibold text-[#1d1d1f]">
                                                     Pembayaran Tunai
                                                 </p>
-                                                <p className="mt-0.5 text-xs leading-5 text-[#4B5563]">
+                                                <p className="mt-0.5 text-xs leading-5 text-[#6e6e73]">
                                                     Bayar langsung saat pesanan
                                                     diambil atau diantar.
                                                     Penjual atau petugas piket
@@ -589,14 +589,14 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </div>
 
                                     {hasInvalidStock && (
-                                        <p className="rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 px-3 py-2 text-xs font-medium text-[#991B1B]">
+                                        <p className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-3 py-2 text-xs font-medium text-[#c92a22]">
                                             Ada item dengan stok tidak cukup.
                                             Perbarui jumlah di keranjang
                                             terlebih dahulu.
                                         </p>
                                     )}
                                     {hasInvalidPreOrder && (
-                                        <p className="rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 px-3 py-2 text-xs font-medium text-[#991B1B]">
+                                        <p className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-3 py-2 text-xs font-medium text-[#c92a22]">
                                             Ada item pre-order yang melewati
                                             batas waktu atau di bawah minimal.
                                             Perbarui item di keranjang terlebih
@@ -612,7 +612,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             items.length === 0 ||
                                             hasBlockingIssue
                                         }
-                                        className="hidden w-full lg:inline-flex"
+                                        className="hidden w-full rounded-[980px] lg:inline-flex"
                                     >
                                         {processing && <Spinner />}
                                         Buat Pesanan
@@ -626,13 +626,13 @@ export default function CheckoutConfirm({ items, summary }: Props) {
 
             {/* Mobile Sticky Checkout CTA (BottomNav auto-hidden on /checkout) */}
             {items.length > 0 && (
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6E2D8] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:hidden">
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
                     <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="text-xs font-medium text-[#57534E]">
+                            <p className="text-xs font-medium text-[#6e6e73]">
                                 Total bayar
                             </p>
-                            <p className="font-heading truncate text-lg font-bold text-[#111827] tabular-nums">
+                            <p className="truncate font-heading text-lg font-semibold text-[#1d1d1f] tabular-nums">
                                 {formatRupiah(grandTotal)}
                             </p>
                         </div>
@@ -641,7 +641,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                             type="submit"
                             form={CHECKOUT_FORM_ID}
                             disabled={items.length === 0 || hasBlockingIssue}
-                            className="shrink-0 px-6"
+                            className="shrink-0 rounded-[980px] px-6"
                         >
                             Buat Pesanan
                         </Button>
@@ -659,7 +659,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                     }
                 }}
             >
-                <AlertDialogContent className="rounded-2xl">
+                <AlertDialogContent className="rounded-[12px]">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             Tinggalkan halaman konfirmasi?

@@ -32,36 +32,36 @@ export default function ProfileDetail() {
                     type="button"
                     variant="ghost"
                     onClick={() => router.get('/settings/profile')}
-                    className="-ml-2 text-sm font-semibold text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#111827]"
+                    className="-ml-2 text-sm font-medium text-[#0066cc] hover:bg-[#f5f5f7] hover:text-[#0071e3]"
                 >
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     Kembali ke Akun Saya
                 </Button>
             </div>
 
-            <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6">
-                <div className="border-b border-[#F3F1EC] pb-4">
-                    <h1 className="font-heading text-xl font-bold text-[#111827]">
+            <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6">
+                <div className="border-b border-[#d2d2d7]/60 pb-4">
+                    <h1 className="font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                         Profil Saya
                     </h1>
-                    <p className="mt-1 text-sm text-[#57534E]">
+                    <p className="mt-1 text-sm text-[#6e6e73]">
                         Perbarui nama lengkap, alamat email, dan nomor WhatsApp
                         aktifmu.
                     </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-3.5">
-                    <Avatar className="size-12 shrink-0 rounded-full border border-[#E6E2D8] bg-white">
+                <div className="mt-5 flex items-center gap-3.5 rounded-[8px] bg-white p-3.5">
+                    <Avatar className="size-12 shrink-0 rounded-full border border-[#d2d2d7]/60 bg-white">
                         <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="rounded-full bg-[#EDF4FC] text-sm font-bold text-[#004999]">
+                        <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
                             {getInitials(user.name)}
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-[#111827]">
+                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                             {user.name}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#57534E]">
+                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#6e6e73]">
                             <Mail
                                 className="size-3.5 shrink-0"
                                 aria-hidden="true"
@@ -81,13 +81,12 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-semibold text-[#111827]"
+                                    className="text-sm font-medium text-[#1d1d1f]"
                                 >
                                     Nama lengkap
                                 </Label>
                                 <Input
                                     id="name"
-                                    className="border-[#E6E2D8]"
                                     defaultValue={user.name}
                                     name="name"
                                     required
@@ -101,14 +100,13 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-semibold text-[#111827]"
+                                    className="text-sm font-medium text-[#1d1d1f]"
                                 >
                                     Email
                                 </Label>
                                 <Input
                                     id="email"
                                     type="email"
-                                    className="border-[#E6E2D8]"
                                     defaultValue={user.email}
                                     name="email"
                                     required
@@ -122,14 +120,13 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="phone"
-                                    className="text-sm font-semibold text-[#111827]"
+                                    className="text-sm font-medium text-[#1d1d1f]"
                                 >
                                     Nomor WhatsApp
                                 </Label>
                                 <Input
                                     id="phone"
                                     type="tel"
-                                    className="border-[#E6E2D8]"
                                     defaultValue={user.phone ?? ''}
                                     name="phone"
                                     autoComplete="tel"
@@ -139,9 +136,10 @@ export default function ProfileDetail() {
                                 <InputError message={errors.phone} />
                             </div>
 
-                            <div className="border-t border-[#F3F1EC] pt-5">
+                            <div className="border-t border-[#d2d2d7]/60 pt-5">
                                 <Button
                                     disabled={processing}
+                                    className="rounded-[980px]"
                                     data-test="update-profile-button"
                                 >
                                     {processing && (

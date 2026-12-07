@@ -14,7 +14,7 @@ export function NotificationGroup({
 }) {
     return (
         <div className="mb-8">
-            <h3 className="mb-3 px-1 text-xs font-semibold tracking-wider text-[#57534E] uppercase">
+            <h3 className="mb-3 px-1 text-xs font-semibold tracking-wider text-[#6e6e73] uppercase">
                 {label}
             </h3>
 

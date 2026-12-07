@@ -46,7 +46,7 @@ type ProductSearchInputProps = {
     inputClassName?: string;
     preserveCategory?: string;
     onNavigate?: () => void;
-    variant?: 'header' | 'inline';
+    variant?: 'header' | 'inline' | 'dark-glass';
 };
 
 function HighlightedMatch({ text, query }: { text: string; query: string }) {
@@ -71,7 +71,7 @@ function HighlightedMatch({ text, query }: { text: string; query: string }) {
     return (
         <>
             {before}
-            <span className="font-bold text-[#0059B8]">{match}</span>
+            <span className="font-semibold text-[#0071e3]">{match}</span>
             {after}
         </>
     );
@@ -335,11 +335,16 @@ export function ProductSearchInput({
 
     let optionCursor = 0;
 
+    const isDarkGlass = variant === 'dark-glass';
+
     return (
         <div ref={containerRef} className={cn('relative w-full', className)}>
             <form onSubmit={handleSubmit} className="relative flex w-full">
                 <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-[18px] -translate-y-1/2 text-[#57534E]"
+                    className={cn(
+                        'pointer-events-none absolute top-1/2 left-3.5 z-10 size-[17px] -translate-y-1/2',
+                        isDarkGlass ? 'text-[#98989d]' : 'text-[#6e6e73]',
+                    )}
                     aria-hidden="true"
                 />
                 <Input
@@ -363,9 +368,11 @@ export function ProductSearchInput({
                     aria-label={ariaLabel}
                     placeholder={placeholder}
                     className={cn(
-                        variant === 'header'
-                            ? 'h-11 rounded-[10px] border-[#E6E2D8] bg-white pr-20 pl-10 text-sm text-[#111827] placeholder:text-[#57534E] focus-visible:border-[#0059B8]'
-                            : 'h-11 rounded-[10px] border-[#E6E2D8] bg-[#FAF9F6] pr-20 pl-10 text-sm text-[#111827] placeholder:text-[#57534E] focus-visible:border-[#0059B8]',
+                        variant === 'dark-glass'
+                            ? 'h-10 rounded-[8px] border-white/15 bg-white/10 pr-20 pl-10 text-sm text-[#f5f5f7] placeholder:text-[#98989d] focus-visible:border-[#2997ff] focus-visible:bg-white/15 focus-visible:ring-[#2997ff]/25'
+                            : variant === 'header'
+                              ? 'h-10 rounded-[8px] border-[#d2d2d7] bg-white pr-20 pl-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus-visible:border-[#0071e3]'
+                              : 'h-11 rounded-[8px] border-[#d2d2d7] bg-[#f5f5f7] pr-20 pl-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus-visible:border-[#0071e3] focus-visible:bg-white',
                         inputClassName,
                     )}
                 />
@@ -379,7 +386,12 @@ export function ProductSearchInput({
                                 inputRef.current?.focus();
                             }}
                             aria-label="Hapus kata kunci"
-                            className="flex size-8 items-center justify-center rounded-lg text-[#57534E] transition hover:bg-[#F3F1EC] hover:text-[#111827]"
+                            className={cn(
+                                'flex size-8 items-center justify-center rounded-[6px] transition',
+                                isDarkGlass
+                                    ? 'text-[#98989d] hover:bg-white/15 hover:text-white'
+                                    : 'text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]',
+                            )}
                         >
                             <X className="size-4" aria-hidden="true" />
                         </button>
@@ -387,7 +399,7 @@ export function ProductSearchInput({
                     <button
                         type="submit"
                         aria-label="Cari"
-                        className="inline-flex h-8 items-center justify-center rounded-lg bg-[#0059B8] px-3 text-xs font-semibold text-white transition hover:bg-[#004999]"
+                        className="inline-flex h-7.5 items-center justify-center rounded-[6px] bg-[#0071e3] px-3 text-xs font-medium text-white transition hover:opacity-88"
                     >
                         Cari
                     </button>
@@ -399,10 +411,10 @@ export function ProductSearchInput({
                     id="educart-search-suggestions"
                     role="listbox"
                     aria-label="Saran pencarian"
-                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-2xl border border-[#E6E2D8] bg-white p-2 shadow-[0_14px_34px_rgba(17,24,39,0.12)]"
+                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-[12px] border-0 bg-white/95 p-2 text-[#1d1d1f] shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px]"
                 >
                     {loading && (
-                        <div className="flex items-center gap-2 px-3 py-2 text-xs text-[#57534E]">
+                        <div className="flex items-center gap-2 px-3 py-2 text-xs text-[#6e6e73]">
                             <Spinner className="size-3.5" />
                             <span>Mencari saran produk...</span>
                         </div>
@@ -414,7 +426,7 @@ export function ProductSearchInput({
                             {recentSearches.length > 0 && (
                                 <div className="space-y-1">
                                     <div className="flex items-center justify-between px-2 py-1">
-                                        <span className="flex items-center gap-1.5 text-xs font-semibold text-[#57534E]">
+                                        <span className="flex items-center gap-1.5 text-xs font-medium text-[#6e6e73]">
                                             <Clock
                                                 className="size-3.5"
                                                 aria-hidden="true"
@@ -424,7 +436,7 @@ export function ProductSearchInput({
                                         <button
                                             type="button"
                                             onClick={clearAllRecent}
-                                            className="text-xs font-semibold text-[#0059B8] hover:underline"
+                                            className="text-xs font-medium text-[#0071e3] hover:underline"
                                         >
                                             Hapus semua
                                         </button>
@@ -447,15 +459,15 @@ export function ProductSearchInput({
                                                         })
                                                     }
                                                     className={cn(
-                                                        'flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm transition-colors',
+                                                        'flex cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-sm transition-colors',
                                                         selected
-                                                            ? 'bg-[#EDF4FC] text-[#004999]'
-                                                            : 'text-[#111827] hover:bg-[#FAF9F6]',
+                                                            ? 'bg-[#0071e3]/10 text-[#0071e3]'
+                                                            : 'text-[#1d1d1f] hover:bg-[#f5f5f7]',
                                                     )}
                                                 >
                                                     <span className="flex min-w-0 items-center gap-2.5 truncate">
                                                         <Clock
-                                                            className="size-3.5 shrink-0 text-[#57534E]"
+                                                            className="size-3.5 shrink-0 text-[#6e6e73]"
                                                             aria-hidden="true"
                                                         />
                                                         <span className="truncate">
@@ -471,7 +483,7 @@ export function ProductSearchInput({
                                                             )
                                                         }
                                                         aria-label={`Hapus ${term} dari riwayat`}
-                                                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-[#57534E] hover:bg-[#E6E2D8]/60 hover:text-[#111827]"
+                                                        className="flex size-6 shrink-0 items-center justify-center rounded-[5px] text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]"
                                                     >
                                                         <X
                                                             className="size-3.5"
@@ -486,8 +498,8 @@ export function ProductSearchInput({
                             )}
 
                             {(data?.popular_categories.length ?? 0) > 0 && (
-                                <div className="space-y-2 border-t border-[#F3F1EC] pt-2.5">
-                                    <p className="flex items-center gap-1.5 px-2 text-xs font-semibold text-[#57534E]">
+                                <div className="space-y-2 border-t border-[#d2d2d7]/50 pt-2.5">
+                                    <p className="flex items-center gap-1.5 px-2 text-xs font-medium text-[#6e6e73]">
                                         <TrendingUp
                                             className="size-3.5"
                                             aria-hidden="true"
@@ -506,7 +518,7 @@ export function ProductSearchInput({
                                                             category.slug,
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0059B8]/40 hover:bg-[#EDF4FC] hover:text-[#004999]"
+                                                    className="inline-flex items-center gap-1 rounded-[980px] bg-[#f5f5f7] px-3 py-1.5 text-xs font-medium text-[#1d1d1f] transition-colors hover:bg-[#0071e3]/10 hover:text-[#0071e3]"
                                                 >
                                                     {category.name}
                                                 </button>
@@ -517,10 +529,10 @@ export function ProductSearchInput({
                             )}
 
                             {(data?.trending_products.length ?? 0) > 0 && (
-                                <div className="space-y-1 border-t border-[#F3F1EC] pt-2.5">
-                                    <p className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold text-[#57534E]">
+                                <div className="space-y-1 border-t border-[#d2d2d7]/50 pt-2.5">
+                                    <p className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium text-[#6e6e73]">
                                         <Flame
-                                            className="size-3.5 text-amber-600"
+                                            className="size-3.5 text-[#ff9500]"
                                             aria-hidden="true"
                                         />
                                         Produk Terlaris
@@ -566,14 +578,14 @@ export function ProductSearchInput({
                                                     })
                                                 }
                                                 className={cn(
-                                                    'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                                                    'flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                                                     selected
-                                                        ? 'bg-[#EDF4FC] text-[#004999]'
-                                                        : 'text-[#111827] hover:bg-[#FAF9F6]',
+                                                        ? 'bg-[#0071e3]/10 text-[#0071e3]'
+                                                        : 'text-[#1d1d1f] hover:bg-[#f5f5f7]',
                                                 )}
                                             >
                                                 <Search
-                                                    className="size-3.5 shrink-0 text-[#57534E]"
+                                                    className="size-3.5 shrink-0 text-[#6e6e73]"
                                                     aria-hidden="true"
                                                 />
                                                 <span className="truncate">
@@ -589,8 +601,8 @@ export function ProductSearchInput({
                             )}
 
                             {(data?.categories.length ?? 0) > 0 && (
-                                <div className="space-y-0.5 border-t border-[#F3F1EC] pt-2">
-                                    <p className="px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
+                                <div className="space-y-0.5 border-t border-[#d2d2d7]/50 pt-2">
+                                    <p className="px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                         Kategori
                                     </p>
                                     {data?.categories.map((category) => {
@@ -610,19 +622,19 @@ export function ProductSearchInput({
                                                     })
                                                 }
                                                 className={cn(
-                                                    'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                                                    'flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                                                     selected
-                                                        ? 'bg-[#EDF4FC] text-[#004999]'
-                                                        : 'text-[#111827] hover:bg-[#FAF9F6]',
+                                                        ? 'bg-[#0071e3]/10 text-[#0071e3]'
+                                                        : 'text-[#1d1d1f] hover:bg-[#f5f5f7]',
                                                 )}
                                             >
                                                 <Tag
-                                                    className="size-3.5 shrink-0 text-[#0059B8]"
+                                                    className="size-3.5 shrink-0 text-[#0071e3]"
                                                     aria-hidden="true"
                                                 />
                                                 <span className="truncate">
                                                     Cari di kategori{' '}
-                                                    <span className="font-semibold text-[#0059B8]">
+                                                    <span className="font-semibold text-[#0071e3]">
                                                         {category.name}
                                                     </span>
                                                 </span>
@@ -633,8 +645,8 @@ export function ProductSearchInput({
                             )}
 
                             {(data?.products.length ?? 0) > 0 && (
-                                <div className="space-y-0.5 border-t border-[#F3F1EC] pt-2">
-                                    <p className="px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
+                                <div className="space-y-0.5 border-t border-[#d2d2d7]/50 pt-2">
+                                    <p className="px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                         Produk Terkait
                                     </p>
                                     {data?.products.map((product) => {
@@ -659,7 +671,7 @@ export function ProductSearchInput({
                                 (data?.keywords.length ?? 0) === 0 &&
                                 (data?.categories.length ?? 0) === 0 &&
                                 (data?.products.length ?? 0) === 0 && (
-                                    <p className="px-3 py-2 text-xs text-[#57534E]">
+                                    <p className="px-3 py-2 text-xs text-[#6e6e73]">
                                         Tidak ada saran langsung untuk "
                                         {trimmedQuery}". Tekan Enter untuk
                                         mencari di halaman pencarian.
@@ -679,10 +691,10 @@ export function ProductSearchInput({
                                             navigateToSearch(trimmedQuery)
                                         }
                                         className={cn(
-                                            'flex w-full items-center justify-between rounded-xl border-t border-[#F3F1EC] px-3 py-2.5 text-left text-xs font-semibold transition-colors',
+                                            'flex w-full items-center justify-between rounded-[8px] border-t border-[#d2d2d7]/50 px-3 py-2.5 text-left text-xs font-medium transition-colors',
                                             selected
-                                                ? 'bg-[#EDF4FC] text-[#004999]'
-                                                : 'text-[#0059B8] hover:bg-[#EDF4FC]/60',
+                                                ? 'bg-[#0071e3]/10 text-[#0071e3]'
+                                                : 'text-[#0071e3] hover:bg-[#f5f5f7]',
                                         )}
                                     >
                                         <span className="truncate">
@@ -724,13 +736,13 @@ function SuggestionProductRow({
             aria-selected={selected}
             onClick={onSelect}
             className={cn(
-                'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors',
+                'flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors',
                 selected
-                    ? 'bg-[#EDF4FC] text-[#004999]'
-                    : 'text-[#111827] hover:bg-[#FAF9F6]',
+                    ? 'bg-[#0071e3]/10 text-[#0071e3]'
+                    : 'text-[#1d1d1f] hover:bg-[#f5f5f7]',
             )}
         >
-            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E6E2D8] bg-[#FAF9F6]">
+            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#f5f5f7]">
                 {imgSrc ? (
                     <img
                         src={imgSrc}
@@ -739,25 +751,25 @@ function SuggestionProductRow({
                     />
                 ) : (
                     <Package
-                        className="size-4 text-[#57534E]"
+                        className="size-4 text-[#6e6e73]"
                         aria-hidden="true"
                     />
                 )}
             </div>
             <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#111827]">
+                <p className="truncate text-sm font-medium text-[#1d1d1f]">
                     <HighlightedMatch text={product.name} query={query} />
                 </p>
                 <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-[#0059B8] tabular-nums">
+                    <span className="font-semibold text-[#0071e3] tabular-nums">
                         {formatRupiah(product.price)}
                     </span>
                     {product.is_pre_order && (
-                        <span className="rounded bg-[#EDF4FC] px-1.5 py-0.5 text-[10px] font-bold text-[#004999]">
+                        <span className="rounded-full bg-[#0071e3]/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-[#0071e3] uppercase">
                             PO
                         </span>
                     )}
-                    <span className="truncate text-[#57534E]">
+                    <span className="truncate text-[#6e6e73]">
                         · {product.category_name}
                     </span>
                 </div>

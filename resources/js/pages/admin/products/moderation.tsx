@@ -21,10 +21,9 @@ import {
     WorkspacePage,
     WorkspacePagination,
     WorkspaceSection,
-    WorkspaceStatusBadge
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import {
     approve as approveProduct,
@@ -94,7 +93,7 @@ export default function AdminProductModeration({
                     <div className="grid grid-cols-1 gap-4">
                         {products.data.map((product) => (
                             <WorkspaceSection key={product.id} noPadding>
-                                <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <WorkspaceStatusBadge
@@ -106,33 +105,33 @@ export default function AdminProductModeration({
                                                 label={product.category.name}
                                             />
                                         </div>
-                                        <h2 className="font-heading text-lg font-bold text-slate-900">
+                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                             {product.name}
                                         </h2>
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Slug: {product.slug}
                                         </p>
                                     </div>
 
                                     <div className="shrink-0 sm:text-right">
-                                        <p className="font-heading text-lg font-bold text-slate-900 tabular-nums">
+                                        <p className="font-heading text-lg font-semibold text-[#1d1d1f] tabular-nums">
                                             {formatRupiah(product.price)}
                                         </p>
-                                        <p className="text-xs font-medium text-slate-600 tabular-nums">
+                                        <p className="text-xs font-medium text-[#6e6e73] tabular-nums">
                                             Stok: {product.stock}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="space-y-4 p-4 sm:p-5">
-                                    <p className="text-sm leading-6 text-slate-700">
+                                    <p className="text-sm leading-6 text-[#1d1d1f]/85">
                                         {product.description}
                                     </p>
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-[#6e6e73]">
+                                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f]">
                                             <Store
-                                                className="size-4 text-slate-600"
+                                                className="size-4 text-[#0071e3]"
                                                 aria-hidden="true"
                                             />
                                             {product.seller.name}
@@ -152,7 +151,7 @@ export default function AdminProductModeration({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="w-full bg-[#166534] text-white hover:bg-[#14532D] sm:w-auto"
+                                                    className="w-full rounded-[980px] bg-[#34c759] text-white hover:opacity-88 sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
@@ -173,7 +172,7 @@ export default function AdminProductModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="w-full border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60 sm:w-auto"
+                                                    className="w-full rounded-[980px] border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10 sm:w-auto"
                                                 >
                                                     <XCircle
                                                         className="size-4"
@@ -182,7 +181,7 @@ export default function AdminProductModeration({
                                                     Tolak
                                                 </Button>
                                             </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-2xl">
+                                            <AlertDialogContent className="rounded-[12px]">
                                                 <Form
                                                     {...rejectProduct.form(
                                                         product.id,

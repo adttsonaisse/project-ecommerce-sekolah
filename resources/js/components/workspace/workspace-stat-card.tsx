@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils';
 export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger';
 
 const iconToneClasses: Record<StatTone, string> = {
-    default: 'bg-slate-100 text-slate-700',
-    primary: 'bg-[#EDF4FC] text-[#004999]',
-    success: 'bg-[#DCFCE7] text-[#166534]',
-    warning: 'bg-[#FEF3C7] text-[#92400E]',
-    danger: 'bg-[#FEE2E2] text-[#991B1B]',
+    default: 'bg-white text-[#1d1d1f]',
+    primary: 'bg-[#0071e3]/10 text-[#0071e3]',
+    success: 'bg-[#34c759]/15 text-[#1b7432]',
+    warning: 'bg-[#ff9500]/15 text-[#9a5500]',
+    danger: 'bg-[#ff3b30]/12 text-[#c92a22]',
 };
 
 const gridColumnsMap = {
@@ -80,20 +80,20 @@ export function WorkspaceStatCard({
     const content = (
         <div
             className={cn(
-                'flex h-full flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 transition-colors',
+                'flex h-full flex-col justify-between gap-3 rounded-[8px] border-0 bg-[#f5f5f7] p-5 transition-[background-color,box-shadow] duration-200',
                 href &&
-                    'group hover:border-[#0059B8]/50 hover:bg-[#EDF4FC]/20 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
+                    'group hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
                 className,
             )}
         >
             <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                     {label}
                 </p>
                 {icon && (
                     <span
                         className={cn(
-                            'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
+                            'flex size-9 shrink-0 items-center justify-center rounded-[8px]',
                             iconToneClasses[tone],
                         )}
                     >
@@ -103,15 +103,15 @@ export function WorkspaceStatCard({
             </div>
 
             <div className="space-y-1">
-                <p className="font-heading text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <p className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] tabular-nums">
                     {value}
                 </p>
                 {hint && (
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#6e6e73]">
                         <span className="line-clamp-2">{hint}</span>
                         {href && (
                             <ArrowUpRight
-                                className="size-3.5 shrink-0 text-[#0059B8] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                className="size-3.5 shrink-0 text-[#0071e3] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                                 aria-hidden="true"
                             />
                         )}
@@ -125,7 +125,7 @@ export function WorkspaceStatCard({
         return (
             <Link
                 href={href}
-                className="block rounded-xl focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                className="block rounded-[8px] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
             >
                 {content}
             </Link>

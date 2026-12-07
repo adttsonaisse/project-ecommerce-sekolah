@@ -70,7 +70,7 @@ export function WorkspacePagination({
         return (
             <div
                 className={cn(
-                    'flex items-center justify-between text-sm text-slate-600 tabular-nums',
+                    'flex items-center justify-between text-sm text-[#6e6e73] tabular-nums',
                     className,
                 )}
             >
@@ -83,12 +83,12 @@ export function WorkspacePagination({
         <nav
             aria-label="Navigasi halaman"
             className={cn(
-                'flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between',
+                'flex flex-col gap-3 border-t border-[#d2d2d7]/60 pt-4 sm:flex-row sm:items-center sm:justify-between',
                 className,
             )}
         >
             {summaryText && (
-                <p className="text-sm text-slate-600 tabular-nums">
+                <p className="text-sm text-[#6e6e73] tabular-nums">
                     {summaryText}
                 </p>
             )}
@@ -108,7 +108,9 @@ export function WorkspacePagination({
                                 <Button
                                     key={`${text}-${index}`}
                                     type="button"
-                                    variant={link.active ? 'default' : 'outline'}
+                                    variant={
+                                        link.active ? 'default' : 'outline'
+                                    }
                                     size="sm"
                                     disabled
                                     className="min-w-11 px-3 tabular-nums sm:min-w-9"
@@ -145,7 +147,9 @@ export function WorkspacePagination({
                                 <Button
                                     key={`${text}-${index}`}
                                     type="button"
-                                    variant={link.active ? 'default' : 'outline'}
+                                    variant={
+                                        link.active ? 'default' : 'outline'
+                                    }
                                     size="sm"
                                     aria-current={
                                         link.active ? 'page' : undefined

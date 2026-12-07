@@ -44,16 +44,16 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             </Label>
                             <div className="relative">
                                 <Mail className={authIconClassName} />
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        autoComplete="email"
-                                        value={email}
-                                        readOnly
-                                        tabIndex={-1}
-                                        className={`${authInputClassName} bg-[#FAF9F6] text-[#57534E]`}
-                                    />
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    autoComplete="email"
+                                    value={email}
+                                    readOnly
+                                    tabIndex={-1}
+                                    className={`${authInputClassName} bg-[#f5f5f7] text-[#6e6e73]`}
+                                />
                             </div>
                             <InputError
                                 message={errors.email}

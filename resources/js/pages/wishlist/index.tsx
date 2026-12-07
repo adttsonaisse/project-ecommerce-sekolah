@@ -84,16 +84,16 @@ export default function WishlistIndex() {
             <Head title="Wishlist" />
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                <header className="border-b border-[#E6E2D8] pb-5">
+                <header className="border-b border-[#d2d2d7]/60 pb-5">
                     <div className="flex flex-wrap items-center gap-2.5">
-                        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
                             Wishlist Saya
                         </h1>
                         <Badge variant="default" className="tabular-nums">
                             {displayTotal} produk
                         </Badge>
                     </div>
-                    <p className="mt-1 text-sm text-[#4B5563]">
+                    <p className="mt-1 text-sm text-[#6e6e73]">
                         Produk favorit yang kamu simpan untuk dibeli nanti.
                     </p>
                 </header>
@@ -107,7 +107,6 @@ export default function WishlistIndex() {
                             label: 'Jelajahi Katalog',
                             href: home(),
                         }}
-                        className="border-[#E6E2D8]"
                     />
                 ) : (
                     <ProductGrid>
@@ -139,7 +138,6 @@ export default function WishlistIndex() {
                     to={products.to}
                     total={displayTotal}
                     itemLabel="produk"
-                    className="border-[#E6E2D8]"
                 />
             </div>
         </>

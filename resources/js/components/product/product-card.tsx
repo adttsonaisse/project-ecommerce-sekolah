@@ -253,14 +253,14 @@ export function ProductCard({
     return (
         <article
             className={cn(
-                'group/card flex h-full flex-col overflow-hidden rounded-xl border border-[#E6E2D8] bg-white transition-colors duration-150 hover:border-[#0059B8]/45',
+                'group/card flex h-full flex-col overflow-hidden rounded-[8px] border-0 bg-[#f5f5f7] transition-[box-shadow,transform] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.16)]',
                 className,
             )}
         >
-            <div className="relative aspect-square overflow-hidden bg-[#F3F1EC]">
+            <div className="relative aspect-square overflow-hidden bg-white">
                 <Link
                     href={catalogShow(product.slug)}
-                    className="block size-full focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none focus-visible:ring-inset"
+                    className="block size-full focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none focus-visible:ring-inset"
                     aria-label={`Lihat detail ${product.name}`}
                 >
                     {showImage ? (
@@ -273,10 +273,10 @@ export function ProductCard({
                             fetchPriority={priority ? 'high' : undefined}
                             decoding="async"
                             onError={() => setImgError(true)}
-                            className="size-full object-cover transition-transform duration-200 group-hover/card:scale-[1.03] motion-reduce:transform-none"
+                            className="size-full object-cover transition-transform duration-300 ease-out group-hover/card:scale-[1.03] motion-reduce:transform-none"
                         />
                     ) : (
-                        <div className="flex size-full items-center justify-center bg-[#EDF4FC] text-[#004999]">
+                        <div className="flex size-full items-center justify-center bg-[#f5f5f7] text-[#6e6e73]">
                             <Package className="size-9" aria-hidden="true" />
                         </div>
                     )}
@@ -304,40 +304,40 @@ export function ProductCard({
                     }
                     aria-pressed={wishlisted}
                     className={cn(
-                        'absolute top-2 right-2 flex size-11 items-center justify-center rounded-full border bg-white/95 transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none disabled:opacity-60 sm:size-10',
+                        'absolute top-2.5 right-2.5 flex size-10 items-center justify-center rounded-full border-0 bg-white/85 backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none disabled:opacity-60 sm:size-9',
                         wishlisted
-                            ? 'border-[#FECACA] bg-[#FEE2E2] text-[#991B1B]'
-                            : 'border-[#E6E2D8] text-[#57534E] hover:border-[#FECACA] hover:text-[#991B1B]',
+                            ? 'bg-[#ff3b30]/12 text-[#c92a22]'
+                            : 'text-[#6e6e73] hover:text-[#ff3b30]',
                     )}
                 >
                     <Heart
                         className={cn(
                             'size-4',
-                            wishlisted && 'fill-[#991B1B] text-[#991B1B]',
+                            wishlisted && 'fill-[#ff3b30] text-[#ff3b30]',
                         )}
                         aria-hidden="true"
                     />
                 </button>
 
                 {isOutOfStock && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-[#E6E2D8] bg-white/95 px-2.5 py-1.5 text-center text-xs font-semibold text-[#111827]">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/75 px-2.5 py-1.5 text-center text-[11px] font-semibold tracking-[0.04em] text-white uppercase backdrop-blur-sm">
                         Stok habis
                     </div>
                 )}
                 {isPreOrderClosed && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-[#FECACA] bg-[#FEE2E2]/95 px-2.5 py-1.5 text-center text-xs font-semibold text-[#991B1B]">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#ff3b30]/90 px-2.5 py-1.5 text-center text-[11px] font-semibold tracking-[0.04em] text-white uppercase backdrop-blur-sm">
                         Pre-Order ditutup
                     </div>
                 )}
             </div>
 
-            <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                <div className="flex items-center justify-between gap-2 text-xs text-[#57534E]">
+            <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
+                <div className="flex items-center justify-between gap-2 text-xs text-[#6e6e73]">
                     <span className="truncate font-medium">
                         {product.category.name}
                     </span>
                     {!product.is_pre_order && !isOutOfStock && (
-                        <span className="shrink-0 font-semibold text-[#166534] tabular-nums">
+                        <span className="shrink-0 font-medium text-[#1b7432] tabular-nums">
                             Stok {product.stock}
                         </span>
                     )}
@@ -345,22 +345,22 @@ export function ProductCard({
 
                 <Link
                     href={catalogShow(product.slug)}
-                    className="rounded-md focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                    className="rounded-[6px] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                 >
-                    <h3 className="font-heading line-clamp-2 text-sm leading-5 font-bold text-[#111827]">
+                    <h3 className="line-clamp-2 font-heading text-[15px] leading-5 font-semibold tracking-[-0.018em] text-[#1d1d1f]">
                         {product.name}
                     </h3>
                 </Link>
 
                 {(hasRating || hasSold) && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#57534E]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#6e6e73]">
                         {hasRating && (
                             <span className="inline-flex items-center gap-1">
                                 <Star
-                                    className="size-3.5 fill-amber-500 text-amber-500"
+                                    className="size-3.5 fill-[#ff9500] text-[#ff9500]"
                                     aria-hidden="true"
                                 />
-                                <span className="font-semibold text-[#111827] tabular-nums">
+                                <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                     {product.review_summary!.average.toFixed(1)}
                                 </span>
                                 <span className="tabular-nums">
@@ -380,16 +380,16 @@ export function ProductCard({
                 )}
 
                 <div className="space-y-0.5 pt-0.5">
-                    <p className="font-heading text-base font-bold tracking-tight text-[#111827] tabular-nums">
+                    <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
                         {formatRupiah(product.price)}
                     </p>
                     {showOriginal && (
                         <p className="flex flex-wrap items-center gap-1.5 text-xs">
-                            <span className="text-[#57534E] tabular-nums line-through">
+                            <span className="text-[#6e6e73] tabular-nums line-through">
                                 {formatRupiah(product.original_price!)}
                             </span>
                             {discountPercent !== null && (
-                                <span className="rounded-md bg-[#FEE2E2] px-1.5 py-0.5 text-[11px] font-bold text-[#991B1B]">
+                                <span className="rounded-full bg-[#ff3b30]/12 px-2 py-0.5 text-[10px] font-semibold text-[#c92a22]">
                                     -{discountPercent}%
                                 </span>
                             )}
@@ -397,9 +397,12 @@ export function ProductCard({
                     )}
                 </div>
 
-                <div className="mt-auto space-y-2.5 border-t border-[#F3F1EC] pt-2.5">
-                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#57534E]">
-                        <Store className="size-3.5 shrink-0" aria-hidden="true" />
+                <div className="mt-auto space-y-2.5 border-t border-[#d2d2d7]/50 pt-2.5">
+                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#6e6e73]">
+                        <Store
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                        />
                         <span className="truncate">
                             {product.owner.name ?? 'Toko Sekolah'}
                         </span>
@@ -412,7 +415,7 @@ export function ProductCard({
                             size="icon"
                             disabled={notPurchasable || cartLoading}
                             onClick={handleAddToCart}
-                            className="shrink-0 border-[#E6E2D8] bg-white text-[#111827] hover:bg-[#F3F1EC]"
+                            className="size-10 shrink-0 rounded-[8px] border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]"
                             aria-label={
                                 isOutOfStock
                                     ? 'Stok habis'
@@ -423,7 +426,7 @@ export function ProductCard({
                         >
                             {cartLoading ? (
                                 <span
-                                    className="size-4 animate-spin rounded-full border-2 border-slate-300 border-t-[#111827]"
+                                    className="size-4 animate-spin rounded-full border-2 border-[#d2d2d7] border-t-[#1d1d1f]"
                                     aria-hidden="true"
                                 />
                             ) : (
@@ -437,7 +440,7 @@ export function ProductCard({
                             type="button"
                             disabled={notPurchasable}
                             onClick={handleBuyNow}
-                            className="flex-1 px-3 text-xs sm:text-sm"
+                            className="h-10 flex-1 rounded-[980px] px-4 text-xs font-medium sm:text-sm"
                             aria-label={
                                 isOutOfStock
                                     ? 'Stok habis'

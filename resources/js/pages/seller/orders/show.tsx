@@ -258,7 +258,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             type="button"
                             variant="outline"
                             onClick={() => setChatDialogOpen(true)}
-                            className="border-[#BCE0FF] bg-[#EDF4FC] font-semibold text-[#004999] hover:bg-[#DCEBFA]"
+                            className="border-[#0071e3]/30 bg-[#0071e3]/10 font-semibold text-[#0071e3] hover:bg-[#0071e3]/15"
                         >
                             <MessageCircle
                                 className="size-4"
@@ -266,7 +266,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             />
                             Chat Pembeli
                             {orderItem.chat.unread_count > 0 && (
-                                <span className="rounded-full bg-[#0059B8] px-1.5 py-0.5 text-[11px] leading-none font-bold text-white tabular-nums">
+                                <span className="rounded-full bg-[#0071e3] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
                                     {orderItem.chat.unread_count}
                                 </span>
                             )}
@@ -293,21 +293,21 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                 <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
                     {details.map(([label, value]) => (
                         <div key={label}>
-                            <dt className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                            <dt className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                                 {label}
                             </dt>
-                            <dd className="mt-1 font-medium text-slate-900">
+                            <dd className="mt-1 font-medium text-[#1d1d1f]">
                                 {value}
                             </dd>
                         </div>
                     ))}
                 </dl>
 
-                <div className="mt-6 border-t border-slate-200 pt-5">
+                <div className="mt-6 border-t border-[#d2d2d7]/60 pt-5">
                     {!isOffline && !orderItem.managed_by_up_jurusan && (
-                        <div className="mb-5 flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="mb-5 flex flex-col gap-3 rounded-[8px] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <p className="text-sm font-semibold text-slate-900">
+                                <p className="text-sm font-semibold text-[#1d1d1f]">
                                     Pelunasan Tunai
                                 </p>
                                 <div className="mt-1.5">
@@ -325,7 +325,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                                         variant="outline"
                                         disabled={paymentProcessing}
                                         onClick={approvePayment}
-                                        className="min-h-11 border-emerald-200 bg-white font-semibold text-emerald-800 hover:bg-emerald-50 sm:min-h-9"
+                                        className="min-h-11 border-[#34c759]/30 bg-white font-semibold text-[#1b7432] hover:bg-[#34c759]/10 sm:min-h-9"
                                         aria-label="Tandai lunas"
                                     >
                                         {paymentProcessing ? (
@@ -348,19 +348,19 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                     )}
 
                     {isOffline ? (
-                        <p className="text-sm font-medium text-slate-700">
+                        <p className="text-sm font-medium text-[#1d1d1f]">
                             Transaksi ini dicatat dari POS piket UP Jurusan.
                             Seller menerima hak penjualan setelah komisi UP.
                         </p>
                     ) : orderItem.cancelled_at ? (
-                        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-900">
-                            <p className="flex items-center gap-2 text-sm font-semibold">
-                                <XCircle className="size-4 shrink-0 text-rose-700" />
+                        <div className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white p-4 text-[#1d1d1f]">
+                            <p className="flex items-center gap-2 text-sm font-semibold text-[#c92a22]">
+                                <XCircle className="size-4 shrink-0 text-[#c92a22]" />
                                 Pesanan telah dibatalkan
                             </p>
                             <time
                                 dateTime={orderItem.cancelled_at}
-                                className="mt-1 block text-xs text-rose-800"
+                                className="mt-1 block text-xs text-[#6e6e73]"
                             >
                                 {new Intl.DateTimeFormat('id-ID', {
                                     dateStyle: 'medium',
@@ -368,8 +368,8 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                                 }).format(new Date(orderItem.cancelled_at))}
                             </time>
                             {orderItem.cancel_reason && (
-                                <p className="mt-2 flex gap-2 text-sm text-rose-900">
-                                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
+                                <p className="mt-2 flex gap-2 text-sm text-[#1d1d1f]">
+                                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#c92a22]" />
                                     <span>
                                         <span className="font-semibold">
                                             Alasan:
@@ -380,17 +380,17 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             )}
                         </div>
                     ) : orderItem.managed_by_up_jurusan ? (
-                        <p className="text-sm font-medium text-slate-700">
+                        <p className="text-sm font-medium text-[#1d1d1f]">
                             Status pengiriman dikelola oleh petugas piket UP
                             Jurusan.
                         </p>
                     ) : orderItem.status.code === 'completed' ? (
-                        <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-[#1b7432]">
                             <PackageCheck className="size-4" />
                             Fulfillment selesai.
                         </p>
                     ) : orderItem.status.code === 'sent' ? (
-                        <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-[#0071e3]">
                             <CheckCircle2 className="size-4" />
                             Pesanan sudah dikirim. Menunggu pembeli
                             mengonfirmasi barang diterima.

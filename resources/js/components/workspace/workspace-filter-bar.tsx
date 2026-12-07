@@ -17,7 +17,7 @@ export function WorkspaceFilterBar({
             <form
                 onSubmit={onSubmit}
                 className={cn(
-                    'rounded-xl border border-slate-200 bg-white p-4 sm:p-5',
+                    'rounded-[12px] border-0 bg-[#f5f5f7] p-4 sm:p-5',
                     className,
                 )}
             >
@@ -29,7 +29,7 @@ export function WorkspaceFilterBar({
     return (
         <div
             className={cn(
-                'rounded-xl border border-slate-200 bg-white p-4 sm:p-5',
+                'rounded-[12px] border-0 bg-[#f5f5f7] p-4 sm:p-5',
                 className,
             )}
         >

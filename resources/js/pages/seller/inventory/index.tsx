@@ -234,10 +234,7 @@ export default function SellerInventoryIndex({
                 description="Pantau dan perbarui stok produk toko."
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <WorkspaceStatGrid columns={3}>
                 <WorkspaceStatCard
@@ -267,7 +264,7 @@ export default function SellerInventoryIndex({
                 <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                             aria-hidden="true"
                         />
                         <Input
@@ -320,7 +317,7 @@ export default function SellerInventoryIndex({
                 description={`${products.from ?? 0}-${products.to ?? 0} dari ${products.total} produk`}
                 noPadding
             >
-                <div className="hidden overflow-x-auto md:block">
+                <div className="hidden overflow-x-auto bg-white md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -334,15 +331,15 @@ export default function SellerInventoryIndex({
                                                         col.key as SortKey,
                                                     )
                                                 }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                                className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                             >
                                                 {col.label}
                                                 <ArrowUpDown
                                                     className={cn(
                                                         'size-3.5 shrink-0',
                                                         sortKey === col.key
-                                                            ? 'text-[#0059B8]'
-                                                            : 'text-slate-500',
+                                                            ? 'text-[#0071e3]'
+                                                            : 'text-[#6e6e73]',
                                                     )}
                                                 />
                                             </button>
@@ -371,7 +368,8 @@ export default function SellerInventoryIndex({
                                             description="Tidak ada produk yang sesuai filter. Ubah kata kunci atau tambah produk baru."
                                             action={{
                                                 label: 'Tambah Produk',
-                                                href: sellerProductsCreate().url,
+                                                href: sellerProductsCreate()
+                                                    .url,
                                             }}
                                             secondaryAction={{
                                                 label: 'Reset Filter',
@@ -383,10 +381,10 @@ export default function SellerInventoryIndex({
                             ) : (
                                 sortedData.map((product) => (
                                     <TableRow key={product.id}>
-                                        <TableCell className="min-w-52 px-5 font-semibold text-slate-900">
+                                        <TableCell className="min-w-52 px-5 font-semibold text-[#1d1d1f]">
                                             {product.name}
                                         </TableCell>
-                                        <TableCell className="px-5 text-slate-700">
+                                        <TableCell className="px-5 text-[#6e6e73]">
                                             {product.category.name}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -395,7 +393,7 @@ export default function SellerInventoryIndex({
                                                 label={product.status.label}
                                             />
                                         </TableCell>
-                                        <TableCell className="px-5 text-base font-bold text-slate-900 tabular-nums">
+                                        <TableCell className="px-5 text-base font-semibold text-[#1d1d1f] tabular-nums">
                                             {product.stock}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -437,13 +435,13 @@ export default function SellerInventoryIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-slate-200 md:hidden">
+                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-lg"
+                                    className="h-24 w-full rounded-[8px]"
                                 />
                             ))}
                         </div>
@@ -469,10 +467,10 @@ export default function SellerInventoryIndex({
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                             {product.name}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-slate-600">
+                                        <p className="mt-0.5 text-xs text-[#6e6e73]">
                                             {product.category.name}
                                         </p>
                                     </div>
@@ -482,7 +480,7 @@ export default function SellerInventoryIndex({
                                     />
                                 </div>
                                 <div className="flex items-center justify-between gap-2 text-sm">
-                                    <span className="font-bold text-slate-900 tabular-nums">
+                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                         Stok {product.stock}
                                     </span>
                                     <WorkspaceStatusBadge

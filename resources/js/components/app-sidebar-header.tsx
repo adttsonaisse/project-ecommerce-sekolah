@@ -51,7 +51,7 @@ const roleLabels: Record<string, string> = {
 };
 
 const userMenuClassName =
-    'w-60 rounded-xl border border-slate-200 bg-white text-slate-900 shadow-lg [&_[data-slot=dropdown-menu-item]]:text-slate-700 [&_[data-slot=dropdown-menu-item]]:focus:bg-slate-100 [&_[data-slot=dropdown-menu-item]]:focus:text-slate-900 [&_[data-slot=dropdown-menu-label]]:text-slate-600 [&_[data-slot=dropdown-menu-separator]]:bg-slate-200';
+    'w-60 rounded-[12px] border-0 bg-white/95 text-[#1d1d1f] shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-[#1d1d1f] [&_[data-slot=dropdown-menu-item]]:focus:bg-[#f5f5f7] [&_[data-slot=dropdown-menu-item]]:focus:text-[#0071e3] [&_[data-slot=dropdown-menu-label]]:text-[#6e6e73] [&_[data-slot=dropdown-menu-separator]]:bg-[#d2d2d7]/60';
 
 export function getSearchConfig(role: string | undefined, query: string) {
     if (role === 'buyer' || !role) {
@@ -190,16 +190,16 @@ export function AppSidebarHeader({
     };
 
     return (
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#d2d2d7]/60 bg-white/80 px-4 backdrop-blur-[20px] sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-                <SidebarTrigger className="hidden size-10 rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:inline-flex" />
+                <SidebarTrigger className="hidden size-10 rounded-[8px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] md:inline-flex" />
 
                 <Button
                     type="button"
                     variant="outline"
                     onClick={toggleSidebar}
                     aria-label="Buka menu navigasi"
-                    className="h-11 gap-1.5 px-3 text-slate-700 md:hidden"
+                    className="h-10 gap-1.5 px-3 text-[#1d1d1f] md:hidden"
                 >
                     <Menu className="size-4" aria-hidden="true" />
                     <span>Menu</span>
@@ -214,8 +214,8 @@ export function AppSidebarHeader({
                     <p
                         className={
                             breadcrumbs.length > 1
-                                ? 'font-heading truncate text-sm font-semibold text-slate-900 sm:hidden'
-                                : 'font-heading truncate text-sm font-semibold text-slate-900 sm:text-base'
+                                ? 'truncate font-heading text-sm font-semibold tracking-[-0.021em] text-[#1d1d1f] sm:hidden'
+                                : 'truncate font-heading text-sm font-semibold tracking-[-0.021em] text-[#1d1d1f] sm:text-base'
                         }
                     >
                         {title}
@@ -228,25 +228,25 @@ export function AppSidebarHeader({
                         className="group relative hidden w-full max-w-sm xl:ml-3 xl:block"
                     >
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                             aria-hidden="true"
                         />
                         <Input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            className="h-10 rounded-[10px] border-slate-200 bg-slate-50 pr-4 pl-9 text-sm text-slate-900 focus-visible:bg-white"
+                            className="h-10 rounded-[8px] border-[#d2d2d7] bg-[#f5f5f7] pr-4 pl-9 text-sm text-[#1d1d1f] focus-visible:bg-white"
                             placeholder={searchConfig.placeholder}
                             type="search"
                             aria-label={searchConfig.ariaLabel}
                         />
                         {query && (
-                            <div className="absolute top-11 z-30 hidden w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg group-focus-within:block">
+                            <div className="absolute top-11 z-30 hidden w-full rounded-[12px] border-0 bg-white/95 p-1.5 shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] group-focus-within:block">
                                 {searchConfig.targets.map(
                                     ({ label, icon: Icon, href }) => (
                                         <Link
                                             key={label}
                                             href={href}
-                                            className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-[#EDF4FC] hover:text-[#004999] focus-visible:bg-[#EDF4FC] focus-visible:outline-none"
+                                            className="flex min-h-10 items-center gap-2 rounded-[8px] px-3 py-2 text-sm font-medium text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#0071e3] focus-visible:bg-[#f5f5f7] focus-visible:outline-none"
                                         >
                                             <Icon
                                                 className="size-4"
@@ -274,16 +274,19 @@ export function AppSidebarHeader({
                                 variant="ghost"
                                 size="icon"
                                 aria-label={searchConfig.ariaLabel}
-                                className="rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 xl:hidden"
+                                className="rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] xl:hidden"
                             >
                                 <Search className="size-5" aria-hidden="true" />
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="rounded-2xl sm:max-w-md">
+                        <DialogContent className="rounded-[12px] sm:max-w-md">
                             <DialogHeader>
-                                <DialogTitle>{searchConfig.ariaLabel}</DialogTitle>
+                                <DialogTitle>
+                                    {searchConfig.ariaLabel}
+                                </DialogTitle>
                                 <DialogDescription>
-                                    Ketik kata kunci lalu pilih tujuan pencarian.
+                                    Ketik kata kunci lalu pilih tujuan
+                                    pencarian.
                                 </DialogDescription>
                             </DialogHeader>
                             <form onSubmit={submitSearch} className="space-y-3">
@@ -309,15 +312,13 @@ export function AppSidebarHeader({
                                                             false,
                                                         )
                                                     }
-                                                    className="flex min-h-11 items-center gap-2.5 rounded-[10px] border border-slate-200 px-3 py-2 text-sm font-medium text-slate-800 hover:border-[#0059B8]/40 hover:bg-[#EDF4FC] hover:text-[#004999]"
+                                                    className="flex min-h-11 items-center gap-2.5 rounded-[8px] bg-[#f5f5f7] px-3 py-2 text-sm font-medium text-[#1d1d1f] hover:bg-[#0071e3]/10 hover:text-[#0071e3]"
                                                 >
                                                     <Icon
                                                         className="size-4 shrink-0"
                                                         aria-hidden="true"
                                                     />
-                                                    <span>
-                                                        Cari di {label}
-                                                    </span>
+                                                    <span>Cari di {label}</span>
                                                 </Link>
                                             ),
                                         )}
@@ -334,7 +335,7 @@ export function AppSidebarHeader({
                             asChild
                             variant="ghost"
                             size="icon"
-                            className="relative rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8]"
+                            className="relative rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#0071e3]"
                         >
                             <Link href={cartIndex()} aria-label="Keranjang">
                                 <ShoppingCart
@@ -342,7 +343,7 @@ export function AppSidebarHeader({
                                     aria-hidden="true"
                                 />
                                 {Boolean(buyerHeader?.cartItemsCount) && (
-                                    <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white ring-2 ring-white tabular-nums">
+                                    <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0071e3] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
                                         {buyerHeader?.cartItemsCount}
                                     </span>
                                 )}
@@ -353,7 +354,7 @@ export function AppSidebarHeader({
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="hidden text-slate-700 hover:bg-slate-100 hover:text-[#0059B8] md:inline-flex"
+                            className="hidden text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#0071e3] md:inline-flex"
                         >
                             <Link href={buyerOrdersIndex()}>Pesanan</Link>
                         </Button>
@@ -389,7 +390,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    className="hidden rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#0071e3] sm:inline-flex"
                                     aria-label="Panduan Penjual"
                                 >
                                     <CircleHelp
@@ -398,7 +399,7 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-2xl">
+                            <DialogContent className="rounded-[12px]">
                                 <DialogHeader>
                                     <DialogTitle>Panduan Penjual</DialogTitle>
                                     <DialogDescription>
@@ -417,12 +418,12 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="hidden text-slate-700 hover:bg-slate-100 hover:text-[#0059B8] md:inline-flex"
+                                    className="hidden text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#0071e3] md:inline-flex"
                                 >
                                     Bantuan
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-2xl">
+                            <DialogContent className="rounded-[12px]">
                                 <DialogHeader>
                                     <DialogTitle>Bantuan Penjual</DialogTitle>
                                     <DialogDescription>
@@ -431,7 +432,7 @@ export function AppSidebarHeader({
                                                 Hubungi admin sekolah melalui{' '}
                                                 <a
                                                     href={`mailto:${sellerHeader.supportEmail}`}
-                                                    className="font-semibold text-[#0059B8] underline"
+                                                    className="font-medium text-[#0071e3] underline"
                                                 >
                                                     {sellerHeader.supportEmail}
                                                 </a>
@@ -469,7 +470,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    className="hidden rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#0071e3] sm:inline-flex"
                                     aria-label={`Panduan ${userRole}`}
                                 >
                                     <CircleHelp
@@ -478,7 +479,7 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-2xl">
+                            <DialogContent className="rounded-[12px]">
                                 <DialogHeader>
                                     <DialogTitle>
                                         Panduan {userRole}
@@ -511,7 +512,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#0059B8] sm:inline-flex"
+                                    className="hidden rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#0071e3] sm:inline-flex"
                                     aria-label="Panduan Petugas Piket"
                                 >
                                     <CircleHelp
@@ -520,7 +521,7 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-2xl">
+                            <DialogContent className="rounded-[12px]">
                                 <DialogHeader>
                                     <DialogTitle>
                                         Panduan Petugas Piket
@@ -553,29 +554,29 @@ export function AppSidebarHeader({
                             <Button
                                 type="button"
                                 variant="ghost"
-                                className="h-11 gap-2 rounded-[10px] px-2 text-slate-900 hover:bg-slate-100 aria-expanded:bg-slate-100"
+                                className="h-11 gap-2 rounded-[8px] px-2 text-[#1d1d1f] hover:bg-[#f5f5f7] aria-expanded:bg-[#f5f5f7]"
                             >
-                                <Avatar className="size-8 overflow-hidden rounded-full border border-slate-200">
+                                <Avatar className="size-8 overflow-hidden rounded-full border border-[#d2d2d7]">
                                     <AvatarImage
                                         src={auth.user.avatar}
                                         alt={auth.user.name}
                                     />
-                                    <AvatarFallback className="rounded-full bg-[#EDF4FC] text-xs font-bold text-[#004999]">
+                                    <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-xs font-semibold text-[#0071e3]">
                                         {getInitials(auth.user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <span className="hidden min-w-0 flex-col items-start md:flex">
-                                    <span className="max-w-36 truncate text-sm leading-none font-semibold text-slate-900">
+                                    <span className="max-w-36 truncate text-sm leading-none font-semibold text-[#1d1d1f]">
                                         {auth.user.name}
                                     </span>
                                     {userRole && (
-                                        <span className="mt-1 max-w-36 truncate text-xs leading-none text-slate-600">
+                                        <span className="mt-1 max-w-36 truncate text-xs leading-none text-[#6e6e73]">
                                             {userRole}
                                         </span>
                                     )}
                                 </span>
                                 <ChevronDown
-                                    className="hidden size-4 text-slate-600 md:block"
+                                    className="hidden size-4 text-[#6e6e73] md:block"
                                     aria-hidden="true"
                                 />
                             </Button>

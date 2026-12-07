@@ -41,44 +41,48 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                 description="Akun piket yang dibuat di sini otomatis terhubung ke UP Jurusan Anda."
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <WorkspaceSection
                 title="UP Tujuan"
                 description="Satu petugas piket hanya mengelola satu UP Jurusan."
             >
                 {upJurusan ? (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <div className="rounded-[8px] bg-white p-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0">
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-semibold text-[#1d1d1f]">
                                     {upJurusan.name}
                                 </p>
-                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-600">
+                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#6e6e73]">
                                     {upJurusan.description ||
                                         'Tidak ada deskripsi'}
                                 </p>
                             </div>
-                            <WorkspaceStatusBadge tone="success" label="Aktif" />
+                            <WorkspaceStatusBadge
+                                tone="success"
+                                label="Aktif"
+                            />
                         </div>
-                        <p className="mt-3 text-xs text-slate-600">
+                        <p className="mt-3 text-xs text-[#6e6e73]">
                             Piket yang dibuat akan langsung terhubung ke UP ini
                             dan siap mengakses POS.
                         </p>
                     </div>
                 ) : (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                        <p className="text-sm font-semibold text-amber-900">
+                    <div className="rounded-[8px] border-l-4 border-l-[#ff9500] bg-white p-4">
+                        <p className="text-sm font-semibold text-[#9a5500]">
                             UP Jurusan belum tersedia
                         </p>
-                        <p className="mt-1 text-sm leading-6 text-amber-800">
+                        <p className="mt-1 text-sm leading-6 text-[#6e6e73]">
                             Buat UP Jurusan terlebih dahulu sebelum membuat akun
                             petugas piket.
                         </p>
-                        <Button asChild size="sm" className="mt-3 min-h-11 sm:min-h-9">
+                        <Button
+                            asChild
+                            size="sm"
+                            className="mt-3 min-h-11 sm:min-h-9"
+                        >
                             <Link href="/admin-jurusan/up-jurusan">
                                 Buat UP Jurusan
                             </Link>
@@ -96,16 +100,16 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                         {upJurusan.picket_officers.map((picket) => (
                             <div
                                 key={picket.id}
-                                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4"
+                                className="flex items-center gap-3 rounded-[8px] bg-white p-4"
                             >
-                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-800">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#34c759]/12 text-sm font-semibold text-[#1b7432]">
                                     {picket.name.charAt(0).toUpperCase()}
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate font-medium text-slate-900">
+                                    <p className="truncate font-medium text-[#1d1d1f]">
                                         {picket.name}
                                     </p>
-                                    <p className="truncate text-sm text-slate-600">
+                                    <p className="truncate text-sm text-[#6e6e73]">
                                         {picket.email}
                                     </p>
                                 </div>
@@ -115,7 +119,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                 />
                             </div>
                         ))}
-                        <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3 text-sm leading-6 text-[#004999]">
+                        <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-3 text-sm leading-6 text-[#1d1d1f]">
                             Untuk mengganti petugas piket, lepas penugasan dari
                             halaman detail UP Jurusan lalu buat akun baru.
                         </div>
@@ -139,7 +143,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                     <div className="space-y-1.5">
                                         <Label
                                             htmlFor="name"
-                                            className="text-slate-700"
+                                            className="text-[#1d1d1f]"
                                         >
                                             Nama *
                                         </Label>
@@ -158,7 +162,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                     <div className="space-y-1.5">
                                         <Label
                                             htmlFor="email"
-                                            className="text-slate-700"
+                                            className="text-[#1d1d1f]"
                                         >
                                             Email *
                                         </Label>
@@ -178,7 +182,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                     <div className="space-y-1.5">
                                         <Label
                                             htmlFor="password"
-                                            className="text-slate-700"
+                                            className="text-[#1d1d1f]"
                                         >
                                             Password *
                                         </Label>
@@ -201,7 +205,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                                 onClick={() =>
                                                     setShowPw(!showPw)
                                                 }
-                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
                                                 aria-label={
                                                     showPw
                                                         ? 'Sembunyikan password'
@@ -219,7 +223,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                             message={errors.password}
                                             className="text-xs"
                                         />
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Gunakan kombinasi huruf, angka, dan
                                             simbol.
                                         </p>
@@ -227,7 +231,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                     <div className="space-y-1.5">
                                         <Label
                                             htmlFor="password_confirmation"
-                                            className="text-slate-700"
+                                            className="text-[#1d1d1f]"
                                         >
                                             Konfirmasi Password *
                                         </Label>
@@ -249,7 +253,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                                 onClick={() =>
                                                     setShowConfirm(!showConfirm)
                                                 }
-                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
                                                 aria-label={
                                                     showConfirm
                                                         ? 'Sembunyikan konfirmasi password'
@@ -266,7 +270,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+                                <div className="flex flex-col-reverse gap-3 border-t border-[#d2d2d7]/60 pt-5 sm:flex-row sm:justify-end">
                                     <Button
                                         asChild
                                         type="button"
@@ -276,10 +280,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                             Batal
                                         </Link>
                                     </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
+                                    <Button type="submit" disabled={processing}>
                                         {processing
                                             ? 'Membuat...'
                                             : 'Buat & Hubungkan'}

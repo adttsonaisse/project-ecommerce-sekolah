@@ -478,25 +478,25 @@ export function ProductBulkImportWorkspace({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {/* 2-Step Progress Switcher */}
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-2">
+            <div className="grid grid-cols-2 gap-2 rounded-[12px] bg-[#f5f5f7] p-1.5">
                 <button
                     type="button"
                     onClick={() => setActiveStage('excel')}
                     className={cn(
-                        'flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors',
+                        'flex items-center gap-3 rounded-[8px] px-4 py-3 text-left transition-colors',
                         activeStage === 'excel'
-                            ? 'bg-[#EDF4FC] text-[#004999] ring-1 ring-[#C7DEF9]'
-                            : 'text-slate-700 hover:bg-slate-50',
+                            ? 'bg-white text-[#1d1d1f] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                            : 'text-[#6e6e73] hover:text-[#1d1d1f]',
                     )}
                 >
                     <span
                         className={cn(
-                            'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                            'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                             activeStage === 'excel'
-                                ? 'bg-[#0059B8] text-white'
+                                ? 'bg-[#0071e3] text-white'
                                 : hasActiveBatch
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-slate-200 text-slate-700',
+                                  ? 'bg-[#34c759] text-white'
+                                  : 'bg-[#e8e8ed] text-[#6e6e73]',
                         )}
                     >
                         {hasActiveBatch && activeStage !== 'excel' ? (
@@ -507,7 +507,7 @@ export function ProductBulkImportWorkspace({
                     </span>
                     <div className="min-w-0">
                         <p className="text-sm font-semibold">Import Excel</p>
-                        <p className="truncate text-xs opacity-80">
+                        <p className="truncate text-xs text-[#6e6e73]">
                             Data produk masuk sebagai Draft
                         </p>
                     </div>
@@ -517,18 +517,18 @@ export function ProductBulkImportWorkspace({
                     type="button"
                     onClick={() => setActiveStage('photos')}
                     className={cn(
-                        'flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors',
+                        'flex items-center gap-3 rounded-[8px] px-4 py-3 text-left transition-colors',
                         activeStage === 'photos'
-                            ? 'bg-[#EDF4FC] text-[#004999] ring-1 ring-[#C7DEF9]'
-                            : 'text-slate-700 hover:bg-slate-50',
+                            ? 'bg-white text-[#1d1d1f] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                            : 'text-[#6e6e73] hover:text-[#1d1d1f]',
                     )}
                 >
                     <span
                         className={cn(
-                            'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                            'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                             activeStage === 'photos'
-                                ? 'bg-[#0059B8] text-white'
-                                : 'bg-slate-200 text-slate-700',
+                                ? 'bg-[#0071e3] text-white'
+                                : 'bg-[#e8e8ed] text-[#6e6e73]',
                         )}
                     >
                         2
@@ -538,7 +538,7 @@ export function ProductBulkImportWorkspace({
                             Upload Massal Foto ({photoStats.ready}/
                             {photoStats.total})
                         </p>
-                        <p className="truncate text-xs opacity-80">
+                        <p className="truncate text-xs text-[#6e6e73]">
                             Pasang otomatis & ajukan tayang
                         </p>
                     </div>
@@ -548,14 +548,14 @@ export function ProductBulkImportWorkspace({
             {importSummary && (
                 <div
                     role="status"
-                    className="rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-4 text-sm text-slate-900"
+                    className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-[#f5f5f7] p-4 text-sm text-[#1d1d1f]"
                 >
                     <div className="flex flex-wrap items-center gap-2">
                         <FileSpreadsheet
-                            className="size-4 text-[#0059B8]"
+                            className="size-4 text-[#0071e3]"
                             aria-hidden="true"
                         />
-                        <span className="font-heading font-semibold text-[#004999]">
+                        <span className="font-heading font-semibold text-[#1d1d1f]">
                             Ringkasan Import Excel
                         </span>
                         <WorkspaceStatusBadge
@@ -570,10 +570,10 @@ export function ProductBulkImportWorkspace({
                         )}
                     </div>
                     {importSummary.errors.length > 0 && (
-                        <ul className="mt-2.5 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-[#C7DEF9] bg-white/85 p-3 text-xs text-slate-700">
+                        <ul className="mt-2.5 max-h-40 space-y-1 overflow-y-auto rounded-[8px] bg-white p-3 text-xs text-[#6e6e73]">
                             {importSummary.errors.map((err, idx) => (
                                 <li key={`${err.row}-${idx}`}>
-                                    <span className="font-semibold text-slate-900">
+                                    <span className="font-semibold text-[#1d1d1f]">
                                         Baris {err.row}:
                                     </span>{' '}
                                     {err.message}
@@ -591,19 +591,19 @@ export function ProductBulkImportWorkspace({
                     description="Semua produk hasil import akan tersimpan sebagai Draft dulu agar tidak tampil tanpa foto di katalog."
                 >
                     <div className="space-y-5">
-                        <div className="flex flex-col gap-3 rounded-xl border border-[#C7DEF9] bg-[#EDF4FC] p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1 text-xs text-slate-700">
-                                <p className="font-semibold text-[#004999]">
+                        <div className="flex flex-col gap-3 rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="space-y-1 text-xs text-[#6e6e73]">
+                                <p className="font-semibold text-[#1d1d1f]">
                                     Format Kolom Template (Sheet Pertama):
                                 </p>
-                                <p className="font-mono text-[11px] text-slate-900">
+                                <p className="font-mono text-[11px] text-[#1d1d1f]">
                                     {mode === 'up_jurusan'
                                         ? 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, nama_file_foto'
                                         : 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, tipe, estimasi_po_hari, nama_file_foto'}
                                 </p>
-                                <p className="text-slate-600">
+                                <p className="text-[#6e6e73]">
                                     Isi kolom{' '}
-                                    <span className="font-mono font-semibold">
+                                    <span className="font-mono font-semibold text-[#1d1d1f]">
                                         nama_file_foto
                                     </span>{' '}
                                     (opsional) agar foto otomatis terpasang di
@@ -720,25 +720,25 @@ export function ProductBulkImportWorkspace({
                                         assignBulkFiles(e.dataTransfer.files);
                                     }}
                                     className={cn(
-                                        'flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center transition-colors',
+                                        'flex flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed p-6 text-center transition-colors',
                                         isDragging
-                                            ? 'border-[#0059B8] bg-[#EDF4FC]'
-                                            : 'border-slate-300 bg-slate-50/70 hover:border-[#0059B8]/60',
+                                            ? 'border-[#0071e3] bg-[#0071e3]/5'
+                                            : 'border-[#d2d2d7] bg-white hover:border-[#0071e3]/60',
                                     )}
                                 >
-                                    <div className="flex size-12 items-center justify-center rounded-2xl bg-[#EDF4FC] text-[#0059B8]">
+                                    <div className="flex size-12 items-center justify-center rounded-[12px] bg-[#0071e3]/10 text-[#0071e3]">
                                         <ImagePlus
                                             className="size-6"
                                             aria-hidden="true"
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <p className="font-heading text-sm font-bold text-slate-900">
+                                        <p className="font-heading text-sm font-semibold text-[#1d1d1f]">
                                             Tarik & lepas banyak foto ke sini
                                         </p>
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Contoh: foto{' '}
-                                            <span className="font-mono font-semibold">
+                                            <span className="font-mono font-semibold text-[#1d1d1f]">
                                                 pulpen-gel.jpg
                                             </span>{' '}
                                             otomatis dipasangkan ke baris yang
@@ -767,7 +767,7 @@ export function ProductBulkImportWorkspace({
                                         }
                                     >
                                         <Sparkles
-                                            className="size-4 text-[#0059B8]"
+                                            className="size-4 text-[#0071e3]"
                                             aria-hidden="true"
                                         />
                                         Pilih Banyak Foto Sekaligus
@@ -777,7 +777,7 @@ export function ProductBulkImportWorkspace({
                                 {(fileAlerts.length > 0 || photoError) && (
                                     <div
                                         role="alert"
-                                        className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900"
+                                        className="mt-4 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white p-3.5 text-xs text-[#c92a22]"
                                     >
                                         <div className="flex items-start gap-2">
                                             <AlertCircle
@@ -798,8 +798,8 @@ export function ProductBulkImportWorkspace({
 
                                 {/* Unmatched Photos Tray */}
                                 {unmatchedPhotos.length > 0 && (
-                                    <div className="mt-4 space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                                        <p className="text-xs font-bold text-amber-900">
+                                    <div className="mt-4 space-y-2.5 rounded-[12px] border-l-4 border-l-[#ff9500] bg-white p-4">
+                                        <p className="text-xs font-semibold text-[#9a5500]">
                                             {unmatchedPhotos.length} foto belum
                                             cocok otomatis — pasangkan ke produk
                                             di bawah:
@@ -808,15 +808,15 @@ export function ProductBulkImportWorkspace({
                                             {unmatchedPhotos.map((item) => (
                                                 <div
                                                     key={item.id}
-                                                    className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-white p-2.5"
+                                                    className="flex items-center gap-2.5 rounded-[8px] bg-[#f5f5f7] p-2.5"
                                                 >
                                                     <img
                                                         src={item.previewUrl}
                                                         alt={item.file.name}
-                                                        className="size-10 shrink-0 rounded-lg object-cover"
+                                                        className="size-10 shrink-0 rounded-[8px] object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1 space-y-1">
-                                                        <p className="truncate text-xs font-semibold text-slate-900">
+                                                        <p className="truncate text-xs font-semibold text-[#1d1d1f]">
                                                             {item.file.name}
                                                         </p>
                                                         <Select
@@ -867,7 +867,7 @@ export function ProductBulkImportWorkspace({
                                                             )
                                                         }
                                                         aria-label={`Hapus ${item.file.name}`}
-                                                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                                                        className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-[#6e6e73] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
                                                     >
                                                         <Trash2 className="size-4" />
                                                     </button>
@@ -885,7 +885,7 @@ export function ProductBulkImportWorkspace({
                                 noPadding
                             >
                                 {/* Mobile Cards */}
-                                <div className="divide-y divide-slate-200 md:hidden">
+                                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                                     {batchProducts.map((product) => {
                                         const staged = stagedPhotos[product.id];
                                         const previewSrc =
@@ -903,10 +903,10 @@ export function ProductBulkImportWorkspace({
                                                         name={product.name}
                                                     />
                                                     <div className="min-w-0 flex-1 space-y-1">
-                                                        <p className="font-heading font-bold text-slate-900">
+                                                        <p className="font-heading font-semibold text-[#1d1d1f]">
                                                             {product.name}
                                                         </p>
-                                                        <p className="text-xs text-slate-600">
+                                                        <p className="text-xs text-[#6e6e73]">
                                                             {
                                                                 product.category_name
                                                             }{' '}
@@ -916,7 +916,7 @@ export function ProductBulkImportWorkspace({
                                                             )}
                                                         </p>
                                                         {product.image_hint && (
-                                                            <p className="font-mono text-[11px] text-slate-500">
+                                                            <p className="font-mono text-[11px] text-[#6e6e73]">
                                                                 Hint:{' '}
                                                                 {
                                                                     product.image_hint
@@ -960,7 +960,7 @@ export function ProductBulkImportWorkspace({
                                 </div>
 
                                 {/* Desktop Table */}
-                                <div className="hidden md:block">
+                                <div className="hidden bg-white md:block">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -998,16 +998,16 @@ export function ProductBulkImportWorkspace({
                                                             />
                                                         </TableCell>
                                                         <TableCell>
-                                                            <p className="font-semibold text-slate-900">
+                                                            <p className="font-semibold text-[#1d1d1f]">
                                                                 {product.name}
                                                             </p>
-                                                            <p className="text-xs text-slate-600">
+                                                            <p className="text-xs text-[#6e6e73]">
                                                                 {
                                                                     product.category_name
                                                                 }
                                                             </p>
                                                             {product.image_hint && (
-                                                                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                                                                <p className="mt-0.5 font-mono text-[11px] text-[#6e6e73]">
                                                                     Hint Excel:{' '}
                                                                     {
                                                                         product.image_hint
@@ -1016,12 +1016,12 @@ export function ProductBulkImportWorkspace({
                                                             )}
                                                         </TableCell>
                                                         <TableCell className="text-xs">
-                                                            <p className="font-semibold text-slate-900 tabular-nums">
+                                                            <p className="font-semibold text-[#1d1d1f] tabular-nums">
                                                                 {formatRupiah(
                                                                     product.price,
                                                                 )}
                                                             </p>
-                                                            <p className="text-slate-600">
+                                                            <p className="text-[#6e6e73]">
                                                                 {product.is_pre_order
                                                                     ? `Pre-Order (${product.pre_order_estimate_days ?? '-'} hr)`
                                                                     : `Stok: ${product.stock}`}
@@ -1069,11 +1069,11 @@ export function ProductBulkImportWorkspace({
                                 </div>
 
                                 {/* Sticky Footer Action Bar */}
-                                <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <p className="text-xs text-slate-600">
+                                <div className="flex flex-col gap-3 border-t border-[#d2d2d7]/60 bg-[#f5f5f7] p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <p className="text-xs text-[#6e6e73]">
                                         Produk yang belum memiliki foto akan
                                         tetap disimpan sebagai{' '}
-                                        <span className="font-semibold text-slate-900">
+                                        <span className="font-semibold text-[#1d1d1f]">
                                             Draft
                                         </span>{' '}
                                         sampai fotonya dilengkapi.
@@ -1125,12 +1125,12 @@ export function ProductBulkImportWorkspace({
 
 function ProductThumb({ src, name }: { src: string | null; name: string }) {
     return (
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#f5f5f7]">
             {src ? (
                 <img src={src} alt={name} className="size-full object-cover" />
             ) : (
                 <ImagePlus
-                    className="size-5 text-slate-400"
+                    className="size-5 text-[#6e6e73]"
                     aria-hidden="true"
                 />
             )}
@@ -1203,7 +1203,7 @@ function RowPhotoActions({
                     size="xs"
                     variant="ghost"
                     onClick={onClear}
-                    className="text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                    className="text-[#c92a22] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
                     aria-label="Hapus foto pilihan"
                 >
                     <Trash2 className="size-3.5" aria-hidden="true" />

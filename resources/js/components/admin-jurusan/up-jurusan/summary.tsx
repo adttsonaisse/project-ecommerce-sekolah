@@ -56,26 +56,26 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
                     {summaryItems.map((item) => (
                         <div
                             key={item.label}
-                            className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                            className="rounded-[8px] bg-white p-3"
                         >
-                            <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                            <p className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                                 {item.label}
                             </p>
-                            <p className="mt-1 text-base font-semibold text-slate-900 tabular-nums">
+                            <p className="mt-1 text-base font-semibold text-[#1d1d1f] tabular-nums">
                                 {item.value}
                             </p>
-                            <p className="text-xs text-slate-600">
+                            <p className="text-xs text-[#6e6e73]">
                                 {item.hint}
                             </p>
                         </div>
                     ))}
                 </div>
-                <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
-                        <ClipboardList className="size-4" />
+                <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-3">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                        <ClipboardList className="size-4 text-[#0071e3]" />
                         Petugas Piket Bertugas
                     </p>
-                    <p className="mt-1.5 text-sm leading-6 text-[#004999]">
+                    <p className="mt-1.5 text-sm leading-6 text-[#6e6e73]">
                         {up.summary.picket_names.length > 0
                             ? up.summary.picket_names.join(', ')
                             : 'Belum ada petugas piket.'}

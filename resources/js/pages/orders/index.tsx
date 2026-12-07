@@ -1,19 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    ArrowLeft,
-    ChevronRight,
-    Package,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, Package } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     WorkspaceEmptyState,
     WorkspacePagination,
-    WorkspaceStatusBadge
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
@@ -78,12 +72,7 @@ type Props = {
 };
 
 type OrderFilterKey =
-    | 'all'
-    | 'unpaid'
-    | 'packing'
-    | 'shipping'
-    | 'done'
-    | 'cancelled';
+    'all' | 'unpaid' | 'packing' | 'shipping' | 'done' | 'cancelled';
 
 const filterTabs: Array<{ key: OrderFilterKey; label: string }> = [
     { key: 'all', label: 'Semua' },
@@ -113,7 +102,10 @@ function getInitialStatusFilter(): OrderFilterKey {
     return 'all';
 }
 
-function matchesOrderFilter(order: BuyerOrder, filter: OrderFilterKey): boolean {
+function matchesOrderFilter(
+    order: BuyerOrder,
+    filter: OrderFilterKey,
+): boolean {
     if (filter === 'all') {
         return true;
     }
@@ -126,9 +118,12 @@ function matchesOrderFilter(order: BuyerOrder, filter: OrderFilterKey): boolean 
     }
 
     if (filter === 'packing') {
-        return ['pending', 'in_production', 'packed', 'ready_for_pickup'].includes(
-            orderStatus,
-        );
+        return [
+            'pending',
+            'in_production',
+            'packed',
+            'ready_for_pickup',
+        ].includes(orderStatus);
     }
 
     if (filter === 'shipping') {
@@ -160,20 +155,20 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
             <Head title="Pesanan Saya" />
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                <header className="flex flex-col justify-between gap-4 border-b border-[#E6E2D8] pb-5 sm:flex-row sm:items-end">
+                <header className="flex flex-col justify-between gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end">
                     <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
                             Pesanan Saya
                         </h1>
-                        <p className="text-sm text-[#4B5563]">
-                            Pantau status pembayaran, pengemasan, dan pengambilan
-                            pesananmu.
+                        <p className="text-sm text-[#6e6e73]">
+                            Pantau status pembayaran, pengemasan, dan
+                            pengambilan pesananmu.
                         </p>
                     </div>
                     <Button
                         asChild
                         variant="outline"
-                        className="w-fit border-[#E6E2D8]"
+                        className="w-fit rounded-[980px] border-[#d2d2d7]"
                     >
                         <Link href={home()}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -185,25 +180,23 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                 {active_sanction && (
                     <div
                         role="alert"
-                        className="flex items-start gap-3 rounded-2xl border border-[#FDE68A] bg-[#FEF3C7]/70 p-4"
+                        className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#ff9500] bg-[#ff9500]/10 p-4"
                     >
                         <AlertTriangle
-                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
+                            className="mt-0.5 size-5 shrink-0 text-[#9a5500]"
                             aria-hidden="true"
                         />
-                        <div className="space-y-1 text-sm">
-                            <p className="font-semibold text-[#92400E]">
+                        <div className="space-y-1 text-sm text-[#1d1d1f]">
+                            <p className="font-semibold text-[#9a5500]">
                                 Sanksi aktif: {active_sanction.type.label}
                                 {active_sanction.ends_at &&
                                     ` (berlaku sampai ${formatDate(active_sanction.ends_at)})`}
                             </p>
                             {active_sanction.reason && (
-                                <p className="text-[#92400E]">
-                                    {active_sanction.reason}
-                                </p>
+                                <p>{active_sanction.reason}</p>
                             )}
                             {active_sanction.type.code !== 'warning' && (
-                                <p className="text-[#92400E]">
+                                <p className="text-[#6e6e73]">
                                     Checkout dan pengiriman ulasan dibatasi
                                     selama masa sanksi berlangsung.
                                 </p>
@@ -229,10 +222,10 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                 aria-selected={active}
                                 onClick={() => setStatusFilter(tab.key)}
                                 className={cn(
-                                    'inline-flex min-h-11 shrink-0 items-center rounded-[10px] border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
+                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
                                     active
-                                        ? 'border-[#0059B8] bg-[#0059B8] text-white'
-                                        : 'border-[#E6E2D8] bg-white text-[#4B5563] hover:border-[#0059B8]/40 hover:text-[#111827]',
+                                        ? 'bg-[#0071e3] text-white'
+                                        : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
                                 )}
                             >
                                 {tab.label}
@@ -263,7 +256,6 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                       onClick: () => setStatusFilter('all'),
                                   }
                         }
-                        className="border-[#E6E2D8]"
                     />
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2">
@@ -271,22 +263,26 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                             <Link
                                 key={order.id}
                                 href={orderShow(order.id)}
-                                className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E6E2D8] bg-white p-5 transition-colors hover:border-[#0059B8]/50 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                                className="group flex flex-col justify-between gap-4 rounded-[12px] border-0 bg-[#f5f5f7] p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                             >
                                 <div className="space-y-3">
-                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F1EC] pb-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#d2d2d7]/50 pb-3">
                                         <div>
-                                            <p className="font-heading text-base font-bold text-[#111827]">
+                                            <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                                 {order.code}
                                             </p>
-                                            <p className="mt-0.5 text-xs text-[#57534E]">
+                                            <p className="mt-0.5 text-xs text-[#6e6e73]">
                                                 {formatDate(order.created_at)}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <WorkspaceStatusBadge
-                                                status={order.payment.status.code}
-                                                label={order.payment.status.label}
+                                                status={
+                                                    order.payment.status.code
+                                                }
+                                                label={
+                                                    order.payment.status.label
+                                                }
                                             />
                                             <WorkspaceStatusBadge
                                                 status={order.status.code}
@@ -295,16 +291,16 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                         </div>
                                     </div>
 
-                                    <ul className="space-y-1.5 text-sm text-[#4B5563]">
+                                    <ul className="space-y-1.5 text-sm text-[#1d1d1f]/80">
                                         {order.items.map((item) => (
                                             <li
                                                 key={item.id}
                                                 className="flex items-baseline justify-between gap-3"
                                             >
-                                                <span className="line-clamp-1 font-medium text-[#111827]">
+                                                <span className="line-clamp-1 font-medium text-[#1d1d1f]">
                                                     {item.product_name}
                                                 </span>
-                                                <span className="shrink-0 text-xs text-[#57534E] tabular-nums">
+                                                <span className="shrink-0 text-xs text-[#6e6e73] tabular-nums">
                                                     x{item.quantity}
                                                     {item.is_pre_order &&
                                                         ` · PO ${item.pre_order_estimate_days}h`}
@@ -313,7 +309,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                         ))}
                                         {order.items_count >
                                             order.items.length && (
-                                            <li className="text-xs font-medium text-[#57534E]">
+                                            <li className="text-xs font-medium text-[#6e6e73]">
                                                 +
                                                 {order.items_count -
                                                     order.items.length}{' '}
@@ -323,17 +319,17 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                     </ul>
                                 </div>
 
-                                <div className="flex items-center justify-between border-t border-[#F3F1EC] pt-3">
+                                <div className="flex items-center justify-between border-t border-[#d2d2d7]/50 pt-3">
                                     <div>
-                                        <p className="text-xs text-[#57534E]">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Total Pembayaran (
                                             {order.payment.method.label})
                                         </p>
-                                        <p className="font-heading text-base font-bold text-[#111827] tabular-nums">
+                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
                                             {formatRupiah(order.total_price)}
                                         </p>
                                     </div>
-                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0059B8] group-hover:underline">
+                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#0071e3] group-hover:underline">
                                         Lihat Detail
                                         <ChevronRight
                                             className="size-4"
@@ -356,7 +352,6 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                     to={orders.to}
                     total={orders.total}
                     itemLabel="pesanan"
-                    className="border-[#E6E2D8]"
                 />
             </div>
         </>

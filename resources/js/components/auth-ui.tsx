@@ -1,33 +1,33 @@
 export const authFieldClassName = 'flex flex-col gap-1.5';
 
 export const authLabelClassName =
-    'text-[13px] leading-[1.4] font-medium text-slate-700';
+    'text-[13px] leading-[1.4] font-medium text-[#1d1d1f]';
 
 export const authIconClassName =
-    'pointer-events-none absolute left-3 top-1/2 z-10 size-[18px] -translate-y-1/2 text-[#57534E]';
+    'pointer-events-none absolute left-3 top-1/2 z-10 size-[18px] -translate-y-1/2 text-[#6e6e73]';
 
 export const authInputClassName =
-    'h-11 rounded-[10px] border-[#E6E2D8] bg-white pl-10 pr-4 text-[15px] text-[#111827] shadow-none placeholder:text-[#57534E]/75 focus-visible:border-[#0059B8] focus-visible:ring-2 focus-visible:ring-[#0059B8]/20';
+    'h-11 rounded-[8px] border-[#d2d2d7] bg-white pl-10 pr-4 text-[15px] text-[#1d1d1f] shadow-none placeholder:text-[#6e6e73] focus-visible:border-[#0071e3] focus-visible:ring-3 focus-visible:ring-[#0071e3]/20';
 
 export const authSelectTriggerClassName =
-    'h-11 w-full rounded-[10px] border-[#E6E2D8] bg-white pl-10 pr-4 text-[15px] text-[#111827] shadow-none data-[placeholder]:text-[#57534E]/75 focus-visible:border-[#0059B8] focus-visible:ring-2 focus-visible:ring-[#0059B8]/20 data-[size=default]:h-11';
+    'h-11 w-full rounded-[8px] border-[#d2d2d7] bg-white pl-10 pr-4 text-[15px] text-[#1d1d1f] shadow-none data-[placeholder]:text-[#6e6e73] focus-visible:border-[#0071e3] focus-visible:ring-3 focus-visible:ring-[#0071e3]/20 data-[size=default]:h-11';
 
 export const authErrorClassName = 'pt-1 text-[13px] leading-5';
 
 export const authPrimaryButtonClassName =
-    'h-11 w-full rounded-xl bg-[#0059B8] text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#004999] active:bg-[#003D80] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50';
+    'h-11 w-full rounded-[8px] bg-[#0071e3] text-[15px] font-medium text-white shadow-none transition hover:opacity-88 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-45';
 
 export const authGhostButtonClassName =
-    'h-11 shrink-0 rounded-xl border-[#E6E2D8] bg-white text-slate-700 hover:bg-[#F3F1EC]';
+    'h-11 shrink-0 rounded-[8px] border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]';
 
 export const authCardClassName =
-    'rounded-[18px] border border-[#E6E2D8] bg-white p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-8';
+    'rounded-[12px] border-0 bg-[#f5f5f7] p-6 sm:p-8';
 
 export const authStatusSuccessClassName =
-    'rounded-xl border border-emerald-200 bg-[#DCFCE7] px-3 py-2.5 text-center text-sm font-medium text-[#166534]';
+    'rounded-[8px] border-0 border-l-4 border-l-[#34c759] bg-[#34c759]/10 px-3.5 py-2.5 text-center text-sm font-medium text-[#1b7432]';
 
 export const authStatusErrorClassName =
-    'rounded-xl border border-rose-200 bg-[#FEE2E2] px-3 py-2.5 text-center text-sm font-medium text-[#991B1B]';
+    'rounded-[8px] border-0 border-l-4 border-l-[#ff3b30] bg-[#ff3b30]/10 px-3.5 py-2.5 text-center text-sm font-medium text-[#c92a22]';
 
 export const authMutedLinkClassName =
-    'font-semibold text-[#0059B8] transition-colors hover:text-[#004999] hover:underline hover:underline-offset-4';
+    'font-medium text-[#0066cc] transition-colors hover:text-[#0071e3] hover:underline hover:underline-offset-4';

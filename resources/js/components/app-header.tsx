@@ -33,7 +33,7 @@ import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
 const userMenuClassName =
-    'w-60 rounded-xl border border-[#E6E2D8] bg-white text-[#111827] shadow-lg [&_[data-slot=dropdown-menu-item]]:text-[#111827] [&_[data-slot=dropdown-menu-item]]:focus:bg-[#F3F1EC] [&_[data-slot=dropdown-menu-label]]:text-[#57534E] [&_[data-slot=dropdown-menu-separator]]:bg-[#E6E2D8]';
+    'w-60 rounded-[12px] border-0 bg-white/95 text-[#1d1d1f] shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-[#1d1d1f] [&_[data-slot=dropdown-menu-item]]:focus:bg-[#f5f5f7] [&_[data-slot=dropdown-menu-item]]:focus:text-[#0071e3] [&_[data-slot=dropdown-menu-label]]:text-[#6e6e73] [&_[data-slot=dropdown-menu-separator]]:bg-[#d2d2d7]/60';
 
 export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =
@@ -50,20 +50,25 @@ export function AppHeader() {
     const navItems = getBuyerNavItems(canShop);
 
     return (
-        <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-[#FAF9F6]/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-black/80 text-[#f5f5f7] backdrop-blur-[20px]">
             <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
                 <div className="flex min-w-0 items-center gap-2 lg:shrink-0">
                     <Link
                         href={home()}
                         prefetch
-                        className="inline-flex min-h-11 shrink-0 items-center rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-[8px] focus-visible:ring-2 focus-visible:ring-[#2997ff] focus-visible:outline-none"
                     >
-                        <AppLogo title="EduCart" subtitle={null} />
+                        <AppLogo
+                            title="EduCart"
+                            subtitle={null}
+                            variant="dark"
+                        />
                     </Link>
                 </div>
 
                 <ProductSearchInput
                     initialQuery={currentSearchQuery}
+                    variant="dark-glass"
                     className="hidden max-w-xl md:block"
                 />
 
@@ -85,7 +90,7 @@ export function AppHeader() {
                         asChild
                         variant="ghost"
                         size="icon"
-                        className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#111827] md:hidden"
+                        className="rounded-full text-[#f5f5f7]/80 hover:bg-white/10 hover:text-white md:hidden"
                     >
                         <Link
                             href={searchInput({
@@ -105,7 +110,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8]"
+                                className="rounded-full text-[#f5f5f7]/80 hover:bg-white/10 hover:text-white"
                             >
                                 <Link
                                     href={wishlistIndex()}
@@ -122,7 +127,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative hidden rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8] lg:inline-flex"
+                                className="relative hidden rounded-full text-[#f5f5f7]/80 hover:bg-white/10 hover:text-white lg:inline-flex"
                             >
                                 <Link href={cartIndex()} aria-label="Keranjang">
                                     <ShoppingCart
@@ -130,7 +135,7 @@ export function AppHeader() {
                                         aria-hidden="true"
                                     />
                                     {Boolean(buyerHeader?.cartItemsCount) && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-[#FAF9F6]">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0071e3] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-black/80">
                                             {buyerHeader?.cartItemsCount}
                                         </span>
                                     )}
@@ -141,7 +146,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative rounded-[10px] text-[#4B5563] hover:bg-[#F3F1EC] hover:text-[#0059B8]"
+                                className="relative rounded-full text-[#f5f5f7]/80 hover:bg-white/10 hover:text-white"
                             >
                                 <Link
                                     href={chatsIndex()}
@@ -152,7 +157,7 @@ export function AppHeader() {
                                         aria-hidden="true"
                                     />
                                     {chatUnreadCount > 0 && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0059B8] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-[#FAF9F6]">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0071e3] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-black/80">
                                             {chatUnreadCount}
                                         </span>
                                     )}
@@ -169,6 +174,7 @@ export function AppHeader() {
                                 <NotificationBellTrigger
                                     count={notificationBadge?.count ?? 0}
                                     ariaLabel="Notifikasi"
+                                    tone="dark"
                                 />
                             </NotificationDropdown>
                         </>
@@ -176,10 +182,14 @@ export function AppHeader() {
 
                     {!auth.user && (
                         <div className="hidden items-center gap-2 sm:flex">
-                            <Button asChild variant="ghost">
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="text-[#f5f5f7]/90 hover:bg-white/10 hover:text-white"
+                            >
                                 <Link href={login()}>Masuk</Link>
                             </Button>
-                            <Button asChild>
+                            <Button asChild className="rounded-[980px] px-4">
                                 <Link href={register()}>Daftar</Link>
                             </Button>
                         </div>
@@ -191,22 +201,22 @@ export function AppHeader() {
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="h-11 gap-2 rounded-[10px] px-1.5 text-[#111827] hover:bg-[#F3F1EC] md:px-2"
+                                    className="h-11 gap-2 rounded-[8px] px-1.5 text-[#f5f5f7] hover:bg-white/10 hover:text-white md:px-2"
                                 >
-                                    <Avatar className="size-8 overflow-hidden rounded-full border border-[#E6E2D8]">
+                                    <Avatar className="size-8 overflow-hidden rounded-full border border-white/20">
                                         <AvatarImage
                                             src={auth.user.avatar}
                                             alt={auth.user.name}
                                         />
-                                        <AvatarFallback className="rounded-full bg-[#EDF4FC] text-xs font-bold text-[#004999]">
+                                        <AvatarFallback className="rounded-full bg-[#0071e3]/25 text-xs font-semibold text-[#2997ff]">
                                             {getInitials(auth.user.name)}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <span className="hidden max-w-36 truncate text-sm font-semibold text-[#111827] md:block">
+                                    <span className="hidden max-w-36 truncate text-sm font-medium text-[#f5f5f7] md:block">
                                         {auth.user.name}
                                     </span>
                                     <ChevronDown
-                                        className="hidden size-4 text-[#57534E] md:block"
+                                        className="hidden size-4 text-[#98989d] md:block"
                                         aria-hidden="true"
                                     />
                                 </Button>
@@ -250,9 +260,8 @@ function BuyerNavLink({
             prefetch
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-                'flex h-11 items-center gap-2 rounded-[10px] px-3.5 text-sm font-semibold text-[#4B5563] transition-colors hover:bg-[#F3F1EC] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
-                isActive &&
-                    'bg-[#EDF4FC] text-[#004999] ring-1 ring-[#C7DEF9] hover:bg-[#EDF4FC]',
+                'flex h-10 items-center gap-2 rounded-[8px] px-3.5 text-sm font-medium text-[#f5f5f7]/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-[#2997ff] focus-visible:outline-none',
+                isActive && 'bg-white/14 font-semibold text-white',
             )}
         >
             {Icon && <Icon className="size-4" aria-hidden="true" />}

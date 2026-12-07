@@ -31,10 +31,9 @@ import {
     WorkspaceHeader,
     WorkspacePage,
     WorkspacePagination,
-    WorkspaceSection
-    
+    WorkspaceSection,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 
 type AdminCategory = {
     id: number;
@@ -160,11 +159,14 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                 <WorkspaceFilterBar onSubmit={submitFilters}>
                     <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
                         <div className="relative">
-                            <Label htmlFor="search-category" className="sr-only">
+                            <Label
+                                htmlFor="search-category"
+                                className="sr-only"
+                            >
                                 Cari kategori
                             </Label>
                             <Search
-                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-600"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
                                 aria-hidden="true"
                             />
                             <Input
@@ -176,7 +178,10 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                             />
                         </div>
                         <div className="flex gap-2">
-                            <Button type="submit" className="flex-1 sm:flex-none">
+                            <Button
+                                type="submit"
+                                className="flex-1 sm:flex-none"
+                            >
                                 Terapkan
                             </Button>
                             {filters.q && (
@@ -211,13 +216,13 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                     ) : (
                         <>
                             {/* Mobile Cards */}
-                            <div className="divide-y divide-slate-200 md:hidden">
+                            <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                                 {categories.data.map((category) => (
                                     <div
                                         key={category.id}
                                         className="space-y-3 p-4"
                                     >
-                                        <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                                        <div className="flex items-center justify-between gap-2 text-xs text-[#6e6e73]">
                                             <span>Slug: {category.slug}</span>
                                             <span className="font-semibold tabular-nums">
                                                 {category.products_count} produk
@@ -275,7 +280,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden md:block">
+                            <div className="hidden bg-white md:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -309,7 +314,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                                                         className="max-w-sm"
                                                     />
                                                 </TableCell>
-                                                <TableCell className="text-slate-600">
+                                                <TableCell className="text-[#6e6e73]">
                                                     {category.slug}
                                                 </TableCell>
                                                 <TableCell className="tabular-nums">
@@ -392,13 +397,13 @@ function DeleteCategoryDialog({
                     size="icon"
                     variant="outline"
                     disabled={busy}
-                    className="border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60"
+                    className="border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10"
                     aria-label={`Hapus ${category.name}`}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-2xl">
+            <AlertDialogContent className="rounded-[12px]">
                 <AlertDialogHeader>
                     <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
                     <AlertDialogDescription>

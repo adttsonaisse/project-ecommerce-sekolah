@@ -148,10 +148,10 @@ export default function BuyerOrdersShow({ order }: Props) {
             <Head title={`Pesanan ${order.code}`} />
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                <header className="flex flex-col justify-between gap-4 border-b border-[#E6E2D8] pb-5 sm:flex-row sm:items-end">
+                <header className="flex flex-col justify-between gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end">
                     <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
                                 Detail Pesanan {order.code}
                             </h1>
                             <WorkspaceStatusBadge
@@ -159,7 +159,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 label={order.status.label}
                             />
                         </div>
-                        <p className="text-sm text-[#4B5563]">
+                        <p className="text-sm text-[#6e6e73]">
                             Dibuat pada {formatDate(order.created_at)}.
                         </p>
                     </div>
@@ -168,7 +168,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                             <Button
                                 type="button"
                                 onClick={() => openSellerChat(singleChatSeller)}
-                                className="bg-[#0059B8] text-white hover:bg-[#004999]"
+                                className="rounded-[980px]"
                             >
                                 <MessageCircle
                                     className="size-4"
@@ -176,7 +176,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 />
                                 Chat Penjual
                                 {singleChatSeller.unread_count > 0 && (
-                                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] leading-none font-bold text-[#004999] tabular-nums">
+                                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] leading-none font-semibold text-[#0071e3] tabular-nums">
                                         {singleChatSeller.unread_count}
                                     </span>
                                 )}
@@ -185,7 +185,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                         <Button
                             asChild
                             variant="outline"
-                            className="w-fit border-[#E6E2D8]"
+                            className="w-fit rounded-[980px] border-[#d2d2d7]"
                         >
                             <Link href={ordersIndex()}>
                                 <ArrowLeft
@@ -204,14 +204,14 @@ export default function BuyerOrdersShow({ order }: Props) {
                 />
 
                 {/* Summary Card */}
-                <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 sm:p-6">
-                    <h2 className="font-heading text-base font-bold text-[#111827]">
+                <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6">
+                    <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                         Ringkasan Pesanan
                     </h2>
 
                     <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-xl bg-[#FAF9F6] p-4">
-                            <p className="text-xs font-semibold text-[#57534E]">
+                        <div className="rounded-[8px] bg-white p-4">
+                            <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                 Status Pesanan
                             </p>
                             <div className="mt-2">
@@ -222,17 +222,17 @@ export default function BuyerOrdersShow({ order }: Props) {
                             </div>
                         </div>
 
-                        <div className="rounded-xl bg-[#FAF9F6] p-4">
-                            <p className="text-xs font-semibold text-[#57534E]">
+                        <div className="rounded-[8px] bg-white p-4">
+                            <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                 Jumlah Produk
                             </p>
-                            <p className="mt-1.5 font-heading text-xl font-bold text-[#111827] tabular-nums">
+                            <p className="mt-1.5 font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
                                 {order.items.length} item
                             </p>
                         </div>
 
-                        <div className="rounded-xl bg-[#FAF9F6] p-4">
-                            <p className="text-xs font-semibold text-[#57534E]">
+                        <div className="rounded-[8px] bg-white p-4">
+                            <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                 Pembayaran
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -240,7 +240,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                     status={order.payment.status.code}
                                     label={order.payment.status.label}
                                 />
-                                <span className="text-xs font-medium text-[#57534E]">
+                                <span className="text-xs font-medium text-[#6e6e73]">
                                     {order.payment.method.label}
                                 </span>
                             </div>
@@ -249,7 +249,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                     href={proofUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#0059B8] hover:underline sm:min-h-8"
+                                    className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#0071e3] hover:underline sm:min-h-8"
                                 >
                                     <ExternalLink
                                         className="size-3.5"
@@ -259,21 +259,21 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 </a>
                             )}
                             {order.payment.rejection_reason && (
-                                <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-2.5 py-1.5 text-xs text-[#991B1B]">
+                                <p className="mt-2 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-[#ff3b30]/8 px-2.5 py-1.5 text-xs text-[#c92a22]">
                                     {order.payment.rejection_reason}
                                 </p>
                             )}
                         </div>
 
-                        <div className="rounded-xl bg-[#FAF9F6] p-4">
-                            <p className="text-xs font-semibold text-[#57534E]">
+                        <div className="rounded-[8px] bg-white p-4">
+                            <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                                 Total Pembayaran
                             </p>
-                            <p className="mt-1.5 font-heading text-xl font-bold text-[#111827] tabular-nums">
+                            <p className="mt-1.5 font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
                                 {formatRupiah(order.total_price)}
                             </p>
                             {order.delivery_fee > 0 && (
-                                <p className="mt-1 text-xs text-[#57534E] tabular-nums">
+                                <p className="mt-1 text-xs text-[#6e6e73] tabular-nums">
                                     Subtotal {formatRupiah(order.items_total)} +
                                     Antar {formatRupiah(order.delivery_fee)}
                                 </p>
@@ -283,7 +283,7 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                     {(order.can_complete ||
                         (order.can_cancel && !order.cancelled_at)) && (
-                        <div className="mt-5 flex flex-col gap-4 border-t border-[#F3F1EC] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="mt-5 flex flex-col gap-4 border-t border-[#d2d2d7]/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
                             {order.can_complete && (
                                 <div className="space-y-1.5">
                                     <Form {...completeOrder.form(order.id)}>
@@ -291,7 +291,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
-                                                className="bg-[#166534] text-white hover:bg-[#14532D]"
+                                                className="rounded-[980px] bg-[#34c759] text-white hover:opacity-88"
                                             >
                                                 {processing ? (
                                                     <Spinner />
@@ -307,7 +307,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             </Button>
                                         )}
                                     </Form>
-                                    <p className="text-xs text-[#57534E]">
+                                    <p className="text-xs text-[#6e6e73]">
                                         Konfirmasi setelah barang kamu terima
                                         untuk menyelesaikan pesanan.
                                     </p>
@@ -318,7 +318,10 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 <div className="space-y-1.5">
                                     <Dialog>
                                         <DialogTrigger asChild>
-                                            <Button variant="destructive">
+                                            <Button
+                                                variant="destructive"
+                                                className="rounded-[980px]"
+                                            >
                                                 <XCircle
                                                     className="size-4"
                                                     aria-hidden="true"
@@ -327,7 +330,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             </Button>
                                         </DialogTrigger>
 
-                                        <DialogContent className="rounded-2xl sm:max-w-md">
+                                        <DialogContent className="rounded-[12px] sm:max-w-md">
                                             <DialogHeader>
                                                 <DialogTitle>
                                                     Batalkan Pesanan
@@ -363,7 +366,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                                     errors.cancel_reason
                                                                 }
                                                             />
-                                                            <p className="text-xs text-[#57534E]">
+                                                            <p className="text-xs text-[#6e6e73]">
                                                                 Minimal 10
                                                                 karakter.
                                                             </p>
@@ -371,13 +374,13 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                             {order
                                                                 .cancellable_items
                                                                 .length > 0 && (
-                                                                <div className="mt-2 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-3">
-                                                                    <p className="mb-1.5 text-xs font-semibold text-[#111827]">
+                                                                <div className="mt-2 rounded-[8px] bg-[#f5f5f7] p-3">
+                                                                    <p className="mb-1.5 text-xs font-semibold text-[#1d1d1f]">
                                                                         Item
                                                                         yang
                                                                         dibatalkan:
                                                                     </p>
-                                                                    <ul className="space-y-1 text-xs text-[#4B5563]">
+                                                                    <ul className="space-y-1 text-xs text-[#6e6e73]">
                                                                         {order.cancellable_items.map(
                                                                             (
                                                                                 item,
@@ -434,7 +437,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             </Form>
                                         </DialogContent>
                                     </Dialog>
-                                    <p className="text-xs text-[#57534E]">
+                                    <p className="text-xs text-[#6e6e73]">
                                         Pembatalan berlaku untuk item yang belum
                                         dibayar dan statusnya belum final.
                                     </p>
@@ -445,13 +448,13 @@ export default function BuyerOrdersShow({ order }: Props) {
                 </section>
 
                 {/* Items Section */}
-                <section className="overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white">
-                    <div className="flex flex-col gap-3 border-b border-[#F3F1EC] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <section className="overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7]">
+                    <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <div>
-                            <h2 className="font-heading text-base font-bold text-[#111827]">
+                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                 Daftar Produk dalam Pesanan
                             </h2>
-                            <p className="text-sm text-[#57534E]">
+                            <p className="text-sm text-[#6e6e73]">
                                 Rincian penjual, jumlah, dan status per item.
                             </p>
                         </div>
@@ -462,12 +465,11 @@ export default function BuyerOrdersShow({ order }: Props) {
                                     <Button
                                         key={sellerTarget.seller_id}
                                         type="button"
-                                        variant="outline"
+                                        variant="pill"
                                         size="sm"
                                         onClick={() =>
                                             openSellerChat(sellerTarget)
                                         }
-                                        className="border-[#BCE0FF] bg-[#EDF4FC] text-[#004999] hover:bg-[#DCEBFA]"
                                     >
                                         <MessageCircle
                                             className="size-3.5"
@@ -478,7 +480,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             ? sellerTarget.seller_name
                                             : 'Penjual'}
                                         {sellerTarget.unread_count > 0 && (
-                                            <span className="rounded-full bg-[#0059B8] px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums">
+                                            <span className="rounded-full bg-[#0071e3] px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white tabular-nums">
                                                 {sellerTarget.unread_count}
                                             </span>
                                         )}
@@ -499,15 +501,15 @@ export default function BuyerOrdersShow({ order }: Props) {
                             return (
                                 <div
                                     key={item.id}
-                                    className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-4"
+                                    className="rounded-[8px] border-0 bg-white p-4"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="font-heading font-bold text-[#111827]">
+                                            <p className="font-heading font-semibold text-[#1d1d1f]">
                                                 {item.product_name}
                                             </p>
                                             {item.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-semibold text-[#92400E]">
+                                                <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
                                                     Pre-Order{' '}
                                                     {
                                                         item.pre_order_estimate_days
@@ -517,7 +519,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                         ` · Batas ${formatDateID(item.pre_order_deadline)}`}
                                                 </p>
                                             )}
-                                            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#57534E]">
+                                            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6e6e73]">
                                                 <Store
                                                     className="size-3.5"
                                                     aria-hidden="true"
@@ -531,43 +533,43 @@ export default function BuyerOrdersShow({ order }: Props) {
                                         />
                                     </div>
 
-                                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E6E2D8] pt-3 text-xs">
+                                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#d2d2d7]/50 pt-3 text-xs">
                                         <div>
-                                            <p className="text-[#57534E]">
+                                            <p className="text-[#6e6e73]">
                                                 Harga
                                             </p>
-                                            <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                            <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(item.price)}
                                             </p>
                                         </div>
                                         <div>
-                                            <p className="text-[#57534E]">
+                                            <p className="text-[#6e6e73]">
                                                 Jumlah
                                             </p>
-                                            <p className="mt-0.5 font-semibold text-[#111827] tabular-nums">
+                                            <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
                                                 {item.quantity}
                                             </p>
                                         </div>
                                         <div className="text-right">
-                                            <p className="text-[#57534E]">
+                                            <p className="text-[#6e6e73]">
                                                 Subtotal
                                             </p>
-                                            <p className="mt-0.5 font-bold text-[#111827] tabular-nums">
+                                            <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(item.subtotal)}
                                             </p>
                                         </div>
                                     </div>
 
                                     {sellerTarget && (
-                                        <div className="mt-3 border-t border-[#E6E2D8] pt-3">
+                                        <div className="mt-3 border-t border-[#d2d2d7]/50 pt-3">
                                             <Button
                                                 type="button"
-                                                variant="outline"
+                                                variant="pill"
                                                 size="sm"
                                                 onClick={() =>
                                                     openSellerChat(sellerTarget)
                                                 }
-                                                className="w-full border-[#BCE0FF] bg-white text-[#004999] hover:bg-[#EDF4FC]"
+                                                className="w-full"
                                             >
                                                 <MessageCircle
                                                     className="size-3.5"
@@ -583,7 +585,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                     </div>
 
                     {/* Desktop Table */}
-                    <div className="hidden lg:block">
+                    <div className="hidden bg-white lg:block">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -609,11 +611,11 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                                     return (
                                         <TableRow key={item.id}>
-                                            <TableCell className="font-semibold text-[#111827]">
+                                            <TableCell className="font-semibold text-[#1d1d1f]">
                                                 <div>
                                                     <p>{item.product_name}</p>
                                                     {item.is_pre_order && (
-                                                        <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                                        <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
                                                             Pre-Order{' '}
                                                             {
                                                                 item.pre_order_estimate_days
@@ -625,7 +627,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-[#4B5563]">
+                                            <TableCell className="text-[#6e6e73]">
                                                 {item.seller.name ?? '-'}
                                             </TableCell>
                                             <TableCell className="tabular-nums">
@@ -634,7 +636,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             <TableCell className="tabular-nums">
                                                 {item.quantity}
                                             </TableCell>
-                                            <TableCell className="font-bold text-[#111827] tabular-nums">
+                                            <TableCell className="font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(item.subtotal)}
                                             </TableCell>
                                             <TableCell>
@@ -647,14 +649,14 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                 {sellerTarget ? (
                                                     <Button
                                                         type="button"
-                                                        variant="outline"
+                                                        variant="pill"
                                                         size="sm"
                                                         onClick={() =>
                                                             openSellerChat(
                                                                 sellerTarget,
                                                             )
                                                         }
-                                                        className="h-8 border-[#BCE0FF] bg-[#EDF4FC] text-xs text-[#004999] hover:bg-[#DCEBFA]"
+                                                        className="h-8 text-xs"
                                                     >
                                                         <MessageCircle
                                                             className="size-3.5"
@@ -663,7 +665,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                         Chat Penjual
                                                     </Button>
                                                 ) : (
-                                                    <span className="text-xs text-[#6B7280]">
+                                                    <span className="text-xs text-[#6e6e73]">
                                                         -
                                                     </span>
                                                 )}
@@ -676,13 +678,13 @@ export default function BuyerOrdersShow({ order }: Props) {
                     </div>
 
                     {order.cancelled_at && (
-                        <div className="border-t border-[#F3F1EC] p-5 sm:p-6">
-                            <div className="flex items-start gap-3 rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 p-4">
+                        <div className="border-t border-[#d2d2d7]/60 p-5 sm:p-6">
+                            <div className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#ff3b30] bg-white p-4">
                                 <XCircle
-                                    className="mt-0.5 size-5 shrink-0 text-[#991B1B]"
+                                    className="mt-0.5 size-5 shrink-0 text-[#c92a22]"
                                     aria-hidden="true"
                                 />
-                                <div className="text-sm text-[#991B1B]">
+                                <div className="text-sm text-[#c92a22]">
                                     <p className="font-semibold">
                                         Pesanan Dibatalkan
                                     </p>

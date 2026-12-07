@@ -37,11 +37,11 @@ const passwordRules = [
 ];
 
 const strengthLevels = [
-    { bar: 'bg-slate-200', text: 'text-slate-600', label: 'Belum ada' },
-    { bar: 'bg-[#991B1B]', text: 'text-[#991B1B]', label: 'Lemah' },
-    { bar: 'bg-[#B45309]', text: 'text-[#92400E]', label: 'Sedang' },
-    { bar: 'bg-[#0059B8]', text: 'text-[#004999]', label: 'Baik' },
-    { bar: 'bg-[#166534]', text: 'text-[#166534]', label: 'Kuat' },
+    { bar: 'bg-[#d2d2d7]', text: 'text-[#6e6e73]', label: 'Belum ada' },
+    { bar: 'bg-[#ff3b30]', text: 'text-[#c92a22]', label: 'Lemah' },
+    { bar: 'bg-[#ff9500]', text: 'text-[#9a5500]', label: 'Sedang' },
+    { bar: 'bg-[#0071e3]', text: 'text-[#0071e3]', label: 'Baik' },
+    { bar: 'bg-[#34c759]', text: 'text-[#1b7432]', label: 'Kuat' },
 ];
 
 const getInitials = (value: string) =>
@@ -101,9 +101,9 @@ export default function CreateAdminJurusan() {
                                     />
 
                                     <fieldset className="space-y-4">
-                                        <legend className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                        <legend className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
                                             <User
-                                                className="size-4 text-[#0059B8]"
+                                                className="size-4 text-[#0071e3]"
                                                 aria-hidden="true"
                                             />
                                             Detail Pengguna
@@ -163,10 +163,10 @@ export default function CreateAdminJurusan() {
                                         </div>
                                     </fieldset>
 
-                                    <fieldset className="space-y-4 border-t border-slate-200 pt-5">
-                                        <legend className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                    <fieldset className="space-y-4 border-t border-[#d2d2d7]/60 pt-5">
+                                        <legend className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
                                             <KeyRound
-                                                className="size-4 text-[#0059B8]"
+                                                className="size-4 text-[#0071e3]"
                                                 aria-hidden="true"
                                             />
                                             Keamanan Kata Sandi
@@ -213,7 +213,7 @@ export default function CreateAdminJurusan() {
                                                                 ? 'Sembunyikan kata sandi'
                                                                 : 'Tampilkan kata sandi'
                                                         }
-                                                        className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                                                        className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                                                     >
                                                         {showPassword ? (
                                                             <EyeOff
@@ -233,9 +233,9 @@ export default function CreateAdminJurusan() {
                                                 />
                                             </div>
 
-                                            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                            <div className="space-y-2 rounded-[8px] bg-white p-4">
                                                 <div className="flex items-center justify-between text-xs">
-                                                    <span className="font-medium text-slate-600">
+                                                    <span className="font-medium text-[#6e6e73]">
                                                         Kekuatan kata sandi
                                                     </span>
                                                     <span
@@ -257,7 +257,7 @@ export default function CreateAdminJurusan() {
                                                                     index <
                                                                         score
                                                                         ? strength.bar
-                                                                        : 'bg-slate-200',
+                                                                        : 'bg-[#e8e8ed]',
                                                                 )}
                                                             />
                                                         ),
@@ -279,16 +279,16 @@ export default function CreateAdminJurusan() {
                                                                     className={cn(
                                                                         'flex items-center gap-1.5 text-xs',
                                                                         met
-                                                                            ? 'font-medium text-[#166534]'
-                                                                            : 'text-slate-600',
+                                                                            ? 'font-medium text-[#1b7432]'
+                                                                            : 'text-[#6e6e73]',
                                                                     )}
                                                                 >
                                                                     <Check
                                                                         className={cn(
                                                                             'size-3.5',
                                                                             met
-                                                                                ? 'text-[#166534]'
-                                                                                : 'text-slate-400',
+                                                                                ? 'text-[#1b7432]'
+                                                                                : 'text-[#d2d2d7]',
                                                                         )}
                                                                         aria-hidden="true"
                                                                     />
@@ -340,7 +340,7 @@ export default function CreateAdminJurusan() {
                                                             ? 'Sembunyikan konfirmasi kata sandi'
                                                             : 'Tampilkan konfirmasi kata sandi'
                                                     }
-                                                    className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                                                    className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                                                 >
                                                     {showConfirmation ? (
                                                         <EyeOff
@@ -361,8 +361,8 @@ export default function CreateAdminJurusan() {
                                                     className={cn(
                                                         'text-xs font-medium',
                                                         passwordsMatch
-                                                            ? 'text-[#166534]'
-                                                            : 'text-[#991B1B]',
+                                                            ? 'text-[#1b7432]'
+                                                            : 'text-[#c92a22]',
                                                     )}
                                                 >
                                                     {passwordsMatch
@@ -378,7 +378,7 @@ export default function CreateAdminJurusan() {
                                         </div>
                                     </fieldset>
 
-                                    <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+                                    <div className="flex flex-col-reverse gap-3 border-t border-[#d2d2d7]/60 pt-5 sm:flex-row sm:justify-end">
                                         <Button asChild variant="outline">
                                             <Link href="/admin/users">
                                                 Batal
@@ -387,6 +387,7 @@ export default function CreateAdminJurusan() {
                                         <Button
                                             type="submit"
                                             disabled={processing}
+                                            className="rounded-[980px]"
                                         >
                                             {processing && <Spinner />}
                                             {processing
@@ -405,9 +406,9 @@ export default function CreateAdminJurusan() {
                             description="Ringkasan akun yang akan dibuat."
                         >
                             <div className="flex flex-col items-center gap-3 text-center">
-                                <div className="flex size-14 items-center justify-center rounded-full bg-[#EDF4FC] text-[#004999]">
+                                <div className="flex size-14 items-center justify-center rounded-full bg-white text-[#0071e3]">
                                     {getInitials(name) ? (
-                                        <span className="text-lg font-bold">
+                                        <span className="text-lg font-semibold">
                                             {getInitials(name)}
                                         </span>
                                     ) : (
@@ -418,10 +419,10 @@ export default function CreateAdminJurusan() {
                                     )}
                                 </div>
                                 <div className="space-y-0.5">
-                                    <p className="font-semibold text-slate-900">
+                                    <p className="font-semibold text-[#1d1d1f]">
                                         {name || 'Nama belum diisi'}
                                     </p>
-                                    <p className="truncate text-xs text-slate-600">
+                                    <p className="truncate text-xs text-[#6e6e73]">
                                         {email || 'email@sekolah.sch.id'}
                                     </p>
                                 </div>
@@ -433,10 +434,10 @@ export default function CreateAdminJurusan() {
                         </WorkspaceSection>
 
                         <WorkspaceSection title="Panduan Singkat">
-                            <ul className="space-y-3 text-xs leading-5 text-slate-700">
+                            <ul className="space-y-3 text-xs leading-5 text-[#1d1d1f]/85">
                                 <li className="flex gap-2.5">
                                     <Mail
-                                        className="mt-0.5 size-4 shrink-0 text-[#0059B8]"
+                                        className="mt-0.5 size-4 shrink-0 text-[#0071e3]"
                                         aria-hidden="true"
                                     />
                                     <span>
@@ -446,7 +447,7 @@ export default function CreateAdminJurusan() {
                                 </li>
                                 <li className="flex gap-2.5">
                                     <ShieldCheck
-                                        className="mt-0.5 size-4 shrink-0 text-[#0059B8]"
+                                        className="mt-0.5 size-4 shrink-0 text-[#0071e3]"
                                         aria-hidden="true"
                                     />
                                     <span>

@@ -69,16 +69,16 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     description="Kelola profil dan keamanan akun EduCart"
                 />
                 {auth.user && (
-                    <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 sm:flex">
-                        <Settings className="size-3.5 text-slate-600" />
-                        <span className="text-xs font-medium text-slate-600">
+                    <div className="hidden items-center gap-2 rounded-full bg-[#f5f5f7] px-3.5 py-1.5 sm:flex">
+                        <Settings className="size-3.5 text-[#6e6e73]" />
+                        <span className="text-xs font-medium text-[#6e6e73]">
                             {roleLabel ?? 'Akun'}
                         </span>
                         <span
-                            className="size-1 rounded-full bg-slate-300"
+                            className="size-1 rounded-full bg-[#d2d2d7]"
                             aria-hidden
                         />
-                        <span className="max-w-36 truncate text-xs font-semibold text-slate-900">
+                        <span className="max-w-36 truncate text-xs font-semibold text-[#1d1d1f]">
                             {auth.user.name}
                         </span>
                     </div>
@@ -86,30 +86,30 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             </div>
 
             <div className="flex flex-col gap-6 lg:flex-row lg:space-x-10">
-                <aside className="w-full max-w-xl lg:w-52 lg:shrink-0">
+                <aside className="w-full max-w-xl lg:w-56 lg:shrink-0">
                     <div className="space-y-4 lg:sticky lg:top-20">
                         {auth.user && (
-                            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                                <Avatar className="size-10 shrink-0 rounded-full border border-slate-200">
+                            <div className="flex items-center gap-3 rounded-[12px] bg-[#f5f5f7] p-3.5">
+                                <Avatar className="size-10 shrink-0 rounded-full">
                                     <AvatarImage
                                         src={auth.user.avatar}
                                         alt={auth.user.name}
                                     />
-                                    <AvatarFallback className="rounded-full bg-[#EDF4FC] text-sm font-semibold text-[#004999]">
+                                    <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
                                         {getInitials(auth.user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm leading-tight font-semibold text-slate-900">
+                                    <p className="truncate text-sm leading-tight font-semibold text-[#1d1d1f]">
                                         {auth.user.name}
                                     </p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-600">
+                                    <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
                                         {auth.user.email}
                                     </p>
                                     {roleLabel && (
                                         <Badge
                                             variant="secondary"
-                                            className="mt-1.5 h-5 px-1.5 text-[11px] font-medium text-slate-700"
+                                            className="mt-1.5 h-5 px-2 text-[10px] font-semibold"
                                         >
                                             {roleLabel}
                                         </Badge>
@@ -139,10 +139,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         variant="ghost"
                                         asChild
                                         className={cn(
-                                            'min-h-11 w-full justify-start gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
+                                            'min-h-11 w-full justify-start gap-2.5 rounded-[8px] px-3 text-sm font-medium transition-colors',
                                             isActive
-                                                ? 'bg-[#EDF4FC] font-semibold text-[#004999] hover:bg-[#EDF4FC] hover:text-[#004999]'
-                                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+                                                ? 'bg-[#0071e3]/10 font-semibold text-[#0071e3] hover:bg-[#0071e3]/15 hover:text-[#0071e3]'
+                                                : 'text-[#1d1d1f] hover:bg-[#f5f5f7]',
                                         )}
                                     >
                                         <Link

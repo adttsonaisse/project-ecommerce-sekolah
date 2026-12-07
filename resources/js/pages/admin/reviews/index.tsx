@@ -26,10 +26,9 @@ import {
     WorkspacePage,
     WorkspacePagination,
     WorkspaceSection,
-    WorkspaceStatusBadge
-    
+    WorkspaceStatusBadge,
 } from '@/components/workspace';
-import type {PaginationLinkItem} from '@/components/workspace';
+import type { PaginationLinkItem } from '@/components/workspace';
 
 type PendingReview = {
     id: number;
@@ -89,7 +88,7 @@ export default function AdminReviewModeration({
                     <div className="grid grid-cols-1 gap-4">
                         {reviews.data.map((review) => (
                             <WorkspaceSection key={review.id} noPadding>
-                                <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2.5">
                                             <WorkspaceStatusBadge
@@ -106,18 +105,18 @@ export default function AdminReviewModeration({
                                                         className={`size-4 ${
                                                             review.rating >=
                                                             star
-                                                                ? 'fill-amber-500 text-amber-500'
-                                                                : 'text-slate-300'
+                                                                ? 'fill-[#ff9500] text-[#ff9500]'
+                                                                : 'text-[#d2d2d7]'
                                                         }`}
                                                         aria-hidden="true"
                                                     />
                                                 ))}
                                             </span>
                                         </div>
-                                        <h2 className="font-heading text-lg font-bold text-slate-900">
+                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                             {review.product.name}
                                         </h2>
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Dikirim: {review.submitted_at}
                                         </p>
                                     </div>
@@ -125,7 +124,7 @@ export default function AdminReviewModeration({
                                     <Button
                                         asChild
                                         size="sm"
-                                        variant="outline"
+                                        variant="pill"
                                         className="w-fit shrink-0"
                                     >
                                         <Link
@@ -138,18 +137,18 @@ export default function AdminReviewModeration({
 
                                 <div className="space-y-4 p-4 sm:p-5">
                                     {review.comment ? (
-                                        <p className="text-sm leading-6 text-slate-700">
+                                        <p className="text-sm leading-6 text-[#1d1d1f]/85">
                                             “{review.comment}”
                                         </p>
                                     ) : (
-                                        <p className="text-sm text-slate-600 italic">
+                                        <p className="text-sm text-[#6e6e73] italic">
                                             Pembeli memberi rating tanpa
                                             komentar tertulis.
                                         </p>
                                     )}
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                                        <span className="font-semibold text-slate-900">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-[#6e6e73]">
+                                        <span className="font-semibold text-[#1d1d1f]">
                                             {review.buyer.name}
                                         </span>
                                         <span>{review.buyer.email}</span>
@@ -165,7 +164,7 @@ export default function AdminReviewModeration({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="w-full bg-[#166534] text-white hover:bg-[#14532D] sm:w-auto"
+                                                    className="w-full rounded-[980px] bg-[#34c759] text-white hover:opacity-88 sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
@@ -186,7 +185,7 @@ export default function AdminReviewModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="w-full border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60 sm:w-auto"
+                                                    className="w-full rounded-[980px] border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10 sm:w-auto"
                                                 >
                                                     <XCircle
                                                         className="size-4"
@@ -195,7 +194,7 @@ export default function AdminReviewModeration({
                                                     Tolak
                                                 </Button>
                                             </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-2xl">
+                                            <AlertDialogContent className="rounded-[12px]">
                                                 <Form
                                                     action={`/admin/reviews/${review.id}/reject`}
                                                     method="post"

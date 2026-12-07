@@ -5,20 +5,24 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[10px] border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out outline-none select-none focus-visible:border-[#0059B8] focus-visible:ring-3 focus-visible:ring-[#0059B8]/25 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[#B91C1C] aria-invalid:ring-3 aria-invalid:ring-[#B91C1C]/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:transition-none motion-reduce:transform-none",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[8px] border border-transparent bg-clip-padding text-sm font-medium tracking-[-0.014em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out outline-none select-none focus-visible:border-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3]/35 active:not-aria-[haspopup]:scale-[0.99] disabled:pointer-events-none disabled:opacity-45 aria-invalid:border-[#ff3b30] aria-invalid:ring-2 aria-invalid:ring-[#ff3b30]/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:transition-none motion-reduce:transform-none",
   {
     variants: {
       variant: {
-        default: "bg-[#0059B8] text-white hover:bg-[#004999] active:bg-[#003B7A]",
+        default: "bg-[#0071e3] text-white hover:opacity-88 active:opacity-80",
         outline:
-          "border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-950 aria-expanded:bg-slate-100 aria-expanded:text-slate-950",
+          "border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] aria-expanded:bg-[#f5f5f7]",
         secondary:
-          "bg-slate-100 text-slate-800 hover:bg-slate-200 aria-expanded:bg-slate-200 aria-expanded:text-slate-950",
+          "bg-[#1d1d1f] text-white hover:opacity-88 active:opacity-80 aria-expanded:bg-[#1d1d1f]",
+        subtle:
+          "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed] aria-expanded:bg-[#e8e8ed]",
+        pill:
+          "rounded-[980px] border-[#0071e3] bg-transparent text-[#0071e3] hover:bg-[#0071e3] hover:text-white",
         ghost:
-          "text-slate-700 hover:bg-slate-100 hover:text-slate-950 aria-expanded:bg-slate-100 aria-expanded:text-slate-950",
+          "text-[#1d1d1f] hover:bg-[#f5f5f7] aria-expanded:bg-[#f5f5f7]",
         destructive:
-          "bg-[#B91C1C] text-white hover:bg-[#991B1B] focus-visible:border-[#B91C1C] focus-visible:ring-[#B91C1C]/25",
-        link: "text-[#0059B8] underline-offset-4 hover:underline",
+          "bg-[#ff3b30] text-white hover:opacity-88 focus-visible:border-[#ff3b30] focus-visible:ring-[#ff3b30]/25",
+        link: "text-[#0066cc] underline-offset-4 hover:underline",
       },
       size: {
         default:

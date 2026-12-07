@@ -248,14 +248,14 @@ export default function SearchIndex({
     const filterPanelContent = (
         <div className="space-y-5">
             <div className="flex items-center justify-between">
-                <h2 className="font-heading text-sm font-bold tracking-wide text-[#111827] uppercase">
+                <h2 className="font-heading text-xs font-semibold tracking-[0.04em] text-[#1d1d1f] uppercase">
                     Filter Produk
                 </h2>
                 {activeFilterCount > 0 && (
                     <button
                         type="button"
                         onClick={resetAllFilters}
-                        className="text-xs font-semibold text-[#0059B8] hover:underline"
+                        className="text-xs font-medium text-[#0071e3] hover:underline"
                     >
                         Reset ({activeFilterCount})
                     </button>
@@ -263,8 +263,8 @@ export default function SearchIndex({
             </div>
 
             {/* Kategori */}
-            <div className="space-y-2 border-t border-[#F3F1EC] pt-4">
-                <h3 className="text-xs font-bold tracking-wide text-[#57534E] uppercase">
+            <div className="space-y-2 border-t border-[#d2d2d7]/50 pt-4">
+                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                     Kategori
                 </h3>
                 <div className="space-y-1">
@@ -272,10 +272,10 @@ export default function SearchIndex({
                         type="button"
                         onClick={() => applyFilters({ category: '' })}
                         className={cn(
-                            'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                            'flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                             filters.category === ''
-                                ? 'bg-[#EDF4FC] font-semibold text-[#004999]'
-                                : 'text-[#374151] hover:bg-[#FAF9F6]',
+                                ? 'bg-[#0071e3]/10 font-semibold text-[#0071e3]'
+                                : 'text-[#1d1d1f] hover:bg-white',
                         )}
                     >
                         <span>Semua Kategori</span>
@@ -291,14 +291,14 @@ export default function SearchIndex({
                                     applyFilters({ category: cat.slug })
                                 }
                                 className={cn(
-                                    'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                                    'flex w-full items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                                     selected
-                                        ? 'bg-[#EDF4FC] font-semibold text-[#004999]'
-                                        : 'text-[#374151] hover:bg-[#FAF9F6]',
+                                        ? 'bg-[#0071e3]/10 font-semibold text-[#0071e3]'
+                                        : 'text-[#1d1d1f] hover:bg-white',
                                 )}
                             >
                                 <span className="truncate">{cat.name}</span>
-                                <span className="shrink-0 text-xs text-[#57534E] tabular-nums">
+                                <span className="shrink-0 text-xs text-[#6e6e73] tabular-nums">
                                     {cat.products_count}
                                 </span>
                             </button>
@@ -308,8 +308,8 @@ export default function SearchIndex({
             </div>
 
             {/* Batas Harga */}
-            <div className="space-y-2.5 border-t border-[#F3F1EC] pt-4">
-                <h3 className="text-xs font-bold tracking-wide text-[#57534E] uppercase">
+            <div className="space-y-2.5 border-t border-[#d2d2d7]/50 pt-4">
+                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                     Batas Harga
                 </h3>
                 <form onSubmit={applyPriceRange} className="space-y-2.5">
@@ -328,7 +328,7 @@ export default function SearchIndex({
                                         e.target.value.replace(/[^0-9]/g, ''),
                                     )
                                 }
-                                className="h-9 border-[#E6E2D8] bg-[#FAF9F6] text-xs"
+                                className="h-9 bg-white text-xs"
                             />
                         </div>
                         <div>
@@ -345,15 +345,15 @@ export default function SearchIndex({
                                         e.target.value.replace(/[^0-9]/g, ''),
                                     )
                                 }
-                                className="h-9 border-[#E6E2D8] bg-[#FAF9F6] text-xs"
+                                className="h-9 bg-white text-xs"
                             />
                         </div>
                     </div>
                     <Button
                         type="submit"
                         size="sm"
-                        variant="outline"
-                        className="w-full border-[#0059B8] text-[#0059B8] hover:bg-[#EDF4FC]"
+                        variant="pill"
+                        className="w-full"
                     >
                         Terapkan Harga
                     </Button>
@@ -375,10 +375,10 @@ export default function SearchIndex({
                                     })
                                 }
                                 className={cn(
-                                    'rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors',
+                                    'rounded-[980px] px-2.5 py-1 text-[11px] font-medium transition-colors',
                                     active
-                                        ? 'border-[#0059B8] bg-[#EDF4FC] text-[#004999]'
-                                        : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#4B5563] hover:border-[#0059B8]/40',
+                                        ? 'bg-[#0071e3] text-white'
+                                        : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
                                 )}
                             >
                                 {preset.label}
@@ -389,8 +389,8 @@ export default function SearchIndex({
             </div>
 
             {/* Tipe Pemenuhan */}
-            <div className="space-y-2 border-t border-[#F3F1EC] pt-4">
-                <h3 className="text-xs font-bold tracking-wide text-[#57534E] uppercase">
+            <div className="space-y-2 border-t border-[#d2d2d7]/50 pt-4">
+                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                     Tipe Produk
                 </h3>
                 <div className="space-y-1">
@@ -412,10 +412,10 @@ export default function SearchIndex({
                                     applyFilters({ fulfillment: opt.value })
                                 }
                                 className={cn(
-                                    'flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                                    'flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                                     selected
-                                        ? 'bg-[#EDF4FC] font-semibold text-[#004999]'
-                                        : 'text-[#374151] hover:bg-[#FAF9F6]',
+                                        ? 'bg-[#0071e3]/10 font-semibold text-[#0071e3]'
+                                        : 'text-[#1d1d1f] hover:bg-white',
                                 )}
                             >
                                 {opt.label}
@@ -426,8 +426,8 @@ export default function SearchIndex({
             </div>
 
             {/* Rating */}
-            <div className="space-y-2 border-t border-[#F3F1EC] pt-4">
-                <h3 className="text-xs font-bold tracking-wide text-[#57534E] uppercase">
+            <div className="space-y-2 border-t border-[#d2d2d7]/50 pt-4">
+                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
                     Rating
                 </h3>
                 <div className="space-y-1">
@@ -446,15 +446,15 @@ export default function SearchIndex({
                                     applyFilters({ min_rating: opt.value })
                                 }
                                 className={cn(
-                                    'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                                    'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
                                     selected
-                                        ? 'bg-[#EDF4FC] font-semibold text-[#004999]'
-                                        : 'text-[#374151] hover:bg-[#FAF9F6]',
+                                        ? 'bg-[#0071e3]/10 font-semibold text-[#0071e3]'
+                                        : 'text-[#1d1d1f] hover:bg-white',
                                 )}
                             >
                                 {opt.value && (
                                     <Star
-                                        className="size-3.5 fill-amber-400 text-amber-400"
+                                        className="size-3.5 fill-[#ff9500] text-[#ff9500]"
                                         aria-hidden="true"
                                     />
                                 )}
@@ -466,18 +466,17 @@ export default function SearchIndex({
             </div>
 
             {/* Diskon */}
-            <div className="border-t border-[#F3F1EC] pt-4">
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm font-medium text-[#111827]">
+            <div className="border-t border-[#d2d2d7]/50 pt-4">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-1 py-1 text-sm font-medium text-[#1d1d1f]">
                     <Checkbox
                         checked={filters.discount}
                         onCheckedChange={(checked) =>
                             applyFilters({ discount: Boolean(checked) })
                         }
-                        className="size-[18px] border-slate-300 bg-white data-checked:border-[#0059B8] data-checked:bg-[#0059B8] data-checked:text-white"
                     />
                     <span className="flex items-center gap-1.5">
                         <Tag
-                            className="size-3.5 text-[#B91C1C]"
+                            className="size-3.5 text-[#ff3b30]"
                             aria-hidden="true"
                         />
                         Sedang Diskon
@@ -568,23 +567,23 @@ export default function SearchIndex({
                 {/* Breadcrumb */}
                 <nav
                     aria-label="Breadcrumb"
-                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#57534E]"
+                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#6e6e73]"
                 >
                     <Link
                         href={home()}
-                        className="hover:text-[#0059B8] hover:underline"
+                        className="hover:text-[#0071e3] hover:underline"
                     >
                         Beranda
                     </Link>
                     <ChevronRight className="size-3.5" aria-hidden="true" />
-                    <span className="text-[#111827]">Pencarian</span>
+                    <span className="text-[#1d1d1f]">Pencarian</span>
                     {activeCategory && (
                         <>
                             <ChevronRight
                                 className="size-3.5"
                                 aria-hidden="true"
                             />
-                            <span className="text-[#111827]">
+                            <span className="text-[#1d1d1f]">
                                 {activeCategory.name}
                             </span>
                         </>
@@ -598,18 +597,18 @@ export default function SearchIndex({
                             query: filters.q ? { q: filters.q } : undefined,
                         })}
                         aria-label="Ubah kata kunci pencarian"
-                        className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-[#E6E2D8] bg-white px-3.5 text-sm transition-colors hover:border-[#0059B8]/40"
+                        className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[8px] border border-[#d2d2d7] bg-[#f5f5f7] px-3.5 text-sm transition-colors hover:border-[#0071e3]"
                     >
                         <Search
-                            className="size-4 shrink-0 text-[#57534E]"
+                            className="size-4 shrink-0 text-[#6e6e73]"
                             aria-hidden="true"
                         />
                         <span
                             className={cn(
                                 'truncate',
                                 filters.q
-                                    ? 'font-medium text-[#111827]'
-                                    : 'text-[#57534E]',
+                                    ? 'font-medium text-[#1d1d1f]'
+                                    : 'text-[#6e6e73]',
                             )}
                         >
                             {filters.q || 'Cari produk sekolah...'}
@@ -623,7 +622,7 @@ export default function SearchIndex({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="relative h-11 shrink-0 border-[#E6E2D8] bg-white px-3.5"
+                                className="relative h-11 shrink-0 rounded-[980px] border-[#d2d2d7] bg-white px-4"
                             >
                                 <SlidersHorizontal
                                     className="size-4"
@@ -631,7 +630,7 @@ export default function SearchIndex({
                                 />
                                 <span>Filter</span>
                                 {activeFilterCount > 0 && (
-                                    <span className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-[#0059B8] text-[11px] font-bold text-white">
+                                    <span className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-[#0071e3] text-[11px] font-semibold text-white">
                                         {activeFilterCount}
                                     </span>
                                 )}
@@ -639,7 +638,7 @@ export default function SearchIndex({
                         </SheetTrigger>
                         <SheetContent
                             side="left"
-                            className="w-80 overflow-y-auto bg-white p-5"
+                            className="w-80 overflow-y-auto bg-[#f5f5f7] p-5"
                         >
                             <SheetHeader className="mb-4 p-0 text-left">
                                 <SheetTitle>Filter Pencarian</SheetTitle>
@@ -657,7 +656,7 @@ export default function SearchIndex({
                     {/* Desktop Left Filter Sidebar */}
                     <aside
                         aria-label="Filter pencarian"
-                        className="hidden self-start rounded-2xl border border-[#E6E2D8] bg-white p-5 lg:sticky lg:top-20 lg:block"
+                        className="hidden self-start rounded-[12px] border-0 bg-[#f5f5f7] p-5 lg:sticky lg:top-20 lg:block"
                     >
                         {filterPanelContent}
                     </aside>
@@ -665,10 +664,10 @@ export default function SearchIndex({
                     {/* Right Results Column */}
                     <div className="min-w-0 space-y-4">
                         {/* Sort & Summary Bar */}
-                        <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E2D8] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-sm text-[#4B5563]">
+                        <div className="flex flex-col gap-3 rounded-[12px] border-0 bg-[#f5f5f7] p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-[#6e6e73]">
                                 Menampilkan{' '}
-                                <span className="font-bold text-[#111827] tabular-nums">
+                                <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                     {products.total}
                                 </span>{' '}
                                 produk
@@ -676,7 +675,7 @@ export default function SearchIndex({
                                     <>
                                         {' '}
                                         untuk{' '}
-                                        <span className="font-bold text-[#111827]">
+                                        <span className="font-semibold text-[#1d1d1f]">
                                             "{filters.q}"
                                         </span>
                                     </>
@@ -693,7 +692,7 @@ export default function SearchIndex({
                                 >
                                     <SelectTrigger
                                         aria-label="Urutkan hasil"
-                                        className="h-10 w-full border-[#E6E2D8] bg-[#FAF9F6]"
+                                        className="h-10 w-full bg-white"
                                     >
                                         <SelectValue placeholder="Urutkan" />
                                     </SelectTrigger>
@@ -715,7 +714,7 @@ export default function SearchIndex({
 
                             {/* Desktop Sort Bar */}
                             <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
-                                <span className="mr-1 text-xs font-semibold text-[#57534E]">
+                                <span className="mr-1 text-xs font-medium text-[#6e6e73]">
                                     Urutkan:
                                 </span>
                                 {QUICK_SORTS.map((opt) => {
@@ -731,10 +730,10 @@ export default function SearchIndex({
                                                 })
                                             }
                                             className={cn(
-                                                'h-9 rounded-lg border px-3 text-xs font-semibold transition-colors',
+                                                'h-9 rounded-[980px] px-3.5 text-xs font-medium transition-colors',
                                                 active
-                                                    ? 'border-[#0059B8] bg-[#0059B8] text-white'
-                                                    : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#374151] hover:border-[#0059B8]/40 hover:bg-[#EDF4FC]',
+                                                    ? 'bg-[#0071e3] text-white'
+                                                    : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
                                             )}
                                         >
                                             {opt.label}
@@ -753,10 +752,10 @@ export default function SearchIndex({
                                     <SelectTrigger
                                         aria-label="Urutkan harga atau rating"
                                         className={cn(
-                                            'h-9 w-[11.5rem] text-xs font-semibold',
+                                            'h-9 w-[11.5rem] rounded-[980px] text-xs font-medium',
                                             isPriceOrRatingSort
-                                                ? 'border-[#0059B8] bg-[#EDF4FC] text-[#004999]'
-                                                : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#374151]',
+                                                ? 'border-[#0071e3] bg-[#0071e3]/10 text-[#0071e3]'
+                                                : 'border-[#d2d2d7] bg-white text-[#1d1d1f]',
                                         )}
                                     >
                                         <SelectValue placeholder="Harga / Rating" />
@@ -788,7 +787,7 @@ export default function SearchIndex({
                                         key={chip.key}
                                         type="button"
                                         onClick={chip.onClear}
-                                        className="inline-flex items-center gap-1.5 rounded-full border border-[#C7DEF9] bg-[#EDF4FC] px-3 py-1 text-xs font-semibold text-[#004999] transition-colors hover:bg-[#DCEBFA]"
+                                        className="inline-flex items-center gap-1.5 rounded-[980px] bg-[#0071e3]/10 px-3.5 py-1 text-xs font-medium text-[#0071e3] transition-colors hover:bg-[#0071e3]/18"
                                     >
                                         <span>{chip.label}</span>
                                         <X
@@ -800,7 +799,7 @@ export default function SearchIndex({
                                 <button
                                     type="button"
                                     onClick={clearEverything}
-                                    className="px-2 py-1 text-xs font-semibold text-[#57534E] hover:text-[#111827] hover:underline"
+                                    className="px-2 py-1 text-xs font-medium text-[#6e6e73] hover:text-[#1d1d1f] hover:underline"
                                 >
                                     Hapus semua
                                 </button>
@@ -820,12 +819,11 @@ export default function SearchIndex({
                                         label: 'Reset Pencarian',
                                         onClick: clearEverything,
                                     }}
-                                    className="border-[#E6E2D8]"
                                 />
 
                                 {recommendedProducts.length > 0 && (
                                     <section className="space-y-3">
-                                        <h2 className="font-heading text-base font-bold text-[#111827]">
+                                        <h2 className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                             Rekomendasi Produk Populer
                                         </h2>
                                         <ProductGrid>
@@ -875,7 +873,6 @@ export default function SearchIndex({
                                     to={products.to}
                                     total={products.total}
                                     itemLabel="produk"
-                                    className="border-[#E6E2D8]"
                                 />
                             </>
                         )}

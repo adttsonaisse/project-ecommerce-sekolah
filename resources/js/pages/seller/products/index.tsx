@@ -315,7 +315,7 @@ export default function SellerProductsIndex({
                 <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-[1fr_11rem_11rem_10rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                             aria-hidden="true"
                         />
                         <Input
@@ -417,7 +417,7 @@ export default function SellerProductsIndex({
                 description={`${products.from ?? 0}-${products.to ?? 0} dari ${products.total} produk`}
                 noPadding
             >
-                <div className="hidden overflow-x-auto md:block">
+                <div className="hidden overflow-x-auto bg-white md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -431,15 +431,15 @@ export default function SellerProductsIndex({
                                                         col.key as SortKey,
                                                     )
                                                 }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900"
+                                                className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
                                             >
                                                 {col.label}
                                                 <ArrowUpDown
                                                     className={cn(
                                                         'size-3.5 shrink-0',
                                                         sortKey === col.key
-                                                            ? 'text-[#0059B8]'
-                                                            : 'text-slate-500',
+                                                            ? 'text-[#0071e3]'
+                                                            : 'text-[#6e6e73]',
                                                     )}
                                                 />
                                             </button>
@@ -486,11 +486,11 @@ export default function SellerProductsIndex({
                                 sortedData.map((product) => (
                                     <TableRow key={product.id}>
                                         <TableCell className="min-w-48 px-5 font-medium">
-                                            <p className="font-semibold text-slate-900">
+                                            <p className="font-semibold text-[#1d1d1f]">
                                                 {product.name}
                                             </p>
                                             {product.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                                <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
                                                     PO{' '}
                                                     {
                                                         product.pre_order_estimate_days
@@ -501,10 +501,10 @@ export default function SellerProductsIndex({
                                                 </p>
                                             )}
                                         </TableCell>
-                                        <TableCell className="px-5 text-slate-700">
+                                        <TableCell className="px-5 text-[#6e6e73]">
                                             {product.category.name}
                                         </TableCell>
-                                        <TableCell className="px-5 font-semibold text-slate-900 tabular-nums">
+                                        <TableCell className="px-5 font-semibold text-[#1d1d1f] tabular-nums">
                                             {formatRupiah(product.price)}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -514,7 +514,7 @@ export default function SellerProductsIndex({
                                                     label="Pre-Order"
                                                 />
                                             ) : (
-                                                <span className="font-medium text-slate-800 tabular-nums">
+                                                <span className="font-medium text-[#1d1d1f] tabular-nums">
                                                     {product.stock}
                                                 </span>
                                             )}
@@ -553,7 +553,7 @@ export default function SellerProductsIndex({
                                                         );
                                                         setSelected(product);
                                                     }}
-                                                    className="min-h-11 border-rose-200 text-rose-700 hover:bg-rose-50 sm:min-h-9"
+                                                    className="min-h-11 border-[#ff3b30]/30 text-[#c92a22] hover:bg-[#ff3b30]/10 sm:min-h-9"
                                                     aria-label={`Hapus ${product.name}`}
                                                 >
                                                     <Trash2 className="size-3.5" />
@@ -568,13 +568,13 @@ export default function SellerProductsIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-slate-200 md:hidden">
+                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-lg"
+                                    className="h-24 w-full rounded-[8px]"
                                 />
                             ))}
                         </div>
@@ -600,14 +600,14 @@ export default function SellerProductsIndex({
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                             {product.name}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-slate-600">
+                                        <p className="mt-0.5 text-xs text-[#6e6e73]">
                                             {product.category.name}
                                         </p>
                                         {product.is_pre_order && (
-                                            <p className="mt-0.5 text-xs font-medium text-[#92400E]">
+                                            <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
                                                 PO{' '}
                                                 {
                                                     product.pre_order_estimate_days
@@ -623,7 +623,7 @@ export default function SellerProductsIndex({
                                 </div>
 
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="font-bold text-slate-900 tabular-nums">
+                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                         {formatRupiah(product.price)}
                                     </span>
                                     {product.is_pre_order ? (
@@ -632,7 +632,7 @@ export default function SellerProductsIndex({
                                             label="Pre-Order"
                                         />
                                     ) : (
-                                        <span className="text-xs font-medium text-slate-700 tabular-nums">
+                                        <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
                                             Stok {product.stock}
                                         </span>
                                     )}
@@ -661,7 +661,7 @@ export default function SellerProductsIndex({
                                             setDeleteError(undefined);
                                             setSelected(product);
                                         }}
-                                        className="min-h-11 flex-1 border-rose-200 text-rose-700 hover:bg-rose-50"
+                                        className="min-h-11 flex-1 border-[#ff3b30]/30 text-[#c92a22] hover:bg-[#ff3b30]/10"
                                         aria-label={`Hapus ${product.name}`}
                                     >
                                         <Trash2 className="size-4" />
@@ -703,7 +703,7 @@ export default function SellerProductsIndex({
                         {deleteError && (
                             <p
                                 role="alert"
-                                className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"
+                                className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-[#f5f5f7] px-3 py-2 text-sm text-[#c92a22]"
                             >
                                 {deleteError}
                             </p>

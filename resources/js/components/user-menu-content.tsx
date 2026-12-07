@@ -83,7 +83,7 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuItem asChild>
                 <button
                     type="button"
-                    className="flex min-h-10 w-full cursor-pointer items-center text-[#991B1B]"
+                    className="flex min-h-10 w-full cursor-pointer items-center text-[#ff3b30]"
                     onClick={handleLogout}
                     disabled={processing}
                     data-test="logout-button"

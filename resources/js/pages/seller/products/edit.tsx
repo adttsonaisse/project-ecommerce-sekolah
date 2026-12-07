@@ -1,5 +1,12 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { CircleDollarSign, Clock3, ImagePlus, Info, Save, Send } from 'lucide-react';
+import {
+    CircleDollarSign,
+    Clock3,
+    ImagePlus,
+    Info,
+    Save,
+    Send,
+} from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -108,7 +115,7 @@ export default function SellerProductEdit({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="name"
-                                            className="text-sm font-medium text-slate-700"
+                                            className="text-sm font-medium text-[#1d1d1f]"
                                         >
                                             Nama Produk
                                         </Label>
@@ -135,7 +142,7 @@ export default function SellerProductEdit({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="category_id"
-                                            className="text-sm font-medium text-slate-700"
+                                            className="text-sm font-medium text-[#1d1d1f]"
                                         >
                                             Kategori
                                         </Label>
@@ -167,7 +174,9 @@ export default function SellerProductEdit({
                                                     {categories.map(
                                                         (category) => (
                                                             <SelectItem
-                                                                key={category.id}
+                                                                key={
+                                                                    category.id
+                                                                }
                                                                 value={String(
                                                                     category.id,
                                                                 )}
@@ -189,7 +198,7 @@ export default function SellerProductEdit({
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="description"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Deskripsi
                                     </Label>
@@ -216,9 +225,9 @@ export default function SellerProductEdit({
                                     />
                                 </div>
 
-                                <p className="text-xs text-slate-600">
+                                <p className="text-xs text-[#6e6e73]">
                                     Slug:{' '}
-                                    <span className="font-mono font-medium text-slate-800">
+                                    <span className="font-mono font-medium text-[#1d1d1f]">
                                         {product.slug}
                                     </span>
                                 </p>
@@ -234,13 +243,13 @@ export default function SellerProductEdit({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="price"
-                                            className="text-sm font-medium text-slate-700"
+                                            className="text-sm font-medium text-[#1d1d1f]"
                                         >
                                             Harga (Rp)
                                         </Label>
                                         <div className="relative">
                                             <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                                                 aria-hidden="true"
                                             />
                                             <Input
@@ -273,13 +282,13 @@ export default function SellerProductEdit({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="original_price"
-                                            className="text-sm font-medium text-slate-700"
+                                            className="text-sm font-medium text-[#1d1d1f]"
                                         >
                                             Harga Sebelum Diskon (Rp)
                                         </Label>
                                         <div className="relative">
                                             <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                                                 aria-hidden="true"
                                             />
                                             <Input
@@ -307,7 +316,7 @@ export default function SellerProductEdit({
                                                 }
                                             />
                                         </div>
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-[#6e6e73]">
                                             Kosongkan untuk menghapus diskon.
                                         </p>
                                         <InputError
@@ -320,7 +329,7 @@ export default function SellerProductEdit({
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="fulfillment_type"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Sistem Pemesanan
                                     </Label>
@@ -368,23 +377,23 @@ export default function SellerProductEdit({
                                     />
                                 </div>
 
-                                <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-4">
-                                    <p className="flex items-center gap-2 text-sm font-semibold text-[#004999]">
-                                        <Info className="size-4 shrink-0" />
+                                <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-4">
+                                    <p className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                                        <Info className="size-4 shrink-0 text-[#0071e3]" />
                                         Informasi Stok
                                     </p>
-                                    <p className="mt-1 text-sm leading-6 text-slate-700">
+                                    <p className="mt-1 text-sm leading-6 text-[#6e6e73]">
                                         Stok dikelola melalui menu Inventori
                                         untuk produk yang sudah disetujui.
                                     </p>
                                 </div>
 
                                 {product.status.code === 'draft' && (
-                                    <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-4 text-sm leading-6">
-                                        <p className="font-semibold text-[#004999]">
+                                    <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-4 text-sm leading-6">
+                                        <p className="font-semibold text-[#1d1d1f]">
                                             Produk masih draf
                                         </p>
-                                        <p className="mt-1 text-slate-700">
+                                        <p className="mt-1 text-[#6e6e73]">
                                             Simpan draf untuk melanjutkan nanti,
                                             atau ajukan produk agar masuk
                                             antrean moderasi.
@@ -397,13 +406,13 @@ export default function SellerProductEdit({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_estimate_days"
-                                                className="text-sm font-medium text-slate-700"
+                                                className="text-sm font-medium text-[#1d1d1f]"
                                             >
                                                 Estimasi PO (hari)
                                             </Label>
                                             <div className="relative">
                                                 <Clock3
-                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                                                     aria-hidden="true"
                                                 />
                                                 <Input
@@ -441,7 +450,7 @@ export default function SellerProductEdit({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_note"
-                                                className="text-sm font-medium text-slate-700"
+                                                className="text-sm font-medium text-[#1d1d1f]"
                                             >
                                                 Catatan PO
                                             </Label>
@@ -471,7 +480,7 @@ export default function SellerProductEdit({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_deadline"
-                                                className="text-sm font-medium text-slate-700"
+                                                className="text-sm font-medium text-[#1d1d1f]"
                                             >
                                                 Deadline PO
                                             </Label>
@@ -503,7 +512,7 @@ export default function SellerProductEdit({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_min_quantity"
-                                                className="text-sm font-medium text-slate-700"
+                                                className="text-sm font-medium text-[#1d1d1f]"
                                             >
                                                 Minimum Kuota
                                             </Label>
@@ -549,12 +558,12 @@ export default function SellerProductEdit({
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="image"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Gambar Produk
                                     </Label>
                                     {product.image ? (
-                                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                        <div className="overflow-hidden rounded-[8px] border border-[#d2d2d7]/60 bg-white">
                                             <img
                                                 src={
                                                     productImageUrl(
@@ -566,23 +575,23 @@ export default function SellerProductEdit({
                                                 loading="lazy"
                                             />
                                             <p
-                                                className="truncate px-3 py-2 text-xs text-slate-600"
+                                                className="truncate px-3 py-2 text-xs text-[#6e6e73]"
                                                 title={product.image}
                                             >
                                                 Gambar saat ini: {product.image}
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="grid place-items-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
-                                            <ImagePlus className="size-6 text-slate-500" />
-                                            <p className="mt-2 text-sm text-slate-600">
+                                        <div className="grid place-items-center rounded-[8px] border border-dashed border-[#d2d2d7] bg-white px-4 py-8 text-center">
+                                            <ImagePlus className="size-6 text-[#6e6e73]" />
+                                            <p className="mt-2 text-sm text-[#6e6e73]">
                                                 Belum ada gambar
                                             </p>
                                         </div>
                                     )}
                                     <div className="relative">
                                         <ImagePlus
-                                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
                                             aria-hidden="true"
                                         />
                                         <Input
@@ -599,9 +608,10 @@ export default function SellerProductEdit({
                                             }
                                         />
                                     </div>
-                                    <p className="text-xs text-slate-600">
-                                        Biarkan kosong jika tidak ingin mengganti
-                                        gambar. Format: JPEG, PNG, WebP.
+                                    <p className="text-xs text-[#6e6e73]">
+                                        Biarkan kosong jika tidak ingin
+                                        mengganti gambar. Format: JPEG, PNG,
+                                        WebP.
                                     </p>
                                     <InputError
                                         id="image-error"
@@ -611,7 +621,7 @@ export default function SellerProductEdit({
 
                                 {fulfillmentType === 'pre_order' &&
                                     product.status.code !== 'draft' && (
-                                        <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3 text-sm text-[#004999]">
+                                        <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-3 text-sm text-[#1d1d1f]">
                                             Pengaturan pre-order aktif. Pastikan
                                             estimasi dan deadline sesuai
                                             kemampuan produksi.
@@ -620,7 +630,7 @@ export default function SellerProductEdit({
                             </div>
                         </WorkspaceSection>
 
-                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[12px] border border-[#d2d2d7]/60 bg-white/85 p-4 backdrop-blur-[20px]">
                             <Button
                                 asChild
                                 type="button"

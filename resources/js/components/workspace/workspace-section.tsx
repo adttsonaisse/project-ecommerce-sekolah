@@ -25,20 +25,20 @@ export function WorkspaceSection({
     return (
         <section
             className={cn(
-                'overflow-hidden rounded-xl border border-slate-200 bg-white',
+                'overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7]',
                 className,
             )}
         >
             {hasHeader && (
-                <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="min-w-0 space-y-0.5">
                         {title && (
-                            <h2 className="font-heading text-base font-semibold text-slate-900">
+                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
                                 {title}
                             </h2>
                         )}
                         {description && (
-                            <p className="text-sm text-slate-600">
+                            <p className="text-sm text-[#6e6e73]">
                                 {description}
                             </p>
                         )}
@@ -51,7 +51,7 @@ export function WorkspaceSection({
                 </div>
             )}
 
-            <div className={cn(!noPadding && 'p-4 sm:p-5', contentClassName)}>
+            <div className={cn(!noPadding && 'p-4 sm:p-6', contentClassName)}>
                 {children}
             </div>
         </section>

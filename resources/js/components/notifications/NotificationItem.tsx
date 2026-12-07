@@ -99,14 +99,14 @@ export function NotificationItem({
     return (
         <div
             className={cn(
-                'group relative flex items-start gap-3 rounded-xl border p-4 transition-colors',
+                'group relative flex items-start gap-3 rounded-[12px] p-4 transition-colors',
                 notification.is_read
-                    ? 'border-slate-200 bg-white hover:bg-slate-50'
-                    : 'border-[#C7DEF9] bg-[#EDF4FC]/45 hover:bg-[#EDF4FC]/70',
+                    ? 'bg-[#f5f5f7] hover:bg-[#e8e8ed]/70'
+                    : 'border-l-4 border-l-[#0071e3] bg-[#f5f5f7] hover:bg-[#e8e8ed]/70',
             )}
         >
             <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+                className="flex size-10 shrink-0 items-center justify-center rounded-[12px]"
                 style={{
                     backgroundColor: style.iconBg,
                     color: style.iconColor,
@@ -119,33 +119,33 @@ export function NotificationItem({
             <Link
                 href={safeHref}
                 onClick={handleClick}
-                className="min-w-0 flex-1 rounded-md pr-10 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                className="min-w-0 flex-1 rounded-[8px] pr-10 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
             >
                 <div className="flex flex-wrap items-center gap-2">
                     <span
                         className={cn(
                             'text-sm leading-snug break-words sm:text-base',
                             notification.is_read
-                                ? 'font-medium text-slate-800'
-                                : 'font-bold text-slate-900',
+                                ? 'font-medium text-[#1d1d1f]'
+                                : 'font-semibold text-[#1d1d1f]',
                         )}
                     >
                         {notification.title}
                     </span>
                     {!notification.is_read && (
-                        <span className="rounded-md bg-[#0059B8] px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[11px] font-semibold text-white">
                             Baru
                         </span>
                     )}
                 </div>
 
                 {notification.description && (
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#6e6e73]">
                         {notification.description}
                     </p>
                 )}
 
-                <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                <div className="mt-2 flex items-center gap-2 text-xs text-[#6e6e73]">
                     <span className="font-medium">{config.label}</span>
                     <span aria-hidden="true">·</span>
                     <time dateTime={notification.created_at}>
@@ -158,7 +158,7 @@ export function NotificationItem({
                 <button
                     type="button"
                     onClick={handleDismissClick}
-                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-white hover:text-[#991B1B] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-[8px] text-[#6e6e73] transition-colors hover:bg-white hover:text-[#c92a22] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                     aria-label={`Hapus notifikasi: ${notification.title}`}
                     title="Hapus notifikasi"
                 >

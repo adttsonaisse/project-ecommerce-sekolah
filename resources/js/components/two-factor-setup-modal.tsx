@@ -24,13 +24,13 @@ import { confirm } from '@/routes/two-factor';
 
 function GridScanIcon() {
     return (
-        <div className="mb-3 rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
-            <div className="relative overflow-hidden rounded-full border border-slate-200 bg-slate-50 p-2.5">
+        <div className="mb-3 rounded-full border border-[#d2d2d7]/60 bg-white p-0.5 shadow-sm">
+            <div className="relative overflow-hidden rounded-full border border-[#d2d2d7]/60 bg-[#f5f5f7] p-2.5">
                 <div className="absolute inset-0 grid grid-cols-5 opacity-30">
                     {Array.from({ length: 5 }, (_, i) => (
                         <div
                             key={`col-${i + 1}`}
-                            className="border-r border-slate-300 last:border-r-0"
+                            className="border-r border-[#d2d2d7] last:border-r-0"
                         />
                     ))}
                 </div>
@@ -38,11 +38,11 @@ function GridScanIcon() {
                     {Array.from({ length: 5 }, (_, i) => (
                         <div
                             key={`row-${i + 1}`}
-                            className="border-b border-slate-300 last:border-b-0"
+                            className="border-b border-[#d2d2d7] last:border-b-0"
                         />
                     ))}
                 </div>
-                <ScanLine className="relative z-20 size-6 text-slate-700" />
+                <ScanLine className="relative z-20 size-6 text-[#1d1d1f]" />
             </div>
         </div>
     );
@@ -71,10 +71,10 @@ function TwoFactorSetupStep({
             ) : (
                 <>
                     <div className="mx-auto flex max-w-md overflow-hidden">
-                        <div className="mx-auto aspect-square w-64 rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <div className="mx-auto aspect-square w-64 rounded-[12px] border border-[#d2d2d7]/60 bg-white">
                             <div className="z-10 flex h-full w-full items-center justify-center p-5">
                                 {qrCodeSvg ? (
-                                    <div className="aspect-square w-full rounded-lg bg-white p-2">
+                                    <div className="aspect-square w-full rounded-[8px] bg-white p-2">
                                         <img
                                             src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCodeSvg)}`}
                                             alt="Kode QR 2FA"
@@ -90,7 +90,7 @@ function TwoFactorSetupStep({
 
                     <div className="flex w-full">
                         <Button
-                            className="h-11 w-full rounded-xl font-semibold"
+                            className="h-11 w-full rounded-[8px] font-semibold"
                             onClick={onNextStep}
                         >
                             {buttonText}
@@ -98,16 +98,16 @@ function TwoFactorSetupStep({
                     </div>
 
                     <div className="relative flex w-full items-center justify-center">
-                        <div className="absolute inset-0 top-1/2 h-px w-full bg-slate-200" />
-                        <span className="relative bg-white px-2 py-1 text-xs text-slate-500">
+                        <div className="absolute inset-0 top-1/2 h-px w-full bg-[#d2d2d7]/60" />
+                        <span className="relative bg-white px-2 py-1 text-xs text-[#6e6e73]">
                             atau masukkan kode manual
                         </span>
                     </div>
 
                     <div className="flex w-full space-x-2">
-                        <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="flex w-full items-stretch overflow-hidden rounded-[8px] border border-[#d2d2d7]/60 bg-white">
                             {!manualSetupKey ? (
-                                <div className="flex h-full w-full items-center justify-center bg-slate-50 p-3">
+                                <div className="flex h-full w-full items-center justify-center bg-[#f5f5f7] p-3">
                                     <Spinner />
                                 </div>
                             ) : (
@@ -116,13 +116,13 @@ function TwoFactorSetupStep({
                                         type="text"
                                         readOnly
                                         value={manualSetupKey}
-                                        className="h-full w-full bg-white p-3 font-mono text-sm text-slate-800 outline-none"
+                                        className="h-full w-full bg-white p-3 font-mono text-sm text-[#1d1d1f] outline-none"
                                         aria-label="Kunci pengaturan manual"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-slate-200 px-3 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                                        className="border-l border-[#d2d2d7]/60 px-3 text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
                                         aria-label="Salin kunci"
                                     >
                                         <IconComponent className="w-4" />
@@ -205,7 +205,7 @@ function TwoFactorVerificationStep({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-11 flex-1 rounded-xl"
+                                className="h-11 flex-1 rounded-[8px]"
                                 onClick={onBack}
                                 disabled={processing}
                             >
@@ -213,7 +213,7 @@ function TwoFactorVerificationStep({
                             </Button>
                             <Button
                                 type="submit"
-                                className="h-11 flex-1 rounded-xl font-semibold"
+                                className="h-11 flex-1 rounded-[8px] font-semibold"
                                 disabled={
                                     processing || code.length < OTP_MAX_LENGTH
                                 }

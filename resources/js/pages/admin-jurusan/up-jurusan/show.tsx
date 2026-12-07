@@ -203,16 +203,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                         {up.picket_officers.map((picket) => (
                             <div
                                 key={picket.id}
-                                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5"
+                                className="flex items-center gap-3 rounded-[8px] bg-white p-3.5"
                             >
-                                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#EDF4FC] text-sm font-semibold text-[#004999]">
+                                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
                                     {picket.name.charAt(0).toUpperCase()}
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium text-slate-900">
+                                    <p className="truncate text-sm font-medium text-[#1d1d1f]">
                                         {picket.name}
                                     </p>
-                                    <p className="truncate text-xs text-slate-600">
+                                    <p className="truncate text-xs text-[#6e6e73]">
                                         {picket.email}
                                     </p>
                                 </div>
@@ -224,8 +224,8 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-3 rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm leading-6 text-[#004999]">
+                    <div className="flex flex-col gap-3 rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm leading-6 text-[#1d1d1f]">
                             Belum ada petugas piket yang ditugaskan. Akun baru
                             otomatis terhubung ke{' '}
                             <span className="font-semibold">{up.name}</span>.
@@ -247,7 +247,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                         {up.products.length > 3 && (
                             <div className="relative w-full sm:w-64">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
+                                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
                                 <Input
                                     value={productSearch}
                                     onChange={(e) =>
@@ -321,15 +321,15 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                     }
                                 }}
                             >
-                                <DialogHeader className="shrink-0 border-b border-slate-200 p-6 pb-4 text-left">
+                                <DialogHeader className="shrink-0 border-b border-[#d2d2d7]/60 p-6 pb-4 text-left">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
-                                            <DialogTitle className="text-base font-semibold text-slate-900">
+                                            <DialogTitle className="text-base font-semibold text-[#1d1d1f]">
                                                 Tambah Produk UP
                                             </DialogTitle>
-                                            <DialogDescription className="mt-1 text-sm leading-6 text-slate-600">
+                                            <DialogDescription className="mt-1 text-sm leading-6 text-[#6e6e73]">
                                                 Produk milik{' '}
-                                                <span className="font-medium text-slate-800">
+                                                <span className="font-medium text-[#1d1d1f]">
                                                     {up.name}
                                                 </span>{' '}
                                                 langsung aktif di POS dan
@@ -390,12 +390,12 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     />
 
                                                     <div className="space-y-4">
-                                                        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                                                            <Tag className="size-4 text-slate-600" />
-                                                            <h4 className="text-sm font-semibold text-slate-900">
+                                                        <div className="flex items-center gap-2 border-b border-[#d2d2d7]/60 pb-2">
+                                                            <Tag className="size-4 text-[#6e6e73]" />
+                                                            <h4 className="text-sm font-semibold text-[#1d1d1f]">
                                                                 Informasi Produk
                                                             </h4>
-                                                            <span className="ml-auto text-xs text-slate-600">
+                                                            <span className="ml-auto text-xs text-[#6e6e73]">
                                                                 * wajib
                                                             </span>
                                                         </div>
@@ -403,7 +403,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-name-${up.id}`}
-                                                                    className="text-sm font-medium text-slate-700"
+                                                                    className="text-sm font-medium text-[#1d1d1f]"
                                                                 >
                                                                     Nama produk
                                                                     *
@@ -438,7 +438,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                             errors.name
                                                                         }
                                                                     />
-                                                                    <span className="ml-auto text-xs text-slate-600 tabular-nums">
+                                                                    <span className="ml-auto text-xs text-[#6e6e73] tabular-nums">
                                                                         {
                                                                             previewName.length
                                                                         }
@@ -449,7 +449,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-category-${up.id}`}
-                                                                    className="text-sm font-medium text-slate-700"
+                                                                    className="text-sm font-medium text-[#1d1d1f]"
                                                                 >
                                                                     Kategori *
                                                                 </Label>
@@ -511,16 +511,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </div>
 
                                                     <div className="space-y-3">
-                                                        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                                                            <FileText className="size-4 text-slate-600" />
-                                                            <h4 className="text-sm font-semibold text-slate-900">
+                                                        <div className="flex items-center gap-2 border-b border-[#d2d2d7]/60 pb-2">
+                                                            <FileText className="size-4 text-[#6e6e73]" />
+                                                            <h4 className="text-sm font-semibold text-[#1d1d1f]">
                                                                 Detail Produk
                                                             </h4>
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label
                                                                 htmlFor={`product-description-${up.id}`}
-                                                                className="text-sm font-medium text-slate-700"
+                                                                className="text-sm font-medium text-[#1d1d1f]"
                                                             >
                                                                 Deskripsi *
                                                             </Label>
@@ -551,7 +551,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         errors.description
                                                                     }
                                                                 />
-                                                                <span className="ml-auto text-xs text-slate-600 tabular-nums">
+                                                                <span className="ml-auto text-xs text-[#6e6e73] tabular-nums">
                                                                     {
                                                                         previewDescription.length
                                                                     }
@@ -562,17 +562,17 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </div>
 
                                                     <div className="space-y-3">
-                                                        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                                                            <ImagePlus className="size-4 text-slate-600" />
-                                                            <h4 className="text-sm font-semibold text-slate-900">
+                                                        <div className="flex items-center gap-2 border-b border-[#d2d2d7]/60 pb-2">
+                                                            <ImagePlus className="size-4 text-[#6e6e73]" />
+                                                            <h4 className="text-sm font-semibold text-[#1d1d1f]">
                                                                 Gambar Produk
                                                             </h4>
-                                                            <span className="ml-auto text-xs text-slate-600">
+                                                            <span className="ml-auto text-xs text-[#6e6e73]">
                                                                 * wajib
                                                             </span>
                                                         </div>
                                                         <div className="flex items-start gap-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
+                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[8px] border border-[#d2d2d7]/60 bg-[#f5f5f7] text-[#6e6e73]">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={
@@ -600,7 +600,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         errors.image,
                                                                     )}
                                                                 />
-                                                                <p className="mt-1 text-xs text-slate-600">
+                                                                <p className="mt-1 text-xs text-[#6e6e73]">
                                                                     JPG, PNG,
                                                                     atau WEBP.
                                                                     Maks 2 MB.
@@ -615,9 +615,9 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </div>
 
                                                     <div className="space-y-4">
-                                                        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                                                            <Wallet className="size-4 text-slate-600" />
-                                                            <h4 className="text-sm font-semibold text-slate-900">
+                                                        <div className="flex items-center gap-2 border-b border-[#d2d2d7]/60 pb-2">
+                                                            <Wallet className="size-4 text-[#6e6e73]" />
+                                                            <h4 className="text-sm font-semibold text-[#1d1d1f]">
                                                                 Harga & Stok
                                                             </h4>
                                                         </div>
@@ -625,12 +625,12 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-price-${up.id}`}
-                                                                    className="text-sm font-medium text-slate-700"
+                                                                    className="text-sm font-medium text-[#1d1d1f]"
                                                                 >
                                                                     Harga (Rp) *
                                                                 </Label>
                                                                 <div className="relative">
-                                                                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-600">
+                                                                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-[#6e6e73]">
                                                                         Rp
                                                                     </span>
                                                                     <Input
@@ -670,7 +670,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-original-price-${up.id}`}
-                                                                    className="text-sm font-medium text-slate-700"
+                                                                    className="text-sm font-medium text-[#1d1d1f]"
                                                                 >
                                                                     Harga
                                                                     Sebelum
@@ -695,7 +695,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             <div className="grid gap-2">
                                                                 <Label
                                                                     htmlFor={`product-stock-${up.id}`}
-                                                                    className="text-sm font-medium text-slate-700"
+                                                                    className="text-sm font-medium text-[#1d1d1f]"
                                                                 >
                                                                     Stok Awal *
                                                                 </Label>
@@ -727,7 +727,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                         )}
                                                                         className="pr-14 tabular-nums"
                                                                     />
-                                                                    <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-slate-600">
+                                                                    <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-[#6e6e73]">
                                                                         item
                                                                     </span>
                                                                 </div>
@@ -740,14 +740,14 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                         </div>
                                                     </div>
 
-                                                    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4">
-                                                        <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                                                    <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-[#f5f5f7] p-4">
+                                                        <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#6e6e73] uppercase">
                                                             <Boxes className="size-3.5" />
                                                             Preview Katalog &
                                                             POS
                                                         </p>
-                                                        <div className="mt-3 flex gap-3 rounded-lg border border-slate-200 bg-white p-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
+                                                        <div className="mt-3 flex gap-3 rounded-[8px] bg-white p-3">
+                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[#f5f5f7] text-[#6e6e73]">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={
@@ -761,7 +761,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0 flex-1">
-                                                                <p className="truncate text-sm font-semibold text-slate-900">
+                                                                <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                                                     {previewName ||
                                                                         'Nama produk akan tampil di sini'}
                                                                 </p>
@@ -776,14 +776,14 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                                     />
                                                                 </div>
                                                                 <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-                                                                    <span className="font-bold text-slate-900 tabular-nums">
+                                                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                                                         {hasPrice
                                                                             ? formatRupiah(
                                                                                   priceNum,
                                                                               )
                                                                             : 'Rp -'}
                                                                     </span>
-                                                                    <span className="text-slate-600 tabular-nums">
+                                                                    <span className="text-[#6e6e73] tabular-nums">
                                                                         Stok{' '}
                                                                         {hasStock
                                                                             ? stockNum
@@ -795,7 +795,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </div>
                                                 </div>
 
-                                                <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:p-6">
+                                                <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-3 border-t border-[#d2d2d7]/60 bg-white/85 p-4 backdrop-blur-[20px] sm:flex-row sm:justify-end sm:p-6">
                                                     <DialogClose asChild>
                                                         <Button
                                                             type="button"
@@ -840,7 +840,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                     />
                 ) : (
                     <>
-                        <div className="hidden md:block">
+                        <div className="hidden bg-white md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -865,14 +865,14 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                     {filteredProducts.map((product) => (
                                         <TableRow key={product.id}>
                                             <TableCell className="px-5">
-                                                <p className="font-medium text-slate-900">
+                                                <p className="font-medium text-[#1d1d1f]">
                                                     {product.name}
                                                 </p>
-                                                <p className="text-xs text-slate-600">
+                                                <p className="text-xs text-[#6e6e73]">
                                                     Dikelola {up.name}
                                                 </p>
                                             </TableCell>
-                                            <TableCell className="px-5 text-slate-700">
+                                            <TableCell className="px-5 text-[#6e6e73]">
                                                 {product.category_name}
                                             </TableCell>
                                             <TableCell className="px-5 text-right tabular-nums">
@@ -889,7 +889,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     )}
                                                 />
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-slate-900 tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(product.price)}
                                             </TableCell>
                                             <TableCell className="px-5 text-right">
@@ -904,15 +904,15 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-slate-200 md:hidden">
+                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                             {filteredProducts.map((product) => (
                                 <div key={product.id} className="space-y-2 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-slate-900">
+                                            <p className="truncate font-semibold text-[#1d1d1f]">
                                                 {product.name}
                                             </p>
-                                            <p className="text-xs text-slate-600">
+                                            <p className="text-xs text-[#6e6e73]">
                                                 {product.category_name} /{' '}
                                                 {up.name}
                                             </p>
@@ -923,7 +923,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                         />
                                     </div>
                                     <div className="flex items-center justify-between text-sm">
-                                        <span className="font-semibold text-slate-900 tabular-nums">
+                                        <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                             {formatRupiah(product.price)}
                                         </span>
                                         <WorkspaceStatusBadge

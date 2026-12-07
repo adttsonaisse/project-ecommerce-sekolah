@@ -115,7 +115,7 @@ export default function AdminSellerApplicationsIndex({
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-slate-200 lg:hidden">
+                            <div className="divide-y divide-[#d2d2d7]/60 bg-white lg:hidden">
                                 {sellerApplications.data.map((application) => (
                                     <div
                                         key={application.id}
@@ -123,25 +123,25 @@ export default function AdminSellerApplicationsIndex({
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-heading font-bold text-slate-900">
+                                                <p className="font-heading font-semibold text-[#1d1d1f]">
                                                     {application.store_name}
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-slate-600">
+                                                <p className="mt-0.5 text-xs text-[#6e6e73]">
                                                     {application.user.name} ·{' '}
                                                     {application.phone}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-xs font-medium text-slate-600">
+                                            <span className="shrink-0 text-xs font-medium text-[#6e6e73]">
                                                 {formatDate(
                                                     application.created_at,
                                                 )}
                                             </span>
                                         </div>
 
-                                        <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+                                        <div className="rounded-[8px] bg-[#f5f5f7] p-3 text-sm text-[#1d1d1f]/85">
                                             <p>{application.product_plan}</p>
                                             {application.reason && (
-                                                <p className="mt-1.5 text-xs text-slate-600">
+                                                <p className="mt-1.5 text-xs text-[#6e6e73]">
                                                     Catatan:{' '}
                                                     {application.reason}
                                                 </p>
@@ -149,7 +149,7 @@ export default function AdminSellerApplicationsIndex({
                                         </div>
 
                                         {application.approval_blocker && (
-                                            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                            <div className="flex items-start gap-2 rounded-[8px] border-l-4 border-l-[#ff9500] bg-[#ff9500]/10 px-3 py-2 text-xs text-[#9a5500]">
                                                 <AlertTriangle
                                                     className="mt-0.5 size-3.5 shrink-0"
                                                     aria-hidden="true"
@@ -180,7 +180,7 @@ export default function AdminSellerApplicationsIndex({
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden lg:block">
+                            <div className="hidden bg-white lg:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -200,13 +200,13 @@ export default function AdminSellerApplicationsIndex({
                                             (application) => (
                                                 <TableRow key={application.id}>
                                                     <TableCell>
-                                                        <p className="font-semibold text-slate-900">
+                                                        <p className="font-semibold text-[#1d1d1f]">
                                                             {
                                                                 application.user
                                                                     .name
                                                             }
                                                         </p>
-                                                        <p className="text-xs text-slate-600">
+                                                        <p className="text-xs text-[#6e6e73]">
                                                             {
                                                                 application.user
                                                                     .email
@@ -214,21 +214,21 @@ export default function AdminSellerApplicationsIndex({
                                                         </p>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <p className="font-semibold text-slate-900">
+                                                        <p className="font-semibold text-[#1d1d1f]">
                                                             {
                                                                 application.store_name
                                                             }
                                                         </p>
-                                                        <p className="text-xs text-slate-600">
+                                                        <p className="text-xs text-[#6e6e73]">
                                                             {application.phone}
                                                         </p>
                                                     </TableCell>
-                                                    <TableCell className="max-w-sm whitespace-normal text-slate-700">
+                                                    <TableCell className="max-w-sm whitespace-normal text-[#1d1d1f]/85">
                                                         {
                                                             application.product_plan
                                                         }
                                                         {application.reason && (
-                                                            <p className="mt-1 text-xs text-slate-600">
+                                                            <p className="mt-1 text-xs text-[#6e6e73]">
                                                                 Catatan:{' '}
                                                                 {
                                                                     application.reason
@@ -236,7 +236,7 @@ export default function AdminSellerApplicationsIndex({
                                                             </p>
                                                         )}
                                                         {application.approval_blocker && (
-                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
+                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[8px] border-l-4 border-l-[#ff9500] bg-[#ff9500]/10 px-2.5 py-1 text-xs font-medium text-[#9a5500]">
                                                                 <AlertTriangle
                                                                     className="mt-0.5 size-3.5 shrink-0"
                                                                     aria-hidden="true"
@@ -249,7 +249,7 @@ export default function AdminSellerApplicationsIndex({
                                                             </p>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-slate-600">
+                                                    <TableCell className="text-[#6e6e73]">
                                                         {formatDate(
                                                             application.created_at,
                                                         )}
@@ -320,7 +320,7 @@ function ApproveButton({
                     size="sm"
                     disabled={processing || blocker !== null}
                     title={blocker ?? undefined}
-                    className={`bg-[#166534] text-white hover:bg-[#14532D] ${fullWidth ? 'w-full' : ''}`}
+                    className={`rounded-[980px] bg-[#34c759] text-white hover:opacity-88 ${fullWidth ? 'w-full' : ''}`}
                 >
                     {processing ? (
                         <Spinner />
@@ -350,20 +350,20 @@ function RejectApplicationDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className={`border-[#FECACA] text-[#991B1B] hover:bg-[#FEE2E2]/60 ${fullWidth ? 'w-full' : ''}`}
+                    className={`rounded-[980px] border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10 ${fullWidth ? 'w-full' : ''}`}
                 >
                     <XCircle className="size-4" aria-hidden="true" />
                     Tolak
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-2xl bg-white">
+            <AlertDialogContent className="rounded-[12px] bg-white">
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         Tolak pengajuan penjual?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         Pengajuan toko{' '}
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-semibold text-[#1d1d1f]">
                             {application.store_name}
                         </span>{' '}
                         dari {application.user.name} akan ditolak dan pemohon
@@ -400,7 +400,7 @@ function RejectApplicationDialog({
                                         message={errors.rejection_reason}
                                     />
                                     <span
-                                        className={`text-xs tabular-nums ${reason.length > 900 ? 'text-[#92400E]' : 'text-slate-600'}`}
+                                        className={`text-xs tabular-nums ${reason.length > 900 ? 'text-[#9a5500]' : 'text-[#6e6e73]'}`}
                                     >
                                         {reason.length}/1000
                                     </span>

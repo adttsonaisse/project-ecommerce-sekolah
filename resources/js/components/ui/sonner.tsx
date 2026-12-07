@@ -40,12 +40,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
-          title: "text-sm font-semibold text-slate-900 mb-0.5",
-          description: "text-xs text-slate-500 leading-relaxed",
-          success: "data-[type=success]:border-l-4 data-[type=success]:border-l-emerald-500",
-          error: "data-[type=error]:border-l-4 data-[type=error]:border-l-red-500",
-          warning: "data-[type=warning]:border-l-4 data-[type=warning]:border-l-amber-500",
-          info: "data-[type=info]:border-l-4 data-[type=info]:border-l-blue-500",
+          title: "text-sm font-semibold text-[#1d1d1f] mb-0.5",
+          description: "text-xs text-[#6e6e73] leading-relaxed",
+          success: "data-[type=success]:border-l-4 data-[type=success]:border-l-[#34c759]",
+          error: "data-[type=error]:border-l-4 data-[type=error]:border-l-[#ff3b30]",
+          warning: "data-[type=warning]:border-l-4 data-[type=warning]:border-l-[#ff9500]",
+          info: "data-[type=info]:border-l-4 data-[type=info]:border-l-[#0066cc]",
         },
       }}
       {...props}

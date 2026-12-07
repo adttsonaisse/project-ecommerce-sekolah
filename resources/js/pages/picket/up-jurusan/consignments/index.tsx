@@ -192,16 +192,13 @@ export default function PicketUpJurusanConsignments({
                 />
             </WorkspaceStatGrid>
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {flash.success && flash.receipt_url && (
-                <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
-                    <ReceiptText className="size-4 text-emerald-700" />
+                <Alert className="border-l-[#34c759] bg-[#34c759]/10 text-[#1b7432] *:data-[slot=alert-description]:text-[#1b7432] *:[svg]:text-[#1b7432]">
+                    <ReceiptText className="size-4" />
                     <AlertTitle>Penjualan Tercatat</AlertTitle>
-                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-emerald-800">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                         <span>
                             Nota berhasil dibuat. Simpan sebagai bukti
                             transaksi.
@@ -209,7 +206,7 @@ export default function PicketUpJurusanConsignments({
                         <Button
                             asChild
                             size="sm"
-                            className="min-h-11 bg-emerald-700 text-white hover:bg-emerald-800 sm:min-h-9"
+                            className="min-h-11 bg-[#1b7432] text-white hover:bg-[#1b7432]/90 sm:min-h-9"
                         >
                             <Link
                                 href={safeInternalHref(
@@ -259,10 +256,10 @@ export default function PicketUpJurusanConsignments({
                                                     )
                                                 }
                                                 className={cn(
-                                                    'min-h-11 shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors sm:min-h-9',
+                                                    'min-h-11 shrink-0 rounded-[980px] px-4 text-xs font-semibold transition-colors sm:min-h-9',
                                                     active
-                                                        ? 'border-[#0059B8] bg-[#0059B8] text-white'
-                                                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                                                        ? 'bg-[#0071e3] text-white'
+                                                        : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
                                                 )}
                                                 aria-pressed={active}
                                             >
@@ -273,7 +270,7 @@ export default function PicketUpJurusanConsignments({
                                 </div>
 
                                 <div className="relative w-full lg:w-72">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
+                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
                                     <Input
                                         value={query}
                                         onChange={(event) =>
@@ -287,7 +284,7 @@ export default function PicketUpJurusanConsignments({
                                         <button
                                             type="button"
                                             onClick={() => setQuery('')}
-                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
                                             aria-label="Hapus pencarian"
                                         >
                                             <X className="size-4" />
@@ -336,19 +333,19 @@ export default function PicketUpJurusanConsignments({
                                     <article
                                         key={`${product.source}:${product.id}`}
                                         className={cn(
-                                            'flex flex-col overflow-hidden rounded-xl border bg-white transition-colors',
+                                            'flex flex-col overflow-hidden rounded-[12px] bg-[#f5f5f7] transition-all duration-200',
                                             isInCart
-                                                ? 'border-[#0059B8] ring-1 ring-[#0059B8]'
-                                                : 'border-slate-200',
+                                                ? 'ring-2 ring-[#0071e3]'
+                                                : 'hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]',
                                         )}
                                     >
                                         <div className="flex flex-1 flex-col gap-3 p-4">
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-slate-900">
+                                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-[#1d1d1f]">
                                                         {product.product_name}
                                                     </p>
-                                                    <p className="mt-1 truncate text-xs text-slate-600">
+                                                    <p className="mt-1 truncate text-xs text-[#6e6e73]">
                                                         {product.seller_name}
                                                     </p>
                                                     <div className="mt-2">
@@ -380,7 +377,7 @@ export default function PicketUpJurusanConsignments({
                                             </div>
 
                                             <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-                                                <p className="text-sm font-bold text-slate-900 tabular-nums">
+                                                <p className="text-sm font-semibold text-[#1d1d1f] tabular-nums">
                                                     {formatRupiah(
                                                         product.price,
                                                     )}
@@ -415,7 +412,7 @@ export default function PicketUpJurusanConsignments({
                                                     ? 'secondary'
                                                     : 'default'
                                             }
-                                            className="min-h-11 w-full rounded-none border-t border-slate-200 font-semibold"
+                                            className="min-h-11 w-full rounded-none border-t border-[#d2d2d7]/60 font-semibold"
                                         >
                                             <ShoppingCart className="size-4" />
                                             {isInCart
@@ -441,12 +438,12 @@ export default function PicketUpJurusanConsignments({
             </div>
 
             <div className="xl:hidden">
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white shadow-[0_-6px_24px_rgba(15,23,42,0.08)]">
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d2d2d7]/60 bg-white/85 backdrop-blur-[20px]">
                     <div className="mx-auto max-w-7xl px-4 py-3">
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-900 text-white">
+                                <p className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1d1d1f] text-white">
                                         <ShoppingCart className="size-4" />
                                     </span>
                                     {cart.length === 0
@@ -461,7 +458,7 @@ export default function PicketUpJurusanConsignments({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setCart([])}
-                                        className="hidden min-h-11 text-rose-700 hover:bg-rose-50 sm:inline-flex"
+                                        className="hidden min-h-11 text-[#c92a22] hover:bg-[#ff3b30]/10 sm:inline-flex"
                                     >
                                         Kosongkan
                                     </Button>
@@ -471,9 +468,7 @@ export default function PicketUpJurusanConsignments({
                                     variant={
                                         cart.length > 0 ? 'default' : 'outline'
                                     }
-                                    onClick={() =>
-                                        setMobileCartOpen((o) => !o)
-                                    }
+                                    onClick={() => setMobileCartOpen((o) => !o)}
                                     className="min-h-11"
                                     aria-expanded={mobileCartOpen}
                                     aria-controls="mobile-cart-sheet"
@@ -488,10 +483,10 @@ export default function PicketUpJurusanConsignments({
                         {mobileCartOpen && (
                             <div
                                 id="mobile-cart-sheet"
-                                className="mt-3 max-h-[60vh] overflow-auto rounded-xl border border-slate-200 bg-white"
+                                className="mt-3 max-h-[60vh] overflow-auto rounded-[12px] border border-[#d2d2d7]/60 bg-white"
                             >
-                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-                                    <h2 className="font-semibold text-slate-900">
+                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#d2d2d7]/60 bg-white px-4 py-3">
+                                    <h2 className="font-semibold text-[#1d1d1f]">
                                         Detail Keranjang POS
                                     </h2>
                                     <Button
@@ -544,10 +539,10 @@ function CartPanel({
             {!compact && (
                 <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                        <h2 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
                             Detail Keranjang POS
                         </h2>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-[#6e6e73]">
                             {cartQuantity} item dipilih
                         </p>
                     </div>
@@ -557,7 +552,7 @@ function CartPanel({
                             variant="ghost"
                             size="sm"
                             onClick={() => setCart([])}
-                            className="text-rose-700 hover:bg-rose-50"
+                            className="text-[#c92a22] hover:bg-[#ff3b30]/10"
                         >
                             <Trash2 className="size-4" />
                             Kosongkan
@@ -568,14 +563,14 @@ function CartPanel({
 
             <div className="space-y-2.5">
                 {cart.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                        <div className="mx-auto grid size-10 place-items-center rounded-lg bg-white text-slate-600 ring-1 ring-slate-200">
+                    <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-6 text-center">
+                        <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-[#f5f5f7] text-[#6e6e73]">
                             <ShoppingCart className="size-5" />
                         </div>
-                        <p className="mt-3 text-sm font-semibold text-slate-800">
+                        <p className="mt-3 text-sm font-semibold text-[#1d1d1f]">
                             Keranjang masih kosong
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-slate-600">
+                        <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
                             Pilih produk dari daftar di sebelah kiri.
                         </p>
                     </div>
@@ -583,14 +578,14 @@ function CartPanel({
                     cart.map((item) => (
                         <div
                             key={`${item.source}:${item.id}`}
-                            className="rounded-lg border border-slate-200 bg-white p-3"
+                            className="rounded-[8px] bg-white p-3"
                         >
                             <div className="flex justify-between gap-3">
                                 <div className="min-w-0">
-                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-slate-900">
+                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-[#1d1d1f]">
                                         {item.product_name}
                                     </p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-600">
+                                    <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
                                         {item.seller_name}
                                     </p>
                                     <div className="mt-1.5">
@@ -612,14 +607,14 @@ function CartPanel({
                                     type="button"
                                     variant="ghost"
                                     onClick={() => setQuantity(item, 0)}
-                                    className="size-10 shrink-0 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+                                    className="size-10 shrink-0 text-[#6e6e73] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
                                     aria-label={`Hapus ${item.product_name} dari keranjang`}
                                 >
                                     <Trash2 className="size-4" />
                                 </Button>
                             </div>
                             <div className="mt-3 flex items-center justify-between gap-3">
-                                <p className="text-sm font-bold text-slate-900 tabular-nums">
+                                <p className="text-sm font-semibold text-[#1d1d1f] tabular-nums">
                                     {formatRupiah(item.price * item.quantity)}
                                 </p>
                                 <Stepper
@@ -637,20 +632,20 @@ function CartPanel({
                 )}
             </div>
 
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mt-4 rounded-[8px] bg-white p-4">
                 <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Subtotal</span>
-                    <span className="font-semibold text-slate-900 tabular-nums">
+                    <span className="text-[#6e6e73]">Subtotal</span>
+                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
                         {formatRupiah(cartSubtotal)}
                     </span>
                 </div>
-                <div className="mt-2 flex justify-between border-t border-slate-200 pt-2.5 text-base">
-                    <span className="font-semibold text-slate-900">Total</span>
-                    <span className="text-lg font-bold text-slate-900 tabular-nums">
+                <div className="mt-2 flex justify-between border-t border-[#d2d2d7]/60 pt-2.5 text-base">
+                    <span className="font-semibold text-[#1d1d1f]">Total</span>
+                    <span className="text-lg font-semibold text-[#1d1d1f] tabular-nums">
                         {formatRupiah(cartSubtotal)}
                     </span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">
+                <p className="mt-2 text-xs leading-5 text-[#6e6e73]">
                     Tunai. Stok otomatis tercatat ke laporan harian.
                 </p>
             </div>
@@ -685,16 +680,14 @@ function CartPanel({
                         <Button
                             type="submit"
                             disabled={processing || cart.length === 0}
-                            className="min-h-11 w-full bg-emerald-700 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                            className="min-h-11 w-full bg-[#34c759] font-semibold text-white hover:opacity-90 disabled:opacity-60"
                         >
                             {processing ? (
                                 <Loader2 className="size-4 animate-spin" />
                             ) : (
                                 <CreditCard className="size-4" />
                             )}
-                            {processing
-                                ? 'Memproses...'
-                                : 'Catat Penjualan'}
+                            {processing ? 'Memproses...' : 'Catat Penjualan'}
                         </Button>
                         <InputError
                             message={
@@ -705,7 +698,7 @@ function CartPanel({
                             }
                         />
                         {cart.length === 0 && (
-                            <p className="mt-2 text-center text-xs text-slate-600">
+                            <p className="mt-2 text-center text-xs text-[#6e6e73]">
                                 Tambah minimal 1 produk untuk melanjutkan.
                             </p>
                         )}
@@ -732,25 +725,25 @@ function Stepper({
     onPlus: () => void;
 }) {
     return (
-        <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+        <div className="flex items-center rounded-[8px] border border-[#d2d2d7]/60 bg-white p-0.5">
             <Button
                 type="button"
                 variant="ghost"
                 onClick={onMinus}
                 disabled={value === 0}
-                className="size-10 rounded-md text-slate-700 hover:bg-slate-100 disabled:opacity-40 sm:size-8"
+                className="size-10 rounded-[6px] text-[#1d1d1f] hover:bg-[#f5f5f7] disabled:opacity-40 sm:size-8"
                 aria-label="Kurangi jumlah"
             >
                 <Minus className="size-4" />
             </Button>
-            <span className="w-8 text-center text-sm font-bold text-slate-900 tabular-nums">
+            <span className="w-8 text-center text-sm font-semibold text-[#1d1d1f] tabular-nums">
                 {value}
             </span>
             <Button
                 type="button"
                 variant="default"
                 onClick={onPlus}
-                className="size-10 rounded-md sm:size-8"
+                className="size-10 rounded-[6px] sm:size-8"
                 aria-label="Tambah jumlah"
             >
                 <Plus className="size-4" />

@@ -55,29 +55,29 @@ export default function ProfileForm() {
                 </div>
             )}
 
-            <Card className="rounded-xl border-slate-200 bg-white">
+            <Card>
                 <CardHeader className="pb-4">
-                    <CardTitle className="text-base font-semibold text-slate-900">
+                    <CardTitle className="text-base font-semibold text-[#1d1d1f]">
                         Profil
                     </CardTitle>
-                    <CardDescription className="text-sm leading-5 text-slate-600">
+                    <CardDescription className="text-sm leading-5 text-[#6e6e73]">
                         Perbarui nama dan email akun. Perubahan akan langsung
                         terlihat di seluruh aplikasi.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        <Avatar className="size-11 shrink-0 rounded-full border border-slate-200 bg-white">
+                    <div className="flex items-center gap-3 rounded-[8px] bg-white p-3">
+                        <Avatar className="size-11 shrink-0 rounded-full border border-[#d2d2d7]/60 bg-white">
                             <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="rounded-full bg-[#EDF4FC] text-sm font-semibold text-[#004999]">
+                            <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
                                 {getInitials(user.name)}
                             </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-slate-900">
+                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                 {user.name}
                             </p>
-                            <p className="flex items-center gap-1 truncate text-xs text-slate-600">
+                            <p className="flex items-center gap-1 truncate text-xs text-[#6e6e73]">
                                 <Mail className="size-3 shrink-0" />
                                 {user.email}
                             </p>
@@ -96,7 +96,7 @@ export default function ProfileForm() {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="name"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Nama lengkap
                                     </Label>
@@ -116,7 +116,7 @@ export default function ProfileForm() {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="email"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Email
                                     </Label>
@@ -131,14 +131,14 @@ export default function ProfileForm() {
                                         placeholder="Alamat email"
                                         aria-invalid={Boolean(errors.email)}
                                     />
-                                    <p className="text-xs leading-4 text-slate-600">
+                                    <p className="text-xs leading-4 text-[#6e6e73]">
                                         Email digunakan untuk login dan
                                         notifikasi penting.
                                     </p>
                                     <InputError message={errors.email} />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">
+                                <div className="flex flex-wrap items-center gap-3 border-t border-[#d2d2d7]/60 pt-5">
                                     <Button
                                         disabled={processing}
                                         data-test="update-profile-button"
@@ -151,7 +151,7 @@ export default function ProfileForm() {
                                             ? 'Menyimpan...'
                                             : 'Simpan Perubahan'}
                                     </Button>
-                                    <span className="text-xs text-slate-600">
+                                    <span className="text-xs text-[#6e6e73]">
                                         Tekan simpan untuk menerapkan perubahan.
                                     </span>
                                 </div>
@@ -162,25 +162,25 @@ export default function ProfileForm() {
             </Card>
 
             {user.role === 'buyer' && (
-                <Card className="rounded-xl border-slate-200 bg-white">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                            <Store className="size-4 text-emerald-700" />
+                        <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#1d1d1f]">
+                            <Store className="size-4 text-[#1b7432]" />
                             Akun Seller
                         </CardTitle>
-                        <CardDescription className="text-sm leading-5 text-slate-600">
-                            Ajukan akun seller jika ingin mulai menjual produk di
-                            EduCart.
+                        <CardDescription className="text-sm leading-5 text-[#6e6e73]">
+                            Ajukan akun seller jika ingin mulai menjual produk
+                            di EduCart.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                        <div className="rounded-[8px] bg-white p-4">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
-                                    <h3 className="text-sm font-semibold text-slate-900">
+                                    <h3 className="text-sm font-semibold text-[#1d1d1f]">
                                         Ajukan Jadi Seller
                                     </h3>
-                                    <p className="mt-1 text-sm leading-5 text-slate-600">
+                                    <p className="mt-1 text-sm leading-5 text-[#6e6e73]">
                                         Admin akan meninjau data toko sebelum
                                         akun Anda berubah menjadi seller.
                                     </p>

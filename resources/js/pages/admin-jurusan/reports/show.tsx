@@ -143,7 +143,7 @@ export default function AdminJurusanReportDetail({
                     />
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto md:block">
+                        <div className="hidden overflow-x-auto bg-white md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -171,16 +171,16 @@ export default function AdminJurusanReportDetail({
                                     {transactions.map((trx) => (
                                         <TableRow key={trx.id}>
                                             <TableCell className="min-w-44 px-5">
-                                                <p className="font-mono text-sm font-semibold text-slate-900">
+                                                <p className="font-mono text-sm font-semibold text-[#1d1d1f]">
                                                     {trx.code}
                                                 </p>
-                                                <p className="text-xs text-slate-600">
+                                                <p className="text-xs text-[#6e6e73]">
                                                     {formatDateTime(
                                                         trx.created_at,
                                                     )}
                                                 </p>
                                             </TableCell>
-                                            <TableCell className="px-5 text-right tabular-nums text-slate-800">
+                                            <TableCell className="px-5 text-right text-[#1d1d1f] tabular-nums">
                                                 {trx.total_quantity} item
                                             </TableCell>
                                             <TableCell className="max-w-md min-w-64 px-5 whitespace-normal">
@@ -188,7 +188,7 @@ export default function AdminJurusanReportDetail({
                                                     {trx.items.map((item) => (
                                                         <span
                                                             key={item.id}
-                                                            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                                                            className="rounded-[6px] bg-[#f5f5f7] px-2 py-0.5 text-xs text-[#1d1d1f]"
                                                         >
                                                             {item.product_name}{' '}
                                                             x{item.quantity} (
@@ -200,15 +200,15 @@ export default function AdminJurusanReportDetail({
                                                     ))}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-slate-900 tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(trx.total_amount)}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-medium text-[#004999] tabular-nums">
+                                            <TableCell className="px-5 text-right font-medium text-[#0071e3] tabular-nums">
                                                 {formatRupiah(
                                                     trx.commission_amount,
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-medium text-emerald-800 tabular-nums">
+                                            <TableCell className="px-5 text-right font-medium text-[#1b7432] tabular-nums">
                                                 {formatRupiah(
                                                     trx.seller_amount,
                                                 )}
@@ -219,19 +219,19 @@ export default function AdminJurusanReportDetail({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-slate-200 md:hidden">
+                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
                             {transactions.map((trx) => (
                                 <div key={trx.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <p className="font-mono text-sm font-semibold text-slate-900">
+                                            <p className="font-mono text-sm font-semibold text-[#1d1d1f]">
                                                 {trx.code}
                                             </p>
-                                            <p className="text-xs text-slate-600">
+                                            <p className="text-xs text-[#6e6e73]">
                                                 {formatDateTime(trx.created_at)}
                                             </p>
                                         </div>
-                                        <span className="text-xs font-medium text-slate-700 tabular-nums">
+                                        <span className="text-xs font-medium text-[#1d1d1f] tabular-nums">
                                             {trx.total_quantity} item
                                         </span>
                                     </div>
@@ -239,7 +239,7 @@ export default function AdminJurusanReportDetail({
                                         {trx.items.map((item) => (
                                             <span
                                                 key={item.id}
-                                                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                                                className="rounded-[6px] bg-[#f5f5f7] px-2 py-0.5 text-xs text-[#1d1d1f]"
                                             >
                                                 {item.product_name} x
                                                 {item.quantity}
@@ -247,29 +247,29 @@ export default function AdminJurusanReportDetail({
                                         ))}
                                     </div>
                                     <div className="grid grid-cols-3 gap-2 text-center">
-                                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                            <p className="text-xs text-slate-600">
+                                        <div className="rounded-[8px] bg-[#f5f5f7] p-2">
+                                            <p className="text-xs text-[#6e6e73]">
                                                 Omzet
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-slate-900 tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-[#1d1d1f] tabular-nums">
                                                 {formatRupiah(trx.total_amount)}
                                             </p>
                                         </div>
-                                        <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-2">
-                                            <p className="text-xs text-[#004999]">
+                                        <div className="rounded-[8px] bg-[#0071e3]/10 p-2">
+                                            <p className="text-xs text-[#0071e3]">
                                                 Komisi
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-[#004999] tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-[#0071e3] tabular-nums">
                                                 {formatRupiah(
                                                     trx.commission_amount,
                                                 )}
                                             </p>
                                         </div>
-                                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2">
-                                            <p className="text-xs text-emerald-800">
+                                        <div className="rounded-[8px] bg-[#34c759]/12 p-2">
+                                            <p className="text-xs text-[#1b7432]">
                                                 Seller
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-[#1b7432] tabular-nums">
                                                 {formatRupiah(
                                                     trx.seller_amount,
                                                 )}
@@ -280,10 +280,10 @@ export default function AdminJurusanReportDetail({
                             ))}
                         </div>
 
-                        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-slate-700">
+                        <div className="flex flex-col gap-2 border-t border-[#d2d2d7]/60 bg-[#f5f5f7] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-[#6e6e73]">
                                 Ringkasan:{' '}
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-semibold text-[#1d1d1f]">
                                     {transactions.length} transaksi
                                 </span>{' '}
                                 / {report.total_sold} item
@@ -306,9 +306,9 @@ export default function AdminJurusanReportDetail({
                 )}
             </WorkspaceSection>
 
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="flex items-center gap-2 text-sm text-slate-700">
-                    <Banknote className="size-4 shrink-0 text-slate-600" />
+            <div className="flex flex-col gap-3 rounded-[12px] bg-[#f5f5f7] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-center gap-2 text-sm text-[#1d1d1f]">
+                    <Banknote className="size-4 shrink-0 text-[#6e6e73]" />
                     Laporan otomatis dibuat dari POS setelah petugas piket
                     melakukan tutup harian.
                 </p>

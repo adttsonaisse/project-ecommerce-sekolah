@@ -134,10 +134,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                 }
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <WorkspaceSection>
                 <div className="flex items-center gap-2 text-sm">
@@ -155,9 +152,10 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         className={cn(
                                             'grid size-8 place-items-center rounded-full border text-xs font-semibold transition-colors',
                                             active
-                                                ? 'border-[#0059B8] bg-[#0059B8] text-white'
-                                                : 'border-slate-200 bg-slate-50 text-slate-600',
-                                            isCurrent && 'ring-2 ring-[#BCE0FF]',
+                                                ? 'border-[#0071e3] bg-[#0071e3] text-white'
+                                                : 'border-[#d2d2d7] bg-white text-[#6e6e73]',
+                                            isCurrent &&
+                                                'ring-2 ring-[#0071e3]/25',
                                         )}
                                     >
                                         {active ? (
@@ -170,8 +168,8 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         className={cn(
                                             'text-xs font-medium',
                                             active
-                                                ? 'text-[#004999]'
-                                                : 'text-slate-600',
+                                                ? 'text-[#0071e3]'
+                                                : 'text-[#6e6e73]',
                                         )}
                                     >
                                         {s.label}
@@ -182,8 +180,8 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         className={cn(
                                             'h-0.5 flex-1 rounded-full',
                                             active
-                                                ? 'bg-[#0059B8]'
-                                                : 'bg-slate-200',
+                                                ? 'bg-[#0071e3]'
+                                                : 'bg-[#d2d2d7]',
                                         )}
                                     />
                                 )}
@@ -193,10 +191,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                 </div>
                 {(consignment.status.code === 'rejected' ||
                     consignment.status.code === 'cancelled') && (
-                    <Alert
-                        variant="destructive"
-                        className="mt-4 border-rose-200 bg-rose-50 text-rose-800"
-                    >
+                    <Alert variant="destructive" className="mt-4">
                         <AlertTitle>
                             Status: {consignment.status.label}
                         </AlertTitle>
@@ -215,14 +210,14 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                 >
                     <div className="space-y-5">
                         <div className="flex gap-4">
-                            <div className="grid size-16 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
+                            <div className="grid size-16 shrink-0 place-items-center rounded-[8px] bg-white text-[#6e6e73]">
                                 <ShoppingBag className="size-7" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-slate-900">
+                                <p className="truncate font-semibold text-[#1d1d1f]">
                                     {consignment.product.name}
                                 </p>
-                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-600">
+                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#6e6e73]">
                                     {consignment.product.description ||
                                         'Tidak ada deskripsi'}
                                 </p>
@@ -230,42 +225,42 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                                <p className="text-xs font-medium text-slate-600">
+                            <div className="rounded-[8px] bg-white p-3">
+                                <p className="text-xs font-medium text-[#6e6e73]">
                                     Harga Jual
                                 </p>
-                                <p className="mt-1 font-semibold text-slate-900 tabular-nums">
+                                <p className="mt-1 font-semibold text-[#1d1d1f] tabular-nums">
                                     {formatRupiah(consignment.product.price)}
                                 </p>
                             </div>
-                            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                                <p className="text-xs font-medium text-slate-600">
+                            <div className="rounded-[8px] bg-white p-3">
+                                <p className="text-xs font-medium text-[#6e6e73]">
                                     Stok Produk
                                 </p>
-                                <p className="mt-1 font-semibold text-slate-900 tabular-nums">
+                                <p className="mt-1 font-semibold text-[#1d1d1f] tabular-nums">
                                     {consignment.product.stock} item
                                 </p>
                             </div>
-                            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                                <p className="text-xs font-medium text-slate-600">
+                            <div className="rounded-[8px] bg-white p-3">
+                                <p className="text-xs font-medium text-[#6e6e73]">
                                     Qty Request
                                 </p>
-                                <p className="mt-1 font-semibold text-slate-900 tabular-nums">
+                                <p className="mt-1 font-semibold text-[#1d1d1f] tabular-nums">
                                     {consignment.requested_quantity} item
                                 </p>
-                                <p className="text-xs text-slate-600">
+                                <p className="text-xs text-[#6e6e73]">
                                     Diterima {consignment.received_quantity},
                                     sisa {availableStock}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="rounded-lg border border-[#BCE0FF] bg-[#EDF4FC] p-3.5 text-sm leading-6 text-[#004999]">
+                        <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-3.5 text-sm leading-6 text-[#1d1d1f]">
                             <p className="flex items-center gap-2 font-semibold">
-                                <Info className="size-4" />
+                                <Info className="size-4 text-[#0071e3]" />
                                 Catatan Operasional
                             </p>
-                            <p className="mt-1">
+                            <p className="mt-1 text-[#6e6e73]">
                                 Setelah disetujui, petugas piket menerima barang
                                 fisik melalui halaman Receiving. Komisi berlaku
                                 untuk semua penjualan titipan ini.
@@ -329,9 +324,9 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         label={`Sisa ${formatRupiah(consignment.unpaid_amount)} (${unpaidPercent}%)`}
                                     />
                                 </div>
-                                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                                <div className="h-2 overflow-hidden rounded-full bg-white">
                                     <div
-                                        className="h-full rounded-full bg-emerald-600 transition-all"
+                                        className="h-full rounded-full bg-[#34c759] transition-all"
                                         style={{
                                             width: `${Math.min(100, Math.round((consignment.paid_amount / Math.max(1, consignment.seller_earnings)) * 100))}%`,
                                         }}
@@ -353,12 +348,12 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                             />
 
                             {consignment.status.code === 'pending_approval' && (
-                                <div className="space-y-4 border-t border-slate-200 pt-4">
+                                <div className="space-y-4 border-t border-[#d2d2d7]/60 pt-4">
                                     <div>
-                                        <p className="text-sm font-semibold text-slate-900">
+                                        <p className="text-sm font-semibold text-[#1d1d1f]">
                                             Putuskan Permintaan
                                         </p>
-                                        <p className="mt-1 text-xs leading-5 text-slate-600">
+                                        <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
                                             Tentukan komisi sebelum menyetujui.
                                             Standar komisi adalah 10%.
                                         </p>
@@ -374,7 +369,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                                 <div className="space-y-2">
                                                     <Label
                                                         htmlFor="commission_rate"
-                                                        className="text-xs font-medium text-slate-700"
+                                                        className="text-xs font-medium text-[#1d1d1f]"
                                                     >
                                                         Komisi UP (%)
                                                     </Label>
@@ -390,11 +385,11 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                                                         )
                                                                     }
                                                                     className={cn(
-                                                                        'min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
+                                                                        'min-h-11 rounded-[980px] px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
                                                                         commission ===
                                                                             v
-                                                                            ? 'border-[#0059B8] bg-[#0059B8] text-white'
-                                                                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                                                                            ? 'bg-[#0071e3] text-white'
+                                                                            : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
                                                                     )}
                                                                 >
                                                                     {v}%
@@ -424,7 +419,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                                                 errors.commission_rate,
                                                             )}
                                                         />
-                                                        <span className="text-xs text-slate-600">
+                                                        <span className="text-xs text-[#6e6e73]">
                                                             Seller terima{' '}
                                                             {formatRupiah(
                                                                 estimatedSellerPerItem,
@@ -433,7 +428,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                                         </span>
                                                     </div>
                                                     {errors.commission_rate && (
-                                                        <p className="text-xs text-rose-700">
+                                                        <p className="text-xs text-[#c92a22]">
                                                             {
                                                                 errors.commission_rate
                                                             }
@@ -465,12 +460,12 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
 
                             {(consignment.status.code === 'approved' ||
                                 consignment.status.code === 'received') && (
-                                <Alert className="border-[#BCE0FF] bg-[#EDF4FC] text-[#004999]">
+                                <Alert className="bg-white">
                                     <Clock className="size-4" />
                                     <AlertTitle>
                                         Menunggu Penerimaan Piket
                                     </AlertTitle>
-                                    <AlertDescription className="text-[#004999]">
+                                    <AlertDescription>
                                         Barang fisik diterima oleh petugas piket
                                         lewat halaman Receiving.
                                     </AlertDescription>
@@ -484,14 +479,14 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                         description={`Sisa saldo yang dapat dicairkan: ${formatRupiah(consignment.unpaid_amount)}`}
                     >
                         {consignment.unpaid_amount <= 0 ? (
-                            <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center">
-                                <div className="mx-auto grid size-10 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
+                            <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-6 text-center">
+                                <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-[#34c759]/12 text-[#1b7432]">
                                     <Banknote className="size-5" />
                                 </div>
-                                <p className="mt-3 text-sm font-medium text-slate-900">
+                                <p className="mt-3 text-sm font-medium text-[#1d1d1f]">
                                     Tidak ada saldo untuk dicairkan
                                 </p>
-                                <p className="mt-1 text-xs leading-5 text-slate-600">
+                                <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
                                     Penjualan belum menghasilkan hak seller atau
                                     sudah lunas dibayar.
                                 </p>
@@ -501,12 +496,12 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="payout_amount"
-                                        className="text-xs font-medium text-slate-700"
+                                        className="text-xs font-medium text-[#1d1d1f]"
                                     >
                                         Nominal Pencairan
                                     </Label>
                                     <div className="relative">
-                                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-600">
+                                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-[#6e6e73]">
                                             Rp
                                         </span>
                                         <Input
@@ -532,10 +527,10 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         />
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <p className="text-xs text-rose-700">
+                                        <p className="text-xs text-[#c92a22]">
                                             {payoutForm.errors.amount}
                                         </p>
-                                        <span className="text-xs text-slate-600">
+                                        <span className="text-xs text-[#6e6e73]">
                                             Maks{' '}
                                             {formatRupiah(
                                                 consignment.unpaid_amount,
@@ -544,7 +539,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                     </div>
                                     {payoutForm.data.amount &&
                                         Number(payoutForm.data.amount) > 0 && (
-                                            <p className="text-xs text-slate-700">
+                                            <p className="text-xs text-[#1d1d1f]">
                                                 Preview:{' '}
                                                 {formatRupiah(
                                                     Number(
@@ -571,7 +566,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="payout_note"
-                                        className="text-xs font-medium text-slate-700"
+                                        className="text-xs font-medium text-[#1d1d1f]"
                                     >
                                         Catatan (opsional)
                                     </Label>
@@ -589,7 +584,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         disabled={payoutForm.processing}
                                     />
                                     {payoutForm.errors.note && (
-                                        <p className="text-xs text-rose-700">
+                                        <p className="text-xs text-[#c92a22]">
                                             {payoutForm.errors.note}
                                         </p>
                                     )}
@@ -643,7 +638,7 @@ function RejectConsignmentDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Tolak permintaan titip?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        <span className="font-medium text-slate-900">
+                        <span className="font-medium text-[#1d1d1f]">
                             {consignment.product.name}
                         </span>{' '}
                         dari {consignment.seller.name} akan ditolak. Alasan akan
@@ -672,15 +667,15 @@ function RejectConsignmentDialog({
                                     className="min-h-28"
                                 />
                                 <div className="flex items-center justify-between">
-                                    <p className="text-xs text-rose-700">
+                                    <p className="text-xs text-[#c92a22]">
                                         {errors.rejection_reason}
                                     </p>
                                     <span
                                         className={cn(
                                             'text-xs tabular-nums',
                                             reason.length > 900
-                                                ? 'text-amber-700'
-                                                : 'text-slate-600',
+                                                ? 'text-[#9a5500]'
+                                                : 'text-[#6e6e73]',
                                         )}
                                     >
                                         {reason.length}/1000
@@ -725,10 +720,10 @@ AdminJurusanConsignmentShow.layout = {
 function Field({ label, value }: { label: string; value: string }) {
     return (
         <div className="space-y-0.5">
-            <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+            <p className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                 {label}
             </p>
-            <p className="text-sm leading-6 text-slate-900">{value}</p>
+            <p className="text-sm leading-6 text-[#1d1d1f]">{value}</p>
         </div>
     );
 }
@@ -745,16 +740,16 @@ function Mini({
     return (
         <div
             className={cn(
-                'rounded-lg border p-3 text-center',
+                'rounded-[8px] p-3 text-center',
                 tone === 'emerald'
-                    ? 'border-emerald-200 bg-emerald-50'
+                    ? 'bg-[#34c759]/10'
                     : tone === 'amber'
-                      ? 'border-amber-200 bg-amber-50'
-                      : 'border-slate-200 bg-slate-50',
+                      ? 'bg-[#ff9500]/10'
+                      : 'bg-white',
             )}
         >
-            <p className="text-xs font-medium text-slate-600">{label}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-900 tabular-nums">
+            <p className="text-xs font-medium text-[#6e6e73]">{label}</p>
+            <p className="mt-1 text-sm font-semibold text-[#1d1d1f] tabular-nums">
                 {value}
             </p>
         </div>

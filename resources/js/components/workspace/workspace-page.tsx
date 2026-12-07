@@ -24,7 +24,7 @@ export function WorkspacePage({
     return (
         <div
             className={cn(
-                'space-y-6 px-4 py-5 sm:px-6 sm:py-6',
+                'space-y-7 px-4 py-6 sm:px-8 sm:py-8',
                 maxWidthClassMap[maxWidth],
                 className,
             )}

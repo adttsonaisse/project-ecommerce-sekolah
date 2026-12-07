@@ -9,10 +9,9 @@ import {
     Package,
     ShoppingCart,
     Store,
-    Warehouse
-    
+    Warehouse,
 } from 'lucide-react';
-import type {LucideIcon} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
@@ -39,32 +38,64 @@ function getOpsBottomTabs(role: string | undefined): MobileOpsTab[] {
                 href: adminProductModerationIndex(),
                 icon: ClipboardCheck,
             },
-            { title: 'Pengajuan', href: '/admin/seller-applications', icon: Store },
+            {
+                title: 'Pengajuan',
+                href: '/admin/seller-applications',
+                icon: Store,
+            },
             { title: 'Pesanan', href: '/admin/orders', icon: ShoppingCart },
         ];
     }
 
     if (role === 'admin_jurusan') {
         return [
-            { title: 'Beranda', href: '/admin-jurusan/dashboard', icon: LayoutDashboard },
-            { title: 'UP Jurusan', href: '/admin-jurusan/up-jurusan', icon: Warehouse },
-            { title: 'Titipan', href: '/admin-jurusan/consignments', icon: ClipboardCheck },
-            { title: 'Laporan', href: '/admin-jurusan/reports', icon: FileText },
+            {
+                title: 'Beranda',
+                href: '/admin-jurusan/dashboard',
+                icon: LayoutDashboard,
+            },
+            {
+                title: 'UP Jurusan',
+                href: '/admin-jurusan/up-jurusan',
+                icon: Warehouse,
+            },
+            {
+                title: 'Titipan',
+                href: '/admin-jurusan/consignments',
+                icon: ClipboardCheck,
+            },
+            {
+                title: 'Laporan',
+                href: '/admin-jurusan/reports',
+                icon: FileText,
+            },
         ];
     }
 
     if (role === 'picket_officer') {
         return [
-            { title: 'Beranda', href: '/picket/dashboard', icon: LayoutDashboard },
+            {
+                title: 'Beranda',
+                href: '/picket/dashboard',
+                icon: LayoutDashboard,
+            },
             { title: 'POS', href: '/picket/pos', icon: ShoppingCart },
-            { title: 'Terima', href: '/picket/receiving', icon: ClipboardCheck },
+            {
+                title: 'Terima',
+                href: '/picket/receiving',
+                icon: ClipboardCheck,
+            },
             { title: 'Pesanan', href: '/picket/orders', icon: ClipboardList },
         ];
     }
 
     if (role === 'seller') {
         return [
-            { title: 'Beranda', href: sellerDashboard(), icon: LayoutDashboard },
+            {
+                title: 'Beranda',
+                href: sellerDashboard(),
+                icon: LayoutDashboard,
+            },
             { title: 'Produk', href: sellerProductsIndex(), icon: Package },
             { title: 'Pesanan', href: sellerOrdersIndex(), icon: ShoppingCart },
             { title: 'Stok', href: sellerInventoryIndex(), icon: Boxes },
@@ -99,7 +130,7 @@ export function WorkspaceBottomNav() {
     return (
         <nav
             aria-label="Navigasi operasional mobile"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm md:hidden pb-[env(safe-area-inset-bottom)]"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] md:hidden"
         >
             <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
                 {tabs.map((tab) => {
@@ -114,16 +145,16 @@ export function WorkspaceBottomNav() {
                             prefetch
                             aria-current={isActive ? 'page' : undefined}
                             className={cn(
-                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none',
+                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
                                 isActive
-                                    ? 'text-[#0059B8]'
-                                    : 'text-slate-600 hover:text-slate-900',
+                                    ? 'text-[#0071e3]'
+                                    : 'text-[#6e6e73] hover:text-[#1d1d1f]',
                             )}
                         >
                             {isActive && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-[#0059B8]"
+                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-[#0071e3]"
                                 />
                             )}
                             <Icon className="size-5" aria-hidden="true" />
@@ -137,7 +168,7 @@ export function WorkspaceBottomNav() {
                 <button
                     type="button"
                     onClick={() => setOpenMobile(true)}
-                    className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#0059B8] focus-visible:outline-none"
+                    className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
                 >
                     <Menu className="size-5" aria-hidden="true" />
                     <span>Menu</span>

@@ -93,14 +93,16 @@ export default function PicketReceipt({ sale }: Props) {
                                 <Copy className="size-4" />
                             </Button>
                             {copied && (
-                                <span className="font-sans text-xs font-medium text-emerald-700">
+                                <span className="font-sans text-xs font-medium text-[#1b7432]">
                                     Tersalin
                                 </span>
                             )}
                         </span>
                     }
                     description={`${formatDateTime(sale.sold_at)} (${sale.total_quantity} item)`}
-                    badge={<WorkspaceStatusBadge tone="info" label="Nota POS" />}
+                    badge={
+                        <WorkspaceStatusBadge tone="info" label="Nota POS" />
+                    }
                     actions={
                         <Button
                             type="button"
@@ -114,59 +116,59 @@ export default function PicketReceipt({ sale }: Props) {
                 />
             </div>
 
-            <WorkspaceSection className="print:border-0 print:shadow-none">
-                <header className="border-b border-slate-200 pb-6">
+            <WorkspaceSection className="print:border-0 print:bg-white print:shadow-none">
+                <header className="border-b border-[#d2d2d7]/60 pb-6">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                         <div>
-                            <p className="text-xs font-semibold tracking-wider text-slate-600 uppercase">
+                            <p className="text-xs font-semibold tracking-wider text-[#6e6e73] uppercase">
                                 EduCart POS
                             </p>
-                            <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
+                            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                                 {sale.up_jurusan.name}
                             </h2>
-                            <p className="mt-1 text-sm text-slate-600">
+                            <p className="mt-1 text-sm text-[#6e6e73]">
                                 Transaksi tunai oleh {sale.picket.name}
                             </p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-left sm:text-right">
-                            <p className="font-mono text-sm font-bold text-slate-900">
+                        <div className="rounded-[8px] bg-white px-4 py-3 text-left sm:text-right">
+                            <p className="font-mono text-sm font-semibold text-[#1d1d1f]">
                                 {sale.code}
                             </p>
-                            <p className="mt-1 text-xs text-slate-600">
+                            <p className="mt-1 text-xs text-[#6e6e73]">
                                 {formatDateTime(sale.sold_at)}
                             </p>
                         </div>
                     </div>
 
-                    <div className="mt-5 grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3">
+                    <div className="mt-5 grid gap-4 rounded-[8px] bg-white p-4 text-sm sm:grid-cols-3">
                         <div>
-                            <span className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                                 Petugas Piket
                             </span>
-                            <p className="mt-1 font-semibold text-slate-900">
+                            <p className="mt-1 font-semibold text-[#1d1d1f]">
                                 {sale.picket.name}
                             </p>
                         </div>
                         <div>
-                            <span className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                                 Metode Bayar
                             </span>
-                            <p className="mt-1 font-semibold text-slate-900">
+                            <p className="mt-1 font-semibold text-[#1d1d1f]">
                                 Tunai
                             </p>
                         </div>
                         <div className="sm:text-right">
-                            <span className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
                                 Total Item
                             </span>
-                            <p className="mt-1 font-semibold text-slate-900">
+                            <p className="mt-1 font-semibold text-[#1d1d1f]">
                                 {sale.total_quantity} item
                             </p>
                         </div>
                     </div>
                 </header>
 
-                <div className="mt-6 hidden overflow-hidden rounded-lg border border-slate-200 md:block print:block">
+                <div className="mt-6 hidden overflow-hidden rounded-[8px] bg-white md:block print:block print:border print:border-[#d2d2d7]">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -186,7 +188,7 @@ export default function PicketReceipt({ sale }: Props) {
                             {sale.items.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell className="px-4 whitespace-normal">
-                                        <p className="font-semibold text-slate-900">
+                                        <p className="font-semibold text-[#1d1d1f]">
                                             {item.product_name}
                                         </p>
                                         <Badge
@@ -196,13 +198,13 @@ export default function PicketReceipt({ sale }: Props) {
                                             {item.source}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="px-4 text-right text-sm tabular-nums text-slate-800">
+                                    <TableCell className="px-4 text-right text-sm text-[#1d1d1f] tabular-nums">
                                         {item.quantity}
                                     </TableCell>
-                                    <TableCell className="px-4 text-right text-sm text-slate-700 tabular-nums">
+                                    <TableCell className="px-4 text-right text-sm text-[#6e6e73] tabular-nums">
                                         {formatRupiah(item.unit_price)}
                                     </TableCell>
-                                    <TableCell className="px-4 text-right font-bold text-slate-900 tabular-nums">
+                                    <TableCell className="px-4 text-right font-semibold text-[#1d1d1f] tabular-nums">
                                         {formatRupiah(item.subtotal)}
                                     </TableCell>
                                 </TableRow>
@@ -211,23 +213,26 @@ export default function PicketReceipt({ sale }: Props) {
                     </Table>
                 </div>
 
-                <div className="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 md:hidden print:hidden">
+                <div className="mt-6 divide-y divide-[#d2d2d7]/60 rounded-[8px] bg-white md:hidden print:hidden">
                     {sale.items.map((item) => (
                         <div key={item.id} className="space-y-1.5 p-3.5">
                             <div className="flex items-start justify-between gap-2">
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-semibold text-[#1d1d1f]">
                                     {item.product_name}
                                 </p>
-                                <Badge variant="outline" className="shrink-0 text-xs">
+                                <Badge
+                                    variant="outline"
+                                    className="shrink-0 text-xs"
+                                >
                                     {item.source}
                                 </Badge>
                             </div>
-                            <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                            <div className="flex items-center justify-between text-xs text-[#6e6e73] tabular-nums">
                                 <span>
                                     {item.quantity} x{' '}
                                     {formatRupiah(item.unit_price)}
                                 </span>
-                                <span className="text-sm font-bold text-slate-900">
+                                <span className="text-sm font-semibold text-[#1d1d1f]">
                                     {formatRupiah(item.subtotal)}
                                 </span>
                             </div>
@@ -235,26 +240,30 @@ export default function PicketReceipt({ sale }: Props) {
                     ))}
                 </div>
 
-                <footer className="mt-6 rounded-lg bg-slate-900 p-5 text-white print:border print:border-slate-300 print:bg-slate-50 print:text-slate-900">
+                <footer className="mt-6 rounded-[8px] bg-[#1d1d1f] p-5 text-white print:border print:border-[#d2d2d7] print:bg-white print:text-[#1d1d1f]">
                     <div className="flex items-center justify-between gap-4">
-                        <span className="text-sm font-medium tracking-wide text-slate-300 uppercase print:text-slate-700">
+                        <span className="text-sm font-medium tracking-wide text-white/70 uppercase print:text-[#6e6e73]">
                             Total Bayar
                         </span>
-                        <span className="text-xl font-bold tabular-nums">
+                        <span className="text-xl font-semibold tabular-nums">
                             {formatRupiah(sale.total_amount)}
                         </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-300 print:text-slate-600">
+                    <p className="mt-1 text-xs text-white/70 print:text-[#6e6e73]">
                         {sale.total_quantity} item / Tunai
                     </p>
                 </footer>
 
-                <p className="mt-5 text-center text-xs leading-5 text-slate-600">
+                <p className="mt-5 text-center text-xs leading-5 text-[#6e6e73]">
                     Simpan nota ini sebagai bukti transaksi POS UP Jurusan.
                 </p>
 
                 <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
-                    <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="min-h-11 sm:min-h-9"
+                    >
                         <Link href="/picket/reports">Lihat Laporan</Link>
                     </Button>
                     <Button asChild className="min-h-11 sm:min-h-9">

@@ -1,5 +1,11 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { ArrowLeft, Inbox, Loader2, PackageCheck, ShoppingCart } from 'lucide-react';
+import {
+    ArrowLeft,
+    Inbox,
+    Loader2,
+    PackageCheck,
+    ShoppingCart,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,10 +76,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                 }
             />
 
-            <WorkspaceFlashBanner
-                success={flash.success}
-                error={flash.error}
-            />
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             <WorkspaceSection
                 title="Barang Menunggu Diterima"
@@ -110,23 +113,23 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                     action={`/picket/up-jurusan/consignments/${consignment.id}/receive`}
                                     method="post"
                                     disableWhileProcessing
-                                    className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+                                    className="rounded-[12px] bg-white p-4 sm:p-5"
                                 >
                                     {({ processing, errors }) => (
                                         <>
                                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-semibold text-slate-900">
+                                                    <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                                         {
                                                             consignment.product_name
                                                         }
                                                     </p>
-                                                    <p className="mt-1 truncate text-sm text-slate-600">
+                                                    <p className="mt-1 truncate text-sm text-[#6e6e73]">
                                                         {
                                                             consignment.seller_name
                                                         }{' '}
                                                         - diterima{' '}
-                                                        <span className="font-semibold text-slate-900 tabular-nums">
+                                                        <span className="font-semibold text-[#1d1d1f] tabular-nums">
                                                             {
                                                                 consignment.received_quantity
                                                             }
@@ -137,15 +140,15 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                         }{' '}
                                                         item
                                                     </p>
-                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-100">
+                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-[#f5f5f7]">
                                                         <div
-                                                            className="h-full rounded-full bg-[#0059B8] transition-all duration-300"
+                                                            className="h-full rounded-full bg-[#0071e3] transition-all duration-300"
                                                             style={{
                                                                 width: `${progressPct}%`,
                                                             }}
                                                         />
                                                     </div>
-                                                    <p className="mt-1 text-xs text-slate-600">
+                                                    <p className="mt-1 text-xs text-[#6e6e73]">
                                                         {progressPct}% diterima
                                                         - Sisa {remaining} item
                                                     </p>
@@ -155,7 +158,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                     <div className="flex-1 space-y-1.5 lg:w-44">
                                                         <Label
                                                             htmlFor={`qty-${consignment.id}`}
-                                                            className="text-xs font-medium text-slate-700"
+                                                            className="text-xs font-medium text-[#1d1d1f]"
                                                         >
                                                             Jumlah diterima
                                                         </Label>
@@ -176,7 +179,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                             )}
                                                         />
                                                         {errors.quantity && (
-                                                            <p className="text-xs text-rose-700">
+                                                            <p className="text-xs text-[#c92a22]">
                                                                 {
                                                                     errors.quantity
                                                                 }
@@ -199,7 +202,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                     </Button>
                                                 </div>
                                             </div>
-                                            <p className="mt-3 text-xs leading-5 text-slate-600">
+                                            <p className="mt-3 text-xs leading-5 text-[#6e6e73]">
                                                 Pastikan jumlah fisik sesuai
                                                 sebelum simpan. Setelah
                                                 diterima, stok otomatis tersedia
@@ -223,16 +226,16 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                         {history.map((item) => (
                             <div
                                 key={`h-${item.id}`}
-                                className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3"
+                                className="rounded-[8px] bg-white px-4 py-3"
                             >
-                                <p className="truncate text-sm font-semibold text-slate-900">
+                                <p className="truncate text-sm font-semibold text-[#1d1d1f]">
                                     {item.product_name}
                                 </p>
-                                <p className="mt-0.5 truncate text-xs text-slate-600">
+                                <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
                                     {item.seller_name}
                                 </p>
                                 <div className="mt-2 flex items-center justify-between gap-2">
-                                    <span className="text-xs font-medium text-slate-700 tabular-nums">
+                                    <span className="text-xs font-medium text-[#1d1d1f] tabular-nums">
                                         {item.received_quantity}/
                                         {item.requested_quantity} item
                                     </span>

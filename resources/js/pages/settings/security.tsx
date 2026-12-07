@@ -31,12 +31,12 @@ export default function Security(props: Props) {
 
             <h1 className="sr-only">Pengaturan keamanan</h1>
 
-            <Card className="rounded-xl border-slate-200 bg-white">
+            <Card>
                 <CardHeader className="pb-4">
-                    <CardTitle className="text-base font-semibold text-slate-900">
+                    <CardTitle className="text-base font-semibold text-[#1d1d1f]">
                         Ubah Password
                     </CardTitle>
-                    <CardDescription className="text-sm leading-5 text-slate-600">
+                    <CardDescription className="text-sm leading-5 text-[#6e6e73]">
                         Gunakan password yang kuat untuk menjaga akun tetap aman
                         dan jangan bagikan ke siapa pun.
                     </CardDescription>
@@ -69,7 +69,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="current_password"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Password saat ini
                                     </Label>
@@ -91,7 +91,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Password baru
                                     </Label>
@@ -106,7 +106,7 @@ export default function Security(props: Props) {
                                         passwordrules={props.passwordRules}
                                     />
 
-                                    <p className="text-xs leading-4 text-slate-600">
+                                    <p className="text-xs leading-4 text-[#6e6e73]">
                                         Minimal 8 karakter dengan kombinasi
                                         huruf besar, huruf kecil, angka, dan
                                         simbol.
@@ -117,7 +117,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password_confirmation"
-                                        className="text-sm font-medium text-slate-700"
+                                        className="text-sm font-medium text-[#1d1d1f]"
                                     >
                                         Konfirmasi password baru
                                     </Label>
@@ -136,7 +136,7 @@ export default function Security(props: Props) {
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">
+                                <div className="flex flex-wrap items-center gap-3 border-t border-[#d2d2d7]/60 pt-5">
                                     <Button
                                         disabled={processing}
                                         data-test="update-password-button"
@@ -149,7 +149,7 @@ export default function Security(props: Props) {
                                             ? 'Menyimpan...'
                                             : 'Simpan Password'}
                                     </Button>
-                                    <span className="text-xs text-slate-600">
+                                    <span className="text-xs text-[#6e6e73]">
                                         Password akan langsung berlaku untuk
                                         login berikutnya.
                                     </span>

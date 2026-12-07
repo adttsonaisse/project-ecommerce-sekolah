@@ -80,13 +80,13 @@ type Props = {
 type RegisterTheme = CSSProperties & Record<`--${string}`, string>;
 
 const selectPortalTheme: RegisterTheme = {
-    '--foreground': '#111827',
-    '--popover': '#FFFFFF',
-    '--popover-foreground': '#111827',
-    '--muted-foreground': '#57534E',
-    '--accent': '#EDF4FC',
-    '--accent-foreground': '#004999',
-    '--border': '#E6E2D8',
+    '--foreground': '#1d1d1f',
+    '--popover': '#ffffff',
+    '--popover-foreground': '#1d1d1f',
+    '--muted-foreground': '#6e6e73',
+    '--accent': '#f5f5f7',
+    '--accent-foreground': '#0071e3',
+    '--border': '#d2d2d7',
 };
 
 const steps = [
@@ -359,8 +359,8 @@ export default function Register({ passwordRules, positions }: Props) {
                                                             isFirst
                                                                 ? 'bg-transparent'
                                                                 : index <= step
-                                                                  ? 'bg-[#0059B8]'
-                                                                  : 'bg-[#E6E2D8]',
+                                                                  ? 'bg-[#0071e3]'
+                                                                  : 'bg-[#d2d2d7]',
                                                         )}
                                                     />
                                                     <button
@@ -389,14 +389,14 @@ export default function Register({ passwordRules, positions }: Props) {
                                                         className={cn(
                                                             'flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors',
                                                             done &&
-                                                                'border-[#0059B8] bg-[#0059B8] text-white',
+                                                                'border-[#0071e3] bg-[#0071e3] text-white',
                                                             active &&
-                                                                'border-[#0059B8] bg-[#EDF4FC] text-[#004999] ring-2 ring-[#0059B8]/20',
+                                                                'border-[#0071e3] bg-[#0071e3]/10 text-[#0071e3] ring-2 ring-[#0071e3]/20',
                                                             !done &&
                                                                 !active &&
-                                                                'border-[#E6E2D8] bg-white text-[#57534E]',
+                                                                'border-[#d2d2d7] bg-white text-[#6e6e73]',
                                                             done &&
-                                                                'cursor-pointer hover:bg-[#004999]',
+                                                                'cursor-pointer hover:bg-[#0077ed]',
                                                             index >= step &&
                                                                 'cursor-default',
                                                         )}
@@ -414,8 +414,8 @@ export default function Register({ passwordRules, positions }: Props) {
                                                             isLast
                                                                 ? 'bg-transparent'
                                                                 : index < step
-                                                                  ? 'bg-[#0059B8]'
-                                                                  : 'bg-[#E6E2D8]',
+                                                                  ? 'bg-[#0071e3]'
+                                                                  : 'bg-[#d2d2d7]',
                                                         )}
                                                     />
                                                 </div>
@@ -423,10 +423,10 @@ export default function Register({ passwordRules, positions }: Props) {
                                                     className={cn(
                                                         'text-[11px] leading-tight',
                                                         active
-                                                            ? 'font-semibold text-[#111827]'
+                                                            ? 'font-semibold text-[#1d1d1f]'
                                                             : done
-                                                              ? 'font-medium text-[#004999]'
-                                                              : 'text-[#57534E]',
+                                                              ? 'font-medium text-[#0071e3]'
+                                                              : 'text-[#6e6e73]',
                                                     )}
                                                 >
                                                     {item.label}
@@ -611,7 +611,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                         </div>
                                     )}
 
-                                    <p className="rounded-[8px] border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-xs leading-5 text-[#57534E]">
+                                    <p className="rounded-[8px] bg-[#f5f5f7] px-3 py-2.5 text-xs leading-5 text-[#6e6e73]">
                                         Pastikan {identityLabel} kamu sudah
                                         didaftarkan oleh admin sekolah. Jika
                                         belum terdaftar, hubungi pihak admin.
@@ -643,20 +643,20 @@ export default function Register({ passwordRules, positions }: Props) {
                                                 }
                                             />
 
-                                            <div className="rounded-xl border border-[#BCE0FF] bg-[#EDF4FC] p-3.5 text-sm text-[#111827]">
+                                            <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-[#f5f5f7] p-3.5 text-sm text-[#1d1d1f]">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="space-y-0.5">
-                                                        <p className="text-xs font-semibold text-[#004999]">
+                                                        <p className="text-xs font-semibold text-[#0071e3]">
                                                             Biodata
                                                             Terverifikasi
                                                             (Terkunci)
                                                         </p>
-                                                        <p className="font-semibold text-slate-950">
+                                                        <p className="font-semibold text-[#1d1d1f]">
                                                             {
                                                                 verifiedMember.name
                                                             }
                                                         </p>
-                                                        <p className="text-xs text-[#57534E]">
+                                                        <p className="text-xs text-[#6e6e73]">
                                                             {
                                                                 verifiedMember
                                                                     .position
@@ -681,7 +681,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                                         onClick={
                                                             handleResetIdentity
                                                         }
-                                                        className="shrink-0 text-xs font-semibold text-[#0059B8] hover:underline"
+                                                        className="shrink-0 text-xs font-semibold text-[#0071e3] hover:underline"
                                                     >
                                                         Ganti
                                                     </button>
@@ -898,12 +898,12 @@ export default function Register({ passwordRules, positions }: Props) {
                                         </Button>
                                     )}
                                 </div>
-                                <p className="text-center text-xs font-medium text-[#57534E]">
+                                <p className="text-center text-xs font-medium text-[#6e6e73]">
                                     Langkah {step + 1} dari {steps.length}
                                 </p>
                             </div>
 
-                            <div className="border-t border-[#E6E2D8] pt-4 text-center text-sm leading-6 text-[#57534E]">
+                            <div className="border-t border-[#d2d2d7]/60 pt-4 text-center text-sm leading-6 text-[#6e6e73]">
                                 Sudah punya akun?{' '}
                                 <Link
                                     href={login()}
@@ -929,35 +929,35 @@ export default function Register({ passwordRules, positions }: Props) {
                     </DialogHeader>
 
                     {pendingMember && (
-                        <dl className="divide-y divide-[#E6E2D8] rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] text-sm">
+                        <dl className="divide-y divide-[#d2d2d7]/60 rounded-[8px] bg-[#f5f5f7] text-sm">
                             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-[#57534E]">Jabatan</dt>
-                                <dd className="font-semibold text-[#111827]">
+                                <dt className="text-[#6e6e73]">Jabatan</dt>
+                                <dd className="font-semibold text-[#1d1d1f]">
                                     {pendingMember.position.name}
                                 </dd>
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-[#57534E]">
+                                <dt className="text-[#6e6e73]">
                                     {pendingMember.position.code === 'teacher'
                                         ? 'NIP'
                                         : 'NIS'}
                                 </dt>
-                                <dd className="font-mono font-semibold text-[#111827]">
+                                <dd className="font-mono font-semibold text-[#1d1d1f]">
                                     {pendingMember.identity_number}
                                 </dd>
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-[#57534E]">Nama Lengkap</dt>
-                                <dd className="text-right font-semibold text-[#111827]">
+                                <dt className="text-[#6e6e73]">Nama Lengkap</dt>
+                                <dd className="text-right font-semibold text-[#1d1d1f]">
                                     {pendingMember.name}
                                 </dd>
                             </div>
                             {pendingMember.school_class && (
                                 <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                    <dt className="text-[#57534E]">
+                                    <dt className="text-[#6e6e73]">
                                         Kelas / Jurusan
                                     </dt>
-                                    <dd className="text-right font-semibold text-[#111827]">
+                                    <dd className="text-right font-semibold text-[#1d1d1f]">
                                         {pendingMember.school_class.name} —{' '}
                                         {pendingMember.school_class.major_name}
                                     </dd>

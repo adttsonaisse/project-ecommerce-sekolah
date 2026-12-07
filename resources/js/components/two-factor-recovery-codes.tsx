@@ -47,16 +47,16 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card className="rounded-[14px] border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+        <Card className="bg-white">
             <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
                     <LockKeyhole
-                        className="size-4 text-slate-500"
+                        className="size-4 text-[#6e6e73]"
                         aria-hidden="true"
                     />
                     Kode pemulihan 2FA
                 </CardTitle>
-                <CardDescription className="text-sm leading-5 text-slate-500">
+                <CardDescription className="text-sm leading-5 text-[#6e6e73]">
                     Simpan kode ini di pengelola password yang aman. Kode
                     dipakai sekali jika kamu kehilangan perangkat 2FA.
                 </CardDescription>
@@ -65,7 +65,7 @@ export default function TwoFactorRecoveryCodes({
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         onClick={toggleCodesVisibility}
-                        className="h-11 w-fit rounded-xl px-5 font-semibold"
+                        className="h-11 w-fit rounded-[8px] px-5 font-semibold"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
@@ -89,7 +89,7 @@ export default function TwoFactorRecoveryCodes({
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
-                                    className="h-11 rounded-xl"
+                                    className="h-11 rounded-[8px]"
                                 >
                                     <RefreshCw className="size-4" /> Buat ulang
                                     kode
@@ -110,7 +110,7 @@ export default function TwoFactorRecoveryCodes({
                                 <>
                                     <div
                                         ref={codesSectionRef}
-                                        className="grid gap-1 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"
+                                        className="grid gap-1 rounded-[8px] bg-[#f5f5f7] p-4 font-mono text-sm text-[#1d1d1f]"
                                         role="list"
                                         aria-label="Kode pemulihan"
                                     >
@@ -136,7 +136,7 @@ export default function TwoFactorRecoveryCodes({
                                                     (_, index) => (
                                                         <div
                                                             key={index}
-                                                            className="h-4 animate-pulse rounded bg-slate-200"
+                                                            className="h-4 animate-pulse rounded bg-[#d2d2d7]"
                                                             aria-hidden="true"
                                                         />
                                                     ),
@@ -145,12 +145,12 @@ export default function TwoFactorRecoveryCodes({
                                         )}
                                     </div>
 
-                                    <div className="text-xs leading-4 text-slate-500 select-none">
+                                    <div className="text-xs leading-4 text-[#6e6e73] select-none">
                                         <p id="regenerate-warning">
                                             Tiap kode hanya bisa dipakai sekali
                                             dan akan terhapus setelah dipakai.
                                             Butuh kode baru? Klik{' '}
-                                            <span className="font-semibold text-slate-700">
+                                            <span className="font-semibold text-[#1d1d1f]">
                                                 Buat ulang kode
                                             </span>{' '}
                                             di atas.

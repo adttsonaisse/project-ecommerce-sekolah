@@ -298,11 +298,10 @@ class AdminUserController extends Controller
         ]);
 
         if ($isStudent) {
-            $schoolClass = SchoolClass::query()->findOrFail((int) $validated['class_id']);
             $rawExpiresAt = $validated['expires_at'] ?? null;
             $expiresAt = is_string($rawExpiresAt) && trim($rawExpiresAt) !== ''
                 ? Carbon::parse($rawExpiresAt)->endOfDay()
-                : StudentExpirationService::defaultExpirationForGrade($schoolClass->grade_level);
+                : StudentExpirationService::defaultExpiration();
 
             $member->expires_at = $expiresAt;
 

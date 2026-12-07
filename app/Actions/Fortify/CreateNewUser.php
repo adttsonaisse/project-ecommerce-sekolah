@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\Position;
 use App\Models\SchoolMember;
 use App\Models\User;
+use App\Services\StudentExpirationService;
 use App\Support\SystemActor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -141,6 +142,10 @@ class CreateNewUser implements CreatesNewUsers
                 ]);
             }
 
+            $resolvedStudentExpiry = $isStudent
+                ? ($member->expires_at ?? StudentExpirationService::defaultExpiration())
+                : null;
+
             // Name, position_id, class_id, and expires_at are locked from school_members.
             // Role is not mass-assignable; registration always hardcodes Buyer.
             $user = new User([
@@ -152,10 +157,13 @@ class CreateNewUser implements CreatesNewUsers
             $user->role = UserRole::Buyer;
             $user->position_id = $member->position_id;
             $user->class_id = $isStudent ? $member->class_id : null;
-            $user->expires_at = $isStudent ? $member->expires_at : null;
+            $user->expires_at = $resolvedStudentExpiry;
             $user->save();
 
             $member->user_id = $user->id;
+            if ($isStudent && $member->expires_at === null) {
+                $member->expires_at = $resolvedStudentExpiry;
+            }
             $member->save();
 
             return $user;

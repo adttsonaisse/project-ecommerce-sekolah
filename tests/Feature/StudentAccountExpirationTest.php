@@ -50,28 +50,21 @@ function createExpirationImportSpreadsheet(string $filename, array $rows): Uploa
     );
 }
 
-test('default expiration calculation maps grade 10, 11, 12 to academic year graduation june 30', function () {
+test('default expiration calculation adds 3 years from reference date', function () {
     $augustDate = Carbon::create(2026, 8, 15, 10, 0, 0);
-    $februaryDate = Carbon::create(2027, 2, 10, 10, 0, 0);
+    $decemberDate = Carbon::create(2026, 12, 7, 7, 30, 0);
 
-    expect(StudentExpirationService::defaultExpirationForGrade(12, $augustDate)->toDateTimeString())
-        ->toBe('2027-06-30 23:59:59')
-        ->and(StudentExpirationService::defaultExpirationForGrade(11, $augustDate)->toDateTimeString())
-        ->toBe('2028-06-30 23:59:59')
-        ->and(StudentExpirationService::defaultExpirationForGrade(10, $augustDate)->toDateTimeString())
-        ->toBe('2029-06-30 23:59:59');
-
-    expect(StudentExpirationService::defaultExpirationForGrade(12, $februaryDate)->toDateTimeString())
-        ->toBe('2027-06-30 23:59:59')
-        ->and(StudentExpirationService::defaultExpirationForGrade(11, $februaryDate)->toDateTimeString())
-        ->toBe('2028-06-30 23:59:59');
+    expect(StudentExpirationService::defaultExpiration($augustDate)->toDateTimeString())
+        ->toBe('2029-08-15 23:59:59')
+        ->and(StudentExpirationService::defaultExpiration($decemberDate)->toDateTimeString())
+        ->toBe('2029-12-07 23:59:59');
 });
 
-test('manual student creation and excel import set automatic or custom expiration dates', function () {
+test('manual student creation and excel import set 3-year or custom expiration dates', function () {
     $this->seed(SchoolReferenceSeeder::class);
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 
-    $class12 = SchoolClass::query()->where('grade_level', 12)->firstOrFail();
+    $class10 = SchoolClass::query()->where('grade_level', 10)->firstOrFail();
     $class11 = SchoolClass::query()->where('grade_level', 11)->firstOrFail();
 
     $templateRes = $this->actingAs($admin)
@@ -85,19 +78,19 @@ test('manual student creation and excel import set automatic or custom expiratio
 
     expect($book->getSheet(0)->getCell('E1')->getValue())->toBe('tanggal_expired');
 
-    // Manual add without custom date -> auto grade 12 default
+    // Manual add without custom date -> auto +3 years
     $this->actingAs($admin)
         ->post(route('admin.users.members.store'), [
             'position_code' => 'student',
             'identity_number' => '120001',
             'name' => 'Siswa Manual',
-            'class_id' => $class12->id,
+            'class_id' => $class10->id,
         ])
         ->assertRedirect(route('admin.users.index', ['tab' => 'student']));
 
     $manualMember = SchoolMember::query()->where('identity_number', '120001')->firstOrFail();
-    $expectedGrade12 = StudentExpirationService::defaultExpirationForGrade(12);
-    expect($manualMember->expires_at?->toDateTimeString())->toBe($expectedGrade12->toDateTimeString());
+    $expectedThreeYears = StudentExpirationService::defaultExpiration();
+    expect($manualMember->expires_at?->toDateTimeString())->toBe($expectedThreeYears->toDateTimeString());
 
     // Excel import with custom tanggal_expired + blank tanggal_expired + invalid format
     $file = createExpirationImportSpreadsheet('students_exp.xlsx', [
@@ -119,7 +112,7 @@ test('manual student creation and excel import set automatic or custom expiratio
     $invalidMember = SchoolMember::query()->where('identity_number', '120004')->first();
 
     expect($customMember->expires_at?->format('Y-m-d'))->toBe('2029-12-31')
-        ->and($defaultMember->expires_at?->toDateTimeString())->toBe(StudentExpirationService::defaultExpirationForGrade(11)->toDateTimeString())
+        ->and($defaultMember->expires_at?->toDateTimeString())->toBe(StudentExpirationService::defaultExpiration()->toDateTimeString())
         ->and($invalidMember)->toBeNull();
 });
 
@@ -168,6 +161,28 @@ test('graduated or expired student cannot lookup NIS or register and active stud
 
     $createdUser = User::query()->where('email', 'siswaaktif@school.test')->firstOrFail();
     expect($createdUser->expires_at?->toDateTimeString())->toBe($futureExpiry->toDateTimeString());
+
+    // Student member with null expires_at automatically gets 3-year expiry upon activation
+    $unexpiredNullMember = SchoolMember::factory()->student($class12)->create([
+        'identity_number' => '129903',
+        'name' => 'Siswa Tiga Tahun',
+        'expires_at' => null,
+    ]);
+
+    $this->post(route('register'), [
+        'position_id' => $studentPosition->id,
+        'identity_number' => $unexpiredNullMember->identity_number,
+        'email' => 'tigatahun@school.test',
+        'phone' => '081234567892',
+        'password' => 'Password!12345',
+        'password_confirmation' => 'Password!12345',
+    ])->assertRedirect();
+
+    $threeYearUser = User::query()->where('email', 'tigatahun@school.test')->firstOrFail();
+    $unexpiredNullMember->refresh();
+    $expectedThreeYears = StudentExpirationService::defaultExpiration();
+    expect($threeYearUser->expires_at?->toDateTimeString())->toBe($expectedThreeYears->toDateTimeString())
+        ->and($unexpiredNullMember->expires_at?->toDateTimeString())->toBe($expectedThreeYears->toDateTimeString());
 });
 
 test('expired student cannot login via email or NIS and active sessions are logged out by middleware', function () {
@@ -373,8 +388,9 @@ test('non admin users cannot access graduation endpoints and teachers cannot be 
     expect($teacher->fresh()->isExpired())->toBeFalse();
 });
 
-test('students:expire-graduated command backfills graduated_at and clears sessions', function () {
+test('students:expire-graduated command backfills 3-year accounts, sets graduated_at, and clears sessions', function () {
     $this->seed(SchoolReferenceSeeder::class);
+    $studentPosition = Position::query()->where('code', Position::STUDENT)->firstOrFail();
     $class12 = SchoolClass::query()->where('grade_level', 12)->firstOrFail();
 
     $expiredUser = User::factory()->create([
@@ -386,6 +402,19 @@ test('students:expire-graduated command backfills graduated_at and clears sessio
     $member = SchoolMember::factory()->student($class12)->claimedBy($expiredUser)->create([
         'expires_at' => now()->subDay(),
         'graduated_at' => null,
+    ]);
+
+    // Older student created 3+ years ago without explicit expires_at is also automatically expired
+    $threeYearsOldUser = User::factory()->create([
+        'role' => UserRole::Buyer,
+        'position_id' => $studentPosition->id,
+        'expires_at' => null,
+        'created_at' => now()->subYears(3)->subDay(),
+    ]);
+    $threeYearsOldMember = SchoolMember::factory()->student($class12)->claimedBy($threeYearsOldUser)->create([
+        'expires_at' => null,
+        'graduated_at' => null,
+        'created_at' => now()->subYears(3)->subDay(),
     ]);
 
     if (Schema::hasTable('sessions')) {
@@ -403,9 +432,14 @@ test('students:expire-graduated command backfills graduated_at and clears sessio
 
     $member->refresh();
     $expiredUser->refresh();
+    $threeYearsOldMember->refresh();
+    $threeYearsOldUser->refresh();
 
     expect($member->graduated_at)->not->toBeNull()
-        ->and($expiredUser->remember_token)->toBeNull();
+        ->and($expiredUser->remember_token)->toBeNull()
+        ->and($threeYearsOldMember->isExpired())->toBeTrue()
+        ->and($threeYearsOldMember->graduated_at)->not->toBeNull()
+        ->and($threeYearsOldUser->isExpired())->toBeTrue();
 
     if (Schema::hasTable('sessions')) {
         expect(DB::table('sessions')->where('user_id', $expiredUser->id)->exists())->toBeFalse();

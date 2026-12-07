@@ -116,7 +116,7 @@ class SchoolMemberImportService
                 }
 
                 $classId = $resolvedClass->id;
-                $defaultExpiresAt = StudentExpirationService::defaultExpirationForGrade($resolvedClass->grade_level);
+                $defaultExpiresAt = StudentExpirationService::defaultExpiration();
 
                 if ($headerMap['expires_at'] !== null) {
                     [$parsedDate, $datePresent, $dateValid] = $this->readDateCell($sheet, $headerMap['expires_at'], $row);

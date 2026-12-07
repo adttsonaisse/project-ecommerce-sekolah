@@ -1461,8 +1461,9 @@ export default function AdminUsersIndex({
                                         }
                                     />
                                     <p className="text-xs text-slate-600">
-                                        Kosongkan untuk otomatis mengikuti
-                                        estimasi kelulusan kelas (30 Juni).
+                                        Kosongkan untuk otomatis berlaku selama
+                                        3 tahun (setelah 3 tahun akun otomatis
+                                        non-aktif).
                                     </p>
                                     <InputError
                                         message={addForm.errors.expires_at}

@@ -12,21 +12,18 @@ use Illuminate\Support\Facades\Schema;
 
 class StudentExpirationService
 {
+    public const int DEFAULT_DURATION_YEARS = 3;
+
     public const string EXPIRED_MESSAGE = 'Akun siswa Anda sudah kedaluwarsa karena telah lulus. Silakan hubungi admin sekolah jika terjadi kesalahan.';
 
     /**
-     * Indonesian academic year ends every June 30.
-     * - Grade 12: June 30 of current academic year end
-     * - Grade 11: +1 year
-     * - Grade 10: +2 years
+     * Student accounts stay active for 3 years before automatically expiring.
      */
-    public static function defaultExpirationForGrade(int $gradeLevel, ?CarbonInterface $now = null): Carbon
+    public static function defaultExpiration(?CarbonInterface $from = null): Carbon
     {
-        $reference = $now !== null ? Carbon::instance($now) : Carbon::instance(now());
-        $academicEndYear = $reference->month >= 7 ? $reference->year + 1 : $reference->year;
-        $yearsRemaining = max(0, 12 - $gradeLevel);
+        $reference = $from !== null ? Carbon::instance($from) : Carbon::instance(now());
 
-        return Carbon::create($academicEndYear + $yearsRemaining, 6, 30, 23, 59, 59);
+        return $reference->copy()->addYears(self::DEFAULT_DURATION_YEARS)->endOfDay();
     }
 
     public function graduateMember(SchoolMember $member, ?CarbonInterface $at = null): void
@@ -133,9 +130,26 @@ class StudentExpirationService
     public function sweepExpiredStudents(): int
     {
         $now = Carbon::instance(now());
+        $cutoff = $now->copy()->subYears(self::DEFAULT_DURATION_YEARS);
         $studentPositionId = Position::query()->where('code', Position::STUDENT)->value('id');
 
         if ($studentPositionId !== null) {
+            SchoolMember::query()
+                ->where('position_id', (int) $studentPositionId)
+                ->whereNull('expires_at')
+                ->where('created_at', '<=', $cutoff)
+                ->update([
+                    'expires_at' => $now,
+                ]);
+
+            User::query()
+                ->where('position_id', (int) $studentPositionId)
+                ->whereNull('expires_at')
+                ->where('created_at', '<=', $cutoff)
+                ->update([
+                    'expires_at' => $now,
+                ]);
+
             SchoolMember::query()
                 ->where('position_id', (int) $studentPositionId)
                 ->whereNull('graduated_at')

@@ -52,9 +52,7 @@ class SchoolMemberTemplateService
 
         $sampleGrade = $sampleClass !== null ? $this->gradeLabel($sampleClass->grade_level) : 'XI';
         $sampleMajor = $sampleClass !== null ? $sampleClass->major->code : 'RPL';
-        $sampleExpiresAt = StudentExpirationService::defaultExpirationForGrade(
-            $sampleClass !== null ? $sampleClass->grade_level : 11,
-        )->format('Y-m-d');
+        $sampleExpiresAt = StudentExpirationService::defaultExpiration()->format('Y-m-d');
 
         $sheet->setCellValueExplicit('A2', '10240001', DataType::TYPE_STRING);
         $sheet->setCellValue('B2', 'Budi Santoso');

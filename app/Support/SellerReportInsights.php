@@ -197,7 +197,7 @@ class SellerReportInsights
     /**
      * @return array{items: array<int, array{key: string, label: string, share: int}>, break_share: int}
      */
-    private function slots(): array
+    public function slots(): array
     {
         $total = count($this->rows);
         $items = [];

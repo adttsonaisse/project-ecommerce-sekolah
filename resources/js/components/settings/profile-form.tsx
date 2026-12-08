@@ -1,205 +1,358 @@
-import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Form, Link, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Mail, Store } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Store, UserRound } from 'lucide-react';
+import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { useInitials } from '@/hooks/use-initials';
-import type { Auth } from '@/types';
+import { PROFILE_FORM_ID } from '@/layouts/settings/layout';
+import { cn } from '@/lib/utils';
 
-type PageProps = {
-    auth: Auth;
-} & SharedPageProps;
+export type ProfileContext = {
+    class: string | null;
+    store: { name: string; description: string | null } | null;
+    slots: { key: string; label: string; share: number }[] | null;
+    payment_methods: string[];
+};
+
+const roleLabels: Record<string, string> = {
+    admin: 'Super Admin',
+    admin_jurusan: 'Admin Jurusan',
+    seller: 'Seller',
+    buyer: 'Pembeli',
+    picket_officer: 'Petugas Piket',
+};
+
+const NOTIFICATIONS = [
+    { title: 'Pesanan baru', hint: 'Setiap ada pesanan masuk' },
+    { title: 'Stok menipis', hint: 'Saat stok produk hampir habis' },
+    { title: 'Pesan pembeli', hint: 'Balasan dari chat pesanan' },
+    { title: 'Pembayaran', hint: 'Bukti transfer & QRIS yang perlu dicek' },
+];
+
+const fieldClass =
+    'w-full rounded-[16px] border-0 bg-canvas px-4 py-3 text-sm font-semibold text-ink placeholder:font-medium placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-[#B91C1C]';
+
+function Field({
+    label,
+    htmlFor,
+    hint,
+    error,
+    children,
+    className,
+}: {
+    label: string;
+    htmlFor?: string;
+    hint?: string;
+    error?: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={cn('grid min-w-0 gap-1.5', className)}>
+            <label
+                htmlFor={htmlFor}
+                className="text-xs font-semibold text-subtle"
+            >
+                {label}
+            </label>
+            {children}
+            {hint && !error && (
+                <p className="text-[11px] font-medium text-subtle">{hint}</p>
+            )}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function ReadOnlyValue({ children }: { children: ReactNode }) {
+    return (
+        <div className={cn(fieldClass, 'min-h-12 leading-6')}>{children}</div>
+    );
+}
+
+function CardHead({ title, subtitle }: { title: string; subtitle: string }) {
+    return (
+        <div className="space-y-0.5">
+            <h2 className="text-base font-extrabold text-ink">{title}</h2>
+            <p className="text-xs font-medium text-subtle">{subtitle}</p>
+        </div>
+    );
+}
+
+/** Notifications always reach the seller; the switch shows that state. */
+function LockedSwitch() {
+    return (
+        <span
+            className="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-brand"
+            role="img"
+            aria-label="Selalu aktif"
+            title="Selalu aktif"
+        >
+            <span className="absolute right-0.5 size-5 rounded-full bg-white" />
+        </span>
+    );
+}
 
 export default function ProfileForm() {
-    const { auth, flash } = usePage<PageProps>().props as PageProps & {
+    const page = usePage();
+    const { auth } = page.props;
+    const { flash, profileContext } = page.props as typeof page.props & {
         flash?: { success?: string; error?: string };
+        profileContext?: ProfileContext;
     };
     const user = auth.user;
-    const getInitials = useInitials();
 
     if (!user) {
         return null;
     }
 
+    const isSeller = user.role === 'seller';
+    const store = profileContext?.store ?? null;
+    const roleLabel = roleLabels[user.role] ?? user.role;
+
     return (
         <>
             {(flash?.success || flash?.error) && (
                 <div
-                    className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+                    className={cn(
+                        'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
                         flash.error
-                            ? 'border-rose-200 bg-rose-50 text-rose-800'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    }`}
+                            ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                            : 'bg-[#DCFCE7] text-[#15803D]',
+                    )}
                     role="status"
                     aria-live="polite"
                 >
                     {flash.error ? (
-                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
+                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
                     ) : (
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
                     )}
                     <p className="leading-5">{flash.error ?? flash.success}</p>
                 </div>
             )}
 
-            <Card>
-                <CardHeader className="pb-4">
-                    <CardTitle className="text-base font-semibold text-ink">
-                        Profil
-                    </CardTitle>
-                    <CardDescription className="text-sm leading-5 text-subtle">
-                        Perbarui nama dan email akun. Perubahan akan langsung
-                        terlihat di seluruh aplikasi.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3 rounded-[16px] bg-canvas p-3">
-                        <Avatar className="size-11 shrink-0 rounded-full border border-line/60 bg-canvas">
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
-                                {getInitials(user.name)}
-                            </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-ink">
-                                {user.name}
-                            </p>
-                            <p className="flex items-center gap-1 truncate text-xs text-subtle">
-                                <Mail className="size-3 shrink-0" />
-                                {user.email}
-                            </p>
-                        </div>
+            <section className="space-y-3.5 rounded-[32px] bg-white p-[22px]">
+                <div className="flex items-center gap-4">
+                    <div className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                        {isSeller ? (
+                            <Store className="size-[26px]" aria-hidden />
+                        ) : (
+                            <UserRound className="size-[26px]" aria-hidden />
+                        )}
                     </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                        <h2 className="truncate text-base font-extrabold text-ink">
+                            {isSeller ? 'Profil toko' : 'Profil akun'}
+                        </h2>
+                        <p className="text-xs font-medium text-subtle">
+                            {isSeller
+                                ? 'Tampil untuk pembeli di etalase SmeCart'
+                                : 'Nama dan kontak yang dipakai di SmeCart'}
+                        </p>
+                    </div>
+                    <span className="hidden shrink-0 items-center rounded-full bg-canvas px-4 py-2.5 text-xs font-bold text-ink sm:inline-flex">
+                        {roleLabel}
+                    </span>
+                </div>
 
-                    <Form
-                        {...ProfileController.update.form()}
-                        options={{
-                            preserveScroll: true,
-                        }}
-                        className="space-y-5"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        htmlFor="name"
-                                        className="text-sm font-medium text-ink"
-                                    >
-                                        Nama lengkap
-                                    </Label>
-                                    <Input
+                <Form
+                    {...ProfileController.update.form()}
+                    id={PROFILE_FORM_ID}
+                    options={{ preserveScroll: true }}
+                    className="space-y-3.5"
+                >
+                    {({ errors }) => (
+                        <>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {isSeller && (
+                                    <Field label="Nama toko">
+                                        <ReadOnlyValue>
+                                            {store?.name ??
+                                                'Belum ada nama toko'}
+                                        </ReadOnlyValue>
+                                    </Field>
+                                )}
+                                <Field
+                                    label={
+                                        isSeller
+                                            ? 'Nama pemilik'
+                                            : 'Nama lengkap'
+                                    }
+                                    htmlFor="name"
+                                    error={errors.name}
+                                >
+                                    <input
                                         id="name"
-                                        className="block w-full"
-                                        defaultValue={user.name}
                                         name="name"
+                                        defaultValue={user.name}
                                         required
                                         autoComplete="name"
                                         placeholder="Nama lengkap"
                                         aria-invalid={Boolean(errors.name)}
+                                        className={fieldClass}
                                     />
-                                    <InputError message={errors.name} />
-                                </div>
-
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        htmlFor="email"
-                                        className="text-sm font-medium text-ink"
-                                    >
-                                        Email
-                                    </Label>
-                                    <Input
+                                </Field>
+                                <Field
+                                    label="Email"
+                                    htmlFor="email"
+                                    error={errors.email}
+                                >
+                                    <input
                                         id="email"
                                         type="email"
-                                        className="block w-full"
-                                        defaultValue={user.email}
                                         name="email"
+                                        defaultValue={user.email}
                                         required
                                         autoComplete="username"
                                         placeholder="Alamat email"
                                         aria-invalid={Boolean(errors.email)}
+                                        className={fieldClass}
                                     />
-                                    <p className="text-xs leading-4 text-subtle">
-                                        Email digunakan untuk login dan
-                                        notifikasi penting.
-                                    </p>
-                                    <InputError message={errors.email} />
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-3 border-t border-line/60 pt-5">
-                                    <Button
-                                        disabled={processing}
-                                        data-test="update-profile-button"
-                                        className="min-h-11 px-5 font-semibold sm:min-h-9"
-                                    >
-                                        {processing && (
-                                            <Spinner className="size-4" />
-                                        )}
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : 'Simpan Perubahan'}
-                                    </Button>
-                                    <span className="text-xs text-subtle">
-                                        Tekan simpan untuk menerapkan perubahan.
-                                    </span>
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </CardContent>
-            </Card>
-
-            {user.role === 'buyer' && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base font-semibold text-ink">
-                            <Store className="size-4 text-[#15803D]" />
-                            Akun Seller
-                        </CardTitle>
-                        <CardDescription className="text-sm leading-5 text-subtle">
-                            Ajukan akun seller jika ingin mulai menjual produk
-                            di SmeCart.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="rounded-[16px] bg-canvas p-4">
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="min-w-0">
-                                    <h3 className="text-sm font-semibold text-ink">
-                                        Ajukan Jadi Seller
-                                    </h3>
-                                    <p className="mt-1 text-sm leading-5 text-subtle">
-                                        Admin akan meninjau data toko sebelum
-                                        akun Anda berubah menjadi seller.
-                                    </p>
-                                </div>
-                                <Button
-                                    asChild
-                                    className="min-h-11 w-full shrink-0 px-5 font-semibold sm:min-h-9 sm:w-auto"
+                                </Field>
+                                <Field
+                                    label="Kontak (WhatsApp)"
+                                    htmlFor="phone"
+                                    error={errors.phone}
                                 >
-                                    <Link href="/seller-application">
-                                        Buka Pengajuan
-                                    </Link>
-                                </Button>
+                                    <input
+                                        id="phone"
+                                        type="tel"
+                                        name="phone"
+                                        defaultValue={user.phone ?? ''}
+                                        autoComplete="tel"
+                                        inputMode="tel"
+                                        placeholder="08xxxxxxxxxx"
+                                        aria-invalid={Boolean(errors.phone)}
+                                        className={fieldClass}
+                                    />
+                                </Field>
+                                {!isSeller && profileContext?.class && (
+                                    <Field label="Kelas">
+                                        <ReadOnlyValue>
+                                            {profileContext.class}
+                                        </ReadOnlyValue>
+                                    </Field>
+                                )}
                             </div>
-                        </div>
-                    </CardContent>
-                </Card>
+
+                            {isSeller && (
+                                <Field
+                                    label="Deskripsi"
+                                    hint={
+                                        profileContext?.class
+                                            ? `Kelas ${profileContext.class}`
+                                            : undefined
+                                    }
+                                >
+                                    <ReadOnlyValue>
+                                        {store?.description ||
+                                            'Belum ada deskripsi toko.'}
+                                    </ReadOnlyValue>
+                                </Field>
+                            )}
+                        </>
+                    )}
+                </Form>
+            </section>
+
+            {isSeller && (
+                <div className="grid gap-[18px] md:grid-cols-2">
+                    <section
+                        id="jam"
+                        className="scroll-mt-5 space-y-3.5 rounded-[32px] bg-white p-6"
+                    >
+                        <CardHead
+                            title="Jam istirahat & bel"
+                            subtitle="Pesanan diambil saat jam istirahat sekolah"
+                        />
+                        <ul className="space-y-2">
+                            {(profileContext?.slots ?? []).map((slot) => {
+                                const [name, time] = slot.label.split(' · ');
+
+                                return (
+                                    <li
+                                        key={slot.key}
+                                        className="flex items-center gap-3 rounded-full bg-canvas py-2.5 pr-2.5 pl-[18px]"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[13px] font-bold text-ink">
+                                                {name}
+                                            </p>
+                                            <p className="truncate text-[11px] font-medium text-subtle">
+                                                {time}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={cn(
+                                                'shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold',
+                                                slot.share > 0
+                                                    ? 'bg-brand-soft text-[#4338CA]'
+                                                    : 'bg-white text-subtle',
+                                            )}
+                                        >
+                                            {slot.share}% pesanan
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <p className="text-[11px] font-medium text-subtle">
+                            Jadwal mengikuti bel sekolah · porsi dihitung dari
+                            pesanan bulan ini.
+                        </p>
+                    </section>
+
+                    <section
+                        id="pembayaran"
+                        className="scroll-mt-5 space-y-3.5 rounded-[32px] bg-white p-6"
+                    >
+                        <CardHead
+                            title="Pembayaran & notifikasi"
+                            subtitle="Ke mana uang penjualan masuk dan kabar yang kamu terima"
+                        />
+                        <Field label="Metode pembayaran pembeli">
+                            <ReadOnlyValue>
+                                {(profileContext?.payment_methods ?? []).join(
+                                    ' · ',
+                                )}
+                            </ReadOnlyValue>
+                        </Field>
+                        <ul id="notifikasi" className="scroll-mt-5 space-y-2.5">
+                            {NOTIFICATIONS.map((item) => (
+                                <li
+                                    key={item.title}
+                                    className="flex items-center gap-3"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[13px] font-bold text-ink">
+                                            {item.title}
+                                        </p>
+                                        <p className="text-[11px] font-medium text-subtle">
+                                            {item.hint}
+                                        </p>
+                                    </div>
+                                    <LockedSwitch />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                </div>
             )}
 
-            <DeleteUser />
+            {user.role === 'buyer' && (
+                <section className="flex flex-col gap-4 rounded-[32px] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <CardHead
+                        title="Ajukan jadi seller"
+                        subtitle="Admin meninjau data toko sebelum akunmu berubah menjadi seller."
+                    />
+                    <Link
+                        href="/seller-application"
+                        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-ink px-[18px] text-[13px] font-bold text-white"
+                    >
+                        Buka pengajuan
+                    </Link>
+                </section>
+            )}
         </>
     );
 }

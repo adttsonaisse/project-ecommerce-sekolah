@@ -1,185 +1,188 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import {
+    Bell,
+    Check,
+    Clock,
+    Handshake,
     LayoutDashboard,
-    Settings,
     ShieldCheck,
+    Store,
     UserRound,
+    Wallet,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import DeleteUser from '@/components/delete-user';
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useInitials } from '@/hooks/use-initials';
 import { cn, toUrl } from '@/lib/utils';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { dashboard as sellerDashboard } from '@/routes/seller';
+import { index as sellerConsignmentsIndex } from '@/routes/seller/consignments';
 import { leave as leaveShoppingMode } from '@/routes/shopping-mode';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profil',
-        href: edit(),
-        icon: UserRound,
-    },
-    {
-        title: 'Keamanan',
-        href: editSecurity(),
-        icon: ShieldCheck,
-    },
-];
+/** The profile form lives in the page; the header buttons drive it by id. */
+export const PROFILE_FORM_ID = 'profile-form';
 
-const roleLabels: Record<string, string> = {
-    admin: 'Super Admin',
-    admin_jurusan: 'Admin Jurusan',
-    seller: 'Seller',
-    buyer: 'Buyer',
-    picket_officer: 'Petugas Piket',
+type SectionLink = {
+    title: string;
+    href: NonNullable<InertiaLinkProps['href']>;
+    icon: LucideIcon;
+    /** Anchors and links out of settings never show as the active section. */
+    passive?: boolean;
+    onClick?: (event: React.MouseEvent) => void;
+};
+
+const roleDescriptions: Record<string, string> = {
+    seller: 'Profil toko, jam istirahat, pembayaran dan notifikasi toko kamu',
+    admin: 'Profil dan keamanan akun Super Admin',
+    admin_jurusan: 'Profil dan keamanan akun Admin Jurusan',
+    picket_officer: 'Profil dan keamanan akun Petugas Piket',
 };
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { auth } = usePage().props;
-    const getInitials = useInitials();
-    const roleLabel = auth.user?.role
-        ? (roleLabels[auth.user.role] ?? auth.user.role)
-        : null;
+    const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
+    const { auth, shoppingMode } = usePage().props;
+    const isSeller = auth.user?.role === 'seller';
+    const onProfile = isCurrentUrl(edit());
+    const profileUrl = toUrl(edit());
 
-    const navItems: NavItem[] =
-        auth.user?.role === 'seller'
-            ? [
-                  {
-                      title: 'Dashboard Seller',
-                      href: sellerDashboard(),
-                      icon: LayoutDashboard,
-                  },
-                  ...sidebarNavItems,
-              ]
-            : sidebarNavItems;
+    const sections: SectionLink[] = isSeller
+        ? [
+              { title: 'Profil toko', href: edit(), icon: Store },
+              {
+                  title: 'Jam istirahat',
+                  href: `${profileUrl}#jam`,
+                  icon: Clock,
+                  passive: true,
+              },
+              {
+                  title: 'Pembayaran',
+                  href: `${profileUrl}#pembayaran`,
+                  icon: Wallet,
+                  passive: true,
+              },
+              {
+                  title: 'Aturan titip',
+                  href: sellerConsignmentsIndex(),
+                  icon: Handshake,
+                  passive: true,
+              },
+              {
+                  title: 'Notifikasi',
+                  href: `${profileUrl}#notifikasi`,
+                  icon: Bell,
+                  passive: true,
+              },
+              { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
+          ]
+        : [
+              { title: 'Profil', href: edit(), icon: UserRound },
+              { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
+          ];
+
+    if (isSeller && shoppingMode === 'buyer') {
+        sections.unshift({
+            title: 'Dashboard Seller',
+            href: sellerDashboard(),
+            icon: LayoutDashboard,
+            passive: true,
+            onClick: (event) => {
+                event.preventDefault();
+                router.post(leaveShoppingMode().url);
+            },
+        });
+    }
 
     return (
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <Heading
-                    title="Pengaturan"
-                    description="Kelola profil dan keamanan akun SmeCart"
-                />
-                {auth.user && (
-                    <div className="hidden items-center gap-2 rounded-full bg-white px-3.5 py-1.5 sm:flex">
-                        <Settings className="size-3.5 text-subtle" />
-                        <span className="text-xs font-medium text-subtle">
-                            {roleLabel ?? 'Akun'}
-                        </span>
-                        <span
-                            className="size-1 rounded-full bg-line"
-                            aria-hidden
-                        />
-                        <span className="max-w-36 truncate text-xs font-semibold text-ink">
-                            {auth.user.name}
-                        </span>
-                    </div>
-                )}
-            </div>
+        <WorkspacePage className="md:space-y-[18px]">
+            <WorkspaceHeader
+                title="Pengaturan"
+                description={
+                    roleDescriptions[auth.user?.role ?? ''] ??
+                    'Kelola profil dan keamanan akun SmeCart'
+                }
+                actions={
+                    onProfile ? (
+                        <>
+                            <button
+                                type="reset"
+                                form={PROFILE_FORM_ID}
+                                className="inline-flex h-11 items-center rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                Batalkan
+                            </button>
+                            <button
+                                type="submit"
+                                form={PROFILE_FORM_ID}
+                                data-test="update-profile-button"
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-[18px] text-[13px] font-bold text-white transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <Check className="size-4" aria-hidden />
+                                Simpan perubahan
+                            </button>
+                        </>
+                    ) : undefined
+                }
+            />
 
-            <div className="flex flex-col gap-6 lg:flex-row lg:space-x-10">
-                <aside className="w-full max-w-xl lg:w-56 lg:shrink-0">
-                    <div className="space-y-4 lg:sticky lg:top-20">
-                        {auth.user && (
-                            <div className="flex items-center gap-3 rounded-[24px] bg-white p-3.5">
-                                <Avatar className="size-10 shrink-0 rounded-full">
-                                    <AvatarImage
-                                        src={auth.user.avatar}
-                                        alt={auth.user.name}
-                                    />
-                                    <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
-                                        {getInitials(auth.user.name)}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm leading-tight font-semibold text-ink">
-                                        {auth.user.name}
-                                    </p>
-                                    <p className="mt-0.5 truncate text-xs text-subtle">
-                                        {auth.user.email}
-                                    </p>
-                                    {roleLabel && (
-                                        <Badge
-                                            variant="secondary"
-                                            className="mt-1.5 h-5 px-2 text-[10px] font-semibold"
-                                        >
-                                            {roleLabel}
-                                        </Badge>
+            <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[240px_minmax(0,1fr)]">
+                <aside className="flex min-w-0 flex-col gap-1 rounded-[32px] bg-white p-4 lg:sticky lg:top-5 lg:min-h-[calc(100dvh-8.5rem)]">
+                    <p className="px-1 pb-1.5 text-[11px] font-bold tracking-wider text-subtle uppercase">
+                        Preferensi
+                    </p>
+                    <nav
+                        aria-label="Menu Pengaturan"
+                        className="flex gap-1 overflow-x-auto max-lg:-mx-1 max-lg:px-1 lg:flex-col"
+                    >
+                        {sections.map((section) => {
+                            const active =
+                                !section.passive &&
+                                isCurrentOrParentUrl(section.href);
+                            const Icon = section.icon;
+
+                            return (
+                                <Link
+                                    key={section.title}
+                                    href={section.href}
+                                    onClick={section.onClick}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={cn(
+                                        'inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                        active
+                                            ? 'bg-brand-soft font-bold text-ink'
+                                            : 'font-medium text-subtle hover:bg-canvas hover:text-ink',
                                     )}
-                                </div>
-                            </div>
-                        )}
-
-                        <nav
-                            className="flex flex-col space-y-1"
-                            aria-label="Menu Pengaturan"
-                        >
-                            {navItems.map((item, index) => {
-                                const isActive = isCurrentOrParentUrl(
-                                    item.href,
-                                );
-                                const Icon = item.icon;
-                                const exitsShoppingMode =
-                                    auth.user?.role === 'seller' &&
-                                    toUrl(item.href) ===
-                                        toUrl(sellerDashboard());
-
-                                return (
-                                    <Button
-                                        key={`${toUrl(item.href)}-${index}`}
-                                        size="sm"
-                                        variant="ghost"
-                                        asChild
+                                >
+                                    <Icon
                                         className={cn(
-                                            'min-h-11 w-full justify-start gap-2.5 rounded-[16px] px-3 text-sm font-medium transition-colors',
-                                            isActive
-                                                ? 'bg-brand/10 font-semibold text-brand hover:bg-brand/15 hover:text-brand'
-                                                : 'text-ink hover:bg-white',
+                                            'size-4 shrink-0',
+                                            active
+                                                ? 'text-brand'
+                                                : 'text-subtle',
                                         )}
-                                    >
-                                        <Link
-                                            href={item.href}
-                                            aria-current={
-                                                isActive ? 'page' : undefined
-                                            }
-                                            onClick={
-                                                exitsShoppingMode
-                                                    ? (event) => {
-                                                          event.preventDefault();
-                                                          router.post(
-                                                              leaveShoppingMode()
-                                                                  .url,
-                                                          );
-                                                      }
-                                                    : undefined
-                                            }
-                                        >
-                                            {Icon && (
-                                                <Icon className="size-4 shrink-0" />
-                                            )}
-                                            {item.title}
-                                        </Link>
-                                    </Button>
-                                );
-                            })}
-                        </nav>
+                                        aria-hidden
+                                    />
+                                    {section.title}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+                    <div className="hidden flex-1 lg:block" />
+                    <div className="hidden pt-3 lg:block">
+                        <DeleteUser compact />
                     </div>
                 </aside>
 
-                <Separator className="lg:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-6">{children}</section>
+                <div className="min-w-0 space-y-[18px]">
+                    {children}
+                    <div className="lg:hidden">
+                        <DeleteUser compact />
+                    </div>
                 </div>
             </div>
-        </div>
+        </WorkspacePage>
     );
 }

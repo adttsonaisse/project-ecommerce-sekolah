@@ -31,9 +31,9 @@ export default function Security(props: Props) {
 
             <h1 className="sr-only">Pengaturan keamanan</h1>
 
-            <Card>
+            <Card className="rounded-[32px]">
                 <CardHeader className="pb-4">
-                    <CardTitle className="text-base font-semibold text-ink">
+                    <CardTitle className="text-base font-extrabold text-ink">
                         Ubah Password
                     </CardTitle>
                     <CardDescription className="text-sm leading-5 text-subtle">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -12,9 +13,11 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\SellerApplication;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Support\ActorLifecycle;
+use App\Support\SellerReportInsights;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +43,37 @@ class ProfileController extends Controller
 
         return Inertia::render('settings/profile', [
             'status' => $request->session()->get('status'),
+            'profileContext' => $this->profileContext($user),
         ]);
+    }
+
+    /**
+     * Read-only context for the SmeCart settings frame: the store a seller
+     * was approved with, their class and how buyers pick up and pay.
+     *
+     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>}
+     */
+    private function profileContext(User $user): array
+    {
+        $isSeller = $user->role === UserRole::Seller;
+        $application = $isSeller
+            ? $user->sellerApplications()->where('status', SellerApplication::APPROVED)->latest('reviewed_at')->first()
+            : null;
+
+        return [
+            'class' => $user->schoolClass?->name,
+            'store' => $application ? [
+                'name' => $application->store_name,
+                'description' => $application->product_plan,
+            ] : null,
+            'slots' => $isSeller
+                ? array_values(array_filter(
+                    (new SellerReportInsights($user, 'month'))->slots()['items'],
+                    fn (array $slot) => in_array($slot['key'], ['break_1', 'break_2', 'after'], true),
+                ))
+                : null,
+            'payment_methods' => array_map(fn (PaymentMethod $method) => $method->label(), PaymentMethod::cases()),
+        ];
     }
 
     /**

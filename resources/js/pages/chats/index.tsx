@@ -180,21 +180,21 @@ function ChatsWorkspace({
                 }
             />
 
-            <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-                <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] overflow-hidden rounded-[24px] border-0 bg-white shadow-[3px_5px_30px_rgba(0,0,0,0.08)] lg:grid-cols-[21rem_1fr]">
+            <div className="mx-auto w-full max-w-[1440px] px-4 pt-1 pb-4 sm:px-5 lg:pt-2">
+                <div className="grid h-[calc(100dvh-12rem)] min-h-[30rem] gap-5 sm:h-[calc(100dvh-13rem)] lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px]">
                     {/* Conversation Sidebar */}
                     <aside
                         className={cn(
-                            'flex flex-col border-r border-line/60 bg-white',
+                            'min-h-0 flex-col overflow-hidden rounded-[32px] bg-white',
                             activeConversation ? 'hidden lg:flex' : 'flex',
                         )}
                     >
-                        <div className="border-b border-line/60 p-4">
+                        <div className="p-4 pb-2 sm:p-5 sm:pb-2">
                             <div className="flex items-center justify-between gap-2">
-                                <h1 className="font-heading text-lg font-extrabold text-ink">
+                                <h1 className="text-xl font-extrabold text-ink">
                                     Chat Pesanan
                                 </h1>
-                                <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
+                                <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-extrabold text-white tabular-nums">
                                     {conversations.length}
                                 </span>
                             </div>
@@ -210,15 +210,15 @@ function ChatsWorkspace({
                                     }
                                     placeholder="Cari nama atau nomor TRX..."
                                     aria-label="Cari percakapan"
-                                    className="border-line bg-canvas pl-9 text-sm"
+                                    className="h-11 rounded-full pl-9 text-sm"
                                 />
                             </div>
                         </div>
 
-                        <div className="flex-1 divide-y divide-line/40 overflow-y-auto">
+                        <div className="flex-1 space-y-1 overflow-y-auto p-2 sm:px-3">
                             {filteredConversations.length === 0 ? (
                                 <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
-                                    <div className="grid size-12 place-items-center rounded-[24px] bg-canvas text-brand">
+                                    <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
                                         <MessageCircle
                                             className="size-6"
                                             aria-hidden="true"
@@ -262,12 +262,13 @@ function ChatsWorkspace({
                                             href={chatShow(conv.id)}
                                             preserveScroll
                                             className={cn(
-                                                'flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white/70',
-                                                isActive &&
-                                                    'border-l-4 border-l-brand bg-canvas',
+                                                'flex items-start gap-3 rounded-[20px] px-3 py-3 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                                isActive
+                                                    ? 'bg-brand-soft'
+                                                    : 'hover:bg-canvas',
                                             )}
                                         >
-                                            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
+                                            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-xs font-extrabold text-brand ring-1 ring-line">
                                                 {getInitials(
                                                     conv.counterpart.name,
                                                 )}
@@ -275,7 +276,7 @@ function ChatsWorkspace({
 
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <p className="truncate text-sm font-semibold text-ink">
+                                                    <p className="truncate text-sm font-bold text-ink">
                                                         {conv.counterpart.name}
                                                     </p>
                                                     <span className="shrink-0 text-[11px] text-subtle">
@@ -287,7 +288,7 @@ function ChatsWorkspace({
                                                 </div>
 
                                                 <div className="mt-0.5 flex items-center gap-1.5">
-                                                    <span className="rounded-full bg-line px-2 py-0.5 text-[10px] font-semibold tracking-[0.03em] text-ink">
+                                                    <span className="truncate rounded-full bg-canvas px-2 py-0.5 text-[10px] font-bold text-ink">
                                                         {conv.order_code}
                                                     </span>
                                                     <span className="text-[11px] text-subtle">
@@ -319,13 +320,13 @@ function ChatsWorkspace({
                     {/* Active Chat Panel */}
                     <main
                         className={cn(
-                            'flex min-h-0 flex-col bg-canvas',
+                            'min-h-0 flex-col overflow-hidden rounded-[32px] bg-white',
                             activeConversation ? 'flex' : 'hidden lg:flex',
                         )}
                     >
                         {activeConversation ? (
                             <>
-                                <div className="flex items-center justify-between gap-2 border-b border-line/60 bg-white/85 px-3 py-2 backdrop-blur-[20px] lg:hidden">
+                                <div className="flex items-center justify-between gap-2 border-b border-line bg-white px-3 py-2 lg:hidden">
                                     <Button
                                         asChild
                                         variant="ghost"
@@ -364,13 +365,13 @@ function ChatsWorkspace({
                             </>
                         ) : (
                             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                                <div className="grid size-14 place-items-center rounded-[24px] bg-white text-brand">
+                                <div className="grid size-14 place-items-center rounded-full bg-brand-soft text-brand">
                                     <MessageCircle
                                         className="size-7"
                                         aria-hidden="true"
                                     />
                                 </div>
-                                <h2 className="mt-4 font-heading text-lg font-extrabold text-ink">
+                                <h2 className="mt-4 text-lg font-extrabold text-ink">
                                     Pilih Percakapan
                                 </h2>
                                 <p className="mt-1 max-w-sm text-sm text-subtle">
@@ -381,8 +382,81 @@ function ChatsWorkspace({
                             </div>
                         )}
                     </main>
+
+                    {activeConversation && (
+                        <ChatOrderAside conversation={activeConversation} />
+                    )}
                 </div>
             </div>
         </>
+    );
+}
+
+function ChatOrderAside({ conversation }: { conversation: ChatConversation }) {
+    return (
+        <aside
+            aria-label="Tentang pesanan ini"
+            className="hidden min-h-0 flex-col gap-4 overflow-y-auto rounded-[32px] bg-white p-5 xl:flex"
+        >
+            <h2 className="text-base font-extrabold text-ink">
+                Tentang pesanan ini
+            </h2>
+
+            <div className="rounded-[24px] bg-brand px-4 py-5 text-center text-white">
+                <p className="text-[10px] font-bold tracking-[1px] text-white/80 uppercase">
+                    Kode pesanan
+                </p>
+                <p className="mt-1 text-lg font-extrabold tracking-[1px] break-all">
+                    {conversation.order_code}
+                </p>
+            </div>
+
+            <dl className="flex flex-col gap-2">
+                <ChatOrderRow label="Status">
+                    <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold text-brand-strong">
+                        {conversation.order_status.label}
+                    </span>
+                </ChatOrderRow>
+                <ChatOrderRow label="Dengan">
+                    {conversation.counterpart.name}
+                </ChatOrderRow>
+                {conversation.items_summary && (
+                    <ChatOrderRow label="Barang">
+                        {conversation.items_summary}
+                    </ChatOrderRow>
+                )}
+            </dl>
+
+            <div className="mt-auto">
+                <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 w-full border-line text-ink hover:bg-canvas"
+                >
+                    <Link href={conversation.order_url}>
+                        Lihat detail pesanan
+                    </Link>
+                </Button>
+            </div>
+        </aside>
+    );
+}
+
+function ChatOrderRow({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex items-start justify-between gap-3 rounded-[16px] bg-canvas px-3.5 py-3">
+            <dt className="shrink-0 text-xs font-semibold text-subtle">
+                {label}
+            </dt>
+            <dd className="min-w-0 text-right text-xs font-bold break-words text-ink">
+                {children}
+            </dd>
+        </div>
     );
 }

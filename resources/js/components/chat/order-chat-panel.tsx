@@ -319,28 +319,28 @@ export function OrderChatPanel({
     return (
         <div
             className={cn(
-                'flex flex-col overflow-hidden bg-canvas',
+                'flex flex-col overflow-hidden bg-white',
                 compact ? 'h-[28rem]' : 'h-full',
                 className,
             )}
         >
             {/* Conversation Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 bg-white/85 px-4 py-3 backdrop-blur-[20px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-extrabold text-brand">
                         {getInitials(conversation.counterpart.name)}
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                            <p className="truncate font-semibold text-ink">
+                            <p className="truncate font-extrabold text-ink">
                                 {conversation.counterpart.name}
                             </p>
-                            <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-subtle">
+                            <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-subtle">
                                 {conversation.counterpart.role}
                             </span>
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
-                            <span className="font-medium text-brand-strong">
+                            <span className="font-bold text-brand">
                                 {conversation.order_code}
                             </span>
                             {conversation.items_summary && (
@@ -355,10 +355,10 @@ export function OrderChatPanel({
                 <div className="flex items-center gap-2">
                     <span
                         className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-[0.03em] uppercase',
+                            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold',
                             isRealtimeConnected
                                 ? 'bg-[#16A34A]/15 text-[#15803D]'
-                                : 'bg-white text-subtle',
+                                : 'bg-canvas text-subtle',
                         )}
                         title={
                             isRealtimeConnected
@@ -393,11 +393,11 @@ export function OrderChatPanel({
             {/* Messages List */}
             <div
                 ref={scrollContainerRef}
-                className="flex-1 space-y-4 overflow-y-auto bg-canvas p-4"
+                className="flex-1 space-y-4 overflow-y-auto bg-white p-4 sm:p-5"
             >
                 {messages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center py-6 text-center">
-                        <div className="grid size-12 place-items-center rounded-[24px] bg-white text-brand">
+                        <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
                             <MessageCircle
                                 className="size-6"
                                 aria-hidden="true"
@@ -422,7 +422,7 @@ export function OrderChatPanel({
                                     type="button"
                                     disabled={sending}
                                     onClick={() => void submitMessage(reply)}
-                                    className="rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand disabled:opacity-50"
+                                    className="rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-50"
                                 >
                                     {reply}
                                 </button>
@@ -433,7 +433,7 @@ export function OrderChatPanel({
                     groupedMessages.map((group) => (
                         <div key={group.day} className="space-y-2.5">
                             <div className="flex justify-center">
-                                <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-medium text-subtle">
+                                <span className="rounded-full bg-canvas px-3 py-1 text-[11px] font-semibold text-subtle">
                                     {group.day}
                                 </span>
                             </div>
@@ -454,10 +454,10 @@ export function OrderChatPanel({
                                     >
                                         <div
                                             className={cn(
-                                                'max-w-[82%] rounded-[24px] px-3.5 py-2.5 text-sm leading-relaxed',
+                                                'max-w-[82%] rounded-[20px] px-4 py-2.5 text-sm leading-relaxed',
                                                 isMine
-                                                    ? 'rounded-br-[4px] bg-brand text-white'
-                                                    : 'rounded-bl-[4px] bg-white text-ink',
+                                                    ? 'rounded-br-[6px] bg-brand text-white'
+                                                    : 'rounded-bl-[6px] bg-canvas text-ink',
                                             )}
                                         >
                                             <p className="break-words whitespace-pre-wrap">
@@ -504,7 +504,7 @@ export function OrderChatPanel({
                     event.preventDefault();
                     void submitMessage();
                 }}
-                className="border-t border-line/60 bg-canvas p-3"
+                className="border-t border-line bg-white p-3 sm:px-5"
             >
                 {sendError && (
                     <p
@@ -529,12 +529,12 @@ export function OrderChatPanel({
                         aria-label="Tulis pesan chat"
                         rows={1}
                         maxLength={2000}
-                        className="max-h-28 min-h-11 flex-1 resize-none border-line bg-white text-sm focus-visible:bg-canvas focus-visible:ring-brand"
+                        className="max-h-28 min-h-11 flex-1 resize-none rounded-[22px] px-4 py-3 text-sm"
                     />
                     <Button
                         type="submit"
                         disabled={sending || draft.trim().length === 0}
-                        className="h-11 shrink-0 rounded-full px-4"
+                        className="size-11 shrink-0 rounded-full p-0 sm:w-auto sm:px-4"
                         aria-label="Kirim pesan"
                     >
                         {sending ? (

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight, Mail, Phone, Store } from 'lucide-react';
+import { Pencil, Store } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
@@ -20,61 +20,53 @@ export function AccountHeader({
     const getInitials = useInitials();
 
     return (
-        <div className="overflow-hidden rounded-[24px] border border-line/60 bg-white">
-            <button
-                type="button"
-                onClick={onOpen}
-                aria-label="Lihat dan ubah profil"
-                className="flex w-full items-center gap-4 border-b border-line/50 bg-canvas px-5 py-5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
-            >
-                <Avatar className="size-14 shrink-0 rounded-full border border-line bg-white">
+        <section
+            aria-label="Profil"
+            className="flex flex-col gap-4 rounded-[28px] bg-white p-4 sm:p-5"
+        >
+            <div className="flex items-center gap-3.5">
+                <Avatar className="size-14 shrink-0 rounded-full">
                     <AvatarImage src={avatar ?? undefined} alt={name} />
-                    <AvatarFallback className="rounded-full bg-brand/10 text-base font-semibold text-brand">
+                    <AvatarFallback className="rounded-full bg-[#FDE68A] text-lg font-extrabold text-[#92400E]">
                         {getInitials(name)}
                     </AvatarFallback>
                 </Avatar>
 
-                <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate font-heading text-lg font-extrabold text-ink">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-lg font-extrabold text-ink">
                         {name}
                     </p>
-                    <p className="flex items-center gap-1.5 truncate text-xs font-medium text-subtle">
-                        <Mail
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                        />
-                        <span className="truncate">{email}</span>
-                    </p>
                     {phone && (
-                        <p className="flex items-center gap-1.5 truncate text-xs font-medium text-subtle">
-                            <Phone
-                                className="size-3.5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span>{phone}</span>
+                        <p className="truncate text-xs font-semibold text-subtle">
+                            {phone}
                         </p>
                     )}
+                    <p className="truncate text-xs font-medium text-subtle">
+                        {email}
+                    </p>
                 </div>
 
-                <ChevronRight
-                    className="size-5 shrink-0 text-subtle"
-                    aria-hidden="true"
-                />
-            </button>
-
-            <div className="bg-white px-5 py-3.5">
-                <Button
-                    asChild
-                    variant="pill"
-                    data-test="register-seller-button"
-                    className="w-full"
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    aria-label="Lihat dan ubah profil"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-ink transition-colors hover:bg-brand-soft hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                 >
-                    <Link href="/seller-application">
-                        <Store className="size-4" aria-hidden="true" />
-                        Daftar sebagai Penjual
-                    </Link>
-                </Button>
+                    <Pencil className="size-4" aria-hidden="true" />
+                </button>
             </div>
-        </div>
+
+            <Button
+                asChild
+                variant="outline"
+                data-test="register-seller-button"
+                className="h-11 w-full border-line text-ink hover:bg-canvas"
+            >
+                <Link href="/seller-application">
+                    <Store className="size-4" aria-hidden="true" />
+                    Daftar sebagai Penjual
+                </Link>
+            </Button>
+        </section>
     );
 }

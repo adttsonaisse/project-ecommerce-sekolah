@@ -26,7 +26,7 @@ export default function ProfileDetail() {
     }
 
     return (
-        <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+        <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pt-2 pb-10 sm:px-6 lg:pt-4">
             <div>
                 <Button
                     type="button"
@@ -39,9 +39,9 @@ export default function ProfileDetail() {
                 </Button>
             </div>
 
-            <section className="rounded-[24px] border-0 bg-white p-5 sm:p-6">
+            <section className="rounded-[28px] bg-white p-5 sm:p-6">
                 <div className="border-b border-line/60 pb-4">
-                    <h1 className="font-heading text-xl font-extrabold text-ink">
+                    <h1 className="text-xl font-extrabold text-ink">
                         Profil Saya
                     </h1>
                     <p className="mt-1 text-sm text-subtle">
@@ -50,15 +50,15 @@ export default function ProfileDetail() {
                     </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-3.5 rounded-[16px] bg-canvas p-3.5">
-                    <Avatar className="size-12 shrink-0 rounded-full border border-line/60 bg-canvas">
+                <div className="mt-5 flex items-center gap-3.5 rounded-[20px] bg-canvas p-3.5">
+                    <Avatar className="size-12 shrink-0 rounded-full bg-white">
                         <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
+                        <AvatarFallback className="rounded-full bg-[#FDE68A] text-sm font-extrabold text-[#92400E]">
                             {getInitials(user.name)}
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">
+                        <p className="truncate text-sm font-bold text-ink">
                             {user.name}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-subtle">

@@ -7,6 +7,7 @@ import type { AccountSummary } from '@/components/account/account-menu-config';
 import { MenuGroup } from '@/components/account/menu-group';
 import { OrderStatusStrip } from '@/components/account/order-status-strip';
 import { ShopShortcuts } from '@/components/account/shop-shortcuts';
+import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
 import { logout } from '@/routes';
 import { edit as securityEdit } from '@/routes/security';
 import type { Auth } from '@/types';
@@ -49,82 +50,95 @@ export default function AccountIndex({
         );
     }
 
+    const handleLogout = () => {
+        if (loggingOut) {
+            return;
+        }
+
+        router.flushAll();
+        setLoggingOut(true);
+        router.post(
+            logout().url,
+            {},
+            {
+                onFinish: () => setLoggingOut(false),
+            },
+        );
+    };
+
     return (
         <>
             <Head title="Akun Saya" />
-            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
-                <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-                    Akun Saya
-                </h1>
-
-                <AccountHeader
-                    name={user.name}
-                    email={user.email}
-                    phone={user.phone}
-                    avatar={user.avatar}
-                    onOpen={openDetail}
+            <BuyerPage>
+                <BuyerPageTitle
+                    title="Akun Saya"
+                    subtitle="Profil, pesanan, dan pengaturan akunmu"
                 />
 
-                <ShopShortcuts summary={accountSummary} />
+                <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+                    <div className="flex flex-col gap-4">
+                        <AccountHeader
+                            name={user.name}
+                            email={user.email}
+                            phone={user.phone}
+                            avatar={user.avatar}
+                            onOpen={openDetail}
+                        />
 
-                <OrderStatusStrip summary={accountSummary} />
+                        <ShopShortcuts summary={accountSummary} />
 
-                <MenuGroup
-                    title="Pengaturan Akun"
-                    items={[
-                        {
-                            key: 'profil',
-                            label: 'Profil Saya',
-                            description: 'Nama lengkap, email, dan WhatsApp',
-                            icon: UserRound,
-                            onClick: openDetail,
-                        },
-                        {
-                            key: 'keamanan',
-                            label: 'Keamanan & Kata Sandi',
-                            description:
-                                'Ubah kata sandi dan verifikasi dua langkah',
-                            icon: ShieldCheck,
-                            href: securityEdit(),
-                        },
-                        {
-                            key: 'notifikasi',
-                            label: 'Preferensi Notifikasi',
-                            description: 'Atur pemberitahuan pesanan dan email',
-                            icon: Bell,
-                            href: '/notifications/preferences',
-                        },
-                    ]}
-                />
+                        <OrderStatusStrip summary={accountSummary} />
+                    </div>
 
-                <MenuGroup
-                    title="Sesi"
-                    items={[
-                        {
-                            key: 'keluar',
-                            label: loggingOut ? 'Keluar...' : 'Keluar',
-                            description: 'Akhiri sesi masuk di perangkat ini',
-                            icon: LogOut,
-                            tone: 'danger',
-                            onClick: () => {
-                                if (loggingOut) {
-                                    return;
-                                }
+                    <div className="flex flex-col gap-4">
+                        <MenuGroup
+                            title="Profil"
+                            items={[
+                                {
+                                    key: 'profil',
+                                    label: 'Info pribadi',
+                                    description:
+                                        'Nama lengkap, email, dan WhatsApp',
+                                    icon: UserRound,
+                                    onClick: openDetail,
+                                },
+                            ]}
+                        />
 
-                                router.flushAll();
-                                setLoggingOut(true);
-                                router.post(
-                                    logout().url,
-                                    {},
-                                    {
-                                        onFinish: () => setLoggingOut(false),
-                                    },
-                                );
-                            },
-                        },
-                    ]}
-                />
-            </div>
+                        <MenuGroup
+                            title="Lainnya"
+                            items={[
+                                {
+                                    key: 'notifikasi',
+                                    label: 'Preferensi notifikasi',
+                                    description:
+                                        'Atur pemberitahuan pesanan dan email',
+                                    icon: Bell,
+                                    href: '/notifications/preferences',
+                                },
+                                {
+                                    key: 'keamanan',
+                                    label: 'Privasi & keamanan',
+                                    description:
+                                        'Ubah kata sandi dan verifikasi dua langkah',
+                                    icon: ShieldCheck,
+                                    href: securityEdit(),
+                                },
+                            ]}
+                        />
+
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            disabled={loggingOut}
+                            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#FEE2E2] text-sm font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA] focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:outline-none disabled:opacity-60"
+                        >
+                            <LogOut className="size-4" aria-hidden="true" />
+                            {loggingOut ? 'Keluar...' : 'Keluar'}
+                        </button>
+                    </div>
+                </div>
+            </BuyerPage>
         </>
     );
 }

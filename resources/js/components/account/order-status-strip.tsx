@@ -10,16 +10,16 @@ export function OrderStatusStrip({ summary }: { summary: AccountSummary }) {
     return (
         <section
             aria-label="Pesanan saya"
-            className="rounded-[24px] border-0 bg-white p-3"
+            className="rounded-[28px] bg-white p-3 sm:p-4"
         >
             <Link
                 href={ordersIndex()}
-                className="flex min-h-11 items-center justify-between rounded-[16px] px-3 py-2 transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                className="flex min-h-11 items-center justify-between rounded-[16px] px-3 py-2 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
-                <span className="font-heading text-sm font-extrabold text-ink">
+                <span className="text-base font-extrabold text-ink">
                     Pesanan Saya
                 </span>
-                <span className="flex items-center gap-1 text-xs font-medium text-brand">
+                <span className="flex items-center gap-1 text-xs font-bold text-brand">
                     Lihat semua{' '}
                     <ChevronRight className="size-3.5" aria-hidden="true" />
                 </span>
@@ -29,9 +29,9 @@ export function OrderStatusStrip({ summary }: { summary: AccountSummary }) {
                     <Link
                         key={s.key}
                         href={ordersIndex({ query: { status: s.key } })}
-                        className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[16px] bg-canvas px-1 py-2 text-center transition-[box-shadow,background-color] hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[16px] bg-canvas px-1 py-2 text-center transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
-                        <span className="font-heading text-base font-extrabold text-ink tabular-nums">
+                        <span className="text-lg font-extrabold text-ink tabular-nums">
                             {s.count > 99 ? '99+' : s.count}
                         </span>
                         <span className="text-[11px] font-medium text-subtle">

@@ -21,26 +21,23 @@ export function MenuGroup({
     items: MenuRow[];
 }) {
     return (
-        <section
-            aria-label={title}
-            className="overflow-hidden rounded-[24px] border-0 bg-white"
-        >
-            <h2 className="border-b border-line/50 px-4 py-3 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+        <section aria-label={title} className="flex flex-col gap-2">
+            <h2 className="px-1 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                 {title}
             </h2>
-            <div className="divide-y divide-line/40">
+            <div className="divide-y divide-line/70 overflow-hidden rounded-[24px] bg-white">
                 {items.map((item) => {
                     const Icon = item.icon;
                     const isDanger = item.tone === 'danger';
                     const cls =
-                        'flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-line/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset focus-visible:outline-none';
+                        'flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset focus-visible:outline-none';
                     const inner = (
                         <>
                             <span
                                 className={
                                     isDanger
-                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-[16px] bg-danger/12 text-[#B91C1C]'
-                                        : 'flex size-10 shrink-0 items-center justify-center rounded-[16px] bg-canvas text-ink'
+                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FEE2E2] text-[#B91C1C]'
+                                        : 'flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-ink'
                                 }
                             >
                                 <Icon className="size-4.5" aria-hidden="true" />
@@ -49,8 +46,8 @@ export function MenuGroup({
                                 <span
                                     className={
                                         isDanger
-                                            ? 'block truncate text-sm font-semibold text-[#B91C1C]'
-                                            : 'block truncate text-sm font-semibold text-ink'
+                                            ? 'block truncate text-sm font-bold text-[#B91C1C]'
+                                            : 'block truncate text-sm font-bold text-ink'
                                     }
                                 >
                                     {item.label}

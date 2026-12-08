@@ -735,3 +735,35 @@ test('cancelling one variant of a UP-owned product reverses only that variant', 
         ->and($variants['M']->fresh()->stock)->toBe(4)
         ->and($product->fresh()->stock)->toBe(7);
 });
+
+test('seller can name the option and variants freely and must add at least one variant', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $category = Category::factory()->create();
+    $base = [
+        'category_id' => $category->id,
+        'description' => 'Sepatu olahraga sekolah dengan sol karet.',
+    ];
+
+    $this->actingAs($seller)
+        ->post(route('seller.products.store'), [
+            ...$base,
+            'name' => 'Sepatu Sekolah',
+            'variant_label' => 'Ukuran Sepatu',
+            'variants' => [
+                ['name' => '38', 'price' => 180000, 'stock' => 4],
+                ['name' => 'Edisi Hitam Polos', 'price' => 195000, 'stock' => 2],
+            ],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $product = Product::query()->where('name', 'Sepatu Sekolah')->sole();
+
+    expect($product->variant_label)->toBe('Ukuran Sepatu')
+        ->and($product->variants->pluck('name')->all())->toBe(['38', 'Edisi Hitam Polos']);
+
+    $this->post(route('seller.products.store'), [
+        ...$base,
+        'name' => 'Sepatu Tanpa Varian',
+        'variant_label' => 'Ukuran',
+    ])->assertSessionHasErrors(['variants' => 'Tambahkan minimal satu varian, atau matikan pilihan varian.']);
+});

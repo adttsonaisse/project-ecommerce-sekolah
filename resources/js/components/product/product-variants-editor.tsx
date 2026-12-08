@@ -42,7 +42,17 @@ type ProductVariantsEditorProps = {
     errors: Partial<Record<string, string>>;
 };
 
-const SIZE_PRESETS = ['S', 'M', 'L', 'XL', 'XXL'];
+const LABEL_SUGGESTIONS = ['Ukuran', 'Warna', 'Rasa', 'Model'];
+
+/**
+ * Quick picks for common option names. Anything else is typed by the
+ * seller: variant names are free text.
+ */
+const PRESETS_BY_LABEL: Record<string, string[]> = {
+    ukuran: ['S', 'M', 'L', 'XL', 'XXL'],
+    warna: ['Hitam', 'Putih', 'Navy', 'Merah', 'Abu-abu'],
+    rasa: ['Original', 'Cokelat', 'Keju', 'Pedas'],
+};
 
 let rowSeed = 0;
 
@@ -80,14 +90,15 @@ export function ProductVariantsEditor({
     errors,
 }: ProductVariantsEditorProps) {
     const fieldId = useId();
-    const [label, setLabel] = useState(initialLabel ?? 'Ukuran');
+    const [label, setLabel] = useState(initialLabel ?? '');
     const [rows, setRows] = useState<Row[]>(() =>
-        initialVariants.length > 0
-            ? initialVariants.map(toRow)
-            : [newRow('S'), newRow('M'), newRow('L')],
+        initialVariants.length > 0 ? initialVariants.map(toRow) : [],
     );
+    const [draftName, setDraftName] = useState('');
+    const [draftError, setDraftError] = useState<string>();
 
     const names = rows.map((row) => row.name.trim().toLowerCase());
+    const presets = PRESETS_BY_LABEL[label.trim().toLowerCase()] ?? [];
     // For consignment only new variants are requested; existing ones show
     // what is left at the UP and are restocked there.
     const totalStock = rows
@@ -121,11 +132,27 @@ export function ProductVariantsEditor({
         }
     };
 
-    const addRow = () => {
+    const addDraft = () => {
+        const name = draftName.trim();
+
+        if (name === '') {
+            setDraftError('Ketik nama varian dulu, misalnya Cokelat atau 42.');
+
+            return;
+        }
+
+        if (names.includes(name.toLowerCase())) {
+            setDraftError(`Varian ${name} sudah ada.`);
+
+            return;
+        }
+
         setRows((current) => [
             ...current,
-            newRow('', current.at(-1)?.price ?? ''),
+            newRow(name.slice(0, 60), current.at(-1)?.price ?? ''),
         ]);
+        setDraftName('');
+        setDraftError(undefined);
     };
 
     const isExistingConsignment = (row: Row) =>
@@ -158,62 +185,135 @@ export function ProductVariantsEditor({
 
             {enabled && (
                 <>
-                    <div className="grid gap-1.5 md:max-w-xs">
+                    <div className="grid gap-1.5">
                         <Label
                             htmlFor={`${fieldId}-label`}
                             className="text-sm font-medium text-ink"
                         >
                             Nama Opsi
                         </Label>
-                        <Input
-                            id={`${fieldId}-label`}
-                            name="variant_label"
-                            value={label}
-                            onChange={(event) => setLabel(event.target.value)}
-                            required
-                            maxLength={40}
-                            placeholder="Ukuran, Rasa, atau Warna"
-                            aria-invalid={Boolean(errors.variant_label)}
-                        />
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <Input
+                                id={`${fieldId}-label`}
+                                name="variant_label"
+                                value={label}
+                                onChange={(event) =>
+                                    setLabel(event.target.value)
+                                }
+                                required
+                                maxLength={40}
+                                placeholder="Ketik sendiri, mis. Ukuran Sepatu"
+                                aria-invalid={Boolean(errors.variant_label)}
+                                className="sm:max-w-xs"
+                            />
+                            <div
+                                role="group"
+                                aria-label="Pilihan cepat nama opsi"
+                                className="flex flex-wrap gap-1.5"
+                            >
+                                {LABEL_SUGGESTIONS.map((suggestion) => (
+                                    <button
+                                        key={suggestion}
+                                        type="button"
+                                        onClick={() => setLabel(suggestion)}
+                                        aria-pressed={label === suggestion}
+                                        className={cn(
+                                            'inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none',
+                                            label === suggestion
+                                                ? 'bg-ink text-white'
+                                                : 'bg-canvas text-subtle hover:text-ink',
+                                        )}
+                                    >
+                                        {suggestion}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                         <InputError message={errors.variant_label} />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        {SIZE_PRESETS.map((preset) => {
-                            const active = names.includes(preset.toLowerCase());
-
-                            return (
-                                <button
-                                    key={preset}
-                                    type="button"
-                                    onClick={() => togglePreset(preset)}
-                                    aria-pressed={active}
-                                    className={cn(
-                                        'inline-flex h-8 min-w-8 items-center justify-center rounded-full px-3 text-xs font-bold transition-colors focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none',
-                                        active
-                                            ? 'bg-ink text-white'
-                                            : 'bg-canvas text-subtle hover:text-ink',
-                                    )}
-                                >
-                                    {preset}
-                                </button>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            onClick={addRow}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-line px-3 text-xs font-semibold text-subtle transition-colors hover:border-brand hover:text-brand focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none"
+                    <div className="grid gap-1.5">
+                        <Label
+                            htmlFor={`${fieldId}-draft`}
+                            className="text-sm font-medium text-ink"
                         >
-                            <Plus className="size-3.5" aria-hidden="true" />
-                            Tambah opsi
-                        </button>
+                            Tambah Varian
+                        </Label>
+                        <div className="flex gap-2 sm:max-w-md">
+                            <Input
+                                id={`${fieldId}-draft`}
+                                value={draftName}
+                                onChange={(event) => {
+                                    setDraftName(event.target.value);
+                                    setDraftError(undefined);
+                                }}
+                                onKeyDown={(event) => {
+                                    // Enter adds the variant instead of
+                                    // submitting the whole product form.
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        addDraft();
+                                    }
+                                }}
+                                maxLength={60}
+                                placeholder="Ketik nama varian, lalu Enter"
+                                aria-invalid={Boolean(draftError)}
+                                aria-describedby={`${fieldId}-draft-hint`}
+                            />
+                            <button
+                                type="button"
+                                onClick={addDraft}
+                                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none"
+                            >
+                                <Plus className="size-3.5" aria-hidden="true" />
+                                Tambah
+                            </button>
+                        </div>
+                        <p
+                            id={`${fieldId}-draft-hint`}
+                            className="text-xs text-subtle"
+                        >
+                            Bebas diisi apa saja, misalnya 38, Cokelat, atau
+                            Paket Hemat.
+                        </p>
+                        <InputError message={draftError} />
                     </div>
+
+                    {presets.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-semibold text-subtle">
+                                Saran {label.trim().toLowerCase()}:
+                            </span>
+                            {presets.map((preset) => {
+                                const active = names.includes(
+                                    preset.toLowerCase(),
+                                );
+
+                                return (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() => togglePreset(preset)}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            'inline-flex h-8 min-w-8 items-center justify-center rounded-full px-3 text-xs font-bold transition-colors focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none',
+                                            active
+                                                ? 'bg-ink text-white'
+                                                : 'bg-canvas text-subtle hover:text-ink',
+                                        )}
+                                    >
+                                        {preset}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     <div className="space-y-2.5">
                         {rows.length === 0 && (
                             <p className="rounded-[20px] bg-canvas px-4 py-3 text-[13px] font-medium text-subtle">
-                                Belum ada varian. Pilih ukuran di atas atau
-                                tambah opsi sendiri.
+                                Belum ada varian. Ketik nama varian di atas,
+                                lalu atur harga dan stoknya di sini.
                             </p>
                         )}
 
@@ -254,7 +354,7 @@ export function ProductVariantsEditor({
                                                 }
                                                 required
                                                 maxLength={60}
-                                                placeholder="Contoh: M"
+                                                placeholder="Nama varian"
                                                 className="bg-white font-bold"
                                                 aria-invalid={Boolean(
                                                     rowError('name'),
@@ -278,7 +378,7 @@ export function ProductVariantsEditor({
                                                     })
                                                 }
                                                 maxLength={64}
-                                                placeholder="HOD-NVY-M"
+                                                placeholder="Kode barang"
                                                 className="bg-white"
                                                 aria-invalid={Boolean(
                                                     rowError('sku'),

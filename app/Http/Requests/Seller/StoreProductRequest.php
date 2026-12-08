@@ -89,7 +89,9 @@ class StoreProductRequest extends FormRequest
                 'string',
                 'max:40',
             ],
-            'variants' => ['nullable', 'array', 'max:'.self::MAX_VARIANTS],
+            // An option name without any variant means the seller switched
+            // variants on and removed every row.
+            'variants' => ['nullable', 'required_with:variant_label', 'array', 'max:'.self::MAX_VARIANTS],
             'variants.*' => ['array'],
             'variants.*.id' => ['nullable', 'integer', 'min:1'],
             'variants.*.name' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
@@ -113,6 +115,7 @@ class StoreProductRequest extends FormRequest
         return [
             'variant_label.required' => 'Nama opsi varian wajib diisi, misalnya Ukuran atau Rasa.',
             'variant_label.max' => 'Nama opsi varian maksimal :max karakter.',
+            'variants.required_with' => 'Tambahkan minimal satu varian, atau matikan pilihan varian.',
             'variants.max' => 'Maksimal :max varian per produk.',
             'variants.*.name.required' => 'Nama varian wajib diisi.',
             'variants.*.name.max' => 'Nama varian maksimal :max karakter.',

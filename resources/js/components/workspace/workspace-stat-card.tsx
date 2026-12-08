@@ -10,10 +10,10 @@ export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger';
 
 const iconToneClasses: Record<StatTone, string> = {
     default: 'bg-canvas text-ink',
-    primary: 'bg-brand/10 text-brand',
-    success: 'bg-[#16A34A]/15 text-[#15803D]',
-    warning: 'bg-[#D97706]/15 text-[#92400E]',
-    danger: 'bg-danger/12 text-[#B91C1C]',
+    primary: 'bg-brand-soft text-brand',
+    success: 'bg-[#DCFCE7] text-[#166534]',
+    warning: 'bg-[#FEF3C7] text-[#92400E]',
+    danger: 'bg-[#FEE2E2] text-[#B91C1C]',
 };
 
 const gridColumnsMap = {
@@ -48,6 +48,8 @@ type WorkspaceStatCardProps = {
     icon?: LucideIcon | ReactNode;
     tone?: StatTone;
     href?: NonNullable<InertiaLinkProps['href']>;
+    /** Brand-filled card for the headline metric of a row. */
+    highlight?: boolean;
     className?: string;
 };
 
@@ -75,49 +77,72 @@ export function WorkspaceStatCard({
     icon,
     tone = 'default',
     href,
+    highlight = false,
     className,
 }: WorkspaceStatCardProps) {
     const content = (
         <div
             className={cn(
-                'flex h-full flex-col justify-between gap-3 rounded-[16px] border-0 bg-white p-5 transition-[background-color,box-shadow] duration-200',
+                'flex h-full items-center gap-3 rounded-[28px] p-4 pr-5 transition-colors duration-200',
+                highlight ? 'bg-brand text-white' : 'bg-white',
                 href &&
-                    'group hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                    (highlight
+                        ? 'group hover:bg-brand-strong'
+                        : 'group hover:bg-white/70'),
                 className,
             )}
         >
-            <div className="flex items-start justify-between gap-3">
-                <p className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+            {icon && (
+                <span
+                    className={cn(
+                        'flex size-11 shrink-0 items-center justify-center rounded-full',
+                        highlight
+                            ? 'bg-white/15 text-white'
+                            : iconToneClasses[tone],
+                    )}
+                >
+                    {renderStatIcon(icon)}
+                </span>
+            )}
+
+            <div className="min-w-0 flex-1">
+                <p
+                    className={cn(
+                        'truncate text-xs font-semibold',
+                        highlight ? 'text-brand-soft' : 'text-subtle',
+                    )}
+                >
                     {label}
                 </p>
-                {icon && (
-                    <span
-                        className={cn(
-                            'flex size-9 shrink-0 items-center justify-center rounded-[16px]',
-                            iconToneClasses[tone],
-                        )}
-                    >
-                        {renderStatIcon(icon)}
-                    </span>
-                )}
-            </div>
-
-            <div className="space-y-1">
-                <p className="font-heading text-2xl font-extrabold text-ink tabular-nums">
+                <p
+                    className={cn(
+                        'text-xl leading-tight font-extrabold tabular-nums',
+                        highlight ? 'text-white' : 'text-ink',
+                    )}
+                >
                     {value}
                 </p>
                 {hint && (
-                    <div className="flex items-center justify-between gap-2 text-xs text-subtle">
-                        <span className="line-clamp-2">{hint}</span>
-                        {href && (
-                            <ArrowUpRight
-                                className="size-3.5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                                aria-hidden="true"
-                            />
+                    <p
+                        className={cn(
+                            'mt-0.5 line-clamp-2 text-xs font-medium',
+                            highlight ? 'text-white/75' : 'text-subtle',
                         )}
-                    </div>
+                    >
+                        {hint}
+                    </p>
                 )}
             </div>
+
+            {href && (
+                <ArrowUpRight
+                    className={cn(
+                        'size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
+                        highlight ? 'text-white' : 'text-brand',
+                    )}
+                    aria-hidden="true"
+                />
+            )}
         </div>
     );
 
@@ -125,7 +150,7 @@ export function WorkspaceStatCard({
         return (
             <Link
                 href={href}
-                className="block rounded-[16px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                className="block rounded-[28px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
                 {content}
             </Link>

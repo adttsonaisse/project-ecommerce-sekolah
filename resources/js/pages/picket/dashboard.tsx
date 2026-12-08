@@ -155,6 +155,7 @@ export default function PicketDashboard({
 
             <WorkspaceStatGrid columns={4}>
                 <WorkspaceStatCard
+                    highlight
                     label="Status Laporan"
                     value={daily_report.status.label}
                     hint={isSubmitted ? 'Sudah dikirim' : 'Masih terbuka'}

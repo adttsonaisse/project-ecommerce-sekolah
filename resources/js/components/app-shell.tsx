@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import type { AppVariant } from '@/types';
@@ -22,7 +22,16 @@ export function AppShell({ children, variant = 'sidebar', className }: Props) {
     }
 
     return (
-        <SidebarProvider defaultOpen={isOpen} className={className}>
+        <SidebarProvider
+            defaultOpen={isOpen}
+            className={className}
+            style={
+                {
+                    '--sidebar-width': '260px',
+                    '--sidebar-width-icon': '4.25rem',
+                } as CSSProperties
+            }
+        >
             {children}
         </SidebarProvider>
     );

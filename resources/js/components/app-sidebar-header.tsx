@@ -51,7 +51,7 @@ const roleLabels: Record<string, string> = {
 };
 
 const userMenuClassName =
-    'w-60 rounded-[24px] border-0 bg-white/95 text-ink shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-white [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
+    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
 
 export function getSearchConfig(role: string | undefined, query: string) {
     if (role === 'buyer' || !role) {
@@ -173,8 +173,6 @@ export function AppSidebarHeader({
     const [search, setSearch] = useState('');
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const getInitials = useInitials();
-    const currentBreadcrumb = breadcrumbs[breadcrumbs.length - 1];
-    const title = currentBreadcrumb?.title ?? 'Dashboard';
     const role = auth.user?.role;
     const userRole = role ? roleLabels[role] : undefined;
     const query = search.trim();
@@ -190,63 +188,52 @@ export function AppSidebarHeader({
     };
 
     return (
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/60 bg-white/80 px-4 backdrop-blur-[20px] sm:px-6">
+        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 bg-canvas/90 px-4 py-3 backdrop-blur-sm sm:px-5 md:pt-5 md:pb-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-                <SidebarTrigger className="hidden size-10 rounded-[16px] text-subtle hover:bg-white hover:text-ink md:inline-flex" />
+                <SidebarTrigger className="hidden size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-ink md:inline-flex" />
 
                 <Button
                     type="button"
                     variant="outline"
                     onClick={toggleSidebar}
                     aria-label="Buka menu navigasi"
-                    className="h-10 gap-1.5 px-3 text-ink md:hidden"
+                    className="h-11 gap-1.5 border-transparent bg-white px-4 text-ink md:hidden"
                 >
                     <Menu className="size-4" aria-hidden="true" />
                     <span>Menu</span>
                 </Button>
 
-                <div className="min-w-0">
-                    {breadcrumbs.length > 1 ? (
-                        <div className="hidden sm:block">
-                            <Breadcrumbs breadcrumbs={breadcrumbs} />
-                        </div>
-                    ) : null}
-                    <p
-                        className={
-                            breadcrumbs.length > 1
-                                ? 'truncate font-heading text-sm font-extrabold text-ink sm:hidden'
-                                : 'truncate font-heading text-sm font-extrabold text-ink sm:text-base'
-                        }
-                    >
-                        {title}
-                    </p>
-                </div>
+                {breadcrumbs.length > 1 && (
+                    <div className="hidden min-w-0 sm:block">
+                        <Breadcrumbs breadcrumbs={breadcrumbs} />
+                    </div>
+                )}
 
                 {searchConfig && (
                     <form
                         onSubmit={submitSearch}
-                        className="group relative hidden w-full max-w-sm xl:ml-3 xl:block"
+                        className="group relative ml-auto hidden w-full max-w-[320px] xl:block"
                     >
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
+                            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle"
                             aria-hidden="true"
                         />
                         <Input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            className="h-10 rounded-[16px] border-line bg-white pr-4 pl-9 text-sm text-ink focus-visible:bg-canvas"
+                            className="h-11 rounded-full border-transparent bg-white pr-4 pl-10 text-sm text-ink focus-visible:border-brand focus-visible:bg-white"
                             placeholder={searchConfig.placeholder}
                             type="search"
                             aria-label={searchConfig.ariaLabel}
                         />
                         {query && (
-                            <div className="absolute top-11 z-30 hidden w-full rounded-[24px] border-0 bg-white/95 p-1.5 shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] group-focus-within:block">
+                            <div className="absolute top-13 z-30 hidden w-full rounded-[22px] border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-focus-within:block">
                                 {searchConfig.targets.map(
                                     ({ label, icon: Icon, href }) => (
                                         <Link
                                             key={label}
                                             href={href}
-                                            className="flex min-h-10 items-center gap-2 rounded-[16px] px-3 py-2 text-sm font-medium text-ink hover:bg-white hover:text-brand focus-visible:bg-white focus-visible:outline-none"
+                                            className="flex min-h-10 items-center gap-2 rounded-[14px] px-3 py-2 text-sm font-semibold text-ink hover:bg-canvas hover:text-brand focus-visible:bg-canvas focus-visible:outline-none"
                                         >
                                             <Icon
                                                 className="size-4"
@@ -274,7 +261,7 @@ export function AppSidebarHeader({
                                 variant="ghost"
                                 size="icon"
                                 aria-label={searchConfig.ariaLabel}
-                                className="rounded-full text-subtle hover:bg-white hover:text-ink xl:hidden"
+                                className="size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-ink xl:hidden"
                             >
                                 <Search className="size-5" aria-hidden="true" />
                             </Button>
@@ -354,7 +341,7 @@ export function AppSidebarHeader({
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="hidden text-ink hover:bg-white hover:text-brand md:inline-flex"
+                            className="hidden h-11 bg-white px-4 text-ink hover:bg-white hover:text-brand md:inline-flex"
                         >
                             <Link href={buyerOrdersIndex()}>Pesanan</Link>
                         </Button>
@@ -366,6 +353,7 @@ export function AppSidebarHeader({
                             emptyText="Kabar terbaru soal pesanan kamu akan muncul di sini."
                         >
                             <NotificationBellTrigger
+                                className="bg-white"
                                 count={unreadCount}
                                 ariaLabel="Notifikasi"
                             />
@@ -379,6 +367,7 @@ export function AppSidebarHeader({
                             ariaLabel="Notifikasi"
                         >
                             <NotificationBellTrigger
+                                className="bg-white"
                                 count={unreadCount}
                                 ariaLabel="Notifikasi"
                             />
@@ -390,7 +379,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-subtle hover:bg-white hover:text-brand sm:inline-flex"
+                                    className="hidden size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-brand sm:inline-flex"
                                     aria-label="Panduan Penjual"
                                 >
                                     <CircleHelp
@@ -418,7 +407,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="hidden text-ink hover:bg-white hover:text-brand md:inline-flex"
+                                    className="hidden h-11 bg-white px-4 text-ink hover:bg-white hover:text-brand md:inline-flex"
                                 >
                                     Bantuan
                                 </Button>
@@ -459,6 +448,7 @@ export function AppSidebarHeader({
                             ariaLabel={`Notifikasi ${userRole || 'Admin'}`}
                         >
                             <NotificationBellTrigger
+                                className="bg-white"
                                 count={unreadCount}
                                 ariaLabel={`Notifikasi ${userRole || 'Admin'}`}
                             />
@@ -470,7 +460,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-subtle hover:bg-white hover:text-brand sm:inline-flex"
+                                    className="hidden size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-brand sm:inline-flex"
                                     aria-label={`Panduan ${userRole}`}
                                 >
                                     <CircleHelp
@@ -501,6 +491,7 @@ export function AppSidebarHeader({
                             ariaLabel={`Notifikasi ${userRole}`}
                         >
                             <NotificationBellTrigger
+                                className="bg-white"
                                 count={unreadCount}
                                 ariaLabel={`Notifikasi ${userRole}`}
                             />
@@ -512,7 +503,7 @@ export function AppSidebarHeader({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="hidden rounded-full text-subtle hover:bg-white hover:text-brand sm:inline-flex"
+                                    className="hidden size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-brand sm:inline-flex"
                                     aria-label="Panduan Petugas Piket"
                                 >
                                     <CircleHelp
@@ -554,19 +545,19 @@ export function AppSidebarHeader({
                             <Button
                                 type="button"
                                 variant="ghost"
-                                className="h-11 gap-2 rounded-[16px] px-2 text-ink hover:bg-white aria-expanded:bg-white"
+                                className="h-11 gap-2 rounded-full bg-white py-1 pr-1 pl-1 text-ink hover:bg-white aria-expanded:ring-2 aria-expanded:ring-brand/20 md:pr-3"
                             >
-                                <Avatar className="size-8 overflow-hidden rounded-full border border-line">
+                                <Avatar className="size-9 overflow-hidden rounded-full">
                                     <AvatarImage
                                         src={auth.user.avatar}
                                         alt={auth.user.name}
                                     />
-                                    <AvatarFallback className="rounded-full bg-brand/10 text-xs font-semibold text-brand">
+                                    <AvatarFallback className="rounded-full bg-[#FDE68A] text-xs font-extrabold text-[#92400E]">
                                         {getInitials(auth.user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <span className="hidden min-w-0 flex-col items-start md:flex">
-                                    <span className="max-w-36 truncate text-sm leading-none font-semibold text-ink">
+                                    <span className="max-w-36 truncate text-sm leading-none font-bold text-ink">
                                         {auth.user.name}
                                     </span>
                                     {userRole && (

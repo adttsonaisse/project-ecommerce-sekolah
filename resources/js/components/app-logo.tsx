@@ -28,7 +28,7 @@ export default function AppLogo({
             >
                 <span
                     className={cn(
-                        'truncate font-heading text-xl leading-tight font-extrabold tracking-[-0.02em]',
+                        'truncate font-heading text-xl leading-tight font-extrabold',
                         isDark ? 'text-white' : 'text-ink',
                     )}
                 >

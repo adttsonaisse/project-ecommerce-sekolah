@@ -27,7 +27,7 @@ export function WorkspaceHeader({
     return (
         <header
             className={cn(
-                'flex flex-col gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end sm:justify-between',
+                'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between',
                 className,
             )}
         >
@@ -36,7 +36,7 @@ export function WorkspaceHeader({
                     <div className="pb-1">
                         <Link
                             href={backHref}
-                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[16px] px-2 text-sm font-medium text-brand-strong transition-colors hover:bg-white hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
+                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-bold text-brand transition-colors hover:bg-white hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                         >
                             <ArrowLeft className="size-4" aria-hidden="true" />
                             <span>{backLabel}</span>
@@ -45,14 +45,14 @@ export function WorkspaceHeader({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-[1.75rem]">
+                    <h1 className="text-2xl font-extrabold text-ink sm:text-[26px] sm:leading-tight">
                         {title}
                     </h1>
                     {badge}
                 </div>
 
                 {description && (
-                    <p className="max-w-2xl text-sm leading-relaxed text-subtle">
+                    <p className="max-w-2xl text-sm leading-relaxed font-medium text-subtle">
                         {description}
                     </p>
                 )}

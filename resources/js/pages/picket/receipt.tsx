@@ -123,7 +123,7 @@ export default function PicketReceipt({ sale }: Props) {
                             <p className="text-xs font-semibold tracking-wider text-subtle uppercase">
                                 SmeCart POS
                             </p>
-                            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink">
+                            <h2 className="mt-1 text-xl font-extrabold text-ink">
                                 {sale.up_jurusan.name}
                             </h2>
                             <p className="mt-1 text-sm text-subtle">

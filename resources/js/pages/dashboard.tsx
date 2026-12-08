@@ -116,7 +116,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                 />
 
                 <WorkspaceStatGrid columns={4}>
-                    {data.stats.map((stat) => (
+                    {data.stats.map((stat, index) => (
                         <WorkspaceStatCard
                             key={stat.label}
                             label={stat.label}
@@ -124,6 +124,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                             hint={stat.context}
                             icon={iconMap[stat.icon]}
                             tone={toneMap[stat.tone]}
+                            highlight={index === 0}
                         />
                     ))}
                 </WorkspaceStatGrid>

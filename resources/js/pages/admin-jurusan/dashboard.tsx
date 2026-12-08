@@ -97,6 +97,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
 
             <WorkspaceStatGrid columns={4}>
                 <WorkspaceStatCard
+                    highlight
                     label="Penjualan UP Hari Ini"
                     value={formatRupiah(dashboard.today_sales)}
                     hint="Omzet gross dan komisi titipan"

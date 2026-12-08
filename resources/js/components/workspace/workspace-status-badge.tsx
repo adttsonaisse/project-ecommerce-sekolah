@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 export type StatusTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 const toneClasses: Record<StatusTone, string> = {
-    info: 'bg-brand/10 text-brand-strong',
-    success: 'bg-[#16A34A]/15 text-[#15803D]',
-    warning: 'bg-[#D97706]/15 text-[#92400E]',
-    danger: 'bg-danger/12 text-[#B91C1C]',
-    neutral: 'bg-line text-ink',
+    info: 'bg-brand-soft text-brand-strong',
+    success: 'bg-[#DCFCE7] text-[#166534]',
+    warning: 'bg-[#FEF3C7] text-[#92400E]',
+    danger: 'bg-[#FEE2E2] text-[#B91C1C]',
+    neutral: 'bg-[#F1F5F9] text-[#334155]',
 };
 
 const statusToneMap: Record<string, StatusTone> = {
@@ -100,7 +100,7 @@ export function WorkspaceStatusBadge({
         <Badge
             variant="ghost"
             className={cn(
-                'rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] uppercase',
+                'rounded-full px-3 py-1 text-xs font-bold',
                 toneClasses[resolvedTone],
                 className,
             )}

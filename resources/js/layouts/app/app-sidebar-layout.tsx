@@ -23,7 +23,7 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="overflow-x-hidden">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div className={cn('flex-1', showBottomNav && 'pb-20 md:pb-0')}>
+                <div className={cn('flex-1', showBottomNav && 'pb-24 md:pb-0')}>
                     {children}
                 </div>
             </AppContent>

@@ -584,7 +584,7 @@ export default function AdminUsersIndex({
                         aria-selected={isStudentTab}
                         onClick={() => switchTab('student')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors',
                             isStudentTab
                                 ? 'bg-brand text-white'
                                 : 'bg-white text-ink hover:bg-line',
@@ -609,7 +609,7 @@ export default function AdminUsersIndex({
                         aria-selected={isTeacherTab}
                         onClick={() => switchTab('teacher')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors',
                             isTeacherTab
                                 ? 'bg-brand text-white'
                                 : 'bg-white text-ink hover:bg-line',
@@ -634,7 +634,7 @@ export default function AdminUsersIndex({
                         aria-selected={isStaffTab}
                         onClick={() => switchTab('staff')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors',
                             isStaffTab
                                 ? 'bg-brand text-white'
                                 : 'bg-white text-ink hover:bg-line',

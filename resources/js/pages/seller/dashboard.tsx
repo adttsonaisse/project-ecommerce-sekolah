@@ -181,7 +181,7 @@ export default function SellerDashboard({
             />
 
             <WorkspaceStatGrid columns={4}>
-                {data.stats.map((stat) => {
+                {data.stats.map((stat, index) => {
                     const Icon = iconMap[stat.icon];
 
                     return (
@@ -192,13 +192,14 @@ export default function SellerDashboard({
                             hint={stat.context}
                             icon={<Icon className="size-4" />}
                             tone={workspaceToneMap[stat.tone]}
+                            highlight={index === 0}
                         />
                     );
                 })}
             </WorkspaceStatGrid>
 
             <section className="space-y-3">
-                <h2 className="font-heading text-base font-extrabold text-ink">
+                <h2 className="text-base font-extrabold text-ink">
                     Status Pesanan Aktif
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -207,12 +208,12 @@ export default function SellerDashboard({
                             key={item.key}
                             href={sellerOrdersIndex()}
                             aria-label={`Lihat pesanan ${item.label}`}
-                            className="rounded-[24px] bg-white p-4 transition-all duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]"
+                            className="rounded-[28px] bg-white p-5 transition-colors hover:bg-white/70"
                         >
                             <p className="text-sm font-medium text-subtle">
                                 {item.label}
                             </p>
-                            <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-ink tabular-nums">
+                            <p className="mt-2 text-2xl font-extrabold text-ink tabular-nums">
                                 {item.value}
                             </p>
                             <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">

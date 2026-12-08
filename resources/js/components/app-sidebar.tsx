@@ -26,7 +26,6 @@ import {
     SidebarFooter,
     SidebarGroup,
     SidebarGroupContent,
-    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
@@ -101,62 +100,74 @@ export function AppSidebar() {
         return acc;
     }, []);
 
+    const roleSubtitle = role
+        ? (roleSubtitleMap[role] ?? 'Portal Sekolah')
+        : 'Portal Sekolah';
+    const settingsActive = isCurrentOrParentUrl(edit());
+
+    const badgeFor = (item: NavItem): number => {
+        if (role !== 'buyer' && role !== 'seller') {
+            return 0;
+        }
+
+        if (item.title === 'Keranjang') {
+            return Number(buyerHeader?.cartItemsCount ?? 0);
+        }
+
+        if (item.title === 'Chat' || item.title === 'Chat Pembeli') {
+            return chatUnreadCount;
+        }
+
+        return 0;
+    };
+
     return (
         <Sidebar
             collapsible="icon"
-            variant="sidebar"
-            className="border-r border-line/70 bg-white text-ink"
+            variant="floating"
+            className="text-white md:p-5 md:pr-0 md:group-data-[collapsible=icon]:p-2 md:group-data-[collapsible=icon]:pr-0 [&>[data-sidebar=sidebar]]:rounded-[36px] [&>[data-sidebar=sidebar]]:shadow-none [&>[data-sidebar=sidebar]]:ring-0 md:group-data-[collapsible=icon]:[&>[data-sidebar=sidebar]]:rounded-[28px]"
             style={
                 {
-                    '--sidebar': '#EEF0F3',
-                    '--sidebar-foreground': '#0F172A',
-                    '--sidebar-accent': '#E2E8F0',
-                    '--sidebar-accent-foreground': '#0F172A',
-                    '--sidebar-border': '#E2E8F0',
+                    '--sidebar': '#0F172A',
+                    '--sidebar-foreground': '#FFFFFF',
+                    '--sidebar-accent': 'rgba(255,255,255,0.08)',
+                    '--sidebar-accent-foreground': '#FFFFFF',
+                    '--sidebar-border': '#1E293B',
                     '--sidebar-primary': '#4F46E5',
                     '--sidebar-primary-foreground': '#ffffff',
                     '--sidebar-ring': '#4F46E5',
                 } as CSSProperties
             }
         >
-            <SidebarHeader className="border-b border-line/60 px-3 py-3.5">
+            <SidebarHeader className="px-4 pt-7 pb-5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pt-4">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="h-auto rounded-[16px] px-2 py-1.5 text-ink group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-[state=open]:bg-line"
+                            className="h-auto rounded-full px-2.5 py-1 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-white/8"
                         >
                             <Link href={dashboardHref} prefetch>
-                                <AppLogo
-                                    variant="light"
-                                    subtitle={
-                                        role
-                                            ? (roleSubtitleMap[role] ??
-                                              'Portal Sekolah')
-                                            : 'Portal Sekolah'
-                                    }
-                                />
+                                <AppLogo variant="dark" />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="px-2.5 py-3">
+            <SidebarContent className="px-4 group-data-[collapsible=icon]:px-2">
                 {groupedItems.map((group) => (
                     <SidebarGroup
                         key={group.label}
+                        aria-label={group.label}
                         className="p-0 pb-3 last:pb-0"
                     >
-                        <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase group-data-[collapsible=icon]:hidden">
-                            {group.label}
-                        </SidebarGroupLabel>
                         <SidebarGroupContent>
-                            <SidebarMenu className="gap-1">
+                            <SidebarMenu className="gap-1.5">
                                 {group.items.map((item) => {
                                     const href = toUrl(item.href);
                                     const isActive = href === activeHref;
+                                    const badge = badgeFor(item);
 
                                     return (
                                         <SidebarMenuItem key={item.title}>
@@ -167,12 +178,7 @@ export function AppSidebar() {
                                                     children: item.title,
                                                     ...darkTooltip,
                                                 }}
-                                                className={cn(
-                                                    'relative h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] transition-colors duration-150',
-                                                    'hover:bg-line/70 hover:text-ink',
-                                                    'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!',
-                                                    'data-active:bg-canvas data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)] data-active:hover:bg-canvas',
-                                                )}
+                                                className={navButtonClass}
                                             >
                                                 <Link
                                                     href={item.href}
@@ -184,52 +190,22 @@ export function AppSidebar() {
                                                             : undefined
                                                     }
                                                 >
-                                                    {isActive && (
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-brand"
-                                                        />
-                                                    )}
                                                     {item.icon && (
                                                         <item.icon
-                                                            className={cn(
-                                                                'size-4.5 shrink-0',
-                                                                isActive
-                                                                    ? 'text-brand'
-                                                                    : 'text-subtle',
-                                                            )}
+                                                            className="size-[18px] shrink-0"
                                                             aria-hidden="true"
                                                         />
                                                     )}
-                                                    <span className="group-data-[collapsible=icon]:hidden">
+                                                    <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">
                                                         {item.title}
                                                     </span>
-                                                    {(role === 'buyer' ||
-                                                        role === 'seller') &&
-                                                        item.title ===
-                                                            'Keranjang' &&
-                                                        Boolean(
-                                                            buyerHeader?.cartItemsCount,
-                                                        ) && (
-                                                            <span className="ml-auto rounded-full bg-brand/12 px-2 py-0.5 text-xs font-semibold text-brand tabular-nums group-data-[collapsible=icon]:hidden">
-                                                                {
-                                                                    buyerHeader?.cartItemsCount
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    {(role === 'buyer' ||
-                                                        role === 'seller') &&
-                                                        (item.title ===
-                                                            'Chat' ||
-                                                            item.title ===
-                                                                'Chat Pembeli') &&
-                                                        chatUnreadCount > 0 && (
-                                                            <span className="ml-auto rounded-full bg-brand/12 px-2 py-0.5 text-xs font-semibold text-brand tabular-nums group-data-[collapsible=icon]:hidden">
-                                                                {
-                                                                    chatUnreadCount
-                                                                }
-                                                            </span>
-                                                        )}
+                                                    {badge > 0 && (
+                                                        <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white tabular-nums group-data-[collapsible=icon]:hidden">
+                                                            {badge > 99
+                                                                ? '99+'
+                                                                : badge}
+                                                        </span>
+                                                    )}
                                                 </Link>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>
@@ -239,12 +215,85 @@ export function AppSidebar() {
                         </SidebarGroupContent>
                     </SidebarGroup>
                 ))}
+
+                {auth.user && (
+                    <SidebarGroup className="p-0">
+                        <SidebarGroupContent>
+                            <SidebarMenu>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton
+                                        asChild
+                                        isActive={settingsActive}
+                                        tooltip={{
+                                            children: 'Pengaturan',
+                                            ...darkTooltip,
+                                        }}
+                                        className={navButtonClass}
+                                    >
+                                        <Link
+                                            href={edit()}
+                                            prefetch
+                                            aria-label="Pengaturan"
+                                            aria-current={
+                                                settingsActive
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                        >
+                                            <Settings
+                                                className="size-[18px] shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="group-data-[collapsible=icon]:hidden">
+                                                Pengaturan
+                                            </span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </SidebarMenu>
+                        </SidebarGroupContent>
+                    </SidebarGroup>
+                )}
             </SidebarContent>
 
             {auth.user && (
-                <SidebarFooter className="border-t border-line/60 px-2.5 py-3">
-                    <SidebarMenu className="gap-1">
-                        {role === 'seller' && (
+                <SidebarFooter className="p-4 pb-5 group-data-[collapsible=icon]:p-2">
+                    <div className="flex flex-col gap-2.5 rounded-[28px] bg-[#1E293B] p-[18px] group-data-[collapsible=icon]:hidden">
+                        <div className="min-w-0">
+                            <p className="truncate text-[13px] font-bold text-white">
+                                {auth.user.name}
+                            </p>
+                            <p className="truncate text-xs font-medium text-[#94A3B8]">
+                                {roleSubtitle}
+                            </p>
+                        </div>
+                        {role === 'seller' ? (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(enterShoppingMode().url)
+                                }
+                                className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-strong focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                            >
+                                <ShoppingBag
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                Mode Belanja
+                            </button>
+                        ) : (
+                            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white">
+                                <span
+                                    className="size-1.5 rounded-full bg-white"
+                                    aria-hidden="true"
+                                />
+                                Aktif
+                            </span>
+                        )}
+                    </div>
+
+                    {role === 'seller' && (
+                        <SidebarMenu className="hidden group-data-[collapsible=icon]:flex">
                             <SidebarMenuItem>
                                 <SidebarMenuButton
                                     asChild
@@ -252,7 +301,7 @@ export function AppSidebar() {
                                         children: 'Mode Belanja',
                                         ...darkTooltip,
                                     }}
-                                    className="h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink"
+                                    className={navButtonClass}
                                 >
                                     <button
                                         type="button"
@@ -262,48 +311,26 @@ export function AppSidebar() {
                                         }
                                     >
                                         <ShoppingBag
-                                            className="size-4.5 shrink-0 text-brand"
+                                            className="size-[18px] shrink-0"
                                             aria-hidden="true"
                                         />
-                                        <span className="group-data-[collapsible=icon]:hidden">
-                                            Mode Belanja
-                                        </span>
                                     </button>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
-                        )}
-
-                        <SidebarMenuItem>
-                            <SidebarMenuButton
-                                asChild
-                                isActive={isCurrentOrParentUrl(edit())}
-                                tooltip={{
-                                    children: 'Pengaturan',
-                                    ...darkTooltip,
-                                }}
-                                className="relative h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-active:bg-canvas data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-                            >
-                                <Link
-                                    href={edit()}
-                                    prefetch
-                                    aria-label="Pengaturan"
-                                >
-                                    <Settings
-                                        className="size-4.5 shrink-0 text-subtle"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="group-data-[collapsible=icon]:hidden">
-                                        Pengaturan
-                                    </span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
+                        </SidebarMenu>
+                    )}
                 </SidebarFooter>
             )}
         </Sidebar>
     );
 }
+
+const navButtonClass = cn(
+    'h-11 gap-3 rounded-full px-4 text-sm font-medium text-[#CBD5E1] transition-colors duration-150 [&>svg]:text-[#94A3B8]',
+    'hover:bg-white/8 hover:text-white',
+    'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!',
+    'data-active:bg-white data-active:font-bold data-active:text-ink data-active:hover:bg-white data-active:hover:text-ink data-active:[&>svg]:text-ink',
+);
 
 function getMainNavItems(
     role: string | undefined,

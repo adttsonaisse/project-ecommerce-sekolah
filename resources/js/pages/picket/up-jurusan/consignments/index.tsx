@@ -336,7 +336,7 @@ export default function PicketUpJurusanConsignments({
                                             'flex flex-col overflow-hidden rounded-[24px] bg-white transition-all duration-200',
                                             isInCart
                                                 ? 'ring-2 ring-brand'
-                                                : 'hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]',
+                                                : 'hover:bg-white/70',
                                         )}
                                     >
                                         <div className="flex flex-1 flex-col gap-3 p-4">

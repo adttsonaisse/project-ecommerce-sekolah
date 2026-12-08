@@ -207,3 +207,36 @@ test('guest detail payload carries no eligibility to review', function () {
             ->where('product.has_purchased', false)
             ->where('product.my_review', null));
 });
+
+test('product detail exposes the approved rating distribution', function () {
+    [, $product] = reviewSetup();
+
+    $reviews = [
+        [5, ReviewStatus::Approved],
+        [5, ReviewStatus::Approved],
+        [4, ReviewStatus::Approved],
+        [1, ReviewStatus::Pending],
+    ];
+
+    foreach ($reviews as [$rating, $status]) {
+        Review::query()->create([
+            'product_id' => $product->id,
+            'user_id' => User::factory()->create(['role' => UserRole::Buyer])->id,
+            'rating' => $rating,
+            'status' => $status,
+        ]);
+    }
+
+    $this->get(route('catalog.show', $product))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('catalog/show')
+            ->where('product.rating_distribution', [
+                ['star' => 5, 'count' => 2],
+                ['star' => 4, 'count' => 1],
+                ['star' => 3, 'count' => 0],
+                ['star' => 2, 'count' => 0],
+                ['star' => 1, 'count' => 0],
+            ]),
+        );
+});

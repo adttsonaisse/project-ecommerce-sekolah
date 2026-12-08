@@ -125,6 +125,17 @@ class BuyerProductDetailController extends Controller
             ->values()
             ->all();
 
+        $ratingCounts = Review::query()
+            ->where('product_id', $product->id)
+            ->where('status', ReviewStatus::Approved)
+            ->selectRaw('rating, COUNT(*) as aggregate')
+            ->groupBy('rating')
+            ->pluck('aggregate', 'rating');
+
+        $ratingDistribution = collect([5, 4, 3, 2, 1])
+            ->map(fn (int $star): array => ['star' => $star, 'count' => (int) ($ratingCounts[$star] ?? 0)])
+            ->all();
+
         $showOriginal = $product->original_price !== null && $product->original_price > $product->price;
 
         return Inertia::render('catalog/show', [
@@ -165,6 +176,7 @@ class BuyerProductDetailController extends Controller
                 'sold_count' => $soldCount,
                 'is_wishlisted' => $isWishlisted,
                 'reviews' => $reviews,
+                'rating_distribution' => $ratingDistribution,
                 'my_review' => $myReview,
                 'can_review' => $canReview,
                 'has_purchased' => $hasCompletedPurchase,

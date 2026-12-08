@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\PaymentStatus;
 use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -256,3 +259,48 @@ test('non seller users cannot access inventory', function (UserRole $role) {
     UserRole::Buyer,
     UserRole::PicketOfficer,
 ]);
+
+test('inventory exposes stock value, sales velocity, restock suggestions and today movements', function () {
+    $this->travelTo('2026-06-21 10:00:00');
+
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $buyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $category = Category::factory()->create();
+    $low = Product::factory()->for($seller, 'seller')->for($category)->approved()->create([
+        'name' => 'Roti Coklat',
+        'stock' => 3,
+        'price' => 5_000,
+    ]);
+    Product::factory()->for($seller, 'seller')->for($category)->approved()->create([
+        'name' => 'Pulpen',
+        'stock' => 20,
+        'price' => 2_000,
+    ]);
+
+    $order = Order::factory()->for($buyer)->create();
+    OrderItem::factory()->for($order)->for($low)->create([
+        'product_name' => 'Roti Coklat',
+        'payment_status' => PaymentStatus::Paid->value,
+        'quantity' => 14,
+        'created_at' => '2026-06-21 08:00:00',
+    ]);
+
+    $this->actingAs($seller)
+        ->get(route('seller.inventory.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.stock_value', 3 * 5_000 + 20 * 2_000)
+            ->where('summary.sold_today', 14)
+            ->where('summary.threshold', Product::LOW_STOCK_THRESHOLD)
+            ->has('restock', 1)
+            ->where('restock.0.name', 'Roti Coklat')
+            ->where('restock.0.suggested', Product::LOW_STOCK_THRESHOLD * 2 - 3)
+            ->has('movements', 1)
+            ->where('movements.0.label', 'Roti Coklat terjual online')
+            ->where('movements.0.quantity', -14)
+            ->where('movements.0.time', '08:00')
+            ->has('products.data', 2)
+            ->where('products.data', fn ($products) => collect($products)
+                ->firstWhere('name', 'Roti Coklat')['sold_per_day'] == 1),
+        );
+});

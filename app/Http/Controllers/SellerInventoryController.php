@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
 use App\Enums\ProductSalesMethod;
+use App\Enums\StockMovementSource;
 use App\Http\Requests\Seller\UpdateInventoryRequest;
+use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,8 +70,24 @@ class SellerInventoryController extends Controller
             ->whereRaw(Product::REAL_STOCK_EXPRESSION.' = 0')
             ->count();
 
+        $restockProducts = Product::query()
+            ->withRealStock()
+            ->where('seller_id', $seller->id)
+            ->where('sales_method', '!=', ProductSalesMethod::UpJurusan)
+            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
+            ->orderByRaw(Product::REAL_STOCK_EXPRESSION.' asc')
+            ->limit(4)
+            ->get();
+        $soldPerDay = $this->soldPerDay(
+            $products->getCollection()->pluck('id')->merge($restockProducts->pluck('id'))->unique()->values()->all(),
+        );
+        $stockValue = (int) Product::query()
+            ->withRealStock()
+            ->where('seller_id', $seller->id)
+            ->sum(DB::raw(Product::REAL_STOCK_EXPRESSION.' * products.price'));
+
         return Inertia::render('seller/inventory/index', [
-            'products' => $products->through(function (Product $product) {
+            'products' => $products->through(function (Product $product) use ($soldPerDay) {
                 $realStock = (int) $product->getAttribute('real_stock');
 
                 return [
@@ -87,13 +107,31 @@ class SellerInventoryController extends Controller
                     ],
                     'is_low_stock' => $realStock > 0 && $realStock <= Product::LOW_STOCK_THRESHOLD,
                     'is_out_of_stock' => $realStock === 0,
+                    'is_consigned' => $product->usesConsignmentStock(),
+                    'price' => $product->price,
+                    'sold_per_day' => $soldPerDay[$product->id] ?? 0.0,
                 ];
             }),
             'summary' => [
                 'total' => $totalProducts,
                 'low_stock' => $lowStockCount,
                 'out_of_stock' => $outOfStockCount,
+                'stock_value' => $stockValue,
+                'sold_today' => $this->soldToday($seller),
+                'threshold' => Product::LOW_STOCK_THRESHOLD,
             ],
+            'restock' => $restockProducts->map(function (Product $product) use ($soldPerDay): array {
+                $realStock = (int) $product->getAttribute('real_stock');
+                $weekly = (int) ceil(($soldPerDay[$product->id] ?? 0) * 7);
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'stock' => $realStock,
+                    'suggested' => max(Product::LOW_STOCK_THRESHOLD * 2 - $realStock, $weekly - $realStock, 1),
+                ];
+            })->all(),
+            'movements' => $this->movementsToday($seller),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'stock' => $validated['stock'] ?? '',
@@ -125,5 +163,116 @@ class SellerInventoryController extends Controller
 
         return to_route('seller.inventory.index')
             ->with('success', 'Stok produk berhasil diperbarui.');
+    }
+
+    /**
+     * Average units sold per day over the last 14 days (online paid + POS).
+     *
+     * @param  array<int, int>  $productIds
+     * @return array<int, float>
+     */
+    private function soldPerDay(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        $since = now()->subDays(13)->startOfDay();
+
+        $online = OrderItem::query()
+            ->whereIn('product_id', $productIds)
+            ->where('payment_status', PaymentStatus::Paid)
+            ->where('created_at', '>=', $since)
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity) as total')
+            ->pluck('total', 'product_id');
+        $pos = UpJurusanStockMovement::query()
+            ->whereIn('product_id', $productIds)
+            ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
+            ->where('created_at', '>=', $since)
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity) as total')
+            ->pluck('total', 'product_id');
+
+        return collect($productIds)
+            ->mapWithKeys(fn (int $id): array => [
+                $id => round(((int) ($online[$id] ?? 0) + (int) ($pos[$id] ?? 0)) / 14, 1),
+            ])
+            ->all();
+    }
+
+    private function soldToday(User $seller): int
+    {
+        $start = now()->startOfDay();
+
+        $online = (int) OrderItem::query()
+            ->whereHas('product', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('payment_status', PaymentStatus::Paid)
+            ->where('created_at', '>=', $start)
+            ->sum('quantity');
+        $pos = (int) UpJurusanStockMovement::query()
+            ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
+            ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $start)
+            ->sum('quantity');
+
+        return $online + $pos;
+    }
+
+    /**
+     * Today's stock-affecting events: paid online sales and consignment movements.
+     *
+     * @return array<int, array{id: string, label: string, time: string, quantity: int}>
+     */
+    private function movementsToday(User $seller): array
+    {
+        $start = now()->startOfDay();
+
+        $online = OrderItem::query()
+            ->whereHas('product', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('payment_status', PaymentStatus::Paid)
+            ->where('created_at', '>=', $start)
+            ->latest()
+            ->limit(6)
+            ->get(['id', 'product_name', 'quantity', 'created_at'])
+            ->map(fn (OrderItem $item): array => [
+                'id' => 'online-'.$item->id,
+                'label' => $item->product_name.' terjual online',
+                'at' => $item->created_at,
+                'quantity' => -$item->quantity,
+            ]);
+        $consignment = UpJurusanStockMovement::query()
+            ->with('consignment.product:id,name')
+            ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $start)
+            ->latest()
+            ->limit(6)
+            ->get()
+            ->map(fn (UpJurusanStockMovement $movement): array => [
+                'id' => 'consignment-'.$movement->id,
+                'label' => ($movement->consignment?->product->name ?? 'Produk titipan').' · '.match (true) {
+                    $movement->type === 'in' => 'masuk',
+                    $movement->source === StockMovementSource::PosSale => 'terjual (POS)',
+                    $movement->source === StockMovementSource::OnlineOrder => 'terjual online',
+                    default => 'koreksi',
+                },
+                'at' => $movement->created_at,
+                'quantity' => $movement->type === 'in' ? $movement->quantity : -$movement->quantity,
+            ]);
+
+        return collect($online->all())
+            ->merge($consignment->all())
+            ->sortByDesc('at')
+            ->take(6)
+            ->map(fn (array $row): array => [
+                'id' => $row['id'],
+                'label' => $row['label'],
+                'time' => $row['at']?->format('H:i') ?? '',
+                'quantity' => (int) $row['quantity'],
+            ])
+            ->values()
+            ->all();
     }
 }

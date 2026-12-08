@@ -1,12 +1,18 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
-    ArrowUpDown,
+    ArrowDownLeft,
+    ArrowUpRight,
     Boxes,
-    PackageCheck,
+    PackageX,
+    Plus,
     Search,
+    ShoppingBag,
+    Truck,
+    Wallet,
+    X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,36 +26,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
     WorkspaceEmptyState,
-    WorkspaceFilterBar,
     WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspacePage,
     WorkspacePagination,
-    WorkspaceSection,
-    WorkspaceStatCard,
-    WorkspaceStatGrid,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import {
@@ -59,6 +43,7 @@ import {
 import { create as sellerProductsCreate } from '@/routes/seller/products';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+type StockFilter = '' | 'low' | 'out';
 
 type InventoryProduct = {
     id: number;
@@ -70,6 +55,23 @@ type InventoryProduct = {
     category: { id: number; name: string; slug: string };
     is_low_stock: boolean;
     is_out_of_stock: boolean;
+    is_consigned: boolean;
+    price: number;
+    sold_per_day: number;
+};
+
+type RestockItem = {
+    id: number;
+    name: string;
+    stock: number;
+    suggested: number;
+};
+
+type Movement = {
+    id: string;
+    label: string;
+    time: string;
+    quantity: number;
 };
 
 type InventoryProps = {
@@ -83,111 +85,133 @@ type InventoryProps = {
         prev_page_url: string | null;
         next_page_url: string | null;
     };
-    summary: { total: number; low_stock: number; out_of_stock: number };
+    summary: {
+        total: number;
+        low_stock: number;
+        out_of_stock: number;
+        stock_value: number;
+        sold_today: number;
+        threshold: number;
+    };
+    restock: RestockItem[];
+    movements: Movement[];
     filters: { q: string; stock: string };
 };
 
-type SortKey = 'name' | 'stock' | 'status';
-type SortOrder = 'asc' | 'desc';
+const TONE = {
+    out: '#DC2626',
+    low: '#D97706',
+    ok: '#4F46E5',
+} as const;
+
+function shortRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
+    }
+
+    if (value >= 1_000) {
+        return `Rp ${(value / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
+    }
+
+    return `Rp ${value.toLocaleString('id-ID')}`;
+}
+
+function toneOf(product: InventoryProduct): keyof typeof TONE {
+    if (product.is_out_of_stock) {
+        return 'out';
+    }
+
+    return product.is_low_stock ? 'low' : 'ok';
+}
+
+function runsOut(product: InventoryProduct): string {
+    if (product.is_out_of_stock) {
+        return 'Habis';
+    }
+
+    if (product.sold_per_day <= 0) {
+        return '—';
+    }
+
+    const days = Math.floor(product.stock / product.sold_per_day);
+
+    if (days < 1) {
+        return 'Hari ini';
+    }
+
+    if (days === 1) {
+        return 'Besok';
+    }
+
+    return days > 30 ? '> 30 hari' : `${days} hari`;
+}
 
 export default function SellerInventoryIndex({
     products,
     summary,
+    restock,
+    movements,
     filters,
 }: InventoryProps) {
     const { flash } = usePage().props as {
         flash: { success?: string; error?: string };
     };
-    const [q, setQ] = useState(filters.q);
-    const [stockFilter, setStockFilter] = useState(filters.stock || '');
+    const [q, setQ] = useState(filters.q ?? '');
+    const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
+    const searchRef = useRef<HTMLInputElement>(null);
     const [selected, setSelected] = useState<InventoryProduct | null>(null);
     const [stock, setStock] = useState('0');
     const [stockError, setStockError] = useState<string>();
     const [processing, setProcessing] = useState(false);
     const [isFiltering, setIsFiltering] = useState(false);
-    const [sortKey, setSortKey] = useState<SortKey | null>(null);
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+    const stockFilter = (filters.stock ?? '') as StockFilter;
 
-    const openStockEditor = (product: InventoryProduct) => {
-        setSelected(product);
-        setStock(String(product.stock));
-        setStockError(undefined);
-    };
-
-    const handleSort = (key: SortKey) => {
-        if (sortKey === key) {
-            setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortKey(key);
-            setSortOrder('asc');
+    useEffect(() => {
+        if (searchOpen) {
+            searchRef.current?.focus();
         }
-    };
+    }, [searchOpen]);
 
-    const sortedData = useMemo(() => {
-        if (!sortKey) {
-            return products.data;
-        }
-
-        const copy = [...products.data];
-        copy.sort((a, b) => {
-            let aVal: string | number = '';
-            let bVal: string | number = '';
-
-            switch (sortKey) {
-                case 'name':
-                    aVal = a.name.toLowerCase();
-                    bVal = b.name.toLowerCase();
-                    break;
-                case 'stock':
-                    aVal = a.stock;
-                    bVal = b.stock;
-                    break;
-                case 'status':
-                    aVal = a.status.label.toLowerCase();
-                    bVal = b.status.label.toLowerCase();
-                    break;
-            }
-
-            if (aVal < bVal) {
-                return sortOrder === 'asc' ? -1 : 1;
-            }
-
-            if (aVal > bVal) {
-                return sortOrder === 'asc' ? 1 : -1;
-            }
-
-            return 0;
-        });
-
-        return copy;
-    }, [products.data, sortKey, sortOrder]);
-
-    const submitFilters = (event: React.FormEvent) => {
-        event.preventDefault();
+    const visit = (next: { q?: string; stock?: StockFilter }) => {
+        const params = { q, stock: stockFilter, ...next };
         setIsFiltering(true);
         router.get(
             inventoryIndex(),
             Object.fromEntries(
-                Object.entries({
-                    q,
-                    stock: stockFilter === 'all' ? '' : stockFilter,
-                }).filter(([, value]) => value),
+                Object.entries(params).filter(([, value]) => value),
             ),
             {
                 preserveState: true,
+                preserveScroll: true,
                 replace: true,
                 onFinish: () => setIsFiltering(false),
             },
         );
     };
 
-    const resetFilters = () => {
-        setQ('');
-        setStockFilter('');
-        setIsFiltering(true);
-        router.get(inventoryIndex().url, undefined, {
-            onFinish: () => setIsFiltering(false),
-        });
+    const openStockEditor = (product: {
+        id: number;
+        name: string;
+        stock: number;
+    }) => {
+        const match = products.data.find((item) => item.id === product.id);
+
+        setSelected(
+            match ?? {
+                ...product,
+                slug: '',
+                image: null,
+                status: { code: 'approved', label: '' },
+                category: { id: 0, name: '', slug: '' },
+                is_low_stock: product.stock > 0,
+                is_out_of_stock: product.stock === 0,
+                is_consigned: false,
+                price: 0,
+                sold_per_day: 0,
+            },
+        );
+        setStock(String(product.stock));
+        setStockError(undefined);
     };
 
     const updateStock = (event: React.FormEvent) => {
@@ -211,322 +235,306 @@ export default function SellerInventoryIndex({
         );
     };
 
-    const isEmpty = !isFiltering && sortedData.length === 0;
-    const columns: {
-        key: SortKey | 'category' | 'condition' | 'actions';
-        label: string;
-        sortable: boolean;
-    }[] = [
-        { key: 'name', label: 'Produk', sortable: true },
-        { key: 'category', label: 'Kategori', sortable: false },
-        { key: 'status', label: 'Moderasi', sortable: true },
-        { key: 'stock', label: 'Stok', sortable: true },
-        { key: 'condition', label: 'Kondisi', sortable: false },
-        { key: 'actions', label: 'Aksi', sortable: false },
-    ];
+    const isEmpty = !isFiltering && products.data.length === 0;
+    const restockTotal = restock.reduce((sum, item) => sum + item.suggested, 0);
 
     return (
-        <WorkspacePage>
+        <WorkspacePage className="space-y-[18px]">
             <Head title="Inventori" />
 
             <WorkspaceHeader
                 title="Inventori"
-                description="Pantau dan perbarui stok produk toko."
+                description={`${summary.total} produk dilacak · ${summary.low_stock + summary.out_of_stock} perlu perhatian sebelum jam istirahat`}
+                actions={
+                    <>
+                        {searchOpen ? (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    visit({ q });
+                                }}
+                                className="relative"
+                            >
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-[18px] size-4 -translate-y-1/2 text-ink"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    ref={searchRef}
+                                    value={q}
+                                    onChange={(event) =>
+                                        setQ(event.target.value)
+                                    }
+                                    type="search"
+                                    placeholder="Cari produk…"
+                                    aria-label="Cari produk"
+                                    className="h-11 w-60 rounded-full border border-transparent bg-white pr-10 pl-11 text-[13px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#94A3B8] focus-visible:border-brand"
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Tutup pencarian"
+                                    onClick={() => {
+                                        setSearchOpen(false);
+
+                                        if (filters.q) {
+                                            setQ('');
+                                            visit({ q: '' });
+                                        }
+                                    }}
+                                    className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                >
+                                    <X
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </form>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => setSearchOpen(true)}
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Search className="size-4" aria-hidden="true" />
+                                Cari produk
+                            </button>
+                        )}
+                        <Link
+                            href={sellerProductsCreate()}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Plus className="size-4" aria-hidden="true" />
+                            Tambah produk
+                        </Link>
+                    </>
+                }
             />
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
-            <WorkspaceStatGrid columns={3}>
-                <WorkspaceStatCard
-                    label="Total Produk"
-                    value={summary.total}
-                    hint="Seluruh produk aktif dan draf"
-                    icon={<Boxes className="size-4" />}
-                    tone="primary"
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <KpiCapsule
+                    icon={Wallet}
+                    label="Nilai stok"
+                    value={shortRupiah(summary.stock_value)}
                 />
-                <WorkspaceStatCard
-                    label="Stok Rendah"
-                    value={summary.low_stock}
-                    hint="Perlu segera restock"
-                    icon={<AlertTriangle className="size-4" />}
-                    tone={summary.low_stock > 0 ? 'warning' : 'default'}
+                <KpiCapsule
+                    icon={AlertTriangle}
+                    label="Stok menipis"
+                    value={`${summary.low_stock} produk`}
+                    active={stockFilter === 'low'}
+                    onClick={() =>
+                        visit({ stock: stockFilter === 'low' ? '' : 'low' })
+                    }
+                    className="bg-[#FEF3C7]"
+                    iconClassName="text-[#B45309]"
                 />
-                <WorkspaceStatCard
-                    label="Stok Habis"
-                    value={summary.out_of_stock}
-                    hint="Tidak tersedia untuk dibeli"
-                    icon={<PackageCheck className="size-4" />}
-                    tone={summary.out_of_stock > 0 ? 'danger' : 'default'}
+                <KpiCapsule
+                    icon={PackageX}
+                    label="Stok habis"
+                    value={`${summary.out_of_stock} produk`}
+                    active={stockFilter === 'out'}
+                    onClick={() =>
+                        visit({ stock: stockFilter === 'out' ? '' : 'out' })
+                    }
+                    className="bg-[#FEE2E2]"
+                    iconClassName="text-[#B91C1C]"
                 />
-            </WorkspaceStatGrid>
+                <KpiCapsule
+                    icon={ShoppingBag}
+                    label="Terjual hari ini"
+                    value={`${summary.sold_today} pcs`}
+                />
+            </div>
 
-            <WorkspaceFilterBar onSubmit={submitFilters}>
-                <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
-                    <div className="relative">
-                        <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            value={q}
-                            onChange={(event) => setQ(event.target.value)}
-                            placeholder="Cari produk..."
-                            aria-label="Cari produk"
-                            className="pl-9"
-                        />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <section
+                    className="min-w-0 rounded-[32px] bg-white p-4"
+                    aria-label="Daftar stok"
+                >
+                    <div className="hidden items-center gap-4 px-4 pb-2 text-[11px] font-bold tracking-[0.5px] text-subtle uppercase md:flex">
+                        <span className="min-w-0 flex-1">Produk</span>
+                        <span className="w-[200px]">Level stok</span>
+                        <span className="w-[76px]">Laku/hari</span>
+                        <span className="w-[90px]">Habis dalam</span>
+                        <span className="w-24" aria-hidden="true" />
                     </div>
-                    <Select value={stockFilter} onValueChange={setStockFilter}>
-                        <SelectTrigger
-                            aria-label="Filter kondisi stok"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Pilih kondisi stok" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Kondisi stok</SelectLabel>
-                                <SelectItem value="all">Semua stok</SelectItem>
-                                <SelectItem value="low">Stok rendah</SelectItem>
-                                <SelectItem value="out">Stok habis</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={isFiltering}>
-                            {isFiltering && (
-                                <Spinner
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            Terapkan
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={resetFilters}
-                        >
-                            Reset
-                        </Button>
-                    </div>
-                </div>
-            </WorkspaceFilterBar>
 
-            <WorkspaceSection
-                title="Daftar Stok"
-                description={`${products.from ?? 0}-${products.to ?? 0} dari ${products.total} produk`}
-                noPadding
-            >
-                <div className="hidden overflow-x-auto bg-canvas md:block">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                {columns.map((col) => (
-                                    <TableHead key={col.label} className="px-5">
-                                        {col.sortable ? (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleSort(
-                                                        col.key as SortKey,
-                                                    )
-                                                }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                            >
-                                                {col.label}
-                                                <ArrowUpDown
-                                                    className={cn(
-                                                        'size-3.5 shrink-0',
-                                                        sortKey === col.key
-                                                            ? 'text-brand'
-                                                            : 'text-subtle',
-                                                    )}
-                                                />
-                                            </button>
-                                        ) : (
-                                            col.label
-                                        )}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {isFiltering ? (
-                                Array.from({ length: 5 }).map((_, idx) => (
-                                    <TableRow key={`skeleton-${idx}`}>
-                                        <TableCell className="px-5" colSpan={6}>
-                                            <Skeleton className="h-6 w-full rounded" />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : isEmpty ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="p-0">
-                                        <WorkspaceEmptyState
-                                            icon={<Boxes className="size-5" />}
-                                            title="Tidak ada produk"
-                                            description="Tidak ada produk yang sesuai filter. Ubah kata kunci atau tambah produk baru."
-                                            action={{
-                                                label: 'Tambah Produk',
-                                                href: sellerProductsCreate()
-                                                    .url,
-                                            }}
-                                            secondaryAction={{
-                                                label: 'Reset Filter',
-                                                href: inventoryIndex().url,
-                                            }}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedData.map((product) => (
-                                    <TableRow key={product.id}>
-                                        <TableCell className="min-w-52 px-5 font-semibold text-ink">
-                                            {product.name}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-subtle">
-                                            {product.category.name}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <WorkspaceStatusBadge
-                                                status={product.status.code}
-                                                label={product.status.label}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="px-5 text-base font-semibold text-ink tabular-nums">
-                                            {product.stock}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <WorkspaceStatusBadge
-                                                tone={
-                                                    product.is_out_of_stock
-                                                        ? 'danger'
-                                                        : product.is_low_stock
-                                                          ? 'warning'
-                                                          : 'success'
-                                                }
-                                                label={
-                                                    product.is_out_of_stock
-                                                        ? 'Habis'
-                                                        : product.is_low_stock
-                                                          ? 'Rendah'
-                                                          : 'Aman'
-                                                }
-                                            />
-                                        </TableCell>
-                                        <TableCell className="px-5 text-right">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="min-h-11 sm:min-h-9"
-                                                onClick={() =>
-                                                    openStockEditor(product)
-                                                }
-                                                aria-label={`Edit stok ${product.name}`}
-                                            >
-                                                Edit Stok
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-
-                <div className="divide-y divide-line/60 bg-canvas md:hidden">
-                    {isFiltering ? (
-                        <div className="space-y-3 p-4">
-                            {Array.from({ length: 3 }).map((_, idx) => (
+                    <div className="space-y-2">
+                        {isFiltering ? (
+                            Array.from({ length: 5 }).map((_, idx) => (
                                 <Skeleton
-                                    key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-[16px]"
+                                    key={`skeleton-${idx}`}
+                                    className="h-16 w-full rounded-full"
                                 />
-                            ))}
-                        </div>
-                    ) : isEmpty ? (
-                        <WorkspaceEmptyState
-                            icon={<Boxes className="size-5" />}
-                            title="Tidak ada produk"
-                            description="Tidak ada produk yang sesuai filter."
-                            action={{
-                                label: 'Tambah Produk',
-                                href: sellerProductsCreate().url,
-                            }}
-                            secondaryAction={{
-                                label: 'Reset Filter',
-                                href: inventoryIndex().url,
-                            }}
-                        />
-                    ) : (
-                        sortedData.map((product) => (
-                            <div
-                                key={`mobile-${product.id}`}
-                                className="space-y-3 p-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-ink">
-                                            {product.name}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-subtle">
-                                            {product.category.name}
-                                        </p>
-                                    </div>
-                                    <WorkspaceStatusBadge
-                                        status={product.status.code}
-                                        label={product.status.label}
-                                    />
-                                </div>
-                                <div className="flex items-center justify-between gap-2 text-sm">
-                                    <span className="font-semibold text-ink tabular-nums">
-                                        Stok {product.stock}
-                                    </span>
-                                    <WorkspaceStatusBadge
-                                        tone={
-                                            product.is_out_of_stock
-                                                ? 'danger'
-                                                : product.is_low_stock
-                                                  ? 'warning'
-                                                  : 'success'
-                                        }
-                                        label={
-                                            product.is_out_of_stock
-                                                ? 'Habis'
-                                                : product.is_low_stock
-                                                  ? 'Rendah'
-                                                  : 'Aman'
-                                        }
-                                    />
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => openStockEditor(product)}
-                                    className="min-h-11 w-full"
-                                    aria-label={`Edit stok ${product.name}`}
-                                >
-                                    Edit Stok
-                                </Button>
-                            </div>
-                        ))
-                    )}
-                </div>
+                            ))
+                        ) : isEmpty ? (
+                            <WorkspaceEmptyState
+                                icon={<Boxes className="size-5" />}
+                                title="Tidak ada produk"
+                                description="Tidak ada produk yang sesuai filter. Ubah kata kunci atau tambah produk baru."
+                                action={{
+                                    label: 'Tambah Produk',
+                                    href: sellerProductsCreate().url,
+                                }}
+                                secondaryAction={{
+                                    label: 'Reset Filter',
+                                    href: inventoryIndex().url,
+                                }}
+                            />
+                        ) : (
+                            products.data.map((product) => (
+                                <StockRow
+                                    key={product.id}
+                                    product={product}
+                                    threshold={summary.threshold}
+                                    onEdit={() => openStockEditor(product)}
+                                />
+                            ))
+                        )}
+                    </div>
 
-                {products.last_page > 1 && (
-                    <WorkspacePagination
-                        prevUrl={products.prev_page_url}
-                        nextUrl={products.next_page_url}
-                        currentPage={products.current_page}
-                        lastPage={products.last_page}
-                        from={products.from}
-                        to={products.to}
-                        total={products.total}
-                        itemLabel="produk"
-                    />
-                )}
-            </WorkspaceSection>
+                    {products.last_page > 1 && (
+                        <div className="pt-3">
+                            <WorkspacePagination
+                                prevUrl={products.prev_page_url}
+                                nextUrl={products.next_page_url}
+                                currentPage={products.current_page}
+                                lastPage={products.last_page}
+                                from={products.from}
+                                to={products.to}
+                                total={products.total}
+                                itemLabel="produk"
+                            />
+                        </div>
+                    )}
+                </section>
+
+                <aside className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+                    <section className="rounded-[32px] bg-ink p-[22px] text-white">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="text-base font-extrabold">
+                                    Perlu restock
+                                </h2>
+                                <p className="mt-0.5 text-xs font-medium text-white/60">
+                                    Saran jumlah untuk sepekan ke depan
+                                </p>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">
+                                {restockTotal} pcs
+                            </span>
+                        </div>
+
+                        <div className="mt-4 space-y-2">
+                            {restock.length === 0 ? (
+                                <p className="rounded-full bg-[#1E293B] px-4 py-3 text-xs font-semibold text-white/70">
+                                    Semua stok aman. Tidak ada yang perlu diisi
+                                    ulang.
+                                </p>
+                            ) : (
+                                restock.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex items-center gap-3 rounded-full bg-[#1E293B] py-2.5 pr-2.5 pl-4"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[13px] font-bold">
+                                                {item.name}
+                                            </p>
+                                            <p className="text-[11px] font-medium text-white/60">
+                                                Sisa {item.stock} · tambah{' '}
+                                                {item.suggested}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                openStockEditor(item)
+                                            }
+                                            aria-label={`Restock ${item.name}`}
+                                            className="inline-flex h-8 shrink-0 items-center rounded-full bg-white/15 px-3 text-[11px] font-bold transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                                        >
+                                            +{item.suggested}
+                                        </button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        {restock.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => visit({ stock: 'low' })}
+                                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                            >
+                                <Truck className="size-4" aria-hidden="true" />
+                                Lihat stok menipis
+                            </button>
+                        )}
+                    </section>
+
+                    <section className="rounded-[32px] bg-white p-[22px]">
+                        <h2 className="text-base font-extrabold text-ink">
+                            Pergerakan stok · hari ini
+                        </h2>
+                        <div className="mt-4 space-y-3.5">
+                            {movements.length === 0 ? (
+                                <p className="text-xs font-medium text-subtle">
+                                    Belum ada pergerakan stok hari ini.
+                                </p>
+                            ) : (
+                                movements.map((movement) => {
+                                    const incoming = movement.quantity > 0;
+                                    const Icon = incoming
+                                        ? ArrowDownLeft
+                                        : ArrowUpRight;
+
+                                    return (
+                                        <div
+                                            key={movement.id}
+                                            className="flex items-center gap-3"
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'flex size-7 shrink-0 items-center justify-center rounded-full',
+                                                    incoming
+                                                        ? 'bg-brand-soft text-[#4338CA]'
+                                                        : 'bg-[#FEE2E2] text-[#B91C1C]',
+                                                )}
+                                            >
+                                                <Icon
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-xs font-semibold text-ink">
+                                                    {movement.label}
+                                                </p>
+                                                <p className="text-[11px] font-medium text-subtle">
+                                                    {movement.time}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={cn(
+                                                    'text-[13px] font-extrabold tabular-nums',
+                                                    incoming
+                                                        ? 'text-[#4338CA]'
+                                                        : 'text-[#B91C1C]',
+                                                )}
+                                            >
+                                                {incoming ? '+' : '−'}
+                                                {Math.abs(movement.quantity)}
+                                            </span>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </section>
+                </aside>
+            </div>
 
             <Dialog
                 open={Boolean(selected)}
@@ -594,6 +602,165 @@ export default function SellerInventoryIndex({
                 </DialogContent>
             </Dialog>
         </WorkspacePage>
+    );
+}
+
+function KpiCapsule({
+    icon: Icon,
+    label,
+    value,
+    className,
+    iconClassName,
+    active,
+    onClick,
+}: {
+    icon: typeof Wallet;
+    label: string;
+    value: string;
+    className?: string;
+    iconClassName?: string;
+    active?: boolean;
+    onClick?: () => void;
+}) {
+    const Tag = onClick ? 'button' : 'div';
+
+    return (
+        <Tag
+            {...(onClick
+                ? {
+                      type: 'button' as const,
+                      onClick,
+                      'aria-pressed': active,
+                      title: active
+                          ? 'Tampilkan semua stok'
+                          : `Saring: ${label}`,
+                  }
+                : {})}
+            className={cn(
+                'flex min-w-0 items-center gap-2.5 rounded-full bg-white py-2.5 pr-4 pl-2.5 text-left sm:gap-3 sm:py-3.5 sm:pr-[22px] sm:pl-3.5',
+                onClick &&
+                    'transition-shadow hover:ring-2 hover:ring-ink/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                active && 'ring-2 ring-ink',
+                className,
+            )}
+        >
+            <span
+                className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-full text-ink',
+                    className ? 'bg-white' : 'bg-canvas',
+                    iconClassName,
+                )}
+            >
+                <Icon className="size-[18px]" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+                <p className="text-xs font-semibold text-subtle">{label}</p>
+                <p className="truncate text-[15px] font-extrabold text-ink tabular-nums sm:text-lg">
+                    {value}
+                </p>
+            </div>
+        </Tag>
+    );
+}
+
+function StockRow({
+    product,
+    threshold,
+    onEdit,
+}: {
+    product: InventoryProduct;
+    threshold: number;
+    onEdit: () => void;
+}) {
+    const tone = toneOf(product);
+    const scale = Math.max(
+        product.stock,
+        threshold * 4,
+        Math.ceil(product.sold_per_day * 7),
+        1,
+    );
+    const fill = Math.min(100, (product.stock / scale) * 100);
+    const mark = Math.min(100, (threshold / scale) * 100);
+    const needsRestock = tone !== 'ok';
+
+    return (
+        <div className="flex flex-col gap-3 rounded-[28px] bg-[#F8FAFC] py-2.5 pr-2.5 pl-4 md:flex-row md:items-center md:gap-4 md:rounded-full">
+            <div className="min-w-0 md:flex-1">
+                <p className="truncate text-[13px] font-bold text-ink">
+                    {product.name}
+                </p>
+                <p className="truncate text-[11px] font-medium text-subtle">
+                    {product.category.name}
+                    {product.is_consigned && ' · Titipan UP Jurusan'}
+                    {product.status.code !== 'approved' &&
+                        ` · ${product.status.label}`}
+                </p>
+            </div>
+
+            <div className="md:w-[200px]">
+                <div
+                    className="relative h-2.5 rounded-full bg-line"
+                    role="meter"
+                    aria-valuemin={0}
+                    aria-valuemax={scale}
+                    aria-valuenow={product.stock}
+                    aria-label={`Level stok ${product.name}`}
+                >
+                    <div
+                        className="h-full rounded-full"
+                        style={{
+                            width: `${fill}%`,
+                            backgroundColor: TONE[tone],
+                        }}
+                    />
+                    <span
+                        className="absolute -top-1 h-[18px] w-0.5 rounded-full bg-ink"
+                        style={{ left: `${mark}%` }}
+                        aria-hidden="true"
+                    />
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-subtle tabular-nums">
+                    {product.stock} / {scale} · batas {threshold}
+                </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 md:contents">
+                <p className="text-[13px] font-bold text-ink tabular-nums md:w-[76px]">
+                    <span className="block text-[11px] font-medium text-subtle md:hidden">
+                        Laku/hari{' '}
+                    </span>
+                    {product.sold_per_day.toLocaleString('id-ID')}
+                </p>
+                <p
+                    className="text-xs font-bold md:w-[90px]"
+                    style={{ color: tone === 'ok' ? '#0F172A' : TONE[tone] }}
+                >
+                    <span className="block text-[11px] font-medium text-subtle md:hidden">
+                        Habis dalam{' '}
+                    </span>
+                    {runsOut(product)}
+                </p>
+                {product.is_consigned ? (
+                    <span className="inline-flex h-9 w-24 items-center justify-center rounded-full bg-white text-xs font-bold text-subtle">
+                        Titipan
+                    </span>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={onEdit}
+                        aria-label={`Edit stok ${product.name}`}
+                        className={cn(
+                            'inline-flex h-9 w-24 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                            needsRestock
+                                ? 'bg-ink text-white'
+                                : 'bg-white text-ink',
+                        )}
+                    >
+                        {needsRestock ? 'Restock' : 'Atur'}
+                    </button>
+                )}
+            </div>
+        </div>
     );
 }
 

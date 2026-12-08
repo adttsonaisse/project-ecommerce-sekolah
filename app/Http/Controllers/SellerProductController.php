@@ -200,6 +200,7 @@ class SellerProductController extends Controller
         return Inertia::render('seller/products/create', [
             'categories' => $this->categoryOptions(),
             'upJurusans' => $this->upJurusanOptions(),
+            'lowStockThreshold' => Product::LOW_STOCK_THRESHOLD,
         ]);
     }
 
@@ -380,6 +381,7 @@ class SellerProductController extends Controller
         $product->load(['category:id,name,slug', 'variants.upJurusanConsignments']);
 
         return Inertia::render('seller/products/edit', [
+            'lowStockThreshold' => Product::LOW_STOCK_THRESHOLD,
             'product' => [
                 'id' => $product->id,
                 'name' => $product->name,

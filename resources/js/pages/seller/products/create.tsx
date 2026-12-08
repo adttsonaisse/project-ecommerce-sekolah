@@ -1,11 +1,24 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { CircleDollarSign, Clock3, ImagePlus, Save } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, FileText } from 'lucide-react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
+import {
+    AffixInput,
+    PreOrderFields,
+    ProductFormCard,
+    ProductFormField,
+    ProductFormHeader,
+    ProductFormNote,
+    ProductPhotoCard,
+    ProductToggleRow,
+    headerActionClass,
+    pillInputClass,
+    pillSelectClass,
+    pillTextareaClass,
+    useCharacterCount,
+} from '@/components/product/product-form-kit';
 import { ProductVariantsEditor } from '@/components/product/product-variants-editor';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -17,11 +30,8 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import {
-    WorkspaceHeader,
-    WorkspacePage,
-    WorkspaceSection,
-} from '@/components/workspace';
+import { WorkspacePage } from '@/components/workspace';
+import { cn } from '@/lib/utils';
 import {
     create as sellerProductsCreate,
     index as sellerProductsIndex,
@@ -37,100 +47,140 @@ type CategoryOption = {
 type SellerProductCreateProps = {
     categories: CategoryOption[];
     upJurusans: { id: number; name: string }[];
+    lowStockThreshold: number;
 };
 
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const DESCRIPTION_MAX = 5000;
 
 export default function SellerProductCreate({
     categories,
     upJurusans,
+    lowStockThreshold,
 }: SellerProductCreateProps) {
     const [categoryId, setCategoryId] = useState('');
-    const [salesMethod, setSalesMethod] = useState('self_managed');
-    const [fulfillmentType, setFulfillmentType] = useState('ready_stock');
-    const [status, setStatus] = useState('pending');
+    const [isConsignment, setIsConsignment] = useState(false);
+    const [isPreOrder, setIsPreOrder] = useState(false);
     const [upJurusanId, setUpJurusanId] = useState('');
     const [hasVariants, setHasVariants] = useState(false);
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
-    const [imageError, setImageError] = useState('');
+    const [price, setPrice] = useState('');
+    const [originalPrice, setOriginalPrice] = useState('');
+    const description = useCharacterCount();
 
-    useEffect(() => {
-        return () => {
-            if (imagePreview) {
-                URL.revokeObjectURL(imagePreview);
-            }
-        };
-    }, [imagePreview]);
-
-    const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        setImageError('');
-
-        if (imagePreview) {
-            URL.revokeObjectURL(imagePreview);
-            setImagePreview(null);
-        }
-
-        if (!file) {
-            return;
-        }
-
-        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-            setImageError('Format gambar harus JPG, JPEG, PNG, atau WEBP.');
-            event.target.value = '';
-
-            return;
-        }
-
-        if (file.size > MAX_IMAGE_SIZE) {
-            setImageError('Ukuran gambar maksimal 2 MB.');
-            event.target.value = '';
-
-            return;
-        }
-
-        setImagePreview(URL.createObjectURL(file));
-    };
+    const discount =
+        !hasVariants &&
+        Number(price) > 0 &&
+        Number(originalPrice) > Number(price)
+            ? Math.round((1 - Number(price) / Number(originalPrice)) * 100)
+            : null;
 
     return (
-        <WorkspacePage maxWidth="4xl">
+        <WorkspacePage>
             <Head title="Tambah Produk" />
-
-            <WorkspaceHeader
-                backHref={sellerProductsIndex().url}
-                backLabel="Daftar Produk"
-                title="Tambah Produk"
-                description="Produk jual mandiri direview super admin, sedangkan titip barang direview admin jurusan."
-            />
 
             <Form
                 {...sellerProductsStore.form()}
                 disableWhileProcessing
-                className="space-y-6"
+                className="space-y-[18px]"
             >
                 {({ processing, errors }) => (
                     <>
-                        <WorkspaceSection
-                            title="Informasi Dasar"
-                            description="Nama, kategori, dan deskripsi produk."
-                        >
-                            <div className="space-y-5">
-                                <div className="grid gap-5 md:grid-cols-2">
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="name"
-                                            className="text-sm font-medium text-ink"
+                        <ProductFormHeader
+                            backHref={sellerProductsIndex()}
+                            title="Tambah produk"
+                            subtitle="Produk  /  Produk baru · kolom bertanda * wajib diisi"
+                            actions={
+                                <>
+                                    <Link
+                                        href={sellerProductsIndex()}
+                                        className={cn(
+                                            headerActionClass,
+                                            'bg-white text-ink',
+                                        )}
+                                    >
+                                        Batal
+                                    </Link>
+                                    {!isConsignment && (
+                                        <button
+                                            type="submit"
+                                            name="status"
+                                            value="draft"
+                                            disabled={processing}
+                                            className={cn(
+                                                headerActionClass,
+                                                'bg-white text-ink',
+                                            )}
                                         >
-                                            Nama Produk
-                                        </Label>
+                                            <FileText
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                            Simpan draft
+                                        </button>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        name="status"
+                                        value="pending"
+                                        disabled={processing}
+                                        aria-busy={processing}
+                                        className={cn(
+                                            headerActionClass,
+                                            'bg-ink text-white',
+                                        )}
+                                    >
+                                        {processing ? (
+                                            <Spinner
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <Check
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {isConsignment
+                                            ? 'Ajukan titipan'
+                                            : 'Ajukan produk'}
+                                    </button>
+                                </>
+                            }
+                        />
+
+                        <input
+                            type="hidden"
+                            name="sales_method"
+                            value={
+                                isConsignment ? 'up_jurusan' : 'self_managed'
+                            }
+                        />
+                        <input
+                            type="hidden"
+                            name="fulfillment_type"
+                            value={isPreOrder ? 'pre_order' : 'ready_stock'}
+                        />
+
+                        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+                            <div className="space-y-4">
+                                <ProductFormCard
+                                    title="Informasi dasar"
+                                    hint="Yang dilihat pembeli di halaman produk"
+                                >
+                                    <ProductFormField
+                                        label="Nama produk"
+                                        htmlFor="name"
+                                        required
+                                        error={errors.name}
+                                        errorId="name-error"
+                                    >
                                         <Input
                                             id="name"
                                             name="name"
                                             required
                                             autoFocus
                                             maxLength={120}
-                                            placeholder="Contoh: Pulpen Gel Hitam"
+                                            placeholder="Mis. Hoodie SMK 1 Navy"
+                                            className={pillInputClass}
                                             aria-invalid={Boolean(errors.name)}
                                             aria-describedby={
                                                 errors.name
@@ -138,19 +188,15 @@ export default function SellerProductCreate({
                                                     : undefined
                                             }
                                         />
-                                        <InputError
-                                            id="name-error"
-                                            message={errors.name}
-                                        />
-                                    </div>
+                                    </ProductFormField>
 
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="category_id"
-                                            className="text-sm font-medium text-ink"
-                                        >
-                                            Kategori
-                                        </Label>
+                                    <ProductFormField
+                                        label="Kategori"
+                                        htmlFor="category_id"
+                                        required
+                                        error={errors.category_id}
+                                        errorId="category_id-error"
+                                    >
                                         <Select
                                             name="category_id"
                                             value={categoryId}
@@ -159,15 +205,10 @@ export default function SellerProductCreate({
                                         >
                                             <SelectTrigger
                                                 id="category_id"
-                                                className="w-full"
+                                                className={pillSelectClass}
                                                 aria-invalid={Boolean(
                                                     errors.category_id,
                                                 )}
-                                                aria-describedby={
-                                                    errors.category_id
-                                                        ? 'category_id-error'
-                                                        : undefined
-                                                }
                                             >
                                                 <SelectValue placeholder="Pilih kategori" />
                                             </SelectTrigger>
@@ -193,671 +234,292 @@ export default function SellerProductCreate({
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                        <InputError
-                                            id="category_id-error"
-                                            message={errors.category_id}
-                                        />
-                                    </div>
-                                </div>
+                                    </ProductFormField>
 
-                                <div className="grid gap-1.5">
-                                    <Label
+                                    <ProductFormField
+                                        label="Deskripsi"
                                         htmlFor="description"
-                                        className="text-sm font-medium text-ink"
-                                    >
-                                        Deskripsi
-                                    </Label>
-                                    <Textarea
-                                        id="description"
-                                        name="description"
                                         required
-                                        minLength={10}
-                                        maxLength={5000}
-                                        placeholder="Jelaskan kondisi, ukuran, varian, atau catatan penting produk."
-                                        aria-invalid={Boolean(
-                                            errors.description,
-                                        )}
-                                        aria-describedby={
-                                            errors.description
-                                                ? 'description-error'
-                                                : undefined
-                                        }
-                                        className="min-h-24"
-                                    />
-                                    <InputError
-                                        id="description-error"
-                                        message={errors.description}
-                                    />
-                                </div>
-                            </div>
-                        </WorkspaceSection>
-
-                        <WorkspaceSection
-                            title="Harga & Stok"
-                            description="Metode penjualan, harga, dan ketersediaan produk."
-                        >
-                            <div className="space-y-5">
-                                <div className="grid gap-5 md:grid-cols-2">
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="sales_method"
-                                            className="text-sm font-medium text-ink"
-                                        >
-                                            Metode Penjualan
-                                        </Label>
-                                        <Select
-                                            name="sales_method"
-                                            value={salesMethod}
-                                            onValueChange={setSalesMethod}
+                                        hint={`${description.count} / ${DESCRIPTION_MAX} karakter`}
+                                        error={errors.description}
+                                        errorId="description-error"
+                                    >
+                                        <Textarea
+                                            id="description"
+                                            name="description"
                                             required
-                                        >
-                                            <SelectTrigger
-                                                id="sales_method"
-                                                className="w-full"
-                                                aria-invalid={Boolean(
-                                                    errors.sales_method,
-                                                )}
-                                                aria-describedby={
-                                                    errors.sales_method
-                                                        ? 'sales_method-error'
-                                                        : undefined
-                                                }
-                                            >
-                                                <SelectValue placeholder="Pilih metode penjualan" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>
-                                                        Metode Penjualan
-                                                    </SelectLabel>
-                                                    <SelectItem value="self_managed">
-                                                        Jual Mandiri
-                                                    </SelectItem>
-                                                    <SelectItem value="up_jurusan">
-                                                        Titip ke UP Jurusan
-                                                    </SelectItem>
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            id="sales_method-error"
-                                            message={errors.sales_method}
+                                            minLength={10}
+                                            maxLength={DESCRIPTION_MAX}
+                                            onChange={description.onChange}
+                                            placeholder="Jelaskan bahan, ukuran, atau catatan penting produk."
+                                            className={pillTextareaClass}
+                                            aria-invalid={Boolean(
+                                                errors.description,
+                                            )}
                                         />
-                                    </div>
+                                    </ProductFormField>
+                                </ProductFormCard>
 
-                                    {salesMethod === 'up_jurusan' ? (
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="status-note"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Status Produk
-                                            </Label>
-                                            <div
-                                                id="status-note"
-                                                className="rounded-[16px] bg-brand-soft px-3 py-2.5 text-sm text-ink"
-                                            >
-                                                Status otomatis diajukan ke
-                                                admin jurusan.
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="status"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Status Produk
-                                            </Label>
-                                            <Select
-                                                name="status"
-                                                value={status}
-                                                onValueChange={setStatus}
-                                                required
-                                            >
-                                                <SelectTrigger
-                                                    id="status"
-                                                    className="w-full"
-                                                    aria-invalid={Boolean(
-                                                        errors.status,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.status
-                                                            ? 'status-error'
-                                                            : undefined
-                                                    }
-                                                >
-                                                    <SelectValue placeholder="Pilih status produk" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectLabel>
-                                                            Status Produk
-                                                        </SelectLabel>
-                                                        <SelectItem value="pending">
-                                                            Ajukan Review
-                                                        </SelectItem>
-                                                        <SelectItem value="draft">
-                                                            Simpan Draft
-                                                        </SelectItem>
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                            <InputError
-                                                id="status-error"
-                                                message={errors.status}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="grid gap-5 md:grid-cols-2">
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="fulfillment_type"
-                                            className="text-sm font-medium text-ink"
+                                <ProductFormCard title="Harga & stok">
+                                    <div className="grid gap-3.5 sm:grid-cols-2">
+                                        <ProductFormField
+                                            label="Harga jual"
+                                            htmlFor={
+                                                hasVariants
+                                                    ? undefined
+                                                    : 'price'
+                                            }
+                                            required={!hasVariants}
+                                            error={errors.price}
+                                            errorId="price-error"
                                         >
-                                            Sistem Pemesanan
-                                        </Label>
-                                        <Select
-                                            name="fulfillment_type"
-                                            value={fulfillmentType}
-                                            onValueChange={setFulfillmentType}
-                                            required
-                                        >
-                                            <SelectTrigger
-                                                id="fulfillment_type"
-                                                className="w-full"
-                                                aria-invalid={Boolean(
-                                                    errors.fulfillment_type,
-                                                )}
-                                                aria-describedby={
-                                                    errors.fulfillment_type
-                                                        ? 'fulfillment_type-error'
-                                                        : undefined
-                                                }
-                                            >
-                                                <SelectValue placeholder="Pilih sistem pemesanan" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>
-                                                        Sistem Pemesanan
-                                                    </SelectLabel>
-                                                    <SelectItem value="ready_stock">
-                                                        Ready Stock
-                                                    </SelectItem>
-                                                    <SelectItem value="pre_order">
-                                                        Pre-Order
-                                                    </SelectItem>
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            id="fulfillment_type-error"
-                                            message={errors.fulfillment_type}
-                                        />
-                                    </div>
-
-                                    {hasVariants ? (
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="price-note"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Harga (Rp)
-                                            </Label>
-                                            <div
-                                                id="price-note"
-                                                className="rounded-[16px] bg-brand-soft px-3 py-2.5 text-sm text-ink"
-                                            >
-                                                Harga diatur per varian. Katalog
-                                                menampilkan harga termurah.
-                                            </div>
-                                            <InputError
-                                                message={errors.price}
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="price"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Harga (Rp)
-                                            </Label>
-                                            <div className="relative">
-                                                <CircleDollarSign
-                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                                                    aria-hidden="true"
-                                                />
-                                                <Input
+                                            {hasVariants ? (
+                                                <ProductFormNote>
+                                                    Diatur per varian · katalog
+                                                    pakai harga termurah
+                                                </ProductFormNote>
+                                            ) : (
+                                                <AffixInput
                                                     id="price"
                                                     name="price"
                                                     type="number"
+                                                    prefix="Rp"
                                                     required
                                                     min={1}
                                                     max={100000000}
                                                     step={1}
                                                     inputMode="numeric"
                                                     placeholder="5000"
-                                                    className="pl-9 tabular-nums"
+                                                    value={price}
+                                                    onChange={(event) =>
+                                                        setPrice(
+                                                            event.target.value,
+                                                        )
+                                                    }
                                                     aria-invalid={Boolean(
                                                         errors.price,
                                                     )}
-                                                    aria-describedby={
-                                                        errors.price
-                                                            ? 'price-error'
-                                                            : undefined
-                                                    }
                                                 />
-                                            </div>
-                                            <InputError
-                                                id="price-error"
-                                                message={errors.price}
-                                            />
-                                        </div>
-                                    )}
+                                            )}
+                                        </ProductFormField>
 
-                                    <div className="grid gap-1.5">
-                                        <Label
+                                        <ProductFormField
+                                            label="Harga sebelum diskon"
                                             htmlFor="original_price"
-                                            className="text-sm font-medium text-ink"
+                                            hint={
+                                                discount !== null
+                                                    ? `Pembeli melihat diskon ${discount}%`
+                                                    : 'Kosongkan jika produk tidak diskon'
+                                            }
+                                            error={errors.original_price}
+                                            errorId="original_price-error"
                                         >
-                                            Harga Sebelum Diskon (Rp)
-                                        </Label>
-                                        <div className="relative">
-                                            <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                                                aria-hidden="true"
-                                            />
-                                            <Input
+                                            <AffixInput
                                                 id="original_price"
                                                 name="original_price"
                                                 type="number"
+                                                prefix="Rp"
                                                 min={1}
                                                 max={100000000}
                                                 step={1}
                                                 inputMode="numeric"
-                                                placeholder="10000"
-                                                className="pl-9 tabular-nums"
+                                                placeholder="Opsional"
+                                                value={originalPrice}
+                                                onChange={(event) =>
+                                                    setOriginalPrice(
+                                                        event.target.value,
+                                                    )
+                                                }
                                                 aria-invalid={Boolean(
                                                     errors.original_price,
                                                 )}
-                                                aria-describedby={
-                                                    errors.original_price
-                                                        ? 'original_price-error'
-                                                        : undefined
-                                                }
                                             />
-                                        </div>
-                                        <p className="text-xs text-subtle">
-                                            Kosongkan jika produk tidak diskon.
-                                        </p>
-                                        <InputError
-                                            id="original_price-error"
-                                            message={errors.original_price}
-                                        />
+                                        </ProductFormField>
                                     </div>
 
-                                    {!hasVariants &&
-                                        salesMethod === 'self_managed' &&
-                                        fulfillmentType === 'ready_stock' && (
-                                            <div className="grid gap-1.5">
-                                                <Label
-                                                    htmlFor="stock"
-                                                    className="text-sm font-medium text-ink"
-                                                >
-                                                    Stok Awal
-                                                </Label>
-                                                <Input
-                                                    id="stock"
-                                                    name="stock"
-                                                    type="number"
-                                                    required
-                                                    min={0}
-                                                    max={100000}
-                                                    step={1}
-                                                    inputMode="numeric"
-                                                    placeholder="10"
-                                                    aria-invalid={Boolean(
-                                                        errors.stock,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.stock
-                                                            ? 'stock-error'
-                                                            : undefined
+                                    {isPreOrder ? (
+                                        <PreOrderFields errors={errors} />
+                                    ) : (
+                                        <div className="grid gap-3.5 sm:grid-cols-2">
+                                            {hasVariants ? (
+                                                <ProductFormField
+                                                    label={
+                                                        isConsignment
+                                                            ? 'Jumlah titip'
+                                                            : 'Stok'
                                                     }
-                                                />
-                                                <InputError
-                                                    id="stock-error"
-                                                    message={errors.stock}
-                                                />
-                                            </div>
-                                        )}
-
-                                    {!hasVariants &&
-                                        salesMethod === 'up_jurusan' &&
-                                        fulfillmentType === 'ready_stock' && (
-                                            <div className="grid gap-1.5">
-                                                <Label
+                                                >
+                                                    <ProductFormNote>
+                                                        Diatur per varian di
+                                                        bawah
+                                                    </ProductFormNote>
+                                                </ProductFormField>
+                                            ) : isConsignment ? (
+                                                <ProductFormField
+                                                    label="Jumlah titip"
                                                     htmlFor="requested_quantity"
-                                                    className="text-sm font-medium text-ink"
+                                                    required
+                                                    hint="Jumlah barang yang diserahkan ke UP"
+                                                    error={
+                                                        errors.requested_quantity
+                                                    }
+                                                    errorId="requested_quantity-error"
                                                 >
-                                                    Jumlah Titip
-                                                </Label>
-                                                <Input
-                                                    id="requested_quantity"
-                                                    name="requested_quantity"
-                                                    type="number"
+                                                    <AffixInput
+                                                        id="requested_quantity"
+                                                        name="requested_quantity"
+                                                        type="number"
+                                                        suffix="pcs"
+                                                        required
+                                                        min={1}
+                                                        max={100000}
+                                                        step={1}
+                                                        inputMode="numeric"
+                                                        placeholder="20"
+                                                        aria-invalid={Boolean(
+                                                            errors.requested_quantity,
+                                                        )}
+                                                    />
+                                                </ProductFormField>
+                                            ) : (
+                                                <ProductFormField
+                                                    label="Stok"
+                                                    htmlFor="stock"
                                                     required
-                                                    min={1}
-                                                    max={100000}
-                                                    step={1}
-                                                    inputMode="numeric"
-                                                    placeholder="20"
-                                                    aria-invalid={Boolean(
-                                                        errors.requested_quantity,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.requested_quantity
-                                                            ? 'requested_quantity-error'
-                                                            : undefined
-                                                    }
-                                                />
-                                                <InputError
-                                                    id="requested_quantity-error"
-                                                    message={
-                                                        errors.requested_quantity
-                                                    }
-                                                />
-                                            </div>
-                                        )}
-                                </div>
-                            </div>
-                        </WorkspaceSection>
-
-                        <WorkspaceSection
-                            title="Varian"
-                            description="Opsional. Setiap varian punya harga dan stok sendiri."
-                        >
-                            <ProductVariantsEditor
-                                enabled={hasVariants}
-                                onEnabledChange={setHasVariants}
-                                stockMode={
-                                    fulfillmentType === 'pre_order'
-                                        ? 'none'
-                                        : salesMethod === 'up_jurusan'
-                                          ? 'consignment'
-                                          : 'stock'
-                                }
-                                errors={errors}
-                            />
-                        </WorkspaceSection>
-
-                        <WorkspaceSection
-                            title="Media & Pengaturan"
-                            description="Gambar produk, tujuan UP Jurusan, dan opsi pre-order."
-                        >
-                            <div className="space-y-5">
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        htmlFor="image"
-                                        className="text-sm font-medium text-ink"
-                                    >
-                                        Gambar Produk
-                                    </Label>
-                                    <div className="relative">
-                                        <ImagePlus
-                                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                                            aria-hidden="true"
-                                        />
-                                        <Input
-                                            id="image"
-                                            name="image"
-                                            type="file"
-                                            accept="image/jpeg,image/png,image/webp"
-                                            onChange={handleImageChange}
-                                            className="pl-9"
-                                            aria-invalid={Boolean(
-                                                imageError || errors.image,
+                                                    error={errors.stock}
+                                                    errorId="stock-error"
+                                                >
+                                                    <AffixInput
+                                                        id="stock"
+                                                        name="stock"
+                                                        type="number"
+                                                        suffix="pcs"
+                                                        required
+                                                        min={0}
+                                                        max={100000}
+                                                        step={1}
+                                                        inputMode="numeric"
+                                                        placeholder="10"
+                                                        aria-invalid={Boolean(
+                                                            errors.stock,
+                                                        )}
+                                                    />
+                                                </ProductFormField>
                                             )}
-                                            aria-describedby="image-error"
-                                        />
-                                    </div>
-                                    <p className="text-xs text-subtle">
-                                        Maksimal 2 MB. Format JPG, JPEG, PNG,
-                                        atau WEBP.
-                                    </p>
-                                    {imagePreview && (
-                                        <img
-                                            src={imagePreview}
-                                            alt="Pratinjau gambar produk"
-                                            className="h-32 w-32 rounded-[16px] border border-line/60 object-cover"
-                                        />
+
+                                            <ProductFormField
+                                                label="Peringatan stok menipis"
+                                                hint="Notifikasi otomatis untuk seller"
+                                            >
+                                                <ProductFormNote>
+                                                    Saat sisa ≤{' '}
+                                                    {lowStockThreshold} pcs
+                                                </ProductFormNote>
+                                            </ProductFormField>
+                                        </div>
                                     )}
-                                    <InputError
-                                        id="image-error"
-                                        message={imageError || errors.image}
+                                </ProductFormCard>
+
+                                <ProductFormCard
+                                    title="Varian"
+                                    hint="Opsional · setiap varian punya harga dan stok sendiri"
+                                >
+                                    <ProductVariantsEditor
+                                        onEnabledChange={setHasVariants}
+                                        stockMode={
+                                            isPreOrder
+                                                ? 'none'
+                                                : isConsignment
+                                                  ? 'consignment'
+                                                  : 'stock'
+                                        }
+                                        errors={errors}
                                     />
-                                </div>
-
-                                {salesMethod === 'up_jurusan' && (
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="up_jurusan_id"
-                                            className="text-sm font-medium text-ink"
-                                        >
-                                            UP Jurusan
-                                        </Label>
-                                        <Select
-                                            name="up_jurusan_id"
-                                            value={upJurusanId}
-                                            onValueChange={setUpJurusanId}
-                                            required
-                                        >
-                                            <SelectTrigger
-                                                id="up_jurusan_id"
-                                                className="w-full"
-                                                aria-invalid={Boolean(
-                                                    errors.up_jurusan_id,
-                                                )}
-                                                aria-describedby={
-                                                    errors.up_jurusan_id
-                                                        ? 'up_jurusan_id-error'
-                                                        : undefined
-                                                }
-                                            >
-                                                <SelectValue placeholder="Pilih UP Jurusan" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>
-                                                        UP Jurusan
-                                                    </SelectLabel>
-                                                    {upJurusans.map((up) => (
-                                                        <SelectItem
-                                                            key={up.id}
-                                                            value={String(
-                                                                up.id,
-                                                            )}
-                                                        >
-                                                            {up.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            id="up_jurusan_id-error"
-                                            message={errors.up_jurusan_id}
-                                        />
-                                    </div>
-                                )}
-
-                                {fulfillmentType === 'pre_order' && (
-                                    <div className="grid gap-5 md:grid-cols-2">
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="pre_order_estimate_days"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Estimasi PO (hari)
-                                            </Label>
-                                            <div className="relative">
-                                                <Clock3
-                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                                                    aria-hidden="true"
-                                                />
-                                                <Input
-                                                    id="pre_order_estimate_days"
-                                                    name="pre_order_estimate_days"
-                                                    type="number"
-                                                    required
-                                                    min={1}
-                                                    max={365}
-                                                    step={1}
-                                                    inputMode="numeric"
-                                                    placeholder="7"
-                                                    className="pl-9"
-                                                    aria-invalid={Boolean(
-                                                        errors.pre_order_estimate_days,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.pre_order_estimate_days
-                                                            ? 'pre_order_estimate_days-error'
-                                                            : undefined
-                                                    }
-                                                />
-                                            </div>
-                                            <InputError
-                                                id="pre_order_estimate_days-error"
-                                                message={
-                                                    errors.pre_order_estimate_days
-                                                }
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="pre_order_note"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Catatan PO
-                                            </Label>
-                                            <Input
-                                                id="pre_order_note"
-                                                name="pre_order_note"
-                                                maxLength={255}
-                                                placeholder="Contoh: Diproduksi setelah kuota pesanan terkumpul"
-                                                aria-invalid={Boolean(
-                                                    errors.pre_order_note,
-                                                )}
-                                                aria-describedby={
-                                                    errors.pre_order_note
-                                                        ? 'pre_order_note-error'
-                                                        : undefined
-                                                }
-                                            />
-                                            <InputError
-                                                id="pre_order_note-error"
-                                                message={errors.pre_order_note}
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="pre_order_deadline"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Deadline PO
-                                            </Label>
-                                            <Input
-                                                id="pre_order_deadline"
-                                                name="pre_order_deadline"
-                                                type="date"
-                                                aria-invalid={Boolean(
-                                                    errors.pre_order_deadline,
-                                                )}
-                                                aria-describedby={
-                                                    errors.pre_order_deadline
-                                                        ? 'pre_order_deadline-error'
-                                                        : undefined
-                                                }
-                                            />
-                                            <InputError
-                                                id="pre_order_deadline-error"
-                                                message={
-                                                    errors.pre_order_deadline
-                                                }
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="pre_order_min_quantity"
-                                                className="text-sm font-medium text-ink"
-                                            >
-                                                Minimum Kuota
-                                            </Label>
-                                            <Input
-                                                id="pre_order_min_quantity"
-                                                name="pre_order_min_quantity"
-                                                type="number"
-                                                min={1}
-                                                max={100000}
-                                                step={1}
-                                                inputMode="numeric"
-                                                placeholder="Opsional"
-                                                aria-invalid={Boolean(
-                                                    errors.pre_order_min_quantity,
-                                                )}
-                                                aria-describedby={
-                                                    errors.pre_order_min_quantity
-                                                        ? 'pre_order_min_quantity-error'
-                                                        : undefined
-                                                }
-                                            />
-                                            <InputError
-                                                id="pre_order_min_quantity-error"
-                                                message={
-                                                    errors.pre_order_min_quantity
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                )}
+                                </ProductFormCard>
                             </div>
-                        </WorkspaceSection>
 
-                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[24px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
-                            <Button
-                                asChild
-                                type="button"
-                                variant="outline"
-                                className="min-h-11 sm:min-h-9"
-                            >
-                                <Link href={sellerProductsIndex()}>Batal</Link>
-                            </Button>
-                            <Button
-                                type="submit"
-                                className="min-h-11 font-semibold sm:min-h-9"
-                                disabled={processing}
-                                aria-busy={processing}
-                            >
-                                {processing ? (
-                                    <Spinner
-                                        className="size-4"
-                                        aria-hidden="true"
+                            <div className="space-y-4">
+                                <ProductPhotoCard error={errors.image} />
+
+                                <ProductFormCard
+                                    title="Ketersediaan"
+                                    className="space-y-4 p-6 sm:p-6"
+                                >
+                                    <ProductToggleRow
+                                        id="toggle-pre-order"
+                                        label="Terima pre-order"
+                                        hint="Produk dibuat setelah dipesan"
+                                        checked={isPreOrder}
+                                        onCheckedChange={setIsPreOrder}
                                     />
-                                ) : (
-                                    <Save
-                                        className="size-4"
-                                        aria-hidden="true"
+                                    <ProductToggleRow
+                                        id="toggle-consignment"
+                                        label="Titip ke UP Jurusan"
+                                        hint="Disimpan dan dijual oleh UP"
+                                        checked={isConsignment}
+                                        onCheckedChange={setIsConsignment}
                                     />
-                                )}
-                                Simpan Produk
-                            </Button>
+
+                                    {isConsignment && (
+                                        <ProductFormField
+                                            label="UP Jurusan tujuan"
+                                            htmlFor="up_jurusan_id"
+                                            required
+                                            error={errors.up_jurusan_id}
+                                            errorId="up_jurusan_id-error"
+                                        >
+                                            <Select
+                                                name="up_jurusan_id"
+                                                value={upJurusanId}
+                                                onValueChange={setUpJurusanId}
+                                                required
+                                            >
+                                                <SelectTrigger
+                                                    id="up_jurusan_id"
+                                                    className={pillSelectClass}
+                                                    aria-invalid={Boolean(
+                                                        errors.up_jurusan_id,
+                                                    )}
+                                                >
+                                                    <SelectValue placeholder="Pilih UP Jurusan" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectLabel>
+                                                            UP Jurusan
+                                                        </SelectLabel>
+                                                        {upJurusans.map(
+                                                            (up) => (
+                                                                <SelectItem
+                                                                    key={up.id}
+                                                                    value={String(
+                                                                        up.id,
+                                                                    )}
+                                                                >
+                                                                    {up.name}
+                                                                </SelectItem>
+                                                            ),
+                                                        )}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        </ProductFormField>
+                                    )}
+
+                                    <p className="rounded-[20px] bg-canvas px-4 py-3 text-xs leading-5 font-medium text-subtle">
+                                        {isConsignment
+                                            ? 'Titipan direview admin jurusan sebelum tampil di katalog.'
+                                            : 'Produk jual mandiri direview admin sebelum tampil di katalog.'}
+                                    </p>
+                                    <InputError
+                                        message={
+                                            errors.status ??
+                                            errors.sales_method ??
+                                            errors.fulfillment_type
+                                        }
+                                    />
+                                </ProductFormCard>
+                            </div>
                         </div>
                     </>
                 )}

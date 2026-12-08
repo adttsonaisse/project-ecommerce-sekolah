@@ -1,9 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Heart, Package, ShoppingCart, Star, Store } from 'lucide-react';
+import { Heart, Package, Plus, Star } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { formatRupiah } from '@/lib/format';
 import { resolvePreOrderStatus } from '@/lib/pre-order';
 import type { PreOrderStatus } from '@/lib/pre-order';
@@ -12,7 +11,6 @@ import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { store as storeCartItem } from '@/routes/cart/items';
 import { show as catalogShow } from '@/routes/catalog';
-import { confirm as checkoutConfirm } from '@/routes/checkout';
 import { toggle as wishlistToggle } from '@/routes/wishlist';
 import type { Auth } from '@/types';
 
@@ -63,7 +61,6 @@ type ProductCardProps = {
     product: ProductCardProduct;
     onWishlistToggle?: (product: ProductCardProduct, next: boolean) => void;
     onAddToCart?: (product: ProductCardProduct) => void;
-    onBuyNow?: (product: ProductCardProduct) => void;
     priority?: boolean;
     className?: string;
 };
@@ -72,7 +69,6 @@ export function ProductCard({
     product,
     onWishlistToggle,
     onAddToCart,
-    onBuyNow,
     priority = false,
     className,
 }: ProductCardProps) {
@@ -214,50 +210,20 @@ export function ProductCard({
         );
     };
 
-    const handleBuyNow = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (onBuyNow) {
-            onBuyNow(product);
-
-            return;
-        }
-
-        if (notPurchasable) {
-            return;
-        }
-
-        if (isGuest) {
-            router.visit(login().url);
-
-            return;
-        }
-
-        if (!isBuyer) {
-            toast.error('Fitur beli langsung hanya tersedia untuk pembeli.');
-
-            return;
-        }
-
-        router.visit(
-            checkoutConfirm({
-                query: {
-                    product: product.slug,
-                    quantity: defaultQuantity,
-                },
-            }).url,
-        );
-    };
+    const addLabel = isOutOfStock
+        ? 'Stok habis'
+        : isPreOrderClosed
+          ? 'Pre-order ditutup'
+          : `Tambah ${product.name} ke keranjang`;
 
     return (
         <article
             className={cn(
-                'group/card flex h-full flex-col overflow-hidden rounded-[12px] border border-line/55 bg-white transition-[box-shadow,border-color] duration-200 hover:border-line hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)]',
+                'group/card flex h-full flex-col gap-3 rounded-[24px] bg-white p-2 transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:rounded-[28px] sm:p-2.5',
                 className,
             )}
         >
-            <div className="relative aspect-square overflow-hidden bg-canvas">
+            <div className="relative aspect-[22/17] overflow-hidden rounded-[18px] bg-canvas sm:rounded-[20px]">
                 <Link
                     href={catalogShow(product.slug)}
                     className="block size-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
@@ -267,8 +233,8 @@ export function ProductCard({
                         <img
                             src={src}
                             alt={product.name}
-                            width={400}
-                            height={400}
+                            width={440}
+                            height={340}
                             loading={priority ? 'eager' : 'lazy'}
                             fetchPriority={priority ? 'high' : undefined}
                             decoding="async"
@@ -284,12 +250,15 @@ export function ProductCard({
 
                 {product.is_pre_order && (
                     <Badge
-                        variant={isPreOrderClosed ? 'destructive' : 'warning'}
-                        className="pointer-events-none absolute top-2.5 left-2.5"
+                        variant={isPreOrderClosed ? 'destructive' : 'default'}
+                        className={cn(
+                            'pointer-events-none absolute top-2 left-2',
+                            !isPreOrderClosed && 'bg-brand-soft',
+                        )}
                     >
                         {isPreOrderClosed
                             ? 'PO ditutup'
-                            : `Pre-Order ${product.pre_order_estimate_days} hari`}
+                            : `Pre-order ${product.pre_order_estimate_days} hari`}
                     </Badge>
                 )}
 
@@ -304,9 +273,9 @@ export function ProductCard({
                     }
                     aria-pressed={wishlisted}
                     className={cn(
-                        'absolute top-2.5 right-2.5 flex size-10 items-center justify-center rounded-full border-0 bg-white/85 backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-60 sm:size-9',
+                        'absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-white transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-60',
                         wishlisted
-                            ? 'bg-danger/12 text-[#B91C1C]'
+                            ? 'text-danger'
                             : 'text-subtle hover:text-danger',
                     )}
                 >
@@ -319,48 +288,35 @@ export function ProductCard({
                     />
                 </button>
 
-                {isOutOfStock && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/75 px-2.5 py-1.5 text-center text-[11px] font-semibold tracking-[0.04em] text-white uppercase backdrop-blur-sm">
-                        Stok habis
-                    </div>
-                )}
-                {isPreOrderClosed && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-danger/90 px-2.5 py-1.5 text-center text-[11px] font-semibold tracking-[0.04em] text-white uppercase backdrop-blur-sm">
-                        Pre-Order ditutup
+                {(isOutOfStock || isPreOrderClosed) && (
+                    <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-full bg-ink/85 px-2.5 py-1 text-center text-[11px] font-bold text-white">
+                        {isOutOfStock ? 'Stok habis' : 'Pre-order ditutup'}
                     </div>
                 )}
             </div>
 
-            <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
-                <div className="flex items-center justify-between gap-2 text-xs text-subtle">
-                    <span className="truncate font-medium">
-                        {product.category.name}
-                    </span>
-                    {!product.is_pre_order && !isOutOfStock && (
-                        <span className="shrink-0 font-medium text-[#15803D] tabular-nums">
-                            Stok {product.stock}
-                        </span>
-                    )}
-                </div>
-
+            <div className="flex flex-1 flex-col gap-1 px-1 sm:px-1.5">
+                <p className="truncate text-[11px] font-semibold text-subtle">
+                    {product.owner.name ?? 'Toko Sekolah'}
+                </p>
                 <Link
                     href={catalogShow(product.slug)}
                     className="rounded-[6px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                 >
-                    <h3 className="line-clamp-2 font-heading text-[15px] leading-5 font-semibold tracking-[-0.018em] text-ink">
+                    <h3 className="line-clamp-2 text-sm leading-5 font-bold text-ink sm:text-[15px]">
                         {product.name}
                     </h3>
                 </Link>
 
                 {(hasRating || hasSold) && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-subtle">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-subtle">
                         {hasRating && (
                             <span className="inline-flex items-center gap-1">
                                 <Star
-                                    className="size-3.5 fill-[#D97706] text-[#D97706]"
+                                    className="size-3 fill-[#F59E0B] text-[#F59E0B]"
                                     aria-hidden="true"
                                 />
-                                <span className="font-semibold text-ink tabular-nums">
+                                <span className="font-bold text-ink tabular-nums">
                                     {product.review_summary!.average.toFixed(1)}
                                 </span>
                                 <span className="tabular-nums">
@@ -373,86 +329,47 @@ export function ProductCard({
                         )}
                         {hasSold && (
                             <span className="tabular-nums">
-                                Terjual {product.sold_count}
+                                {product.sold_count} terjual
                             </span>
                         )}
                     </div>
                 )}
+            </div>
 
-                <div className="space-y-0.5 pt-0.5">
-                    <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink tabular-nums">
+            <div className="mt-auto flex items-center gap-2 pl-1 sm:pl-1.5">
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-extrabold text-ink tabular-nums sm:text-[15px]">
                         {formatRupiah(product.price)}
                     </p>
                     {showOriginal && (
-                        <p className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span className="text-subtle tabular-nums line-through">
                                 {formatRupiah(product.original_price!)}
                             </span>
                             {discountPercent !== null && (
-                                <span className="rounded-full bg-danger/12 px-2 py-0.5 text-[10px] font-semibold text-[#B91C1C]">
+                                <span className="font-bold text-danger">
                                     -{discountPercent}%
                                 </span>
                             )}
                         </p>
                     )}
                 </div>
-
-                <div className="mt-auto space-y-2.5 border-t border-line/50 pt-2.5">
-                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-subtle">
-                        <Store
-                            className="size-3.5 shrink-0"
+                <button
+                    type="button"
+                    disabled={notPurchasable || cartLoading}
+                    onClick={handleAddToCart}
+                    aria-label={addLabel}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors hover:bg-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:bg-line disabled:text-subtle"
+                >
+                    {cartLoading ? (
+                        <span
+                            className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
                             aria-hidden="true"
                         />
-                        <span className="truncate">
-                            {product.owner.name ?? 'Toko Sekolah'}
-                        </span>
-                    </p>
-
-                    <div className="flex items-center gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            disabled={notPurchasable || cartLoading}
-                            onClick={handleAddToCart}
-                            className="size-10 shrink-0 rounded-[8px] border-line bg-white text-ink hover:bg-line"
-                            aria-label={
-                                isOutOfStock
-                                    ? 'Stok habis'
-                                    : isPreOrderClosed
-                                      ? 'Pre-order ditutup'
-                                      : `Tambah ${product.name} ke keranjang`
-                            }
-                        >
-                            {cartLoading ? (
-                                <span
-                                    className="size-4 animate-spin rounded-full border-2 border-line border-t-ink"
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <ShoppingCart
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            )}
-                        </Button>
-                        <Button
-                            type="button"
-                            disabled={notPurchasable}
-                            onClick={handleBuyNow}
-                            className="h-10 flex-1 rounded-[980px] px-4 text-xs font-medium sm:text-sm"
-                            aria-label={
-                                isOutOfStock
-                                    ? 'Stok habis'
-                                    : isPreOrderClosed
-                                      ? 'Pre-order ditutup'
-                                      : `Beli ${product.name} sekarang`
-                            }
-                        >
-                            Beli
-                        </Button>
-                    </div>
-                </div>
+                    ) : (
+                        <Plus className="size-4" aria-hidden="true" />
+                    )}
+                </button>
             </div>
         </article>
     );

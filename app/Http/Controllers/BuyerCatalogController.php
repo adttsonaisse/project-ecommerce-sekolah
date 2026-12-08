@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\BuyerOrderStage;
 use App\Support\CatalogProductPayload;
 use App\Support\SellerSanctionService;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +26,9 @@ class BuyerCatalogController extends Controller
         $suspendedSellerIds = SellerSanctionService::suspendedSellerIds();
 
         return Inertia::render('catalog/index', [
+            'active_orders' => in_array($user?->role, [UserRole::Buyer, UserRole::Seller], true)
+                ? BuyerOrderStage::activeSummary($user)
+                : null,
             'filters' => [
                 'search' => $search,
                 'category' => $category,

@@ -56,7 +56,7 @@ export function AppHeader() {
                     prefetch
                     className="inline-flex shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                 >
-                    <AppLogo title="SmeCart" subtitle={null} />
+                    <AppLogo title="SmeCart" subtitle={null} compactOnMobile />
                 </Link>
 
                 <nav

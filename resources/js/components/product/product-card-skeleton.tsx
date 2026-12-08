@@ -3,25 +3,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function ProductCardSkeleton() {
     return (
-        <div className="flex h-full flex-col overflow-hidden rounded-[8px] border-0 bg-canvas">
-            <Skeleton className="aspect-square w-full rounded-none bg-line" />
-            <div className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
-                <div className="flex justify-between gap-2">
-                    <Skeleton className="h-3.5 w-20 bg-line" />
-                    <Skeleton className="h-3.5 w-12 bg-line" />
-                </div>
-                <div className="space-y-1.5">
-                    <Skeleton className="h-4 w-full bg-line" />
-                    <Skeleton className="h-4 w-4/5 bg-line" />
-                </div>
-                <Skeleton className="h-5 w-24 bg-line" />
-                <div className="mt-auto space-y-2.5 pt-2.5">
-                    <Skeleton className="h-3.5 w-28 bg-line" />
-                    <div className="flex items-center gap-2">
-                        <Skeleton className="size-10 shrink-0 rounded-[8px] bg-line" />
-                        <Skeleton className="h-10 flex-1 rounded-[980px] bg-line" />
-                    </div>
-                </div>
+        <div className="flex h-full flex-col gap-3 rounded-[24px] bg-white p-2 sm:rounded-[28px] sm:p-2.5">
+            <Skeleton className="aspect-[22/17] w-full rounded-[18px] bg-canvas sm:rounded-[20px]" />
+            <div className="flex flex-col gap-1.5 px-1 sm:px-1.5">
+                <Skeleton className="h-3 w-20 bg-canvas" />
+                <Skeleton className="h-4 w-4/5 bg-canvas" />
+            </div>
+            <div className="mt-auto flex items-center gap-2 pl-1 sm:pl-1.5">
+                <Skeleton className="h-4 w-20 flex-1 bg-canvas" />
+                <Skeleton className="size-9 shrink-0 rounded-full bg-canvas" />
             </div>
         </div>
     );

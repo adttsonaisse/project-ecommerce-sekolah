@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Events\OrderMessageSent;
 use App\Events\OrderMessagesRead;
@@ -8,7 +9,9 @@ use App\Models\Order;
 use App\Models\OrderConversation;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\SchoolClass;
 use App\Models\User;
+use Database\Seeders\SchoolReferenceSeeder;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -256,4 +259,56 @@ test('buyer and seller order detail pages expose chat targets and unread counts'
             ->where('orderItem.chat.buyer_id', $buyer->id)
             ->where('orderItem.chat.conversation_id', $conversation->id)
             ->where('orderItem.chat.unread_count', 0));
+});
+
+test('seller chat view exposes buyer class, order total and a counterpart profile', function () {
+    $this->seed(SchoolReferenceSeeder::class);
+
+    $category = Category::factory()->create();
+    $schoolClass = SchoolClass::query()->firstOrFail();
+    $buyer = User::factory()->create(['role' => UserRole::Buyer, 'class_id' => $schoolClass->id]);
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $roti = Product::factory()->create(['seller_id' => $seller->id, 'category_id' => $category->id, 'name' => 'Roti']);
+    $teh = Product::factory()->create(['seller_id' => $seller->id, 'category_id' => $category->id, 'name' => 'Teh']);
+
+    $earlier = Order::factory()->create(['user_id' => $buyer->id, 'pickup_method' => 'pickup']);
+    OrderItem::factory()->create([
+        'order_id' => $earlier->id,
+        'product_id' => $roti->id,
+        'product_name' => 'Roti',
+        'quantity' => 3,
+        'subtotal' => 15_000,
+        'payment_status' => PaymentStatus::Paid->value,
+    ]);
+    $order = Order::factory()->create(['user_id' => $buyer->id, 'pickup_method' => 'pickup']);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $teh->id,
+        'product_name' => 'Teh',
+        'quantity' => 1,
+        'subtotal' => 4_000,
+    ]);
+    $conversation = OrderConversation::query()->create([
+        'order_id' => $order->id,
+        'buyer_id' => $buyer->id,
+        'seller_id' => $seller->id,
+    ]);
+
+    $this->actingAs($seller)
+        ->get(route('chats.show', $conversation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeConversation.counterpart.class', $schoolClass->name)
+            ->where('activeConversation.order_total', 4_000)
+            ->has('activeConversation.order_payment.method')
+            ->where('profile.orders', 2)
+            ->where('profile.spent', 15_000)
+            ->where('profile.usual_pickup', 'pickup')
+            ->where('profile.favourites.0.name', 'Roti')
+            ->where('profile.favourites.0.quantity', 3),
+        );
+
+    $this->actingAs($seller)
+        ->get(route('chats.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('profile', null));
 });

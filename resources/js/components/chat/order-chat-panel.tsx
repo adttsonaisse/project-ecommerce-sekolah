@@ -2,20 +2,17 @@ import { Link } from '@inertiajs/react';
 import {
     Check,
     CheckCheck,
-    ExternalLink,
     MessageCircle,
-    Send,
-    Wifi,
-    WifiOff,
+    Receipt,
+    SendHorizontal,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import {
     setActiveChatConversationId,
     setChatUnreadCount,
 } from '@/hooks/use-chat-unread';
+import { avatarTone, initialsOf } from '@/lib/avatar-tone';
 import { getCsrfHeaders } from '@/lib/csrf';
 import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
@@ -77,25 +74,16 @@ function formatDayLabel(value: string | null): string {
     }).format(date);
 }
 
-function getInitials(name: string): string {
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('');
-}
-
 const DEFAULT_BUYER_REPLIES = [
-    'Halo kak, apakah pesanan saya sudah diproses?',
-    'Kira-kira kapan pesanan bisa diambil/dikirim ya?',
+    'Pesanan sudah diproses, kak?',
+    'Kapan bisa diambil?',
     'Terima kasih, kak!',
 ];
 
 const DEFAULT_SELLER_REPLIES = [
-    'Halo, pesanan kamu sedang kami siapkan ya.',
-    'Pesanan sudah siap diambil/dikirim.',
-    'Terima kasih sudah berbelanja di toko kami!',
+    '⏳ Sedang disiapkan ya',
+    '✅ Siap diambil',
+    'Terima kasih! 🙌',
 ];
 
 export function OrderChatPanel({
@@ -316,6 +304,15 @@ export function OrderChatPanel({
         }
     };
 
+    const tone = avatarTone(conversation.counterpart.id);
+    const subtitle = [
+        conversation.counterpart.class,
+        `Pesanan ${conversation.order_code}`,
+        conversation.order_status.label,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
     return (
         <div
             className={cn(
@@ -325,177 +322,147 @@ export function OrderChatPanel({
             )}
         >
             {/* Conversation Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-extrabold text-brand">
-                        {getInitials(conversation.counterpart.name)}
-                    </div>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <p className="truncate font-extrabold text-ink">
-                                {conversation.counterpart.name}
-                            </p>
-                            <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-subtle">
-                                {conversation.counterpart.role}
-                            </span>
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
-                            <span className="font-bold text-brand">
-                                {conversation.order_code}
-                            </span>
-                            {conversation.items_summary && (
-                                <span className="truncate">
-                                    · {conversation.items_summary}
-                                </span>
+            <div className="flex items-center gap-3 px-5 py-4">
+                <div
+                    className="grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-extrabold"
+                    style={{
+                        backgroundColor: tone.background,
+                        color: tone.color,
+                    }}
+                    aria-hidden="true"
+                >
+                    {initialsOf(conversation.counterpart.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-base font-extrabold text-ink">
+                        {conversation.counterpart.name}
+                    </p>
+                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-subtle">
+                        <span
+                            className={cn(
+                                'size-[7px] shrink-0 rounded-full',
+                                isRealtimeConnected ? 'bg-brand' : 'bg-line',
                             )}
-                        </div>
-                    </div>
+                            title={
+                                isRealtimeConnected
+                                    ? 'Terhubung real-time'
+                                    : 'Mode fallback, pesan baru muncul saat dimuat ulang'
+                            }
+                        />
+                        <span className="sr-only">
+                            {isRealtimeConnected
+                                ? 'Terhubung real-time. '
+                                : 'Tidak terhubung real-time. '}
+                        </span>
+                        <span className="truncate">{subtitle}</span>
+                    </p>
                 </div>
-
-                <div className="flex items-center gap-2">
-                    <span
-                        className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold',
-                            isRealtimeConnected
-                                ? 'bg-[#16A34A]/15 text-[#15803D]'
-                                : 'bg-canvas text-subtle',
-                        )}
-                        title={
-                            isRealtimeConnected
-                                ? 'Terhubung real-time via Laravel Reverb'
-                                : 'Mode fallback (Reverb belum aktif)'
-                        }
-                    >
-                        {isRealtimeConnected ? (
-                            <Wifi className="size-3" aria-hidden="true" />
-                        ) : (
-                            <WifiOff className="size-3" aria-hidden="true" />
-                        )}
-                        {isRealtimeConnected ? 'Live' : 'Offline'}
-                    </span>
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-8 rounded-full border-line text-xs"
-                    >
-                        <Link href={conversation.order_url}>
-                            <ExternalLink
-                                className="size-3.5"
-                                aria-hidden="true"
-                            />
-                            Lihat Pesanan
-                        </Link>
-                    </Button>
-                </div>
+                <Link
+                    href={conversation.order_url}
+                    aria-label="Lihat pesanan"
+                    title="Lihat pesanan"
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                >
+                    <Receipt className="size-4" aria-hidden="true" />
+                </Link>
             </div>
 
             {/* Messages List */}
             <div
                 ref={scrollContainerRef}
-                className="flex-1 space-y-4 overflow-y-auto bg-white p-4 sm:p-5"
+                className="flex flex-1 flex-col overflow-y-auto bg-[#FAFBFC] px-4 py-5 sm:px-6"
             >
-                {messages.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center py-6 text-center">
-                        <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
-                            <MessageCircle
-                                className="size-6"
-                                aria-hidden="true"
-                            />
-                        </div>
-                        <p className="mt-3 text-sm font-semibold text-ink">
-                            Mulai percakapan dengan{' '}
-                            {conversation.counterpart.name}
-                        </p>
-                        <p className="mt-1 max-w-sm text-xs text-subtle">
-                            Tanyakan ketersediaan, estimasi pengiriman, atau
-                            koordinasi pengambilan untuk pesanan{' '}
-                            <span className="font-semibold text-ink">
-                                {conversation.order_code}
-                            </span>
-                            .
-                        </p>
-                        <div className="mt-4 flex flex-wrap justify-center gap-2">
-                            {suggestedReplies.map((reply) => (
-                                <button
-                                    key={reply}
-                                    type="button"
-                                    disabled={sending}
-                                    onClick={() => void submitMessage(reply)}
-                                    className="rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-50"
-                                >
-                                    {reply}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                ) : (
-                    groupedMessages.map((group) => (
-                        <div key={group.day} className="space-y-2.5">
-                            <div className="flex justify-center">
-                                <span className="rounded-full bg-canvas px-3 py-1 text-[11px] font-semibold text-subtle">
-                                    {group.day}
-                                </span>
+                <div className="mt-auto flex flex-col gap-3">
+                    <OrderCardPill conversation={conversation} />
+
+                    {messages.length === 0 ? (
+                        <div className="flex flex-col items-center py-6 text-center">
+                            <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
+                                <MessageCircle
+                                    className="size-6"
+                                    aria-hidden="true"
+                                />
                             </div>
+                            <p className="mt-3 text-sm font-semibold text-ink">
+                                Mulai percakapan dengan{' '}
+                                {conversation.counterpart.name}
+                            </p>
+                            <p className="mt-1 max-w-sm text-xs text-subtle">
+                                Tanyakan ketersediaan, estimasi pengiriman, atau
+                                koordinasi pengambilan untuk pesanan ini.
+                            </p>
+                        </div>
+                    ) : (
+                        groupedMessages.map((group) => (
+                            <div
+                                key={group.day}
+                                className="flex flex-col gap-3"
+                            >
+                                <div className="flex justify-center">
+                                    <span className="rounded-full bg-canvas px-3 py-1 text-[11px] font-bold text-subtle">
+                                        {group.day}
+                                    </span>
+                                </div>
 
-                            {group.items.map((message) => {
-                                const isMine =
-                                    message.sender_id === currentUserId;
+                                {group.items.map((message) => {
+                                    const isMine =
+                                        message.sender_id === currentUserId;
 
-                                return (
-                                    <div
-                                        key={message.id}
-                                        className={cn(
-                                            'flex flex-col',
-                                            isMine
-                                                ? 'items-end'
-                                                : 'items-start',
-                                        )}
-                                    >
+                                    return (
                                         <div
+                                            key={message.id}
                                             className={cn(
-                                                'max-w-[82%] rounded-[20px] px-4 py-2.5 text-sm leading-relaxed',
+                                                'flex',
                                                 isMine
-                                                    ? 'rounded-br-[6px] bg-brand text-white'
-                                                    : 'rounded-bl-[6px] bg-canvas text-ink',
+                                                    ? 'justify-end'
+                                                    : 'justify-start',
                                             )}
                                         >
-                                            <p className="break-words whitespace-pre-wrap">
-                                                {message.body}
-                                            </p>
                                             <div
                                                 className={cn(
-                                                    'mt-1 flex items-center justify-end gap-1 text-[11px]',
+                                                    'flex max-w-[min(26rem,85%)] flex-col gap-1 px-4 py-3',
                                                     isMine
-                                                        ? 'text-white/80'
-                                                        : 'text-subtle',
+                                                        ? 'rounded-[24px_24px_6px_24px] bg-ink text-white'
+                                                        : 'rounded-[24px_24px_24px_6px] bg-white text-ink',
                                                 )}
                                             >
-                                                <span>
-                                                    {formatMessageTime(
-                                                        message.created_at,
+                                                <p className="text-sm font-medium break-words whitespace-pre-wrap">
+                                                    {message.body}
+                                                </p>
+                                                <div
+                                                    className={cn(
+                                                        'flex items-center gap-1 text-[10px] font-semibold',
+                                                        isMine
+                                                            ? 'justify-end text-[#94A3B8]'
+                                                            : 'text-subtle',
                                                     )}
-                                                </span>
-                                                {isMine &&
-                                                    (message.read_at ? (
-                                                        <CheckCheck
-                                                            className="size-3.5 text-white"
-                                                            aria-label="Dibaca"
-                                                        />
-                                                    ) : (
-                                                        <Check
-                                                            className="size-3.5"
-                                                            aria-label="Terkirim"
-                                                        />
-                                                    ))}
+                                                >
+                                                    <span>
+                                                        {formatMessageTime(
+                                                            message.created_at,
+                                                        )}
+                                                    </span>
+                                                    {isMine &&
+                                                        (message.read_at ? (
+                                                            <CheckCheck
+                                                                className="size-3.5 text-[#A5B4FC]"
+                                                                aria-label="Dibaca"
+                                                            />
+                                                        ) : (
+                                                            <Check
+                                                                className="size-3.5"
+                                                                aria-label="Terkirim"
+                                                            />
+                                                        ))}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ))
-                )}
+                                    );
+                                })}
+                            </div>
+                        ))
+                    )}
+                </div>
             </div>
 
             {/* Message Composer */}
@@ -504,19 +471,33 @@ export function OrderChatPanel({
                     event.preventDefault();
                     void submitMessage();
                 }}
-                className="border-t border-line bg-white p-3 sm:px-5"
+                className="flex flex-col gap-3 bg-white px-4 pt-3.5 pb-4 sm:px-5 sm:pb-5"
             >
                 {sendError && (
                     <p
                         role="alert"
-                        className="mb-2 rounded-[16px] bg-[#FEE2E2] px-3 py-1.5 text-xs font-medium text-[#B91C1C]"
+                        className="rounded-full bg-[#FEE2E2] px-4 py-2 text-xs font-semibold text-[#B91C1C]"
                     >
                         {sendError}
                     </p>
                 )}
 
-                <div className="flex items-end gap-2">
-                    <Textarea
+                <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+                    {suggestedReplies.map((reply) => (
+                        <button
+                            key={reply}
+                            type="button"
+                            disabled={sending}
+                            onClick={() => void submitMessage(reply)}
+                            className="shrink-0 rounded-full bg-canvas px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+                        >
+                            {reply}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="flex items-end gap-2.5 rounded-[28px] bg-canvas py-1.5 pr-1.5 pl-[18px] focus-within:ring-2 focus-within:ring-brand">
+                    <textarea
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
@@ -525,30 +506,90 @@ export function OrderChatPanel({
                                 void submitMessage();
                             }
                         }}
-                        placeholder={`Tulis pesan untuk ${conversation.counterpart.name}...`}
+                        placeholder="Tulis balasan…"
                         aria-label="Tulis pesan chat"
+                        aria-describedby={`chat-composer-hint-${conversation.id}`}
                         rows={1}
                         maxLength={2000}
-                        className="max-h-28 min-h-11 flex-1 resize-none rounded-[22px] px-4 py-3 text-sm"
+                        className="max-h-28 min-h-11 flex-1 resize-none bg-transparent py-3 text-sm font-medium text-ink outline-none placeholder:text-[#94A3B8]"
                     />
-                    <Button
+                    <button
                         type="submit"
                         disabled={sending || draft.trim().length === 0}
-                        className="size-11 shrink-0 rounded-full p-0 sm:w-auto sm:px-4"
+                        className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
                         aria-label="Kirim pesan"
                     >
                         {sending ? (
                             <Spinner className="size-4" aria-hidden="true" />
                         ) : (
-                            <Send className="size-4" aria-hidden="true" />
+                            <SendHorizontal
+                                className="size-[18px]"
+                                aria-hidden="true"
+                            />
                         )}
-                        <span className="hidden sm:inline">Kirim</span>
-                    </Button>
+                    </button>
                 </div>
-                <p className="mt-1.5 text-[11px] text-subtle">
+                <p
+                    id={`chat-composer-hint-${conversation.id}`}
+                    className="sr-only"
+                >
                     Tekan Enter untuk mengirim, Shift + Enter untuk baris baru.
                 </p>
             </form>
         </div>
+    );
+}
+
+const ORDER_STATUS_TAG: Record<string, string> = {
+    open: 'bg-[#FEF3C7] text-[#B45309]',
+    partially_paid: 'bg-[#FEF3C7] text-[#B45309]',
+    paid: 'bg-[#DBEAFE] text-[#1D4ED8]',
+    partially_completed: 'bg-brand-soft text-[#4338CA]',
+    completed: 'bg-[#DCFCE7] text-[#15803D]',
+    cancelled: 'bg-[#FEE2E2] text-[#B91C1C]',
+};
+
+function OrderCardPill({ conversation }: { conversation: ChatConversation }) {
+    const details = [
+        conversation.items_summary,
+        conversation.order_payment
+            ? conversation.order_payment.paid
+                ? `lunas ${conversation.order_payment.method}`
+                : `${conversation.order_payment.status.toLowerCase()} · ${conversation.order_payment.method}`
+            : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    return (
+        <Link
+            href={conversation.order_url}
+            className="flex w-full max-w-[25rem] items-center gap-3 rounded-full bg-white py-2 pr-4 pl-2 transition-shadow hover:ring-2 hover:ring-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink">
+                <Receipt className="size-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-bold text-ink">
+                    {conversation.order_code}
+                    {typeof conversation.order_total === 'number' &&
+                        ` · Rp ${conversation.order_total.toLocaleString('id-ID')}`}
+                </span>
+                {details && (
+                    <span className="block truncate text-[11px] font-medium text-subtle">
+                        {details}
+                    </span>
+                )}
+            </span>
+            <span
+                className={cn(
+                    'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold',
+                    ORDER_STATUS_TAG[conversation.order_status.code] ??
+                        'bg-[#FEF3C7] text-[#B45309]',
+                )}
+            >
+                {conversation.order_status.label}
+            </span>
+        </Link>
     );
 }

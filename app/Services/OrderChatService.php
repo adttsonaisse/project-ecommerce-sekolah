@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\OrderItemStatus;
+use App\Enums\PaymentStatus;
 use App\Events\OrderMessageSent;
 use App\Events\OrderMessagesRead;
 use App\Models\Order;
@@ -10,6 +12,7 @@ use App\Models\OrderItem;
 use App\Models\OrderMessage;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class OrderChatService
 {
@@ -105,10 +108,11 @@ class OrderChatService
         ?int $unreadCount = null,
     ): array {
         $conversation->loadMissing([
-            'order:id,code,status',
-            'order.items:id,order_id,product_id,product_name',
+            'order:id,code,status,payment_method,payment_status,pickup_method',
+            'order.items:id,order_id,product_id,product_name,quantity,subtotal,status',
             'order.items.product:id,seller_id',
-            'buyer:id,name',
+            'buyer:id,name,class_id',
+            'buyer.schoolClass:id,name',
             'seller:id,name',
             'latestMessage.sender:id,name',
         ]);
@@ -117,10 +121,9 @@ class OrderChatService
         $counterpart = $isBuyerViewer ? $conversation->seller : $conversation->buyer;
         $counterpartRole = $isBuyerViewer ? 'Penjual' : 'Pembeli';
 
-        $sellerItems = $conversation->order->items
-            ->filter(fn (OrderItem $item): bool => $item->product->seller_id === $conversation->seller_id)
-            ->pluck('product_name')
-            ->values();
+        $sellerOrderItems = $conversation->order->items
+            ->filter(fn (OrderItem $item): bool => $item->product->seller_id === $conversation->seller_id);
+        $sellerItems = $sellerOrderItems->pluck('product_name')->values();
 
         $itemsSummary = match ($sellerItems->count()) {
             0 => '',
@@ -149,8 +152,18 @@ class OrderChatService
                 'id' => $counterpart->id,
                 'name' => $counterpart->name,
                 'role' => $counterpartRole,
+                'class' => $isBuyerViewer ? null : $conversation->buyer->schoolClass?->name,
             ],
             'items_summary' => $itemsSummary,
+            'order_total' => (int) $sellerOrderItems
+                ->reject(fn (OrderItem $item): bool => $item->status === OrderItemStatus::Cancelled)
+                ->sum('subtotal'),
+            'order_payment' => [
+                'method' => $conversation->order->payment_method->label(),
+                'status' => $conversation->order->payment_status->label(),
+                'paid' => $conversation->order->payment_status === PaymentStatus::Paid,
+            ],
+            'order_pickup' => $conversation->order->pickup_method,
             'unread_count' => $resolvedUnread,
             'last_message' => $latest !== null ? $this->serializeMessage($latest) : null,
             'last_message_at' => $conversation->last_message_at?->toIso8601String(),
@@ -190,5 +203,46 @@ class OrderChatService
         }
 
         return route('seller.orders.index');
+    }
+
+    /**
+     * Read-only context about the other participant, scoped to this
+     * buyer-seller pair: order count, paid spend, usual pickup, top items.
+     *
+     * @return array{orders: int, spent: int, usual_pickup: string|null, favourites: array<int, array{name: string, quantity: int}>}
+     */
+    public function counterpartProfile(OrderConversation $conversation): array
+    {
+        $pairItems = DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->where('orders.user_id', $conversation->buyer_id)
+            ->where('products.seller_id', $conversation->seller_id);
+
+        $usualPickup = (clone $pairItems)
+            ->groupBy('orders.pickup_method')
+            ->selectRaw('orders.pickup_method, COUNT(DISTINCT orders.id) as total')
+            ->orderByDesc('total')
+            ->value('orders.pickup_method');
+
+        return [
+            'orders' => (int) (clone $pairItems)->distinct()->count('orders.id'),
+            'spent' => (int) (clone $pairItems)
+                ->where('order_items.payment_status', PaymentStatus::Paid->value)
+                ->sum('order_items.subtotal'),
+            'usual_pickup' => is_string($usualPickup) ? $usualPickup : null,
+            'favourites' => (clone $pairItems)
+                ->where('order_items.status', '!=', OrderItemStatus::Cancelled->value)
+                ->groupBy('order_items.product_name')
+                ->selectRaw('order_items.product_name as name, SUM(order_items.quantity) as quantity')
+                ->orderByDesc('quantity')
+                ->limit(3)
+                ->get()
+                ->map(fn (object $row): array => [
+                    'name' => (string) $row->name,
+                    'quantity' => (int) $row->quantity,
+                ])
+                ->all(),
+        ];
     }
 }

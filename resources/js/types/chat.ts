@@ -23,8 +23,16 @@ export type ChatConversation = {
         id: number;
         name: string;
         role: string;
+        class?: string | null;
     };
     items_summary: string;
+    order_total?: number;
+    order_payment?: {
+        method: string;
+        status: string;
+        paid: boolean;
+    };
+    order_pickup?: string;
     unread_count: number;
     last_message: ChatMessage | null;
     last_message_at: string | null;
@@ -51,4 +59,11 @@ export type OrderMessagesReadEvent = {
     conversation_id: number;
     reader_id: number;
     read_at: string;
+};
+
+export type ChatCounterpartProfile = {
+    orders: number;
+    spent: number;
+    usual_pickup: string | null;
+    favourites: { name: string; quantity: number }[];
 };

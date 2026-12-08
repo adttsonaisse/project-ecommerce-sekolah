@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import AppLogo from '@/components/app-logo';
 import { authCardClassName } from '@/components/auth-ui';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
@@ -19,10 +19,7 @@ export default function AuthSimpleLayout({
                     className="flex min-h-11 items-center gap-2.5 rounded-[16px] px-1 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
                     aria-label="Kembali ke beranda SmeCart"
                 >
-                    <AppLogoIcon size={32} />
-                    <span className="font-heading text-lg font-extrabold text-ink">
-                        SmeCart
-                    </span>
+                    <AppLogo size={32} />
                 </Link>
                 <p className="hidden text-xs font-medium text-subtle sm:block">
                     Jual beli aman di lingkungan sekolah

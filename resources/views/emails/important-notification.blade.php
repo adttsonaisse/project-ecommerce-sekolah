@@ -12,7 +12,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden;">
                     <tr>
                         <td style="padding: 28px 28px 0 28px;">
-                            <p style="margin: 0; font-size: 17px; font-weight: 700; color: #0f172a;">SmeCart</p>
+                            <p style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: #0f172a;">Sme<span style="color: #4f46e5;">Cart</span></p>
                             <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Jual beli aman di lingkungan sekolah</p>
                         </td>
                     </tr>

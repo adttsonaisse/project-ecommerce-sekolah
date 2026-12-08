@@ -57,7 +57,13 @@ export function formatNotificationTimestamp(
     // Older: Use localized Indonesian date format
     // Example: "17 Agu 2025, 14:30"
     const intlOptions: Intl.DateTimeFormatOptions = compact
-        ? { day: 'numeric', month: 'short', year: 'numeric' }
+        ? {
+              day: 'numeric',
+              month: 'short',
+              ...(date.getFullYear() === now.getFullYear()
+                  ? {}
+                  : { year: 'numeric' as const }),
+          }
         : {
               day: 'numeric',
               month: 'short',

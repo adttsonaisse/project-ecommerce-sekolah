@@ -11,8 +11,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
+import { index as notificationsIndex } from '@/routes/notifications';
 
 const roleLabels: Record<string, string> = {
     admin: 'Super Admin',
@@ -64,6 +66,8 @@ export function useWorkspaceNotifications() {
 export function WorkspaceBell({ className }: { className?: string }) {
     const { notifications, unreadCount, ariaLabel } =
         useWorkspaceNotifications();
+    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const onNotifications = isCurrentOrParentUrl(notificationsIndex());
 
     return (
         <NotificationDropdown
@@ -74,7 +78,11 @@ export function WorkspaceBell({ className }: { className?: string }) {
             <NotificationBellTrigger
                 count={unreadCount}
                 ariaLabel={ariaLabel}
-                className={cn('bg-white text-ink hover:bg-white', className)}
+                className={cn(
+                    'bg-white text-ink hover:bg-white aria-expanded:bg-ink aria-expanded:text-white aria-expanded:hover:bg-ink',
+                    onNotifications && 'bg-ink text-white hover:bg-ink',
+                    className,
+                )}
             />
         </NotificationDropdown>
     );

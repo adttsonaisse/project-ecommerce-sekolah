@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Store, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
+import { NotificationPreferenceList } from '@/components/notifications/notification-preference-list';
 import { PROFILE_FORM_ID } from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +12,7 @@ export type ProfileContext = {
     store: { name: string; description: string | null } | null;
     slots: { key: string; label: string; share: number }[] | null;
     payment_methods: string[];
+    notifications: Record<string, boolean>;
 };
 
 const roleLabels: Record<string, string> = {
@@ -22,10 +24,18 @@ const roleLabels: Record<string, string> = {
 };
 
 const NOTIFICATIONS = [
-    { title: 'Pesanan baru', hint: 'Setiap ada pesanan masuk' },
-    { title: 'Stok menipis', hint: 'Saat stok produk hampir habis' },
-    { title: 'Pesan pembeli', hint: 'Balasan dari chat pesanan' },
-    { title: 'Pembayaran', hint: 'Bukti transfer & QRIS yang perlu dicek' },
+    { type: 'order', title: 'Pesanan baru', hint: 'Setiap ada pesanan masuk' },
+    {
+        type: 'stock',
+        title: 'Stok menipis',
+        hint: 'Saat stok produk hampir habis',
+    },
+    {
+        type: 'payment',
+        title: 'Pembayaran',
+        hint: 'Bukti transfer & QRIS yang perlu dicek',
+    },
+    { type: 'review', title: 'Ulasan', hint: 'Ulasan baru dari pembeli' },
 ];
 
 const fieldClass =
@@ -75,20 +85,6 @@ function CardHead({ title, subtitle }: { title: string; subtitle: string }) {
             <h2 className="text-base font-extrabold text-ink">{title}</h2>
             <p className="text-xs font-medium text-subtle">{subtitle}</p>
         </div>
-    );
-}
-
-/** Notifications always reach the seller; the switch shows that state. */
-function LockedSwitch() {
-    return (
-        <span
-            className="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-brand"
-            role="img"
-            aria-label="Selalu aktif"
-            title="Selalu aktif"
-        >
-            <span className="absolute right-0.5 size-5 rounded-full bg-white" />
-        </span>
     );
 }
 
@@ -317,24 +313,15 @@ export default function ProfileForm() {
                                 )}
                             </ReadOnlyValue>
                         </Field>
-                        <ul id="notifikasi" className="scroll-mt-5 space-y-2.5">
-                            {NOTIFICATIONS.map((item) => (
-                                <li
-                                    key={item.title}
-                                    className="flex items-center gap-3"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-[13px] font-bold text-ink">
-                                            {item.title}
-                                        </p>
-                                        <p className="text-[11px] font-medium text-subtle">
-                                            {item.hint}
-                                        </p>
-                                    </div>
-                                    <LockedSwitch />
-                                </li>
-                            ))}
-                        </ul>
+                        <div id="notifikasi" className="scroll-mt-5">
+                            <NotificationPreferenceList
+                                preferences={
+                                    profileContext?.notifications ?? {}
+                                }
+                                items={NOTIFICATIONS}
+                                className="space-y-2.5"
+                            />
+                        </div>
                     </section>
                 </div>
             )}

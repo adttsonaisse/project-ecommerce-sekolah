@@ -12,9 +12,6 @@ use Inertia\Response;
 
 class NotificationPreferencesController extends Controller
 {
-    /** @var list<string> */
-    private const ALLOWED_TYPES = ['order', 'stock', 'product', 'review', 'payment', 'system'];
-
     /**
      * Display notification preferences page.
      */
@@ -32,7 +29,7 @@ class NotificationPreferencesController extends Controller
         // email_enabled selalu false dan tidak diekspos sebagai opsi.
         // 'promotion' sengaja tidak didaftarkan: tidak ada listener yang
         // mengirim type itu (enum case dipertahankan untuk kompatibilitas DB).
-        foreach (self::ALLOWED_TYPES as $type) {
+        foreach (NotificationPreference::TYPES as $type) {
             if (! $preferences->has($type)) {
                 $preferences[$type] = new NotificationPreference([
                     'type' => $type,
@@ -64,27 +61,31 @@ class NotificationPreferencesController extends Controller
         /** @var array<string, array<string, bool>> $preferences */
         $preferences = $validated['preferences'];
 
-        $invalidKeys = array_diff(array_keys($preferences), self::ALLOWED_TYPES);
+        $invalidKeys = array_diff(array_keys($preferences), NotificationPreference::TYPES);
         if ($invalidKeys !== []) {
             throw ValidationException::withMessages([
                 'preferences' => 'Tipe notifikasi tidak valid.',
             ]);
         }
 
-        collect($preferences)->each(function (array $prefData, string $type) use ($user): void {
-            NotificationPreference::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'type' => $type,
-                ],
-                [
-                    'in_app_enabled' => (bool) ($prefData['in_app_enabled'] ?? true),
-                    // Kolom email_enabled dipertahankan di schema (non-destruktif)
-                    // tapi selalu false: tidak ada pengiriman email notifikasi.
-                    'email_enabled' => false,
-                ]
-            );
-        });
+        // The table is keyed by (user_id, type) with no id column, so an
+        // upsert is the only safe write: updateOrCreate() updates by id and
+        // fails once a preference row already exists.
+        $now = now();
+        NotificationPreference::query()->upsert(
+            collect($preferences)->map(fn (array $prefData, string $type) => [
+                'user_id' => $user->id,
+                'type' => $type,
+                'in_app_enabled' => (bool) ($prefData['in_app_enabled'] ?? true),
+                // Kolom email_enabled dipertahankan di schema (non-destruktif)
+                // tapi selalu false: tidak ada pengiriman email notifikasi.
+                'email_enabled' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->values()->all(),
+            ['user_id', 'type'],
+            ['in_app_enabled', 'email_enabled', 'updated_at'],
+        );
 
         return back()->with('toast', ['message' => 'Pengaturan notifikasi disimpan']);
     }

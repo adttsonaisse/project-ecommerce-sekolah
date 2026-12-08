@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\NotificationDismissal;
+use App\Models\NotificationPreference;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +59,35 @@ class NotificationController extends Controller
                 'to' => (int) $notifications->lastItem(),
             ],
             'filter' => $filter,
+            'counts' => $this->counts($user->id),
+            'preferences' => NotificationPreference::inAppMap($user->id),
+            'lowStockThreshold' => Product::LOW_STOCK_THRESHOLD,
         ]);
+    }
+
+    /**
+     * Active notification totals for the filter tabs.
+     *
+     * @return array<string, int>
+     */
+    private function counts(int $userId): array
+    {
+        $byType = Notification::query()
+            ->where('user_id', $userId)
+            ->active()
+            ->selectRaw('type, count(*) as aggregate')
+            ->groupBy('type')
+            ->pluck('aggregate', 'type');
+
+        $counts = [
+            'all' => (int) $byType->sum(),
+            'unread' => Notification::countUnreadForUser($userId),
+        ];
+        foreach (NotificationPreference::TYPES as $type) {
+            $counts[$type] = (int) ($byType[$type] ?? 0);
+        }
+
+        return $counts;
     }
 
     /**

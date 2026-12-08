@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\CartItem;
+use App\Models\NotificationPreference;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\SellerApplication;
@@ -51,7 +52,7 @@ class ProfileController extends Controller
      * Read-only context for the SmeCart settings frame: the store a seller
      * was approved with, their class and how buyers pick up and pay.
      *
-     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>}
+     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>, notifications: array<string, bool>}
      */
     private function profileContext(User $user): array
     {
@@ -73,6 +74,7 @@ class ProfileController extends Controller
                 ))
                 : null,
             'payment_methods' => array_map(fn (PaymentMethod $method) => $method->label(), PaymentMethod::cases()),
+            'notifications' => NotificationPreference::inAppMap($user->id),
         ];
     }
 

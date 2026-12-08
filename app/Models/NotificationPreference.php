@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NotificationPreference extends Model
 {
+    /**
+     * Types a user can switch off. 'promotion' is left out on purpose:
+     * nothing sends it (the enum case stays for DB compatibility).
+     *
+     * @var list<string>
+     */
+    public const TYPES = ['order', 'stock', 'product', 'review', 'payment', 'system'];
+
     protected $fillable = [
         'user_id',
         'type',
@@ -51,5 +59,26 @@ class NotificationPreference extends Model
             ->where('type', $type)
             ->where('email_enabled', false)
             ->exists();
+    }
+
+    /**
+     * In-app switch state per type; a missing row means opted in.
+     *
+     * @return array<string, bool>
+     */
+    public static function inAppMap(int $userId): array
+    {
+        $disabled = static::query()
+            ->where('user_id', $userId)
+            ->where('in_app_enabled', false)
+            ->pluck('type')
+            ->all();
+
+        $map = [];
+        foreach (self::TYPES as $type) {
+            $map[$type] = ! in_array($type, $disabled, true);
+        }
+
+        return $map;
     }
 }

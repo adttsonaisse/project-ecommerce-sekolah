@@ -130,7 +130,7 @@ class AdminOrderController extends Controller
             fn (OrderItem $item) => "seller-manual-review:{$item->id}",
             fn (OrderItem $item) => [
                 'href' => route('seller.orders.show', $item->id, false),
-                'title' => "Pesanan {$item->product_name} butuh peninjauan manual",
+                'title' => "Pesanan {$item->displayName()} butuh peninjauan manual",
                 'description' => 'Ditandai admin butuh peninjauan manual.'.(($reason !== null && $reason !== '') ? " Alasan: {$reason}" : ''),
                 'data' => [
                     'order_id' => $order->id,
@@ -241,7 +241,7 @@ class AdminOrderController extends Controller
                 'items' => $order->items
                     ->map(fn (OrderItem $item) => [
                         'id' => $item->id,
-                        'product_name' => $item->product_name,
+                        'product_name' => $item->displayName(),
                         'quantity' => $item->quantity,
                         'subtotal' => $item->subtotal,
                         'status' => [
@@ -332,7 +332,7 @@ class AdminOrderController extends Controller
                     "up-manual-review:{$item->id}",
                     [
                         'href' => route('picket.orders', absolute: false),
-                        'title' => "Pesanan {$item->product_name} butuh peninjauan manual",
+                        'title' => "Pesanan {$item->displayName()} butuh peninjauan manual",
                         'description' => 'Ditandai admin butuh peninjauan manual.'.$suffix,
                         'data' => [
                             'order_id' => $orderId,
@@ -362,7 +362,7 @@ class AdminOrderController extends Controller
                 "up-manual-review:{$item->id}",
                 [
                     'href' => route('admin-jurusan.dashboard', absolute: false),
-                    'title' => "Pesanan {$item->product_name} butuh peninjauan manual",
+                    'title' => "Pesanan {$item->displayName()} butuh peninjauan manual",
                     'description' => 'Ditandai admin butuh peninjauan manual.'.$suffix,
                     'data' => [
                         'order_id' => $orderId,

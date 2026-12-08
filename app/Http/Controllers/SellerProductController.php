@@ -13,6 +13,7 @@ use App\Http\Requests\Seller\StoreProductRequest;
 use App\Http\Requests\Seller\UpdateProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanPayout;
@@ -20,6 +21,7 @@ use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Services\ProductExportService;
 use App\Support\ProductSlug;
+use App\Support\ProductVariantSync;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,6 +97,11 @@ class SellerProductController extends Controller
                 'pre_order_estimate_days' => $product->pre_order_estimate_days,
                 'pre_order_deadline' => $product->pre_order_deadline?->toDateString(),
                 'pre_order_min_quantity' => $product->pre_order_min_quantity,
+                'variant_label' => $product->variant_label,
+                'variants' => $product->variants
+                    ->map(fn (ProductVariant $variant): array => $variant->payload($product))
+                    ->values()
+                    ->all(),
                 'status' => [
                     'code' => $product->status->value,
                     'label' => $product->status->label(),
@@ -158,7 +165,7 @@ class SellerProductController extends Controller
         $query = Product::query()
             ->select('products.*')
             ->selectRaw(Product::REAL_STOCK_SQL.' as real_stock')
-            ->with('category:id,name,slug')
+            ->with(['category:id,name,slug', 'variants.upJurusanConsignments'])
             ->where('seller_id', $seller->id);
 
         if ($search = $validated['q'] ?? null) {
@@ -251,6 +258,10 @@ class SellerProductController extends Controller
             ? trim((string) $validated['pre_order_note'])
             : null;
 
+        /** @var array<int, array<string, mixed>>|null $variantRows */
+        $variantRows = $request->hasVariants() ? $validated['variants'] : null;
+        $variantLabel = $variantRows !== null ? (string) $validated['variant_label'] : null;
+
         $createdProductId = null;
         $moderationDispatched = false;
         // UpJurusan+PreOrder ditolak di atas, jadi alur titipan selalu ReadyStock.
@@ -258,7 +269,7 @@ class SellerProductController extends Controller
             && $requestedStatus === ProductStatus::Pending;
 
         try {
-            DB::transaction(function () use ($seller, $imagePath, $salesMethod, $fulfillmentType, $requestedStatus, $createsConsignment, $productName, $categoryId, $description, $price, $originalPrice, $stock, $upJurusanId, $requestedQuantity, $preOrderEstimateDays, $preOrderDeadline, $preOrderMinQuantity, $preOrderNote, &$createdProductId, &$moderationDispatched) {
+            DB::transaction(function () use ($seller, $imagePath, $salesMethod, $fulfillmentType, $requestedStatus, $createsConsignment, $productName, $categoryId, $description, $price, $originalPrice, $stock, $upJurusanId, $requestedQuantity, $preOrderEstimateDays, $preOrderDeadline, $preOrderMinQuantity, $preOrderNote, $variantRows, $variantLabel, &$createdProductId, &$moderationDispatched) {
                 $product = Product::query()->create([
                     'seller_id' => $seller->id,
                     'category_id' => $categoryId,
@@ -288,14 +299,21 @@ class SellerProductController extends Controller
 
                 $createdProductId = $product->id;
 
+                // A variant product consigns each variant as its own request;
+                // the form stock of a variant is its requested quantity.
+                $variantConsignments = $variantRows !== null
+                    ? ProductVariantSync::sync($product, $variantRows, $variantLabel, $seller, $createsConsignment ? $upJurusanId : null)
+                    : [];
+
                 if ($createsConsignment) {
-                    $consignment = UpJurusanConsignment::query()->create([
+                    $consignment = $variantConsignments[0] ?? UpJurusanConsignment::query()->create([
                         'seller_id' => $seller->id,
                         'product_id' => $product->id,
                         'up_jurusan_id' => $upJurusanId,
                         'requested_quantity' => $requestedQuantity,
                         'status' => UpJurusanConsignmentStatus::PendingApproval,
                     ]);
+                    $variantCount = count($variantConsignments);
 
                     OrderItemStatusChanged::dispatch(
                         orderItemId: null,
@@ -305,7 +323,9 @@ class SellerProductController extends Controller
                         productName: $productName,
                         sellerName: $seller->name,
                         buyerName: $seller->name,
-                        action: 'pengajuan titip barang baru menunggu persetujuan',
+                        action: $variantCount > 0
+                            ? "pengajuan titip barang baru ({$variantCount} varian) menunggu persetujuan"
+                            : 'pengajuan titip barang baru menunggu persetujuan',
                         picketId: null,
                         consignmentStatus: UpJurusanConsignmentStatus::PendingApproval->value,
                     );
@@ -359,7 +379,7 @@ class SellerProductController extends Controller
     public function edit(Request $request, Product $product): Response
     {
         $this->authorizeOwner($request, $product);
-        $product->load('category:id,name,slug');
+        $product->load(['category:id,name,slug', 'variants.upJurusanConsignments']);
 
         return Inertia::render('seller/products/edit', [
             'product' => [
@@ -371,6 +391,15 @@ class SellerProductController extends Controller
                 'price' => $product->price,
                 'original_price' => $product->original_price,
                 'stock' => $product->stock,
+                'is_consigned' => $product->usesConsignmentStock(),
+                'variant_label' => $product->variant_label,
+                'variants' => $product->variants
+                    ->map(fn (ProductVariant $variant): array => [
+                        ...$variant->payload($product),
+                        'has_consignment' => $variant->upJurusanConsignments->isNotEmpty(),
+                    ])
+                    ->values()
+                    ->all(),
                 'fulfillment_type' => [
                     'code' => $product->fulfillment_type->value,
                     'label' => $product->fulfillment_type->label(),
@@ -405,8 +434,10 @@ class SellerProductController extends Controller
         }
 
         $requestedPrice = (int) ($validated['price'] ?? $product->price);
+        // Variant products guard each variant's price in ProductVariantSync.
         if (
-            $product->sales_method === ProductSalesMethod::UpJurusan
+            ! $request->hasVariants()
+            && $product->sales_method === ProductSalesMethod::UpJurusan
             && $requestedPrice !== (int) $product->price
             && $product->upJurusanConsignments()
                 ->whereIn('status', [
@@ -442,32 +473,43 @@ class SellerProductController extends Controller
         $productName = (string) ($validated['name'] ?? $product->name);
         $isPreOrder = $fulfillmentType === ProductFulfillmentType::PreOrder;
 
+        /** @var array<int, array<string, mixed>>|null $variantRows */
+        $variantRows = $request->hasVariants() ? $validated['variants'] : null;
+        $variantLabel = $variantRows !== null ? (string) $validated['variant_label'] : null;
+        /** @var User $seller */
+        $seller = $request->user();
+        $newConsignments = [];
+
         try {
-            $product->update([
-                'category_id' => (int) ($validated['category_id'] ?? $product->category_id),
-                'name' => $productName,
-                'slug' => ProductSlug::unique($productName, $product),
-                'description' => (string) ($validated['description'] ?? $product->description),
-                'price' => (int) ($validated['price'] ?? $product->price),
-                'original_price' => isset($validated['original_price'])
-                    ? (int) $validated['original_price']
-                    : null,
-                'fulfillment_type' => $fulfillmentType,
-                'pre_order_estimate_days' => $isPreOrder
-                    ? (int) ($validated['pre_order_estimate_days'] ?? 0)
-                    : null,
-                'pre_order_deadline' => $isPreOrder && ! empty($validated['pre_order_deadline'])
-                    ? Carbon::parse($validated['pre_order_deadline'])->toDateString()
-                    : null,
-                'pre_order_min_quantity' => $isPreOrder && isset($validated['pre_order_min_quantity'])
-                    ? (int) $validated['pre_order_min_quantity']
-                    : null,
-                'pre_order_note' => $isPreOrder && isset($validated['pre_order_note']) && trim((string) $validated['pre_order_note']) !== ''
-                    ? trim((string) $validated['pre_order_note'])
-                    : null,
-                'status' => $newStatus,
-                'image' => $imagePath,
-            ]);
+            DB::transaction(function () use ($product, $validated, $productName, $fulfillmentType, $isPreOrder, $newStatus, $imagePath, $variantRows, $variantLabel, $seller, &$newConsignments): void {
+                $product->update([
+                    'category_id' => (int) ($validated['category_id'] ?? $product->category_id),
+                    'name' => $productName,
+                    'slug' => ProductSlug::unique($productName, $product),
+                    'description' => (string) ($validated['description'] ?? $product->description),
+                    'price' => (int) ($validated['price'] ?? $product->price),
+                    'original_price' => isset($validated['original_price'])
+                        ? (int) $validated['original_price']
+                        : null,
+                    'fulfillment_type' => $fulfillmentType,
+                    'pre_order_estimate_days' => $isPreOrder
+                        ? (int) ($validated['pre_order_estimate_days'] ?? 0)
+                        : null,
+                    'pre_order_deadline' => $isPreOrder && ! empty($validated['pre_order_deadline'])
+                        ? Carbon::parse($validated['pre_order_deadline'])->toDateString()
+                        : null,
+                    'pre_order_min_quantity' => $isPreOrder && isset($validated['pre_order_min_quantity'])
+                        ? (int) $validated['pre_order_min_quantity']
+                        : null,
+                    'pre_order_note' => $isPreOrder && isset($validated['pre_order_note']) && trim((string) $validated['pre_order_note']) !== ''
+                        ? trim((string) $validated['pre_order_note'])
+                        : null,
+                    'status' => $newStatus,
+                    'image' => $imagePath,
+                ]);
+
+                $newConsignments = ProductVariantSync::sync($product, $variantRows, $variantLabel, $seller);
+            });
         } catch (\Throwable $exception) {
             // A newly stored replacement must not outlive a failed update.
             if ($newImagePath !== null && Storage::disk('r2')->delete($newImagePath) === false) {
@@ -487,10 +529,22 @@ class SellerProductController extends Controller
         // (lama != Pending, baru == Pending). Key format dijaga
         // listener/event: admin-product-moderation:{id} (admin) dan
         // admin-product-pending:{id} (seller).
-        if ($oldStatus !== ProductStatus::Pending && $newStatus === ProductStatus::Pending) {
-            /** @var User $seller */
-            $seller = $request->user();
+        foreach ($newConsignments as $consignment) {
+            OrderItemStatusChanged::dispatch(
+                orderItemId: null,
+                orderId: null,
+                productId: $product->id,
+                consignmentId: $consignment->id,
+                productName: $product->name,
+                sellerName: $seller->name,
+                buyerName: $seller->name,
+                action: 'pengajuan titip varian baru menunggu persetujuan',
+                picketId: null,
+                consignmentStatus: UpJurusanConsignmentStatus::PendingApproval->value,
+            );
+        }
 
+        if ($oldStatus !== ProductStatus::Pending && $newStatus === ProductStatus::Pending) {
             ProductPendingModeration::dispatch(
                 productId: $product->id,
                 productName: $product->name,

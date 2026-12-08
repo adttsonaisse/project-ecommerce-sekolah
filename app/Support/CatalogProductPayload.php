@@ -23,6 +23,7 @@ class CatalogProductPayload
         $query
             ->with(['category:id,name,slug', 'seller:id,name', 'upJurusan:id,name'])
             ->with('upJurusanConsignments:id,product_id,status,received_quantity,sold_quantity')
+            ->withCount('variants as variant_count')
             ->withSum(['orderItems as sold_count' => fn (Builder $q) => $q->where('status', OrderItemStatus::Completed)], 'quantity')
             ->withCount(['reviews as review_count' => fn (Builder $q) => $q->where('status', ReviewStatus::Approved)])
             ->withAvg(['reviews as review_avg' => fn (Builder $q) => $q->where('status', ReviewStatus::Approved)], 'rating')
@@ -67,6 +68,8 @@ class CatalogProductPayload
             'price' => $product->price,
             'original_price' => $showOriginal ? $originalPrice : null,
             'stock' => $product->availableStock(),
+            // Variant products show their cheapest variant as "mulai Rp …".
+            'has_variants' => (int) ($product->getAttribute('variant_count') ?? 0) > 0,
             'is_pre_order' => $product->isPreOrder(),
             'fulfillment_type' => [
                 'code' => $product->fulfillment_type->value,

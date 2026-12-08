@@ -8,12 +8,14 @@ use App\Enums\StockMovementSource;
 use App\Http\Requests\Seller\UpdateInventoryRequest;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,7 +34,7 @@ class SellerInventoryController extends Controller
 
         $query = Product::query()
             ->withRealStock()
-            ->with('category:id,name,slug')
+            ->with(['category:id,name,slug', 'variants.upJurusanConsignments'])
             ->where('seller_id', $seller->id);
 
         if ($search = $validated['q'] ?? null) {
@@ -110,6 +112,22 @@ class SellerInventoryController extends Controller
                     'is_consigned' => $product->usesConsignmentStock(),
                     'price' => $product->price,
                     'sold_per_day' => $soldPerDay[$product->id] ?? 0.0,
+                    'variant_label' => $product->variant_label,
+                    'variants' => $product->variants
+                        ->map(function (ProductVariant $variant) use ($product): array {
+                            $stock = $variant->availableStock($product);
+
+                            return [
+                                'id' => $variant->id,
+                                'name' => $variant->name,
+                                'sku' => $variant->sku,
+                                'stock' => $stock,
+                                'is_low_stock' => $stock > 0 && $stock <= Product::LOW_STOCK_THRESHOLD,
+                                'is_out_of_stock' => $stock === 0,
+                            ];
+                        })
+                        ->values()
+                        ->all(),
                 ];
             }),
             'summary' => [
@@ -152,6 +170,12 @@ class SellerInventoryController extends Controller
             abort(403);
         }
 
+        if ($product->hasVariants()) {
+            throw ValidationException::withMessages([
+                'stock' => 'Produk ini memakai varian. Atur stok per varian.',
+            ]);
+        }
+
         DB::transaction(function () use ($request, $product): void {
             /** @var Product $locked */
             $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
@@ -163,6 +187,30 @@ class SellerInventoryController extends Controller
 
         return to_route('seller.inventory.index')
             ->with('success', 'Stok produk berhasil diperbarui.');
+    }
+
+    public function updateVariant(UpdateInventoryRequest $request, Product $product, ProductVariant $variant): RedirectResponse
+    {
+        /** @var User $seller */
+        $seller = $request->user();
+
+        abort_unless($product->seller_id === $seller->id, 403);
+        abort_if($product->sales_method === ProductSalesMethod::UpJurusan, 403);
+
+        DB::transaction(function () use ($request, $product, $variant): void {
+            /** @var Product $locked */
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $lockedVariant = ProductVariant::query()->lockForUpdate()->findOrFail($variant->id);
+
+            $lockedVariant->update([
+                'stock' => $request->integer('stock'),
+            ]);
+
+            $locked->syncFromVariants();
+        });
+
+        return to_route('seller.inventory.index')
+            ->with('success', "Stok varian {$variant->name} berhasil diperbarui.");
     }
 
     /**
@@ -236,15 +284,15 @@ class SellerInventoryController extends Controller
             ->where('created_at', '>=', $start)
             ->latest()
             ->limit(6)
-            ->get(['id', 'product_name', 'quantity', 'created_at'])
+            ->get(['id', 'product_name', 'variant_name', 'quantity', 'created_at'])
             ->map(fn (OrderItem $item): array => [
                 'id' => 'online-'.$item->id,
-                'label' => $item->product_name.' terjual online',
+                'label' => $item->displayName().' terjual online',
                 'at' => $item->created_at,
                 'quantity' => -$item->quantity,
             ]);
         $consignment = UpJurusanStockMovement::query()
-            ->with('consignment.product:id,name')
+            ->with(['consignment.product:id,name', 'consignment.variant:id,name'])
             ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
             ->where('created_at', '>=', $start)
             ->latest()
@@ -252,7 +300,7 @@ class SellerInventoryController extends Controller
             ->get()
             ->map(fn (UpJurusanStockMovement $movement): array => [
                 'id' => 'consignment-'.$movement->id,
-                'label' => ($movement->consignment?->product->name ?? 'Produk titipan').' · '.match (true) {
+                'label' => ($movement->consignment?->displayName() ?? 'Produk titipan').' · '.match (true) {
                     $movement->type === 'in' => 'masuk',
                     $movement->source === StockMovementSource::PosSale => 'terjual (POS)',
                     $movement->source === StockMovementSource::OnlineOrder => 'terjual online',

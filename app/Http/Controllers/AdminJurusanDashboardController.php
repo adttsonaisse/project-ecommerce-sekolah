@@ -33,14 +33,14 @@ class AdminJurusanDashboardController extends Controller
             ->whereColumn('received_quantity', '<', 'requested_quantity')
             ->count();
         $pendingRows = (clone $consignments)
-            ->with(['seller:id,name', 'product:id,name', 'upJurusan:id,name'])
+            ->with(['seller:id,name', 'product:id,name', 'variant:id,name', 'upJurusan:id,name'])
             ->where('status', UpJurusanConsignmentStatus::PendingApproval)
             ->oldest()
             ->limit(5)
             ->get();
         $resolvedRows = $pendingRows->count() < 5
             ? (clone $consignments)
-                ->with(['seller:id,name', 'product:id,name', 'upJurusan:id,name'])
+                ->with(['seller:id,name', 'product:id,name', 'variant:id,name', 'upJurusan:id,name'])
                 ->where('status', '!=', UpJurusanConsignmentStatus::PendingApproval)
                 ->latest()
                 ->limit(5 - $pendingRows->count())
@@ -60,7 +60,7 @@ class AdminJurusanDashboardController extends Controller
                     ->map(fn (UpJurusanConsignment $consignment) => [
                         'id' => $consignment->id,
                         'seller_name' => $consignment->seller->name,
-                        'product_name' => $consignment->product->name,
+                        'product_name' => $consignment->displayName(),
                         'up_jurusan_name' => $consignment->upJurusan->name,
                         'requested_quantity' => $consignment->requested_quantity,
                         'href' => route('admin-jurusan.consignments.show', $consignment, absolute: false),

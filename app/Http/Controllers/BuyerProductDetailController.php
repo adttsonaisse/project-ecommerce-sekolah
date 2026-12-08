@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\ProductVariantSelection;
 use App\Support\SellerSanctionService;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class BuyerProductDetailController extends Controller
             'seller:id,name,expires_at',
             'upJurusan:id,name',
             'upJurusanConsignments.upJurusan:id,name',
+            'variants.upJurusanConsignments',
         ]);
 
         abort_if(
@@ -147,6 +149,8 @@ class BuyerProductDetailController extends Controller
                 'price' => $product->price,
                 'original_price' => $showOriginal ? $product->original_price : null,
                 'stock' => $product->availableStock(),
+                'variant_label' => $product->variant_label,
+                'variants' => ProductVariantSelection::optionsPayload($product)['options'],
                 'is_pre_order' => $product->isPreOrder(),
                 'fulfillment_type' => [
                     'code' => $product->fulfillment_type->value,

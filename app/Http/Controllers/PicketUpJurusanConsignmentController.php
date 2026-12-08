@@ -84,6 +84,7 @@ class PicketUpJurusanConsignmentController extends Controller
             'user:id,name',
             'movements.product:id,name',
             'movements.consignment.product:id,name',
+            'movements.consignment.variant:id,name',
         ]);
 
         return Inertia::render('picket/receipt', [
@@ -103,13 +104,11 @@ class PicketUpJurusanConsignmentController extends Controller
                 ],
                 'items' => $sale->movements
                     ->map(function (UpJurusanStockMovement $movement) {
-                        $product = $movement->up_jurusan_consignment_id === null
-                            ? $movement->product
-                            : $movement->consignment->product;
-
                         return [
                             'id' => $movement->id,
-                            'product_name' => $product->name,
+                            'product_name' => $movement->up_jurusan_consignment_id === null
+                                ? $movement->product->name
+                                : $movement->consignment->displayName(),
                             'source' => $movement->up_jurusan_consignment_id === null ? 'Produk UP' : 'Titipan Seller',
                             'quantity' => $movement->quantity,
                             'unit_price' => $movement->unit_price,
@@ -138,7 +137,7 @@ class PicketUpJurusanConsignmentController extends Controller
         $picket->load('upJurusan:id,name');
         $today = now()->toDateString();
         $consignments = UpJurusanConsignment::query()
-            ->with(['seller:id,name', 'product:id,name,price', 'upJurusan:id,name'])
+            ->with(['seller:id,name', 'product:id,name,price', 'variant:id,name,price', 'upJurusan:id,name'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
             ->latest()
             ->get();
@@ -251,8 +250,8 @@ class PicketUpJurusanConsignmentController extends Controller
                     'id' => $consignment->id,
                     'source' => 'consignment',
                     'seller_name' => $consignment->seller->name,
-                    'product_name' => $consignment->product->name,
-                    'price' => $consignment->product->price,
+                    'product_name' => $consignment->displayName(),
+                    'price' => $consignment->unitPrice(),
                     'available_quantity' => $consignment->received_quantity - $consignment->sold_quantity,
                 ])
                 ->concat($upProducts->map(fn (Product $product) => [
@@ -280,7 +279,7 @@ class PicketUpJurusanConsignmentController extends Controller
                 ->map(fn (UpJurusanConsignment $consignment) => [
                     'id' => $consignment->id,
                     'seller_name' => $consignment->seller->name,
-                    'product_name' => $consignment->product->name,
+                    'product_name' => $consignment->displayName(),
                     'up_jurusan_name' => $consignment->upJurusan->name,
                     'requested_quantity' => $consignment->requested_quantity,
                     'received_quantity' => $consignment->received_quantity,
@@ -303,7 +302,7 @@ class PicketUpJurusanConsignmentController extends Controller
                         'order_id' => $item->order_id,
                         'buyer_name' => $item->order->user->name,
                         'seller_name' => $ownerName,
-                        'product_name' => $item->product_name,
+                        'product_name' => $item->displayName(),
                         'quantity' => $item->quantity,
                         'subtotal' => $item->subtotal,
                         'status' => [
@@ -348,14 +347,14 @@ class PicketUpJurusanConsignmentController extends Controller
             );
 
             $consignment->refresh();
-            $consignment->loadMissing(['product:id,name', 'seller:id,name']);
+            $consignment->loadMissing(['product:id,name', 'variant:id,name', 'seller:id,name']);
 
             OrderItemStatusChanged::dispatch(
                 orderItemId: null,
                 orderId: null,
                 productId: $consignment->product_id,
                 consignmentId: $consignment->id,
-                productName: $consignment->product->name,
+                productName: $consignment->displayName(),
                 sellerName: $consignment->seller->name,
                 buyerName: $picket->name,
                 action: "diterima sebanyak {$validated['quantity']} pcs oleh {$picket->name}",
@@ -394,7 +393,7 @@ class PicketUpJurusanConsignmentController extends Controller
 
                 /** @var UpJurusanConsignment $locked */
                 $locked = UpJurusanConsignment::query()
-                    ->with('product:id,price')
+                    ->with(['product:id,price', 'variant:id,price'])
                     ->whereKey($consignment->id)
                     ->lockForUpdate()
                     ->firstOrFail();
@@ -405,14 +404,14 @@ class PicketUpJurusanConsignmentController extends Controller
                 $sale->update(['total_amount' => $totalAmount]);
 
                 $locked->refresh();
-                $locked->load(['product:id,name', 'seller:id,name']);
+                $locked->load(['product:id,name', 'variant:id,name', 'seller:id,name']);
 
                 OrderItemStatusChanged::dispatch(
                     orderItemId: null,
                     orderId: null,
                     productId: $locked->product_id,
                     consignmentId: $locked->id,
-                    productName: $locked->product->name,
+                    productName: $locked->displayName(),
                     sellerName: $locked->seller->name,
                     buyerName: $picket->name,
                     action: "terjual {$quantity} pcs via POS ({$saleCode})",
@@ -467,7 +466,7 @@ class PicketUpJurusanConsignmentController extends Controller
                     }
 
                     $consignment = UpJurusanConsignment::query()
-                        ->with('product:id,price')
+                        ->with(['product:id,price', 'variant:id,price'])
                         ->whereKey($item['id'])
                         ->lockForUpdate()
                         ->firstOrFail();
@@ -477,14 +476,14 @@ class PicketUpJurusanConsignmentController extends Controller
                     $totalQuantity += (int) $item['quantity'];
 
                     $consignment->refresh();
-                    $consignment->load(['product:id,name', 'seller:id,name']);
+                    $consignment->load(['product:id,name', 'variant:id,name', 'seller:id,name']);
 
                     OrderItemStatusChanged::dispatch(
                         orderItemId: null,
                         orderId: null,
                         productId: $consignment->product_id,
                         consignmentId: $consignment->id,
-                        productName: $consignment->product->name,
+                        productName: $consignment->displayName(),
                         sellerName: $consignment->seller->name,
                         buyerName: $picket->name,
                         action: "terjual {$item['quantity']} pcs via POS ({$sale->code})",
@@ -599,7 +598,7 @@ class PicketUpJurusanConsignmentController extends Controller
                 orderId: $current->order_id,
                 productId: $current->product_id,
                 consignmentId: null,
-                productName: $current->product_name,
+                productName: $current->displayName(),
                 sellerName: $sellerName,
                 buyerName: $current->order->user->name,
                 action: "status diubah ke {$newStatus->label()}",
@@ -783,7 +782,7 @@ class PicketUpJurusanConsignmentController extends Controller
     private function recordSale(User $picket, UpJurusanConsignment $consignment, int $quantity, ?UpJurusanPosSale $sale = null): int
     {
         $money = MoneyCalculationService::consignmentSaleSplit(
-            (int) $consignment->product->price,
+            $consignment->unitPrice(),
             $quantity,
             (int) ($consignment->commission_rate ?? 0),
         );

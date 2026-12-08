@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $seller_id
  * @property int $product_id
+ * @property int|null $product_variant_id
  * @property int $up_jurusan_id
  * @property int $requested_quantity
  * @property int $received_quantity
@@ -22,9 +23,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  * @property User $seller
  * @property Product $product
+ * @property ProductVariant|null $variant
  * @property UpJurusan $upJurusan
  */
-#[Fillable(['seller_id', 'product_id', 'up_jurusan_id', 'requested_quantity', 'received_quantity', 'sold_quantity', 'commission_rate', 'status', 'note'])]
+#[Fillable(['seller_id', 'product_id', 'product_variant_id', 'up_jurusan_id', 'requested_quantity', 'received_quantity', 'sold_quantity', 'commission_rate', 'status', 'note'])]
 class UpJurusanConsignment extends Model
 {
     /** @use HasFactory<UpJurusanConsignmentFactory> */
@@ -66,5 +68,32 @@ class UpJurusanConsignment extends Model
     public function upJurusan(): BelongsTo
     {
         return $this->belongsTo(UpJurusan::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductVariant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /**
+     * Unit price of this consignment: its variant's price when it consigns
+     * one variant, otherwise the product price.
+     */
+    public function unitPrice(): int
+    {
+        return $this->variant === null ? $this->product->price : $this->variant->price;
+    }
+
+    /**
+     * Product name with the consigned variant, e.g. "Hoodie SMK · L".
+     */
+    public function displayName(): string
+    {
+        return $this->variant === null
+            ? $this->product->name
+            : "{$this->product->name} · {$this->variant->name}";
     }
 }

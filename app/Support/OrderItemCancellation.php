@@ -13,6 +13,7 @@ use App\Events\OrderItemCancelled;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
@@ -364,6 +365,20 @@ class OrderItemCancellation
             'stock' => $product->stock + $item->quantity,
         ]);
 
+        if ($item->product_variant_id !== null) {
+            $variant = ProductVariant::query()
+                ->lockForUpdate()
+                ->find($item->product_variant_id);
+
+            $variant?->update([
+                'stock' => $variant->stock + $item->quantity,
+            ]);
+
+            // Re-derive the total so a variant deleted since checkout does
+            // not leave its returned units counted at product level.
+            $product->syncFromVariants();
+        }
+
         if ($product->seller_id === null && $product->up_jurusan_id !== null) {
             $outMovements = UpJurusanStockMovement::query()
                 ->where('order_id', $item->order_id)
@@ -402,7 +417,9 @@ class OrderItemCancellation
             ->where('order_id', $item->order_id)
             ->where('type', 'out')
             ->whereNotNull('up_jurusan_consignment_id')
-            ->whereHas('consignment', fn ($q) => $q->where('product_id', $product->id))
+            ->whereHas('consignment', fn ($q) => $q
+                ->where('product_id', $product->id)
+                ->where('product_variant_id', $item->product_variant_id))
             ->orderByDesc('id')
             ->lockForUpdate()
             ->get();

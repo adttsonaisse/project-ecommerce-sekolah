@@ -165,7 +165,7 @@ class OrderChatController extends Controller
                 ->orWhere('seller_id', $user->id))
             ->with([
                 'order:id,code,status,payment_method,payment_status,pickup_method',
-                'order.items:id,order_id,product_id,product_name,quantity,subtotal,status',
+                'order.items:id,order_id,product_id,product_name,variant_name,quantity,subtotal,status',
                 'order.items.product:id,seller_id',
                 'buyer:id,name,class_id',
                 'buyer.schoolClass:id,name',

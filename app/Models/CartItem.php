@@ -10,11 +10,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $user_id
  * @property int $product_id
+ * @property int|null $product_variant_id
  * @property int $quantity
  * @property User $user
  * @property Product $product
+ * @property ProductVariant|null $variant
  */
-#[Fillable(['user_id', 'product_id', 'quantity'])]
+#[Fillable(['user_id', 'product_id', 'product_variant_id', 'quantity'])]
 class CartItem extends Model
 {
     /**
@@ -41,5 +43,13 @@ class CartItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductVariant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 }

@@ -27,7 +27,7 @@ class AdminJurusanConsignmentController extends Controller
         ]);
 
         $consignments = UpJurusanConsignment::query()
-            ->with(['seller:id,name', 'product:id,name', 'upJurusan:id,name,admin_jurusan_id'])
+            ->with(['seller:id,name', 'product:id,name', 'variant:id,name', 'upJurusan:id,name,admin_jurusan_id'])
             ->whereHas('upJurusan', fn ($query) => $query->where('admin_jurusan_id', $adminJurusan->id))
             ->latest()
             ->paginate(10)
@@ -37,7 +37,7 @@ class AdminJurusanConsignmentController extends Controller
             'consignments' => $consignments->through(fn (UpJurusanConsignment $consignment) => [
                 'id' => $consignment->id,
                 'seller_name' => $consignment->seller->name,
-                'product_name' => $consignment->product->name,
+                'product_name' => $consignment->displayName(),
                 'up_jurusan_name' => $consignment->upJurusan->name,
                 'requested_quantity' => $consignment->requested_quantity,
                 'status' => [
@@ -55,6 +55,7 @@ class AdminJurusanConsignmentController extends Controller
         $consignment->load([
             'seller:id,name,email',
             'product:id,name,description,price,stock',
+            'variant:id,name,price',
             'upJurusan:id,name,admin_jurusan_id',
         ]);
         $sellerEarnings = MoneyCalculationService::sellerEarningsFromOutMovements($consignment->id);
@@ -70,9 +71,9 @@ class AdminJurusanConsignmentController extends Controller
                 ],
                 'product' => [
                     'id' => $consignment->product->id,
-                    'name' => $consignment->product->name,
+                    'name' => $consignment->displayName(),
                     'description' => $consignment->product->description,
-                    'price' => $consignment->product->price,
+                    'price' => $consignment->unitPrice(),
                     'stock' => $consignment->product->stock,
                 ],
                 'up_jurusan' => [
@@ -115,7 +116,7 @@ class AdminJurusanConsignmentController extends Controller
                 orderId: null,
                 productId: $consignment->product_id,
                 consignmentId: $consignment->id,
-                productName: $consignment->product->name,
+                productName: $consignment->displayName(),
                 sellerName: $consignment->seller->name,
                 buyerName: 'Admin Jurusan',
                 action: 'disetujui dengan komisi '.$validated['commission_rate'].'%',
@@ -148,7 +149,7 @@ class AdminJurusanConsignmentController extends Controller
                 orderId: null,
                 productId: $consignment->product_id,
                 consignmentId: $consignment->id,
-                productName: $consignment->product->name,
+                productName: $consignment->displayName(),
                 sellerName: $consignment->seller->name,
                 buyerName: 'Admin Jurusan',
                 action: 'ditolak: '.$validated['rejection_reason'],
@@ -181,7 +182,7 @@ class AdminJurusanConsignmentController extends Controller
                 orderId: null,
                 productId: $consignment->product_id,
                 consignmentId: $consignment->id,
-                productName: $consignment->product->name,
+                productName: $consignment->displayName(),
                 sellerName: $consignment->seller->name,
                 buyerName: 'Admin Jurusan',
                 action: 'dibatalkan'.($validated['note'] ? ': '.$validated['note'] : ''),
@@ -216,7 +217,7 @@ class AdminJurusanConsignmentController extends Controller
             'payment',
             "seller-payout:{$payout->id}",
             [
-                'title' => "Pencairan titipan {$consignment->product->name} Rp ".number_format($payout->amount, 0, ',', '.'),
+                'title' => "Pencairan titipan {$consignment->displayName()} Rp ".number_format($payout->amount, 0, ',', '.'),
                 'description' => 'Pencairan sebesar Rp '.number_format($payout->amount, 0, ',', '.')
                     .($payout->note ? " — {$payout->note}" : ''),
                 'href' => route('seller.consignments.index', absolute: false),

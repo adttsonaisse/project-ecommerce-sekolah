@@ -126,6 +126,7 @@ class SellerOrderController extends Controller
                     'user:id,name',
                     'posSale:id,code',
                     'consignment.product:id,name,slug,seller_id',
+                    'consignment.variant:id,name',
                 ])
                 ->whereIn('id', $offlineIds)
                 ->get()
@@ -222,6 +223,7 @@ class SellerOrderController extends Controller
                 'pre_order_min_quantity' => $orderItem->pre_order_min_quantity,
                 'pre_order_note' => $orderItem->pre_order_note,
                 'product_name' => $orderItem->product_name,
+                'variant_name' => $orderItem->variant_name,
                 'price' => $orderItem->price,
                 'quantity' => $orderItem->quantity,
                 'subtotal' => $orderItem->subtotal,
@@ -255,6 +257,7 @@ class SellerOrderController extends Controller
             'posSale:id,code,created_at',
             'consignment.upJurusan:id,name',
             'consignment.product:id,name,slug,seller_id,category_id',
+            'consignment.variant:id,name',
             'consignment.product.category:id,name,slug',
         ]);
 
@@ -301,7 +304,7 @@ class SellerOrderController extends Controller
                 orderId: $current->order_id,
                 productId: $current->product_id,
                 consignmentId: null,
-                productName: $current->product_name,
+                productName: $current->displayName(),
                 sellerName: $seller->name,
                 buyerName: $current->order->user->name ?? 'Buyer',
                 action: "status diubah ke {$newStatus->label()}",
@@ -451,6 +454,7 @@ class SellerOrderController extends Controller
             'pre_order_min_quantity' => $item->pre_order_min_quantity,
             'pre_order_note' => $item->pre_order_note,
             'product_name' => $item->product_name,
+            'variant_name' => $item->variant_name,
             'price' => $item->price,
             'quantity' => $item->quantity,
             'subtotal' => $item->subtotal,
@@ -498,7 +502,7 @@ class SellerOrderController extends Controller
             'pre_order_deadline' => null,
             'pre_order_min_quantity' => null,
             'pre_order_note' => null,
-            'product_name' => $movement->consignment->product->name,
+            'product_name' => $movement->consignment->displayName(),
             'price' => $movement->unit_price,
             'quantity' => $movement->quantity,
             'subtotal' => $movement->seller_amount,
@@ -560,7 +564,7 @@ class SellerOrderController extends Controller
             'pre_order_deadline' => null,
             'pre_order_min_quantity' => null,
             'pre_order_note' => null,
-            'product_name' => $movement->consignment->product->name,
+            'product_name' => $movement->consignment->displayName(),
             'price' => $movement->unit_price,
             'quantity' => $movement->quantity,
             'gross_amount' => $movement->gross_amount,

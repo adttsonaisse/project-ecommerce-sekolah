@@ -15,6 +15,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
@@ -24,6 +25,7 @@ use App\Support\DeliveryFeeSettings;
 use App\Support\MoneyCalculationService;
 use App\Support\OrderItemCancellation;
 use App\Support\PreOrderRules;
+use App\Support\ProductVariantSelection;
 use App\Support\SellerSanctionService;
 use App\Support\TransactionCode;
 use App\Traits\OwnerPayloadHelper;
@@ -57,22 +59,28 @@ class CheckoutController extends Controller
                     'product.seller:id,name',
                     'product.upJurusan:id,name',
                     'product.upJurusanConsignments.upJurusan:id,name',
+                    'product.variants:id,product_id',
+                    'variant.upJurusanConsignments',
                 ])
                 ->where('user_id', $user->id)
                 ->when($selectedIds !== [], fn ($query) => $query->whereIn('id', $selectedIds))
                 ->latest()
                 ->get()
                 ->map(function (CartItem $cartItem) {
-                    $invalidReasons = PreOrderRules::invalidReasons($cartItem->product, $cartItem->quantity);
+                    $invalidReasons = [
+                        ...ProductVariantSelection::invalidReasons($cartItem->product, $cartItem->variant),
+                        ...PreOrderRules::invalidReasons($cartItem->product, $cartItem->quantity),
+                    ];
 
                     return [
                         'id' => $cartItem->id,
                         'source' => 'cart',
                         'quantity' => $cartItem->quantity,
-                        'subtotal' => $cartItem->quantity * $cartItem->product->price,
+                        'subtotal' => $cartItem->quantity * $cartItem->product->unitPrice($cartItem->variant),
                         'is_valid' => $invalidReasons === [],
                         'invalid_reasons' => $invalidReasons,
-                        'product' => $this->productPayload($cartItem->product),
+                        'variant' => ProductVariantSelection::linePayload($cartItem->product, $cartItem->variant),
+                        'product' => $this->productPayload($cartItem->product, $cartItem->variant),
                     ];
                 })
                 ->values();
@@ -106,6 +114,7 @@ class CheckoutController extends Controller
             'selected_cart_item_ids.*' => ['integer', 'min:1'],
             'buy_now_product_id' => ['nullable', 'integer', 'exists:products,id'],
             'buy_now_quantity' => ['required_with:buy_now_product_id', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'buy_now_variant_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         if (count($selectedIds) > 50) {
@@ -177,8 +186,9 @@ class CheckoutController extends Controller
                             ]);
                         }
                         $quantity = (int) $validated['buy_now_quantity'];
+                        $variant = ProductVariantSelection::resolve($product, $validated['buy_now_variant_id'] ?? null, 'cart', lock: true);
 
-                        $totalPrice = $this->createOrderItem($order, $product, $quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
+                        $totalPrice = $this->createOrderItem($order, $product, $variant, $quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
 
                         $this->applyTotals($order, $totalPrice, $validated['pickup_method']);
 
@@ -209,7 +219,9 @@ class CheckoutController extends Controller
                             ]);
                         }
 
-                        $totalPrice += $this->createOrderItem($order, $product, $cartItem->quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
+                        $variant = ProductVariantSelection::resolve($product, $cartItem->product_variant_id, 'cart', lock: true);
+
+                        $totalPrice += $this->createOrderItem($order, $product, $variant, $cartItem->quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
                         $processedIds[] = $cartItem->id;
                     }
 
@@ -333,7 +345,7 @@ class CheckoutController extends Controller
     }
 
     /**
-     * @return array{id: int, source: 'buy_now', quantity: int, subtotal: int, is_valid: bool, invalid_reasons: list<string>, product: array<string, mixed>}
+     * @return array{id: int, source: 'buy_now', quantity: int, subtotal: int, is_valid: bool, invalid_reasons: list<string>, variant: array{id: int, name: string, label: string|null}|null, product: array<string, mixed>}
      */
     private function buyNowItemPayload(Request $request): array
     {
@@ -343,6 +355,7 @@ class CheckoutController extends Controller
                 'seller:id,name',
                 'upJurusan:id,name',
                 'upJurusanConsignments.upJurusan:id,name',
+                'variants.upJurusanConsignments',
             ])
             ->where('slug', $request->query('product'))
             ->firstOrFail();
@@ -353,30 +366,40 @@ class CheckoutController extends Controller
         );
 
         $quantity = min(1000, max(1, (int) $request->integer('quantity', 1)));
-        $invalidReasons = PreOrderRules::invalidReasons($product, $quantity);
+        $requestedVariantId = $request->integer('variant') ?: null;
+        $variant = $requestedVariantId === null
+            ? null
+            : $product->variants->firstWhere('id', $requestedVariantId);
+        abort_if($requestedVariantId !== null && $variant === null, 404);
+
+        $invalidReasons = [
+            ...ProductVariantSelection::invalidReasons($product, $variant),
+            ...PreOrderRules::invalidReasons($product, $quantity),
+        ];
 
         return [
             'id' => $product->id,
             'source' => 'buy_now',
             'quantity' => $quantity,
-            'subtotal' => $quantity * $product->price,
+            'subtotal' => $quantity * $product->unitPrice($variant),
             'is_valid' => $invalidReasons === [],
             'invalid_reasons' => $invalidReasons,
-            'product' => $this->productPayload($product),
+            'variant' => ProductVariantSelection::linePayload($product, $variant),
+            'product' => $this->productPayload($product, $variant),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function productPayload(Product $product): array
+    private function productPayload(Product $product, ?ProductVariant $variant = null): array
     {
         return [
             'id' => $product->id,
             'name' => $product->name,
             'slug' => $product->slug,
-            'price' => $product->price,
-            'stock' => $product->availableStock(),
+            'price' => $product->unitPrice($variant),
+            'stock' => $product->sellableStock($variant),
             'is_pre_order' => $product->isPreOrder(),
             'pre_order_estimate_days' => $product->pre_order_estimate_days,
             'pre_order_deadline' => $product->pre_order_deadline?->toDateString(),
@@ -413,8 +436,10 @@ class CheckoutController extends Controller
      * @param  array<int, list<array{id: int, product_id: int, name: string}>>  $pendingBySeller
      * @param  array<int, list<array{id: int, product_id: int, name: string}>>  $pendingUpItems
      */
-    private function createOrderItem(Order $order, Product $product, int $quantity, User $actor, array &$pendingBySeller, array &$pendingUpItems = [], ?int $upJurusanId = null): int
+    private function createOrderItem(Order $order, Product $product, ?ProductVariant $variant, int $quantity, User $actor, array &$pendingBySeller, array &$pendingUpItems = [], ?int $upJurusanId = null): int
     {
+        $lineName = $variant === null ? $product->name : "{$product->name} ({$variant->name})";
+
         // Self-purchase is intentionally allowed (see CheckoutTest multi-seller:
         // own product creates an order item but dispatches no seller notification).
         if ($product->status !== ProductStatus::Approved) {
@@ -435,21 +460,24 @@ class CheckoutController extends Controller
             ]);
         }
 
-        if (! $product->isPreOrder() && $quantity > $product->availableStock()) {
+        if (! $product->isPreOrder() && $quantity > $product->sellableStock($variant)) {
             throw ValidationException::withMessages([
-                'cart' => "Quantity {$product->name} melebihi stok tersedia.",
+                'cart' => "Quantity {$lineName} melebihi stok tersedia.",
             ]);
         }
 
         PreOrderRules::assertPurchasableForCheckout($product, $quantity);
 
-        $subtotal = $quantity * $product->price;
+        $unitPrice = $product->unitPrice($variant);
+        $subtotal = $quantity * $unitPrice;
 
         $orderItem = OrderItem::query()->create([
             'order_id' => $order->id,
             'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
             'product_name' => $product->name,
-            'price' => $product->price,
+            'variant_name' => $variant?->name,
+            'price' => $unitPrice,
             'quantity' => $quantity,
             'subtotal' => $subtotal,
             'status' => OrderItemStatus::Pending,
@@ -483,8 +511,11 @@ class CheckoutController extends Controller
         }
 
         if ($product->usesConsignmentStock()) {
-            $this->recordConsignmentSale($order, $product, $actor, $quantity, $upJurusanId);
+            $this->recordConsignmentSale($order, $product, $variant, $actor, $quantity, $upJurusanId);
         } else {
+            $variant?->update([
+                'stock' => $variant->stock - $quantity,
+            ]);
             $product->update([
                 'stock' => $product->stock - $quantity,
             ]);
@@ -492,7 +523,7 @@ class CheckoutController extends Controller
             $product->dispatchLowStockNotificationIfReached();
 
             if ($product->seller_id === null && $product->up_jurusan_id !== null) {
-                $money = MoneyCalculationService::upOwnedProductSaleSplit((int) $product->price, $quantity);
+                $money = MoneyCalculationService::upOwnedProductSaleSplit($product->unitPrice($variant), $quantity);
 
                 UpJurusanStockMovement::query()->create([
                     'up_jurusan_consignment_id' => null,
@@ -597,11 +628,12 @@ class CheckoutController extends Controller
      * an empty UP fails instead of silently borrowing another UP's stock,
      * keeping multi-UP isolation strict.
      */
-    private function recordConsignmentSale(Order $order, Product $product, User $actor, int $quantity, ?int $upJurusanId = null): void
+    private function recordConsignmentSale(Order $order, Product $product, ?ProductVariant $variant, User $actor, int $quantity, ?int $upJurusanId = null): void
     {
         $remaining = $quantity;
         $consignments = UpJurusanConsignment::query()
             ->where('product_id', $product->id)
+            ->where('product_variant_id', $variant?->id)
             ->whereIn('status', [
                 UpJurusanConsignmentStatus::Received->value,
                 UpJurusanConsignmentStatus::Completed->value,
@@ -620,7 +652,7 @@ class CheckoutController extends Controller
             $available = $consignment->received_quantity - $consignment->sold_quantity;
             $sold = min($remaining, $available);
             $money = MoneyCalculationService::consignmentSaleSplit(
-                (int) $product->price,
+                $product->unitPrice($variant),
                 $sold,
                 (int) ($consignment->commission_rate ?? 0),
             );
@@ -641,8 +673,10 @@ class CheckoutController extends Controller
         }
 
         if ($remaining > 0) {
+            $lineName = $variant === null ? $product->name : "{$product->name} ({$variant->name})";
+
             throw ValidationException::withMessages([
-                'cart' => "Quantity {$product->name} melebihi stok tersedia.",
+                'cart' => "Quantity {$lineName} melebihi stok tersedia.",
             ]);
         }
     }

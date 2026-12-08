@@ -13,6 +13,7 @@ use App\Support\SellerSanctionService;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $price
  * @property int|null $original_price
  * @property int $stock
+ * @property string|null $variant_label
  * @property ProductSalesMethod $sales_method
  * @property ProductFulfillmentType $fulfillment_type
  * @property int|null $pre_order_estimate_days
@@ -43,8 +45,9 @@ use Illuminate\Support\Facades\DB;
  * @property User|null $seller
  * @property UpJurusan|null $upJurusan
  * @property Category $category
+ * @property Collection<int, ProductVariant> $variants
  */
-#[Fillable(['seller_id', 'up_jurusan_id', 'category_id', 'name', 'slug', 'description', 'price', 'original_price', 'stock', 'sales_method', 'fulfillment_type', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'status', 'rejection_reason', 'image'])]
+#[Fillable(['seller_id', 'up_jurusan_id', 'category_id', 'name', 'slug', 'description', 'price', 'original_price', 'stock', 'variant_label', 'sales_method', 'fulfillment_type', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'status', 'rejection_reason', 'image'])]
 class Product extends Model
 {
     public const int LOW_STOCK_THRESHOLD = 5;
@@ -129,6 +132,59 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return HasMany<ProductVariant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function hasVariants(): bool
+    {
+        if ($this->relationLoaded('variants')) {
+            return $this->variants->isNotEmpty();
+        }
+
+        return $this->variants()->exists();
+    }
+
+    /**
+     * Unit price of a checkout line: the variant's own price when one is
+     * chosen, otherwise the product price.
+     */
+    public function unitPrice(?ProductVariant $variant = null): int
+    {
+        return $variant === null ? $this->price : $variant->price;
+    }
+
+    /**
+     * Sellable stock of a checkout line (variant stock when one is chosen).
+     */
+    public function sellableStock(?ProductVariant $variant = null): int
+    {
+        return $variant?->availableStock($this) ?? $this->availableStock();
+    }
+
+    /**
+     * Keep the product-level columns that catalog, sorting, visibility and
+     * low-stock checks read in step with the variants: price becomes the
+     * cheapest variant and (for self-held stock) stock becomes the total.
+     */
+    public function syncFromVariants(): void
+    {
+        $variants = $this->variants()->get(['id', 'price', 'stock']);
+
+        if ($variants->isEmpty()) {
+            return;
+        }
+
+        $this->update([
+            'price' => (int) $variants->min('price'),
+            'stock' => $this->usesConsignmentStock() ? 0 : (int) $variants->sum('stock'),
+        ]);
     }
 
     /**

@@ -221,7 +221,7 @@ class SellerDashboardController extends Controller
                 'code' => $item->order->code ?? "TRX-{$item->order_id}",
                 'order_id' => $item->order_id,
                 'buyer' => $item->order->user->name,
-                'product' => $item->product_name,
+                'product' => $item->displayName(),
                 'amount' => 'Rp '.number_format($item->subtotal, 0, ',', '.'),
                 'meta' => null,
                 'gross_amount' => null,
@@ -235,6 +235,7 @@ class SellerDashboardController extends Controller
             ->with([
                 'user:id,name',
                 'consignment.product:id,name',
+                'consignment.variant:id,name',
                 'consignment.upJurusan:id,name',
                 'posSale:id,code',
             ])
@@ -250,7 +251,7 @@ class SellerDashboardController extends Controller
                 'code' => $movement->posSale->code ?? "TRX-OFF-{$movement->id}",
                 'order_id' => $movement->posSale->code ?? $movement->id,
                 'buyer' => 'Pembeli offline',
-                'product' => $movement->consignment->product->name,
+                'product' => $movement->consignment->displayName(),
                 'amount' => 'Rp '.number_format($movement->seller_amount, 0, ',', '.'),
                 'meta' => $movement->consignment->upJurusan->name.' • '.$movement->user->name,
                 'gross_amount' => 'Rp '.number_format($movement->gross_amount, 0, ',', '.'),

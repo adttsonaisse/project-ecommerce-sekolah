@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\ProductStatus;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\PreOrderRules;
+use App\Support\ProductVariantSelection;
 use App\Support\SellerSanctionService;
 use App\Support\UniqueViolationRetry;
 use App\Traits\OwnerPayloadHelper;
@@ -32,25 +34,33 @@ class CartController extends Controller
                 'product.seller:id,name',
                 'product.upJurusan:id,name',
                 'product.upJurusanConsignments:id,product_id,status,received_quantity,sold_quantity',
+                'product.variants:id,product_id',
+                'variant.upJurusanConsignments:id,product_variant_id,status,received_quantity,sold_quantity',
             ])
             ->where('user_id', $user->id)
             ->latest()
             ->get()
             ->map(function (CartItem $cartItem) {
-                $invalidReasons = PreOrderRules::invalidReasons($cartItem->product, $cartItem->quantity);
+                $product = $cartItem->product;
+                $variant = $cartItem->variant;
+                $invalidReasons = [
+                    ...ProductVariantSelection::invalidReasons($product, $variant),
+                    ...PreOrderRules::invalidReasons($product, $cartItem->quantity),
+                ];
 
                 return [
                     'id' => $cartItem->id,
                     'quantity' => $cartItem->quantity,
-                    'subtotal' => $cartItem->quantity * $cartItem->product->price,
+                    'subtotal' => $cartItem->quantity * $product->unitPrice($variant),
                     'is_valid' => $invalidReasons === [],
                     'invalid_reasons' => $invalidReasons,
+                    'variant' => ProductVariantSelection::linePayload($product, $variant),
                     'product' => [
                         'id' => $cartItem->product->id,
                         'name' => $cartItem->product->name,
                         'slug' => $cartItem->product->slug,
-                        'price' => $cartItem->product->price,
-                        'stock' => $cartItem->product->availableStock(),
+                        'price' => $product->unitPrice($variant),
+                        'stock' => $product->sellableStock($variant),
                         'is_pre_order' => $cartItem->product->isPreOrder(),
                         'pre_order_estimate_days' => $cartItem->product->pre_order_estimate_days,
                         'pre_order_deadline' => $cartItem->product->pre_order_deadline?->toDateString(),
@@ -102,12 +112,22 @@ class CartController extends Controller
         /** @var User $user */
         $user = $request->user();
         $quantity = $this->validatedQuantity($request);
+        $variantId = $request->validate([
+            'variant_id' => ['nullable', 'integer', 'min:1'],
+        ])['variant_id'] ?? null;
 
         $cartItem = UniqueViolationRetry::run(
-            fn (): CartItem => DB::transaction(function () use ($user, $product, $quantity): CartItem {
+            fn (): CartItem => DB::transaction(function () use ($user, $product, $quantity, $variantId): CartItem {
+                // Lines without a variant have a NULL variant id, which the
+                // unique index does not cover: serialize this buyer's cart
+                // writes so two requests can not both insert the same line.
+                User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+                $variant = ProductVariantSelection::resolve($product, $variantId, 'variant_id');
                 $existing = CartItem::query()
                     ->where('user_id', $user->id)
                     ->where('product_id', $product->id)
+                    ->where('product_variant_id', $variant?->id)
                     ->lockForUpdate()
                     ->first();
 
@@ -119,7 +139,7 @@ class CartController extends Controller
                     ]);
                 }
 
-                $this->ensureQuantityDoesNotExceedStock($nextQuantity, $product);
+                $this->ensureQuantityDoesNotExceedStock($nextQuantity, $product, $variant);
                 PreOrderRules::assertPurchasable($product, $nextQuantity);
 
                 if ($existing) {
@@ -131,6 +151,7 @@ class CartController extends Controller
                 return CartItem::query()->create([
                     'user_id' => $user->id,
                     'product_id' => $product->id,
+                    'product_variant_id' => $variant?->id,
                     'quantity' => $quantity,
                 ]);
             }),
@@ -157,7 +178,7 @@ class CartController extends Controller
 
             abort_unless($current->user_id === $user->id, 404);
 
-            $current->load('product');
+            $current->load(['product', 'variant']);
 
             if ($current->product->status !== ProductStatus::Approved
                 || ($current->product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $current->product->seller_id))
@@ -167,7 +188,13 @@ class CartController extends Controller
                 ]);
             }
 
-            $this->ensureQuantityDoesNotExceedStock($quantity, $current->product);
+            if (ProductVariantSelection::invalidReasons($current->product, $current->variant) !== []) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Pilih varian produk ini lagi dari halaman produk.',
+                ]);
+            }
+
+            $this->ensureQuantityDoesNotExceedStock($quantity, $current->product, $current->variant);
             PreOrderRules::assertPurchasable($current->product, $quantity);
 
             $current->update(['quantity' => $quantity]);
@@ -197,13 +224,13 @@ class CartController extends Controller
         return (int) $validated['quantity'];
     }
 
-    private function ensureQuantityDoesNotExceedStock(int $quantity, Product $product): void
+    private function ensureQuantityDoesNotExceedStock(int $quantity, Product $product, ?ProductVariant $variant = null): void
     {
         if ($product->isPreOrder()) {
             return;
         }
 
-        $stock = $product->availableStock();
+        $stock = $product->sellableStock($variant);
 
         if ($quantity <= $stock) {
             return;

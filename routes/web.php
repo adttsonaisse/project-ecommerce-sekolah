@@ -203,6 +203,9 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::get('inventory', [SellerInventoryController::class, 'index'])->name('inventory.index');
         Route::patch('inventory/{product}', [SellerInventoryController::class, 'update'])->name('inventory.update')
             ->middleware('seller.not-banned:listing');
+        Route::patch('inventory/{product}/variants/{variant}', [SellerInventoryController::class, 'updateVariant'])->name('inventory.variants.update')
+            ->middleware('seller.not-banned:listing')
+            ->scopeBindings();
 
         Route::get('orders', [SellerOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/offline/{movement}', [SellerOrderController::class, 'showOffline'])->name('orders.offline.show');

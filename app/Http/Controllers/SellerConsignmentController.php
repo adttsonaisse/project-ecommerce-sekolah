@@ -18,7 +18,7 @@ class SellerConsignmentController extends Controller
         $seller = $request->user();
 
         $consignments = UpJurusanConsignment::query()
-            ->with(['product:id,name,price', 'upJurusan:id,name'])
+            ->with(['product:id,name,price', 'variant:id,name,price', 'upJurusan:id,name'])
             ->where('seller_id', $seller->id)
             ->latest()
             ->get();
@@ -35,8 +35,8 @@ class SellerConsignmentController extends Controller
                     return [
                         'id' => $consignment->id,
                         'product_id' => $consignment->product_id,
-                        'product_name' => $consignment->product->name,
-                        'product_price' => (int) $consignment->product->price,
+                        'product_name' => $consignment->displayName(),
+                        'product_price' => $consignment->unitPrice(),
                         'up_jurusan_id' => $consignment->up_jurusan_id,
                         'up_jurusan_name' => $consignment->upJurusan->name,
                         'note' => $consignment->note,

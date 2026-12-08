@@ -16,6 +16,119 @@ class StoreProductRequest extends FormRequest
         return true;
     }
 
+    public const int MAX_VARIANTS = 20;
+
+    /**
+     * Variant rows arrive from a multipart form: trim them, and derive the
+     * product price (cheapest variant) so `original_price` keeps comparing
+     * against what buyers pay at minimum.
+     */
+    protected function prepareForValidation(): void
+    {
+        $rows = $this->input('variants');
+
+        if (! is_array($rows) || $rows === []) {
+            $this->merge(['variants' => null]);
+
+            return;
+        }
+
+        $variants = array_values(array_map(function (mixed $row): mixed {
+            if (! is_array($row)) {
+                return $row;
+            }
+
+            $sku = is_string($row['sku'] ?? null) ? trim($row['sku']) : null;
+
+            return [
+                'id' => $row['id'] ?? null,
+                'name' => is_string($row['name'] ?? null) ? trim($row['name']) : ($row['name'] ?? null),
+                'sku' => $sku === '' ? null : $sku,
+                'price' => $row['price'] ?? null,
+                'stock' => $row['stock'] ?? null,
+            ];
+        }, $rows));
+
+        $prices = array_filter(
+            array_map(fn (mixed $row): mixed => is_array($row) ? $row['price'] : null, $variants),
+            fn (mixed $price): bool => is_numeric($price),
+        );
+        $label = $this->input('variant_label');
+
+        $this->merge([
+            'variants' => $variants,
+            'variant_label' => is_string($label) ? trim($label) : $label,
+            ...($prices !== [] ? ['price' => (int) min($prices)] : []),
+        ]);
+    }
+
+    public function hasVariants(): bool
+    {
+        return is_array($this->input('variants')) && $this->input('variants') !== [];
+    }
+
+    protected function isReadyStock(): bool
+    {
+        return $this->input('fulfillment_type', ProductFulfillmentType::ReadyStock->value) !== ProductFulfillmentType::PreOrder->value;
+    }
+
+    protected function isConsignment(): bool
+    {
+        return $this->input('sales_method', ProductSalesMethod::SelfManaged->value) === ProductSalesMethod::UpJurusan->value;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    protected function variantRules(): array
+    {
+        return [
+            'variant_label' => [
+                Rule::requiredIf(fn () => $this->hasVariants()),
+                'nullable',
+                'string',
+                'max:40',
+            ],
+            'variants' => ['nullable', 'array', 'max:'.self::MAX_VARIANTS],
+            'variants.*' => ['array'],
+            'variants.*.id' => ['nullable', 'integer', 'min:1'],
+            'variants.*.name' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+            'variants.*.sku' => ['nullable', 'string', 'max:64'],
+            'variants.*.price' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'variants.*.stock' => [
+                Rule::requiredIf(fn () => $this->isReadyStock()),
+                'nullable',
+                'integer',
+                'min:0',
+                'max:100000',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function variantMessages(): array
+    {
+        return [
+            'variant_label.required' => 'Nama opsi varian wajib diisi, misalnya Ukuran atau Rasa.',
+            'variant_label.max' => 'Nama opsi varian maksimal :max karakter.',
+            'variants.max' => 'Maksimal :max varian per produk.',
+            'variants.*.name.required' => 'Nama varian wajib diisi.',
+            'variants.*.name.max' => 'Nama varian maksimal :max karakter.',
+            'variants.*.name.distinct' => 'Nama varian tidak boleh sama.',
+            'variants.*.sku.max' => 'SKU varian maksimal :max karakter.',
+            'variants.*.price.required' => 'Harga varian wajib diisi.',
+            'variants.*.price.integer' => 'Harga varian harus berupa angka bulat.',
+            'variants.*.price.min' => 'Harga varian minimal Rp 1.',
+            'variants.*.price.max' => 'Harga varian terlalu besar.',
+            'variants.*.stock.required' => 'Stok varian wajib diisi.',
+            'variants.*.stock.integer' => 'Stok varian harus berupa angka bulat.',
+            'variants.*.stock.min' => 'Stok varian tidak boleh negatif.',
+            'variants.*.stock.max' => 'Stok varian terlalu besar.',
+        ];
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -62,7 +175,8 @@ class StoreProductRequest extends FormRequest
             ],
             'status' => ['nullable', Rule::in([ProductStatus::Draft->value, ProductStatus::Pending->value])],
             'stock' => [
-                Rule::requiredIf(fn () => $this->input('sales_method', ProductSalesMethod::SelfManaged->value) !== ProductSalesMethod::UpJurusan->value
+                Rule::requiredIf(fn () => ! $this->hasVariants()
+                    && $this->input('sales_method', ProductSalesMethod::SelfManaged->value) !== ProductSalesMethod::UpJurusan->value
                     && $this->input('fulfillment_type', ProductFulfillmentType::ReadyStock->value) !== ProductFulfillmentType::PreOrder->value),
                 'nullable',
                 'integer',
@@ -76,7 +190,8 @@ class StoreProductRequest extends FormRequest
                 Rule::exists('up_jurusans', 'id'),
             ],
             'requested_quantity' => [
-                Rule::requiredIf(fn () => $this->input('sales_method') === ProductSalesMethod::UpJurusan->value
+                Rule::requiredIf(fn () => ! $this->hasVariants()
+                    && $this->input('sales_method') === ProductSalesMethod::UpJurusan->value
                     && $this->input('fulfillment_type', ProductFulfillmentType::ReadyStock->value) === ProductFulfillmentType::ReadyStock->value),
                 'nullable',
                 'integer',
@@ -84,6 +199,7 @@ class StoreProductRequest extends FormRequest
                 'max:100000',
             ],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ...$this->variantRules(),
         ];
     }
 
@@ -135,6 +251,7 @@ class StoreProductRequest extends FormRequest
             'image.image' => 'File gambar harus berupa gambar.',
             'image.mimes' => 'Gambar produk harus berformat JPG, JPEG, PNG, atau WEBP.',
             'image.max' => 'Ukuran gambar produk maksimal 2 MB.',
+            ...$this->variantMessages(),
         ];
     }
 }

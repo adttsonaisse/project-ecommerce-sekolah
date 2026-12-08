@@ -16,7 +16,9 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $order_id
  * @property int $product_id
+ * @property int|null $product_variant_id
  * @property string $product_name
+ * @property string|null $variant_name
  * @property int $price
  * @property int $quantity
  * @property int $subtotal
@@ -37,8 +39,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancel_reason
  * @property Order $order
  * @property Product $product
+ * @property ProductVariant|null $variant
  */
-#[Fillable(['order_id', 'product_id', 'product_name', 'price', 'quantity', 'subtotal', 'status', 'status_changed_at', 'payment_status', 'payment_method', 'payment_confirmed_at', 'payment_confirmed_by', 'payment_rejection_reason', 'is_pre_order', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'cancelled_at', 'cancelled_by', 'cancel_reason'])]
+#[Fillable(['order_id', 'product_id', 'product_variant_id', 'product_name', 'variant_name', 'price', 'quantity', 'subtotal', 'status', 'status_changed_at', 'payment_status', 'payment_method', 'payment_confirmed_at', 'payment_confirmed_by', 'payment_rejection_reason', 'is_pre_order', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'cancelled_at', 'cancelled_by', 'cancel_reason'])]
 class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */
@@ -93,5 +96,23 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductVariant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /**
+     * Product name as shown on order surfaces, e.g. "Hoodie SMK · L".
+     */
+    public function displayName(): string
+    {
+        return $this->variant_name === null || $this->variant_name === ''
+            ? $this->product_name
+            : "{$this->product_name} · {$this->variant_name}";
     }
 }

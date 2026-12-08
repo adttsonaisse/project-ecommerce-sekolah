@@ -109,7 +109,7 @@ class OrderChatService
     ): array {
         $conversation->loadMissing([
             'order:id,code,status,payment_method,payment_status,pickup_method',
-            'order.items:id,order_id,product_id,product_name,quantity,subtotal,status',
+            'order.items:id,order_id,product_id,product_name,variant_name,quantity,subtotal,status',
             'order.items.product:id,seller_id',
             'buyer:id,name,class_id',
             'buyer.schoolClass:id,name',
@@ -123,7 +123,7 @@ class OrderChatService
 
         $sellerOrderItems = $conversation->order->items
             ->filter(fn (OrderItem $item): bool => $item->product->seller_id === $conversation->seller_id);
-        $sellerItems = $sellerOrderItems->pluck('product_name')->values();
+        $sellerItems = $sellerOrderItems->map(fn (OrderItem $item): string => $item->displayName())->values();
 
         $itemsSummary = match ($sellerItems->count()) {
             0 => '',

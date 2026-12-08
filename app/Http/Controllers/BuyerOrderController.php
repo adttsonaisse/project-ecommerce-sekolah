@@ -176,7 +176,7 @@ class BuyerOrderController extends Controller
                     && $item->payment_status !== PaymentStatus::Paid)
                 ->map(fn (OrderItem $item) => [
                     'id' => $item->id,
-                    'name' => $item->product_name,
+                    'name' => $item->displayName(),
                     'quantity' => $item->quantity,
                 ])
                 ->values()
@@ -205,6 +205,7 @@ class BuyerOrderController extends Controller
                 ->map(fn (OrderItem $item) => [
                     'id' => $item->id,
                     'product_name' => $item->product_name,
+                    'variant_name' => $item->variant_name,
                     'price' => $item->price,
                     'quantity' => $item->quantity,
                     'subtotal' => $item->subtotal,
@@ -306,7 +307,7 @@ class BuyerOrderController extends Controller
                 ];
             }
 
-            $grouped[$seller->id]['items'][] = $item->product_name;
+            $grouped[$seller->id]['items'][] = $item->displayName();
         }
 
         return array_values(array_map(function (array $entry): array {

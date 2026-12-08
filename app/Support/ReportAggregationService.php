@@ -112,7 +112,7 @@ class ReportAggregationService
             sources: [StockMovementSource::PosSale->value],
             actorUserId: $picketUserId,
         )
-            ->with(['consignment.product:id,name', 'product:id,name', 'posSale'])
+            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'product:id,name', 'posSale'])
             ->orderByDesc('id')
             ->get();
 
@@ -121,7 +121,7 @@ class ReportAggregationService
             date: $date,
             sources: [StockMovementSource::OnlineOrder->value],
         )
-            ->with(['consignment.product:id,name', 'product:id,name', 'order:id,code'])
+            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'product:id,name', 'order:id,code'])
             ->orderByDesc('id')
             ->get();
 
@@ -411,12 +411,12 @@ class ReportAggregationService
     {
         return $group
             ->map(function (UpJurusanStockMovement $movement) {
-                $product = $movement->up_jurusan_consignment_id === null
-                    ? $movement->product
-                    : $movement->consignment?->product;
+                $productName = $movement->up_jurusan_consignment_id === null
+                    ? $movement->product?->name
+                    : $movement->consignment?->displayName();
 
                 return [
-                    'product_name' => $product->name ?? '-',
+                    'product_name' => $productName ?? '-',
                     'source' => $movement->up_jurusan_consignment_id === null ? 'Produk UP' : 'Titipan Seller',
                     'quantity' => $movement->quantity,
                     'unit_price' => $movement->unit_price,

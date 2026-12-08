@@ -608,7 +608,7 @@ class OrderLivenessService
                 fn (OrderItem $item) => "seller-force-completed:{$item->id}",
                 fn (OrderItem $item) => [
                     'href' => route('seller.orders.show', $item->id, false),
-                    'title' => "Pesanan {$item->product_name} diselesaikan admin",
+                    'title' => "Pesanan {$item->displayName()} diselesaikan admin",
                     'description' => 'Diselesaikan paksa oleh admin.'.(($reason !== null && $reason !== '') ? " Alasan: {$reason}" : ''),
                     'data' => [
                         'order_id' => $current->id,
@@ -665,7 +665,7 @@ class OrderLivenessService
                     "up-force-completed:{$item->id}",
                     [
                         'href' => route('picket.orders', absolute: false),
-                        'title' => "Pesanan {$item->product_name} diselesaikan admin",
+                        'title' => "Pesanan {$item->displayName()} diselesaikan admin",
                         'description' => 'Diselesaikan paksa oleh admin.'.$suffix,
                         'data' => [
                             'order_id' => $orderId,
@@ -695,7 +695,7 @@ class OrderLivenessService
                 "up-force-completed:{$item->id}",
                 [
                     'href' => route('admin-jurusan.dashboard', absolute: false),
-                    'title' => "Pesanan {$item->product_name} diselesaikan admin",
+                    'title' => "Pesanan {$item->displayName()} diselesaikan admin",
                     'description' => 'Diselesaikan paksa oleh admin.'.$suffix,
                     'data' => [
                         'order_id' => $orderId,

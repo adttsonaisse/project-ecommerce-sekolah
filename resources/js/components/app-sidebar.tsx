@@ -156,12 +156,12 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="px-4 group-data-[collapsible=icon]:px-2">
+            <SidebarContent className="gap-1.5 px-4 group-data-[collapsible=icon]:px-2">
                 {groupedItems.map((group) => (
                     <SidebarGroup
                         key={group.label}
                         aria-label={group.label}
-                        className="p-0 pb-1.5 last:pb-0"
+                        className="p-0"
                     >
                         <SidebarGroupContent>
                             <SidebarMenu className="gap-1.5">

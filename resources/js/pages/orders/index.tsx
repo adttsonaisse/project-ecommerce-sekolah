@@ -1,14 +1,24 @@
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeft, ChevronRight, Package } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowRight,
+    Check,
+    Layers,
+    Package,
+    Store,
+} from 'lucide-react';
 import { useState } from 'react';
+import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
+import { StatusPill } from '@/components/buyer/status-pill';
 import { Button } from '@/components/ui/button';
 import {
     WorkspaceEmptyState,
     WorkspacePagination,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
 import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
+import { stageFromItemStatuses } from '@/lib/order-stage';
+import type { OrderStage } from '@/lib/order-stage';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import { index as ordersIndex, show as orderShow } from '@/routes/orders';
@@ -71,132 +81,172 @@ type Props = {
     active_sanction: ActiveSanction | null;
 };
 
-type OrderFilterKey =
-    'all' | 'unpaid' | 'packing' | 'shipping' | 'done' | 'cancelled';
+type HistoryFilter = 'all' | 'collected' | 'cancelled';
 
-const filterTabs: Array<{ key: OrderFilterKey; label: string }> = [
+const HISTORY_TABS: Array<{ key: HistoryFilter; label: string }> = [
     { key: 'all', label: 'Semua' },
-    { key: 'unpaid', label: 'Belum Bayar' },
-    { key: 'packing', label: 'Diproses / Dikemas' },
-    { key: 'shipping', label: 'Dikirim' },
-    { key: 'done', label: 'Selesai' },
+    { key: 'collected', label: 'Selesai' },
     { key: 'cancelled', label: 'Dibatalkan' },
 ];
 
-function getInitialStatusFilter(): OrderFilterKey {
-    if (typeof window === 'undefined') {
-        return 'all';
+const TIMELINE: Array<{ key: string; label: string; hint: string }> = [
+    {
+        key: 'placed',
+        label: 'Pesanan dibuat',
+        hint: 'Outlet menerima pesananmu',
+    },
+    {
+        key: 'preparing',
+        label: 'Disiapkan',
+        hint: 'Petugas piket sedang menyiapkan',
+    },
+    { key: 'ready', label: 'Siap diambil', hint: 'Datang ke counter outlet' },
+    { key: 'collected', label: 'Selesai', hint: 'Pesanan sudah diterima' },
+];
+
+const STAGE_STEP: Record<OrderStage, number> = {
+    preparing: 1,
+    ready: 2,
+    collected: 3,
+    cancelled: 0,
+};
+
+const dayLabel = (value: string | null): string => {
+    if (!value) {
+        return 'Tanpa tanggal';
     }
 
-    const statusParam = new URLSearchParams(window.location.search).get(
-        'status',
+    const date = new Date(value);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+        return 'Dipesan hari ini';
+    }
+
+    if (date.toDateString() === yesterday.toDateString()) {
+        return 'Dipesan kemarin';
+    }
+
+    return `Dipesan ${new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(date)}`;
+};
+
+/** Same rule as the backend BuyerOrderStage: ready only when every open item is ready. */
+const orderStage = (order: BuyerOrder): OrderStage => {
+    if (order.status.code === 'completed') {
+        return 'collected';
+    }
+
+    if (order.status.code === 'cancelled') {
+        return 'cancelled';
+    }
+
+    const stage = stageFromItemStatuses(
+        order.items.map((item) => item.status.code),
     );
 
-    if (
-        statusParam &&
-        filterTabs.some((tab) => tab.key === (statusParam as OrderFilterKey))
-    ) {
-        return statusParam as OrderFilterKey;
-    }
+    return stage === 'collected' || stage === 'cancelled' ? 'preparing' : stage;
+};
 
-    return 'all';
-}
+const outletsOf = (order: BuyerOrder): string => {
+    const names = [...new Set(order.items.map((item) => item.seller.name))];
 
-function matchesOrderFilter(
-    order: BuyerOrder,
-    filter: OrderFilterKey,
-): boolean {
-    if (filter === 'all') {
-        return true;
-    }
+    return names.length > 1
+        ? `${names[0]} +${names.length - 1}`
+        : (names[0] ?? 'Outlet sekolah');
+};
 
-    const orderStatus = order.status.code;
-    const payStatus = order.payment.status.code;
+const itemsSummary = (order: BuyerOrder): string => {
+    const shown = order.items
+        .slice(0, 2)
+        .map((item) =>
+            item.quantity > 1
+                ? `${item.product_name} ×${item.quantity}`
+                : item.product_name,
+        )
+        .join(', ');
+    const more = order.items_count - Math.min(order.items.length, 2);
 
-    if (filter === 'unpaid') {
-        return payStatus === 'unpaid' && orderStatus !== 'cancelled';
-    }
-
-    if (filter === 'packing') {
-        return [
-            'pending',
-            'in_production',
-            'packed',
-            'ready_for_pickup',
-        ].includes(orderStatus);
-    }
-
-    if (filter === 'shipping') {
-        return orderStatus === 'sent';
-    }
-
-    if (filter === 'done') {
-        return orderStatus === 'completed';
-    }
-
-    if (filter === 'cancelled') {
-        return orderStatus === 'cancelled';
-    }
-
-    return true;
-}
+    return more > 0 ? `${shown} +${more}` : shown;
+};
 
 export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
-    const [statusFilter, setStatusFilter] = useState<OrderFilterKey>(
-        getInitialStatusFilter,
+    const withStage = orders.data.map((order) => ({
+        order,
+        stage: orderStage(order),
+    }));
+    const active = withStage
+        .filter(({ stage }) => stage === 'preparing' || stage === 'ready')
+        .sort(
+            (a, b) =>
+                (a.stage === 'ready' ? 0 : 1) - (b.stage === 'ready' ? 0 : 1),
+        );
+    const history = withStage.filter(
+        ({ stage }) => stage === 'collected' || stage === 'cancelled',
     );
 
-    const visibleOrders = orders.data.filter((order) =>
-        matchesOrderFilter(order, statusFilter),
+    const [selectedId, setSelectedId] = useState<number | null>(
+        active[0]?.order.id ?? null,
     );
+    const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+
+    const selected =
+        active.find(({ order }) => order.id === selectedId) ??
+        active[0] ??
+        null;
+    const readyCount = active.filter(({ stage }) => stage === 'ready').length;
+    const visibleHistory = history.filter(
+        ({ stage }) => historyFilter === 'all' || stage === historyFilter,
+    );
+
+    const groups = active.reduce<
+        Array<{ label: string; items: typeof active }>
+    >((acc, entry) => {
+        const label = dayLabel(entry.order.created_at);
+        const group = acc.find((g) => g.label === label);
+
+        if (group) {
+            group.items.push(entry);
+        } else {
+            acc.push({ label, items: [entry] });
+        }
+
+        return acc;
+    }, []);
 
     return (
         <>
-            <Head title="Pesanan Saya" />
+            <Head title="Pesanan saya" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                <header className="flex flex-col justify-between gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end">
-                    <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-                            Pesanan Saya
-                        </h1>
-                        <p className="text-sm text-subtle">
-                            Pantau status pembayaran, pengemasan, dan
-                            pengambilan pesananmu.
-                        </p>
-                    </div>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="w-fit rounded-full border-line"
-                    >
-                        <Link href={home()}>
-                            <ArrowLeft className="size-4" aria-hidden="true" />
-                            Jelajahi Katalog
-                        </Link>
-                    </Button>
-                </header>
+            <BuyerPage>
+                <BuyerPageTitle
+                    title="Pesanan saya"
+                    subtitle={`${active.length} pesanan aktif · ${orders.total} pesanan tercatat`}
+                />
 
                 {active_sanction && (
                     <div
                         role="alert"
-                        className="flex items-start gap-3 rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-[#D97706]/10 p-4"
+                        className="flex items-start gap-3 rounded-[22px] bg-[#FEF3C7] p-4"
                     >
                         <AlertTriangle
-                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
+                            className="mt-0.5 size-5 shrink-0 text-[#D97706]"
                             aria-hidden="true"
                         />
-                        <div className="space-y-1 text-sm text-ink">
-                            <p className="font-semibold text-[#92400E]">
+                        <div className="space-y-1 text-sm text-[#92400E]">
+                            <p className="font-bold">
                                 Sanksi aktif: {active_sanction.type.label}
                                 {active_sanction.ends_at &&
                                     ` (berlaku sampai ${formatDate(active_sanction.ends_at)})`}
                             </p>
                             {active_sanction.reason && (
-                                <p>{active_sanction.reason}</p>
+                                <p className="font-medium">
+                                    {active_sanction.reason}
+                                </p>
                             )}
                             {active_sanction.type.code !== 'warning' && (
-                                <p className="text-subtle">
+                                <p className="font-medium">
                                     Checkout dan pengiriman ulasan dibatasi
                                     selama masa sanksi berlangsung.
                                 </p>
@@ -205,156 +255,348 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                     </div>
                 )}
 
-                {/* Status Filter Pills */}
-                <div
-                    role="tablist"
-                    aria-label="Filter status pesanan"
-                    className="scrollbar-hide -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-                >
-                    {filterTabs.map((tab) => {
-                        const active = statusFilter === tab.key;
-
-                        return (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setStatusFilter(tab.key)}
-                                className={cn(
-                                    'inline-flex min-h-10 shrink-0 items-center rounded-full px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
-                                    active
-                                        ? 'bg-brand text-white'
-                                        : 'bg-white text-ink hover:bg-line',
-                                )}
-                            >
-                                {tab.label}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Consumer Order Cards */}
-                {visibleOrders.length === 0 ? (
+                {orders.data.length === 0 ? (
                     <WorkspaceEmptyState
                         icon={Package}
-                        title={
-                            orders.data.length === 0
-                                ? 'Belum ada pesanan'
-                                : 'Tidak ada pesanan pada filter ini'
-                        }
-                        description={
-                            orders.data.length === 0
-                                ? 'Semua pesanan yang kamu buat di SmeCart akan tercatat rapi di sini.'
-                                : 'Coba pilih status lain untuk melihat daftar pesananmu.'
-                        }
-                        action={
-                            orders.data.length === 0
-                                ? { label: 'Mulai Belanja', href: home() }
-                                : {
-                                      label: 'Tampilkan Semua',
-                                      onClick: () => setStatusFilter('all'),
-                                  }
-                        }
+                        title="Belum ada pesanan"
+                        description="Semua pesanan yang kamu buat di SmeCart akan tercatat di sini."
+                        action={{ label: 'Mulai belanja', href: home() }}
                     />
                 ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {visibleOrders.map((order) => (
-                            <Link
-                                key={order.id}
-                                href={orderShow(order.id)}
-                                className="group flex flex-col justify-between gap-4 rounded-[24px] border-0 bg-white p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                            >
-                                <div className="space-y-3">
-                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/50 pb-3">
-                                        <div>
-                                            <p className="font-heading text-base font-extrabold text-ink">
-                                                {order.code}
-                                            </p>
-                                            <p className="mt-0.5 text-xs text-subtle">
-                                                {formatDate(order.created_at)}
-                                            </p>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                            <WorkspaceStatusBadge
-                                                status={
-                                                    order.payment.status.code
-                                                }
-                                                label={
-                                                    order.payment.status.label
-                                                }
-                                            />
-                                            <WorkspaceStatusBadge
-                                                status={order.status.code}
-                                                label={order.status.label}
-                                            />
-                                        </div>
-                                    </div>
+                    <div className="flex flex-col gap-[18px] lg:flex-row lg:items-start">
+                        <section
+                            aria-labelledby="active-orders-heading"
+                            className="flex flex-col gap-3.5 rounded-[28px] bg-white p-4 sm:rounded-[32px] sm:p-5 lg:w-[460px] lg:shrink-0"
+                        >
+                            <div className="flex items-center gap-2">
+                                <h2
+                                    id="active-orders-heading"
+                                    className="flex-1 text-base font-extrabold text-ink"
+                                >
+                                    Pesanan aktif
+                                </h2>
+                                <span className="rounded-full bg-ink px-2.5 py-[3px] text-[11px] font-extrabold text-white tabular-nums">
+                                    {active.length}
+                                </span>
+                            </div>
 
-                                    <ul className="space-y-1.5 text-sm text-ink/80">
-                                        {order.items.map((item) => (
-                                            <li
-                                                key={item.id}
-                                                className="flex items-baseline justify-between gap-3"
+                            {active.length === 0 ? (
+                                <p className="rounded-[18px] bg-canvas px-4 py-6 text-center text-[13px] font-medium text-subtle">
+                                    Tidak ada pesanan yang sedang disiapkan.
+                                </p>
+                            ) : (
+                                <>
+                                    <div
+                                        className="flex flex-col gap-1.5"
+                                        role="listbox"
+                                        aria-label="Pilih pesanan aktif"
+                                    >
+                                        {groups.map((group) => (
+                                            <div
+                                                key={group.label}
+                                                className="flex flex-col gap-1.5"
                                             >
-                                                <span className="line-clamp-1 font-medium text-ink">
-                                                    {item.product_name}
-                                                </span>
-                                                <span className="shrink-0 text-xs text-subtle tabular-nums">
-                                                    x{item.quantity}
-                                                    {item.is_pre_order &&
-                                                        ` · PO ${item.pre_order_estimate_days}h`}
-                                                </span>
-                                            </li>
-                                        ))}
-                                        {order.items_count >
-                                            order.items.length && (
-                                            <li className="text-xs font-medium text-subtle">
-                                                +
-                                                {order.items_count -
-                                                    order.items.length}{' '}
-                                                produk lainnya
-                                            </li>
-                                        )}
-                                    </ul>
-                                </div>
+                                                <p className="px-1 pt-1 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+                                                    {group.label}
+                                                </p>
+                                                {group.items.map(
+                                                    ({ order, stage }) => {
+                                                        const isSelected =
+                                                            selected?.order
+                                                                .id ===
+                                                            order.id;
 
-                                <div className="flex items-center justify-between border-t border-line/50 pt-3">
-                                    <div>
-                                        <p className="text-xs text-subtle">
-                                            Total Pembayaran (
-                                            {order.payment.method.label})
-                                        </p>
-                                        <p className="font-heading text-base font-extrabold text-ink tabular-nums">
-                                            {formatRupiah(order.total_price)}
-                                        </p>
+                                                        return (
+                                                            <button
+                                                                key={order.id}
+                                                                type="button"
+                                                                role="option"
+                                                                aria-selected={
+                                                                    isSelected
+                                                                }
+                                                                onClick={() =>
+                                                                    setSelectedId(
+                                                                        order.id,
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    'flex items-center gap-3 rounded-[18px] border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                                                    isSelected
+                                                                        ? 'border-brand bg-brand-soft'
+                                                                        : 'border-transparent bg-canvas hover:bg-line',
+                                                                )}
+                                                            >
+                                                                <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-white">
+                                                                    <Store
+                                                                        className="size-4 text-ink"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                </span>
+                                                                <span className="min-w-0 flex-1">
+                                                                    <span className="block truncate text-[13px] font-bold text-ink">
+                                                                        {
+                                                                            order.code
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {outletsOf(
+                                                                            order,
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="block truncate text-[11px] font-medium text-subtle">
+                                                                        {itemsSummary(
+                                                                            order,
+                                                                        )}
+                                                                    </span>
+                                                                </span>
+                                                                <StatusPill
+                                                                    stage={
+                                                                        stage
+                                                                    }
+                                                                />
+                                                            </button>
+                                                        );
+                                                    },
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
-                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand group-hover:underline">
-                                        Lihat Detail
-                                        <ChevronRight
-                                            className="size-4"
-                                            aria-hidden="true"
+
+                                    {readyCount > 0 && (
+                                        <p className="flex items-center gap-2.5 rounded-[18px] bg-ink px-3.5 py-2.5 text-xs font-semibold text-white">
+                                            <Layers
+                                                className="size-[15px] shrink-0 text-[#A5B4FC]"
+                                                aria-hidden="true"
+                                            />
+                                            {readyCount} pesanan siap diambil di
+                                            counter outlet
+                                        </p>
+                                    )}
+
+                                    {selected && (
+                                        <ActiveOrderDetail
+                                            order={selected.order}
+                                            stage={selected.stage}
                                         />
-                                    </span>
+                                    )}
+                                </>
+                            )}
+                        </section>
+
+                        <section
+                            aria-labelledby="order-history-heading"
+                            className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-[28px] bg-white p-4 sm:rounded-[32px] sm:p-6"
+                        >
+                            <div className="flex flex-wrap items-center gap-3 pb-3">
+                                <h2
+                                    id="order-history-heading"
+                                    className="flex-1 text-lg font-extrabold text-ink"
+                                >
+                                    Riwayat pesanan
+                                </h2>
+                                <div
+                                    role="tablist"
+                                    aria-label="Filter riwayat"
+                                    className="flex gap-1 rounded-full bg-canvas p-1"
+                                >
+                                    {HISTORY_TABS.map((tab) => (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={
+                                                historyFilter === tab.key
+                                            }
+                                            onClick={() =>
+                                                setHistoryFilter(tab.key)
+                                            }
+                                            className={cn(
+                                                'rounded-full px-3.5 py-[7px] text-xs font-bold transition-colors',
+                                                historyFilter === tab.key
+                                                    ? 'bg-white text-ink'
+                                                    : 'text-subtle hover:text-ink',
+                                            )}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
                                 </div>
-                            </Link>
-                        ))}
+                            </div>
+
+                            {visibleHistory.length === 0 ? (
+                                <p className="rounded-[18px] bg-canvas px-4 py-6 text-center text-[13px] font-medium text-subtle">
+                                    Belum ada riwayat pesanan pada filter ini.
+                                </p>
+                            ) : (
+                                <ul className="flex flex-col">
+                                    {visibleHistory.map(({ order, stage }) => (
+                                        <li
+                                            key={order.id}
+                                            className="border-b border-line last:border-b-0"
+                                        >
+                                            <Link
+                                                href={orderShow(order.id)}
+                                                className="flex items-center gap-3.5 rounded-[16px] py-2.5 transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:px-1"
+                                            >
+                                                <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-canvas">
+                                                    <Package
+                                                        className="size-5 text-subtle"
+                                                        aria-hidden="true"
+                                                    />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-bold text-ink">
+                                                        {order.code} ·{' '}
+                                                        {outletsOf(order)} ·{' '}
+                                                        {order.items_count} item
+                                                    </span>
+                                                    <span className="block truncate text-xs font-medium text-subtle">
+                                                        {formatDate(
+                                                            order.created_at,
+                                                        )}
+                                                    </span>
+                                                </span>
+                                                <span className="hidden w-[110px] sm:block">
+                                                    <StatusPill
+                                                        stage={stage}
+                                                        size="md"
+                                                    />
+                                                </span>
+                                                <span className="w-[100px] text-right text-sm font-extrabold text-ink tabular-nums">
+                                                    {formatRupiah(
+                                                        order.total_price,
+                                                    )}
+                                                </span>
+                                                <ArrowRight
+                                                    className="hidden size-4 text-subtle sm:block"
+                                                    aria-hidden="true"
+                                                />
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            <WorkspacePagination
+                                links={orders.links}
+                                prevUrl={orders.prev_page_url}
+                                nextUrl={orders.next_page_url}
+                                currentPage={orders.current_page}
+                                lastPage={orders.last_page}
+                                from={orders.from}
+                                to={orders.to}
+                                total={orders.total}
+                                itemLabel="pesanan"
+                            />
+                        </section>
                     </div>
                 )}
-
-                <WorkspacePagination
-                    links={orders.links}
-                    prevUrl={orders.prev_page_url}
-                    nextUrl={orders.next_page_url}
-                    currentPage={orders.current_page}
-                    lastPage={orders.last_page}
-                    from={orders.from}
-                    to={orders.to}
-                    total={orders.total}
-                    itemLabel="pesanan"
-                />
-            </div>
+            </BuyerPage>
         </>
+    );
+}
+
+function ActiveOrderDetail({
+    order,
+    stage,
+}: {
+    order: BuyerOrder;
+    stage: OrderStage;
+}) {
+    const step = STAGE_STEP[stage];
+    const unpaid = order.payment.status.code === 'unpaid';
+
+    return (
+        <div className="flex flex-col gap-3.5 border-t border-line pt-3.5">
+            <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                    <p className="text-[17px] font-extrabold text-ink">
+                        {order.code}
+                    </p>
+                    <p className="truncate text-xs font-medium text-subtle">
+                        {itemsSummary(order)} ·{' '}
+                        {formatRupiah(order.total_price)}
+                    </p>
+                </div>
+                <StatusPill stage={stage} size="md" />
+            </div>
+
+            <div className="flex flex-col gap-0.5 rounded-[28px] bg-brand px-5 py-4">
+                <p className="text-[10px] font-bold tracking-[1px] text-[#C7D2FE] uppercase">
+                    Kode pesanan
+                </p>
+                <p className="text-xl font-extrabold tracking-[1px] break-all text-white sm:text-[28px] sm:tracking-[2px]">
+                    {order.code}
+                </p>
+                <p className="text-xs font-semibold text-[#E0E7FF]">
+                    Tunjukkan kode ini di counter {outletsOf(order)} ·{' '}
+                    {order.payment.method.label}
+                    {unpaid && ' (belum dibayar)'}
+                </p>
+            </div>
+
+            <ol className="flex flex-col">
+                {TIMELINE.map((item, index) => {
+                    const done = index <= step;
+                    const current = index === step;
+
+                    return (
+                        <li key={item.key} className="flex gap-3.5">
+                            <span className="flex flex-col items-center">
+                                <span
+                                    className={cn(
+                                        'flex size-5 items-center justify-center rounded-full border-2',
+                                        done
+                                            ? 'border-brand bg-brand text-white'
+                                            : 'border-line bg-white',
+                                    )}
+                                >
+                                    {done && !current && (
+                                        <Check
+                                            className="size-3"
+                                            strokeWidth={3}
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    {current && (
+                                        <span className="size-1.5 rounded-full bg-white" />
+                                    )}
+                                </span>
+                                {index < TIMELINE.length - 1 && (
+                                    <span
+                                        className={cn(
+                                            'w-0.5 flex-1',
+                                            index < step
+                                                ? 'bg-brand'
+                                                : 'bg-line',
+                                        )}
+                                    />
+                                )}
+                            </span>
+                            <span className="flex flex-col gap-0.5 pt-px pb-3">
+                                <span
+                                    className={cn(
+                                        'text-[13px] font-bold',
+                                        done ? 'text-ink' : 'text-subtle',
+                                    )}
+                                >
+                                    {item.label}
+                                </span>
+                                <span className="text-[11px] font-medium text-subtle">
+                                    {item.hint}
+                                </span>
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <Button asChild variant="secondary" className="h-12 w-full">
+                <Link href={orderShow(order.id)}>
+                    Detail, chat & pembatalan
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+            </Button>
+        </div>
     );
 }
 

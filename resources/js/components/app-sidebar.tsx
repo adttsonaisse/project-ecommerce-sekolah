@@ -160,7 +160,7 @@ export function AppSidebar() {
                     <SidebarGroup
                         key={group.label}
                         aria-label={group.label}
-                        className="p-0 pb-3 last:pb-0"
+                        className="p-0 pb-1.5 last:pb-0"
                     >
                         <SidebarGroupContent>
                             <SidebarMenu className="gap-1.5">

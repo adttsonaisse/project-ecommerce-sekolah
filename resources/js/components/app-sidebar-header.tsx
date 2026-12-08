@@ -188,7 +188,7 @@ export function AppSidebarHeader({
     };
 
     return (
-        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 bg-canvas/90 px-4 py-3 backdrop-blur-sm sm:px-5 md:pt-5 md:pb-4">
+        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 bg-canvas/90 px-4 py-3 backdrop-blur-sm sm:px-5 md:hidden">
             <div className="flex min-w-0 flex-1 items-center gap-3">
                 <SidebarTrigger className="hidden size-11 rounded-full bg-white text-subtle hover:bg-white hover:text-ink md:inline-flex" />
 

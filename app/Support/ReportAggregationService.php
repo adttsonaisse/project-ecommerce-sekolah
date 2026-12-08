@@ -266,6 +266,18 @@ class ReportAggregationService
     }
 
     /**
+     * Raw seller POS sale movements with product category, for dashboard bucketing.
+     *
+     * @return Collection<int, UpJurusanStockMovement>
+     */
+    public static function sellerOfflineMovements(int $sellerId, CarbonInterface $from, CarbonInterface $to): Collection
+    {
+        return self::sellerPosSalesMovementsQuery($sellerId, $from, $to)
+            ->with('consignment.product.category:id,name')
+            ->get(['id', 'up_jurusan_consignment_id', 'up_jurusan_pos_sale_id', 'created_at', 'seller_amount']);
+    }
+
+    /**
      * Count POS receipts (distinct pos sale ids) for seller dashboard transaction tally.
      * Movements without a pos sale id each count as one transaction.
      */

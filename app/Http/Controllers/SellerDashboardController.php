@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\ReportAggregationService;
+use App\Support\SellerDashboardInsights;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,11 @@ class SellerDashboardController extends Controller
                 'topProducts' => $this->topProducts($seller),
                 'stockAlerts' => $this->stockAlerts($seller),
                 'tasks' => $this->tasks($seller),
+                'recentOrders' => $this->latestOrders($seller, 12),
+                'insights' => (new SellerDashboardInsights(
+                    $seller,
+                    SellerDashboardInsights::resolveRange($request->query('range')),
+                ))->toArray(),
             ],
         ]);
     }
@@ -201,13 +207,13 @@ class SellerDashboardController extends Controller
     /**
      * @return array<int, array{id: int, source: string, code: string, order_id: int|string, buyer: string, product: string, amount: string, status: string, time: string, meta: string|null, gross_amount: string|null, commission_amount: string|null}>
      */
-    private function latestOrders(User $seller): array
+    private function latestOrders(User $seller, int $limit = 5): array
     {
         $onlineOrders = OrderItem::query()
             ->with(['order:id,code,user_id', 'order.user:id,name', 'product:id,seller_id'])
             ->whereHas('product', fn ($q) => $q->where('seller_id', $seller->id))
             ->latest('order_items.created_at')
-            ->limit(5)
+            ->limit($limit)
             ->get()
             ->map(fn (OrderItem $item): array => [
                 'id' => $item->id,
@@ -236,7 +242,7 @@ class SellerDashboardController extends Controller
             ->where('source', StockMovementSource::PosSale)
             ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
             ->latest()
-            ->limit(5)
+            ->limit($limit)
             ->get()
             ->map(fn (UpJurusanStockMovement $movement): array => [
                 'id' => $movement->id,
@@ -257,7 +263,7 @@ class SellerDashboardController extends Controller
         return collect($onlineOrders->all())
             ->merge($offlineOrders)
             ->sortByDesc('created_at')
-            ->take(5)
+            ->take($limit)
             ->map(fn (array $item): array => [
                 'id' => $item['id'],
                 'source' => $item['source'],

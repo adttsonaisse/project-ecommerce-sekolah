@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { WorkspaceUtilities } from './workspace-utilities';
 
 type WorkspaceHeaderProps = {
     title: ReactNode;
@@ -12,6 +13,8 @@ type WorkspaceHeaderProps = {
     backLabel?: string;
     badge?: ReactNode;
     actions?: ReactNode;
+    /** Bell + avatar at the end of the row (desktop). */
+    utilities?: boolean;
     className?: string;
 };
 
@@ -22,16 +25,17 @@ export function WorkspaceHeader({
     backLabel = 'Kembali',
     badge,
     actions,
+    utilities = true,
     className,
 }: WorkspaceHeaderProps) {
     return (
         <header
             className={cn(
-                'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between',
+                'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between',
                 className,
             )}
         >
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 flex-1 space-y-1">
                 {backHref && (
                     <div className="pb-1">
                         <Link
@@ -58,9 +62,17 @@ export function WorkspaceHeader({
                 )}
             </div>
 
-            {actions && (
-                <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0 sm:justify-end">
+            {(actions || utilities) && (
+                <div
+                    className={cn(
+                        'flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end [&_[data-slot=button][data-variant=outline]]:border-transparent [&_[data-slot=button][data-variant=outline]]:hover:bg-white/70',
+                        !actions && 'max-md:hidden',
+                    )}
+                >
                     {actions}
+                    {utilities && (
+                        <WorkspaceUtilities className="hidden md:flex" />
+                    )}
                 </div>
             )}
         </header>

@@ -7,6 +7,12 @@ export { WorkspacePage } from './workspace-page';
 export { WorkspacePagination, type PaginationLinkItem } from './workspace-pagination';
 export { WorkspaceSection } from './workspace-section';
 export {
+    WorkspaceAccountButton,
+    WorkspaceBell,
+    WorkspaceSearchPill,
+    WorkspaceUtilities,
+} from './workspace-utilities';
+export {
     WorkspaceStatCard,
     WorkspaceStatGrid,
     type StatTone,

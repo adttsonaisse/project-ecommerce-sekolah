@@ -8,9 +8,11 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\SchoolClass;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
+use Database\Seeders\SchoolReferenceSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -790,3 +792,58 @@ test('non seller users cannot access orders', function (UserRole $role) {
     UserRole::Buyer,
     UserRole::PicketOfficer,
 ]);
+
+test('seller order list exposes status counts, today summary and buyer context', function () {
+    $this->travelTo('2026-06-21 09:30:00');
+
+    $this->seed(SchoolReferenceSeeder::class);
+
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $schoolClass = SchoolClass::query()->firstOrFail();
+    $buyer = User::factory()->create(['class_id' => $schoolClass->id]);
+    $product = Product::factory()
+        ->for($seller, 'seller')
+        ->for($this->category)
+        ->approved()
+        ->create(['name' => 'Roti Bakar', 'stock' => 4]);
+
+    $earlier = Order::factory()->create(['user_id' => $buyer->id, 'created_at' => '2026-06-10 10:00:00']);
+    OrderItem::factory()->create([
+        'order_id' => $earlier->id,
+        'product_id' => $product->id,
+        'status' => OrderItemStatus::Completed,
+        'payment_status' => PaymentStatus::Paid->value,
+        'subtotal' => 8_000,
+        'created_at' => '2026-06-10 10:00:00',
+    ]);
+    $order = Order::factory()->create([
+        'user_id' => $buyer->id,
+        'pickup_method' => 'delivery',
+        'pickup_location' => 'Ruang XI RPL 1',
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $product->id,
+        'status' => OrderItemStatus::Pending,
+        'payment_status' => PaymentStatus::Paid->value,
+        'subtotal' => 12_000,
+    ]);
+
+    $this->actingAs($seller)
+        ->get(route('seller.orders.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('statusCounts.all', 2)
+            ->where('statusCounts.pending', 1)
+            ->where('statusCounts.completed', 1)
+            ->where('statusCounts.cancelled', 0)
+            ->where('today.orders', 1)
+            ->where('today.revenue', 12_000)
+            ->where('orderItems.data.0.buyer.class', $schoolClass->name)
+            ->where('orderItems.data.0.buyer.order_count', 2)
+            ->where('orderItems.data.0.product.stock', 4)
+            ->where('orderItems.data.0.pickup.method', 'delivery')
+            ->where('orderItems.data.0.pickup.location', 'Ruang XI RPL 1')
+            ->has('orderItems.links'),
+        );
+});

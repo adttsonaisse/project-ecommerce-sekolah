@@ -1,49 +1,45 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowUpDown,
-    CheckCircle2,
-    Eye,
+    Bell,
+    Check,
+    Download,
+    ExternalLink,
+    MessageCircle,
+    PackageCheck,
+    Printer,
     Search,
     ShoppingCart,
+    TriangleAlert,
+    X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
     WorkspaceEmptyState,
-    WorkspaceFilterBar,
     WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspacePage,
-    WorkspacePagination,
-    WorkspaceSection,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import {
+    cancel as ordersCancel,
     index as ordersIndex,
     show as ordersShow,
     updateStatus,
 } from '@/routes/seller/orders';
+import { approve as approvePaymentRoute } from '@/routes/seller/orders/payment';
 
 type OrderStatus =
     | 'pending'
@@ -62,8 +58,14 @@ type SellerOrderItem = {
     code?: string;
     detail_url?: string;
     order_id: number | string;
-    buyer: { id: number | null; name: string };
-    product: { id: number; name: string; slug: string };
+    buyer: {
+        id: number | null;
+        name: string;
+        class: string | null;
+        order_count: number | null;
+    };
+    product: { id: number; name: string; slug: string; stock: number | null };
+    pickup: { method: string; location: string | null };
     managed_by_up_jurusan: boolean;
     is_pre_order: boolean;
     pre_order_estimate_days: number | null;
@@ -81,9 +83,13 @@ type SellerOrderItem = {
         confirmed_at: string | null;
         rejection_reason: string | null;
     };
+    payment_confirmed_at: string | null;
     created_at: string;
+    updated_at: string | null;
     cancelled_at: string | null;
 };
+
+type PageLink = { url: string | null; label: string; active: boolean };
 
 type SellerOrdersProps = {
     orderItems: {
@@ -93,15 +99,40 @@ type SellerOrdersProps = {
         from: number | null;
         to: number | null;
         total: number;
+        links: PageLink[];
         prev_page_url: string | null;
         next_page_url: string | null;
     };
+    statusCounts: Record<'all' | OrderStatus, number>;
+    today: { orders: number; revenue: number };
     filters: { q: string; status: string };
 };
 
-const nextStatus: Record<
-    Exclude<OrderStatus, 'sent' | 'completed' | 'cancelled'>,
-    { code: OrderStatus; action: string }
+const LOW_STOCK_THRESHOLD = 5;
+
+const STATUS_TABS: { value: '' | OrderStatus; label: string }[] = [
+    { value: '', label: 'Semua' },
+    { value: 'pending', label: 'Menunggu' },
+    { value: 'in_production', label: 'Diproduksi' },
+    { value: 'ready', label: 'Siap' },
+    { value: 'packed', label: 'Dikemas' },
+    { value: 'sent', label: 'Dikirim' },
+    { value: 'completed', label: 'Selesai' },
+    { value: 'cancelled', label: 'Dibatalkan' },
+];
+
+const STATUS_TAG: Record<OrderStatus, string> = {
+    pending: 'bg-[#FEF3C7] text-[#B45309]',
+    in_production: 'bg-brand-soft text-[#4338CA]',
+    packed: 'bg-brand-soft text-[#4338CA]',
+    ready: 'bg-[#DBEAFE] text-[#1D4ED8]',
+    sent: 'bg-[#DBEAFE] text-[#1D4ED8]',
+    completed: 'bg-[#DCFCE7] text-[#15803D]',
+    cancelled: 'bg-[#FEE2E2] text-[#B91C1C]',
+};
+
+const nextStatus: Partial<
+    Record<OrderStatus, { code: OrderStatus; action: string }>
 > = {
     pending: { code: 'packed', action: 'Tandai dikemas' },
     in_production: { code: 'ready', action: 'Tandai siap' },
@@ -109,12 +140,8 @@ const nextStatus: Record<
     packed: { code: 'sent', action: 'Tandai dikirim' },
 };
 
-const nextActionFor = (item: SellerOrderItem) => {
-    if (
-        item.status.code === 'sent' ||
-        item.status.code === 'completed' ||
-        item.status.code === 'cancelled'
-    ) {
+function nextActionFor(item: SellerOrderItem) {
+    if (item.source === 'offline' || item.managed_by_up_jurusan) {
         return null;
     }
 
@@ -122,542 +149,440 @@ const nextActionFor = (item: SellerOrderItem) => {
         return { code: 'in_production' as const, action: 'Mulai produksi' };
     }
 
+    return nextStatus[item.status.code] ?? null;
+}
+
+function needsPaymentApproval(item: SellerOrderItem) {
     return (
-        nextStatus[
-            item.status.code as Exclude<
-                OrderStatus,
-                'sent' | 'completed' | 'cancelled'
-            >
-        ] ?? null
+        item.source === 'online' &&
+        !item.managed_by_up_jurusan &&
+        item.payment.status.code !== 'paid' &&
+        item.status.code !== 'cancelled' &&
+        item.status.code !== 'completed'
     );
-};
+}
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+function canCancel(item: SellerOrderItem) {
+    return needsPaymentApproval(item);
+}
 
-const formatDate = (value: string) =>
-    new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(value));
+const rupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
-type SortKey = 'amount' | 'time' | 'status';
-type SortOrder = 'asc' | 'desc';
+function shortRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
+    }
+
+    if (value >= 1_000) {
+        return `Rp ${(value / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
+    }
+
+    return rupiah(value);
+}
+
+const clock = (value: string | null) =>
+    value
+        ? new Intl.DateTimeFormat('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+          }).format(new Date(value))
+        : '—';
+
+const orderCode = (item: SellerOrderItem) => item.code ?? `#${item.order_id}`;
+
+function shortCode(item: SellerOrderItem) {
+    const code = orderCode(item);
+    const match = /^TRX-\d{8,14}-([A-Z0-9]+)$/.exec(code);
+
+    if (match) {
+        return `#${match[1]}`;
+    }
+
+    return code.startsWith('TRX-') ? `#${code.slice(4)}` : code;
+}
+
+function pickupLabel(item: SellerOrderItem) {
+    if (item.pickup.method === 'pos') {
+        return 'Kasir POS';
+    }
+
+    return item.pickup.method === 'delivery' ? 'Diantar' : 'Ambil sendiri';
+}
+
+function initials(name: string) {
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('');
+}
+
+function detailHref(item: SellerOrderItem) {
+    return item.source === 'online'
+        ? ordersShow(item.id).url
+        : (item.detail_url ?? '#');
+}
+
+function printSlip(item: SellerOrderItem) {
+    const slip = window.open('', '_blank', 'width=420,height=600');
+
+    if (!slip) {
+        return;
+    }
+
+    const escape = (value: string) =>
+        value.replace(
+            /[&<>"']/g,
+            (char) =>
+                ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;',
+                })[char] ?? char,
+        );
+    const rows = [
+        [
+            'Pembeli',
+            item.buyer.name +
+                (item.buyer.class ? ` · ${item.buyer.class}` : ''),
+        ],
+        [
+            'Pengambilan',
+            pickupLabel(item) +
+                (item.pickup.location ? ` · ${item.pickup.location}` : ''),
+        ],
+        [
+            'Pembayaran',
+            `${item.payment.status.label} · ${item.payment.method.label}`,
+        ],
+        ['Status', item.status.label],
+    ]
+        .map(
+            ([label, value]) =>
+                `<tr><td>${escape(label)}</td><td>${escape(value)}</td></tr>`,
+        )
+        .join('');
+
+    slip.document
+        .write(`<!doctype html><html><head><title>Slip ${escape(orderCode(item))}</title>
+<style>body{font-family:system-ui,sans-serif;color:#0F172A;padding:24px}h1{font-size:20px;margin:0 0 4px}
+p{color:#64748B;margin:0 0 16px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 0;border-bottom:1px solid #E2E8F0;vertical-align:top}td:last-child{text-align:right;font-weight:600}
+.total{font-size:16px;font-weight:800}</style></head><body>
+<h1>${escape(orderCode(item))}</h1><p>SmeCart · ${escape(new Date(item.created_at).toLocaleString('id-ID'))}</p>
+<table><tr><td>${escape(item.product_name)} ×${item.quantity}</td><td>${escape(rupiah(item.subtotal))}</td></tr>${rows}
+<tr><td class="total">Total</td><td class="total">${escape(rupiah(item.subtotal))}</td></tr></table>
+<script>window.onload=function(){window.print()}</script></body></html>`);
+    slip.document.close();
+}
+
+function exportCsv(items: SellerOrderItem[]) {
+    const header = [
+        'Kode',
+        'Pembeli',
+        'Kelas',
+        'Produk',
+        'Jumlah',
+        'Total',
+        'Pembayaran',
+        'Status',
+        'Waktu',
+    ];
+    const lines = items.map((item) =>
+        [
+            orderCode(item),
+            item.buyer.name,
+            item.buyer.class ?? '',
+            item.product_name,
+            item.quantity,
+            item.subtotal,
+            item.payment.status.label,
+            item.status.label,
+            new Date(item.created_at).toLocaleString('id-ID'),
+        ]
+            .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+            .join(','),
+    );
+    const blob = new Blob([[header.join(','), ...lines].join('\n')], {
+        type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pesanan-smecart.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+}
 
 export default function SellerOrdersIndex({
     orderItems,
+    statusCounts,
+    today,
     filters,
 }: SellerOrdersProps) {
-    const { flash } = usePage().props as {
+    const { flash, auth } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
+        auth: { user: { id: number } };
     };
-    const [q, setQ] = useState(filters.q);
-    const [status, setStatus] = useState(filters.status || '');
-    const [processingId, setProcessingId] = useState<number>();
-    const [paymentProcessingId, setPaymentProcessingId] = useState<number>();
-    const [statusError, setStatusError] = useState<string>();
-    const [paymentError, setPaymentError] = useState<string>();
+    const [q, setQ] = useState(filters.q ?? '');
+    const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
+    const searchRef = useRef<HTMLInputElement>(null);
+    const panelRef = useRef<HTMLElement>(null);
+    const [selectedKey, setSelectedKey] = useState<string>();
+    const [processing, setProcessing] = useState(false);
+    const [actionError, setActionError] = useState<string>();
     const [isFiltering, setIsFiltering] = useState(false);
-    const [sortKey, setSortKey] = useState<SortKey | null>(null);
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+    const [chatOpen, setChatOpen] = useState(false);
+    const [cancelOpen, setCancelOpen] = useState(false);
+    const activeStatus = (filters.status ?? '') as '' | OrderStatus;
 
-    const handleSort = (key: SortKey) => {
-        if (sortKey === key) {
-            setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortKey(key);
-            setSortOrder('asc');
+    const keyOf = (item: SellerOrderItem) => `${item.source}-${item.id}`;
+    const selected =
+        orderItems.data.find((item) => keyOf(item) === selectedKey) ??
+        orderItems.data[0] ??
+        null;
+
+    useEffect(() => {
+        if (searchOpen) {
+            searchRef.current?.focus();
         }
-    };
+    }, [searchOpen]);
 
-    const sortedData = useMemo(() => {
-        if (!sortKey) {
-            return orderItems.data;
-        }
-
-        const copy = [...orderItems.data];
-        copy.sort((a, b) => {
-            let aVal: string | number = '';
-            let bVal: string | number = '';
-
-            switch (sortKey) {
-                case 'amount':
-                    aVal = a.subtotal;
-                    bVal = b.subtotal;
-                    break;
-                case 'time':
-                    aVal = new Date(a.created_at).getTime();
-                    bVal = new Date(b.created_at).getTime();
-                    break;
-                case 'status':
-                    aVal = a.status.label.toLowerCase();
-                    bVal = b.status.label.toLowerCase();
-                    break;
-            }
-
-            if (aVal < bVal) {
-                return sortOrder === 'asc' ? -1 : 1;
-            }
-
-            if (aVal > bVal) {
-                return sortOrder === 'asc' ? 1 : -1;
-            }
-
-            return 0;
-        });
-
-        return copy;
-    }, [orderItems.data, sortKey, sortOrder]);
-
-    const isEmpty = !isFiltering && sortedData.length === 0;
-
-    const submitFilters = (event: React.FormEvent) => {
-        event.preventDefault();
+    const visit = (next: { q?: string; status?: string }) => {
+        const params = { q, status: activeStatus, ...next };
         setIsFiltering(true);
         router.get(
             ordersIndex(),
             Object.fromEntries(
-                Object.entries({
-                    q,
-                    status: status === 'all' ? '' : status,
-                }).filter(([, value]) => value),
+                Object.entries(params).filter(([, value]) => value),
             ),
             {
                 preserveState: true,
+                preserveScroll: true,
                 replace: true,
                 onFinish: () => setIsFiltering(false),
             },
         );
     };
 
-    const resetFilters = () => {
-        setQ('');
-        setStatus('');
-        setIsFiltering(true);
-        router.get(ordersIndex().url, undefined, {
-            preserveState: true,
-            replace: true,
-            onFinish: () => setIsFiltering(false),
-        });
+    const select = (item: SellerOrderItem) => {
+        setSelectedKey(keyOf(item));
+        setActionError(undefined);
+
+        if (window.matchMedia('(max-width: 1279px)').matches) {
+            requestAnimationFrame(() =>
+                panelRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                }),
+            );
+        }
     };
 
-    const advanceStatus = (item: SellerOrderItem) => {
-        if (
-            item.source === 'offline' ||
-            item.status.code === 'sent' ||
-            item.status.code === 'completed'
-        ) {
+    const requestOptions = {
+        preserveScroll: true,
+        onStart: () => setProcessing(true),
+        onFinish: () => setProcessing(false),
+        onError: (errors: Record<string, string>) =>
+            setActionError(
+                errors.status ??
+                    errors.payment ??
+                    errors.cancel_reason ??
+                    Object.values(errors)[0],
+            ),
+    };
+
+    const runPrimary = (item: SellerOrderItem) => {
+        setActionError(undefined);
+
+        if (needsPaymentApproval(item)) {
+            router.post(approvePaymentRoute(item.id), {}, requestOptions);
+
             return;
         }
 
         const action = nextActionFor(item);
 
-        if (!action) {
-            return;
+        if (action) {
+            router.put(
+                updateStatus(item.id),
+                { status: action.code },
+                requestOptions,
+            );
         }
-
-        setStatusError(undefined);
-        router.put(
-            updateStatus(item.id),
-            { status: action.code },
-            {
-                preserveScroll: true,
-                onStart: () => setProcessingId(item.id),
-                onFinish: () => setProcessingId(undefined),
-                onError: (errors) =>
-                    setStatusError((errors as Record<string, string>).status),
-            },
-        );
     };
 
-    const approvePayment = (item: SellerOrderItem) => {
-        if (
-            item.source !== 'online' ||
-            item.managed_by_up_jurusan ||
-            item.payment.status.code === 'paid'
-        ) {
+    const confirmCancel = () => {
+        if (!selected) {
             return;
         }
 
-        setPaymentError(undefined);
         router.post(
-            `/seller/orders/${item.id}/payment/approve`,
+            ordersCancel(selected.id),
             {},
             {
-                preserveScroll: true,
-                onStart: () => setPaymentProcessingId(item.id),
-                onFinish: () => setPaymentProcessingId(undefined),
-                onError: (errors) =>
-                    setPaymentError((errors as Record<string, string>).payment),
+                ...requestOptions,
+                onSuccess: () => setCancelOpen(false),
             },
         );
     };
 
+    const isEmpty = !isFiltering && orderItems.data.length === 0;
+    const tabs = STATUS_TABS.filter(
+        (tab) =>
+            tab.value === '' ||
+            !['in_production', 'ready'].includes(tab.value) ||
+            statusCounts[tab.value] > 0 ||
+            activeStatus === tab.value,
+    );
+    const pageLinks = orderItems.links.slice(1, -1);
+
     return (
-        <WorkspacePage>
+        <WorkspacePage className="space-y-[18px]">
             <Head title="Pesanan Seller" />
 
             <WorkspaceHeader
                 title="Pesanan"
-                description="Proses pemenuhan produk yang dibeli dari toko Anda."
-                badge={
-                    <WorkspaceStatusBadge
-                        tone="info"
-                        label={`${orderItems.total} item pesanan`}
-                    />
+                description={`Hari ini · ${today.orders} pesanan · ${shortRupiah(today.revenue)} masuk`}
+                actions={
+                    <>
+                        {searchOpen ? (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    visit({ q });
+                                }}
+                                className="relative"
+                            >
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-[18px] size-4 -translate-y-1/2 text-ink"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    ref={searchRef}
+                                    value={q}
+                                    onChange={(event) =>
+                                        setQ(event.target.value)
+                                    }
+                                    type="search"
+                                    placeholder="Kode, pembeli, produk…"
+                                    aria-label="Cari pesanan"
+                                    className="h-11 w-60 rounded-full border border-transparent bg-white pr-10 pl-11 text-[13px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#94A3B8] focus-visible:border-brand"
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Tutup pencarian"
+                                    onClick={() => {
+                                        setSearchOpen(false);
+
+                                        if (filters.q) {
+                                            setQ('');
+                                            visit({ q: '' });
+                                        }
+                                    }}
+                                    className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                >
+                                    <X
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </form>
+                        ) : (
+                            <HeaderPill
+                                icon={Search}
+                                onClick={() => setSearchOpen(true)}
+                            >
+                                Cari pesanan
+                            </HeaderPill>
+                        )}
+                        <HeaderPill
+                            icon={Download}
+                            onClick={() => exportCsv(orderItems.data)}
+                            disabled={orderItems.data.length === 0}
+                        >
+                            Export
+                        </HeaderPill>
+                        <button
+                            type="button"
+                            onClick={() => selected && printSlip(selected)}
+                            disabled={!selected}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+                        >
+                            <Printer className="size-4" aria-hidden="true" />
+                            Cetak slip
+                        </button>
+                    </>
                 }
             />
 
             <WorkspaceFlashBanner
                 success={flash.success}
-                error={statusError || paymentError || flash.error}
+                error={actionError || flash.error}
             />
 
-            <WorkspaceFilterBar onSubmit={submitFilters}>
-                <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
-                    <div className="relative">
-                        <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            id="q"
-                            value={q}
-                            onChange={(event) => setQ(event.target.value)}
-                            placeholder="Nomor order, pembeli, atau produk"
-                            aria-label="Cari pesanan"
-                            className="pl-9"
-                        />
-                    </div>
-                    <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger
-                            aria-label="Filter status pesanan"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Pilih status pesanan" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Status pesanan</SelectLabel>
-                                <SelectItem value="all">
-                                    Semua status
-                                </SelectItem>
-                                <SelectItem value="pending">
-                                    Menunggu
-                                </SelectItem>
-                                <SelectItem value="in_production">
-                                    Diproduksi
-                                </SelectItem>
-                                <SelectItem value="ready">Siap</SelectItem>
-                                <SelectItem value="packed">Dikemas</SelectItem>
-                                <SelectItem value="sent">Dikirim</SelectItem>
-                                <SelectItem value="completed">
-                                    Selesai
-                                </SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={isFiltering}>
-                            {isFiltering && (
-                                <Spinner
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            Terapkan
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={resetFilters}
-                        >
-                            Reset
-                        </Button>
-                    </div>
-                </div>
-            </WorkspaceFilterBar>
-
-            <WorkspaceSection
-                title="Daftar Pesanan"
-                description={`${orderItems.from ?? 0}-${orderItems.to ?? 0} dari ${orderItems.total} item`}
-                noPadding
+            <div
+                className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                role="group"
+                aria-label="Filter status pesanan"
             >
-                <div className="hidden overflow-x-auto bg-canvas md:block">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="px-5">Order</TableHead>
-                                <TableHead className="px-5">Pembeli</TableHead>
-                                <TableHead className="px-5">Produk</TableHead>
-                                <TableHead className="px-5">Jumlah</TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('amount')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Subtotal
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'amount'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5">
-                                    Pembayaran
-                                </TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('status')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Status
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'status'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('time')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Waktu
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'time'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5 text-right">
-                                    Aksi
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {isFiltering ? (
-                                Array.from({ length: 5 }).map((_, idx) => (
-                                    <TableRow key={`skeleton-${idx}`}>
-                                        <TableCell className="px-5" colSpan={9}>
-                                            <Skeleton className="h-6 w-full rounded" />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : isEmpty ? (
-                                <TableRow>
-                                    <TableCell colSpan={9} className="p-0">
-                                        <WorkspaceEmptyState
-                                            icon={
-                                                <ShoppingCart className="size-5" />
-                                            }
-                                            title="Tidak ada pesanan"
-                                            description="Belum ada pesanan yang sesuai filter."
-                                            action={{
-                                                label: 'Reset Filter',
-                                                href: ordersIndex().url,
-                                            }}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedData.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="px-5 font-semibold text-ink">
-                                            <div className="space-y-1">
-                                                <p className="font-mono text-sm">
-                                                    {item.code ??
-                                                        `#${item.order_id}`}
-                                                </p>
-                                                {item.source === 'offline' && (
-                                                    <WorkspaceStatusBadge
-                                                        tone="success"
-                                                        label="Offline/POS"
-                                                    />
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink">
-                                            {item.buyer.name}
-                                        </TableCell>
-                                        <TableCell className="min-w-48 px-5">
-                                            <p className="font-medium text-ink">
-                                                {item.product_name}
-                                            </p>
-                                            {item.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
-                                                    PO{' '}
-                                                    {
-                                                        item.pre_order_estimate_days
-                                                    }{' '}
-                                                    hari
-                                                    {item.pre_order_deadline &&
-                                                        ` / Deadline ${item.pre_order_deadline}`}
-                                                </p>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink tabular-nums">
-                                            {item.quantity}
-                                        </TableCell>
-                                        <TableCell className="px-5 font-semibold text-ink tabular-nums">
-                                            {formatRupiah(item.subtotal)}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <div className="space-y-1">
-                                                <WorkspaceStatusBadge
-                                                    status={
-                                                        item.payment.status.code
-                                                    }
-                                                    label={
-                                                        item.payment.status
-                                                            .label
-                                                    }
-                                                />
-                                                <p className="text-xs text-subtle">
-                                                    {item.payment.method.label}
-                                                </p>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <WorkspaceStatusBadge
-                                                status={item.status.code}
-                                                label={item.status.label}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="min-w-36 px-5 text-xs text-subtle">
-                                            <time dateTime={item.created_at}>
-                                                {formatDate(item.created_at)}
-                                            </time>
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <div className="flex justify-end gap-2">
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="min-h-11 sm:min-h-9"
-                                                    aria-label={`Detail ${item.code ?? item.order_id}`}
-                                                >
-                                                    <Link
-                                                        href={
-                                                            item.source ===
-                                                            'online'
-                                                                ? ordersShow(
-                                                                      item.id,
-                                                                  )
-                                                                : (item.detail_url ??
-                                                                  '#')
-                                                        }
-                                                    >
-                                                        <Eye className="size-3.5" />
-                                                        Detail
-                                                    </Link>
-                                                </Button>
-                                                {item.source === 'online' &&
-                                                    !item.managed_by_up_jurusan &&
-                                                    item.payment.status.code !==
-                                                        'paid' &&
-                                                    item.status.code !==
-                                                        'cancelled' &&
-                                                    item.status.code !==
-                                                        'completed' && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="min-h-11 border-[#16A34A]/30 text-[#15803D] hover:bg-[#16A34A]/10 sm:min-h-9"
-                                                            disabled={
-                                                                paymentProcessingId ===
-                                                                item.id
-                                                            }
-                                                            onClick={() =>
-                                                                approvePayment(
-                                                                    item,
-                                                                )
-                                                            }
-                                                            aria-label={`Tandai lunas ${item.code ?? item.order_id}`}
-                                                        >
-                                                            {paymentProcessingId ===
-                                                            item.id ? (
-                                                                <Spinner className="size-3.5" />
-                                                            ) : (
-                                                                <CheckCircle2 className="size-3.5" />
-                                                            )}
-                                                            {paymentProcessingId ===
-                                                            item.id
-                                                                ? 'Memproses...'
-                                                                : 'Tandai lunas'}
-                                                        </Button>
-                                                    )}
-                                                {item.managed_by_up_jurusan ? (
-                                                    <WorkspaceStatusBadge
-                                                        tone="neutral"
-                                                        label="Dikelola UP"
-                                                    />
-                                                ) : nextActionFor(item) ? (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        className="min-h-11 sm:min-h-9"
-                                                        disabled={
-                                                            processingId ===
-                                                            item.id
-                                                        }
-                                                        onClick={() =>
-                                                            advanceStatus(item)
-                                                        }
-                                                        aria-label={`${nextActionFor(item)?.action} ${item.code ?? item.order_id}`}
-                                                    >
-                                                        {processingId ===
-                                                            item.id && (
-                                                            <Spinner className="size-3.5" />
-                                                        )}
-                                                        {processingId ===
-                                                        item.id
-                                                            ? 'Memproses...'
-                                                            : nextActionFor(
-                                                                  item,
-                                                              )?.action}
-                                                    </Button>
-                                                ) : null}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
+                {tabs.map((tab) => {
+                    const active = activeStatus === tab.value;
+                    const count = statusCounts[tab.value || 'all'] ?? 0;
 
-                <div className="divide-y divide-line/60 bg-canvas md:hidden">
+                    return (
+                        <button
+                            key={tab.label}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => visit({ status: tab.value })}
+                            className={cn(
+                                'inline-flex shrink-0 items-center gap-2 rounded-full py-[9px] pr-3.5 pl-4 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                active
+                                    ? 'bg-ink text-white'
+                                    : 'bg-white text-ink hover:bg-white/70',
+                            )}
+                        >
+                            {tab.label}
+                            <span
+                                className={cn(
+                                    'rounded-full px-2 py-px text-[11px] font-bold tabular-nums',
+                                    active
+                                        ? 'bg-white/15 text-white'
+                                        : 'bg-canvas text-subtle',
+                                )}
+                            >
+                                {count}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <section
+                    aria-label="Daftar pesanan"
+                    className="flex min-w-0 flex-col gap-2 rounded-[32px] bg-white p-4"
+                >
+                    <div className="hidden gap-3 px-4 py-1.5 text-[11px] font-bold tracking-[0.5px] text-subtle uppercase lg:flex">
+                        <span className="w-[84px]">Pesanan</span>
+                        <span className="w-[130px]">Pembeli</span>
+                        <span className="min-w-0 flex-1">Item</span>
+                        <span className="w-24">Ambil</span>
+                        <span className="w-[92px]">Total</span>
+                        <span className="w-[100px]">Status</span>
+                    </div>
+
                     {isFiltering ? (
-                        <div className="space-y-3 p-4">
-                            {Array.from({ length: 3 }).map((_, idx) => (
-                                <Skeleton
-                                    key={`ms-${idx}`}
-                                    className="h-28 w-full rounded-[16px]"
-                                />
-                            ))}
-                        </div>
+                        Array.from({ length: 6 }).map((_, idx) => (
+                            <Skeleton
+                                key={`skeleton-${idx}`}
+                                className="h-14 w-full rounded-full"
+                            />
+                        ))
                     ) : isEmpty ? (
                         <WorkspaceEmptyState
                             icon={<ShoppingCart className="size-5" />}
@@ -669,136 +594,565 @@ export default function SellerOrdersIndex({
                             }}
                         />
                     ) : (
-                        sortedData.map((item) => (
-                            <div
-                                key={`mobile-${item.id}`}
-                                className="space-y-3 p-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-mono text-xs font-semibold text-subtle">
-                                            {item.code ?? `#${item.order_id}`}
-                                        </p>
-                                        <p className="truncate text-sm font-semibold text-ink">
-                                            {item.product_name}
-                                        </p>
-                                        <p className="mt-0.5 truncate text-xs text-subtle">
-                                            {item.buyer.name}
-                                        </p>
-                                    </div>
-                                    <WorkspaceStatusBadge
-                                        status={item.status.code}
-                                        label={item.status.label}
-                                    />
-                                </div>
-
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                    <span className="text-xs text-subtle">
-                                        Qty {item.quantity}
-                                    </span>
-                                    <span className="font-semibold text-ink tabular-nums">
-                                        {formatRupiah(item.subtotal)}
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <WorkspaceStatusBadge
-                                        status={item.payment.status.code}
-                                        label={item.payment.status.label}
-                                    />
-                                    <span className="text-xs text-subtle">
-                                        {item.payment.method.label} /{' '}
-                                        {formatDate(item.created_at)}
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-col gap-2">
-                                    <div className="flex gap-2">
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="min-h-11 flex-1"
-                                        >
-                                            <Link
-                                                href={
-                                                    item.source === 'online'
-                                                        ? ordersShow(item.id)
-                                                        : (item.detail_url ??
-                                                          '#')
-                                                }
-                                            >
-                                                <Eye className="size-4" />
-                                                Detail
-                                            </Link>
-                                        </Button>
-                                        {item.source === 'online' &&
-                                            !item.managed_by_up_jurusan &&
-                                            item.payment.status.code !==
-                                                'paid' &&
-                                            item.status.code !== 'cancelled' &&
-                                            item.status.code !==
-                                                'completed' && (
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    className="min-h-11 flex-1 border-[#16A34A]/30 text-[#15803D] hover:bg-[#16A34A]/10"
-                                                    disabled={
-                                                        paymentProcessingId ===
-                                                        item.id
-                                                    }
-                                                    onClick={() =>
-                                                        approvePayment(item)
-                                                    }
-                                                >
-                                                    <CheckCircle2 className="size-4" />
-                                                    {paymentProcessingId ===
-                                                    item.id
-                                                        ? 'Memproses...'
-                                                        : 'Tandai lunas'}
-                                                </Button>
-                                            )}
-                                    </div>
-                                    {item.managed_by_up_jurusan ? (
-                                        <WorkspaceStatusBadge
-                                            tone="neutral"
-                                            label="Dikelola UP Jurusan"
-                                            className="w-fit"
-                                        />
-                                    ) : nextActionFor(item) ? (
-                                        <Button
-                                            type="button"
-                                            className="min-h-11 w-full"
-                                            disabled={processingId === item.id}
-                                            onClick={() => advanceStatus(item)}
-                                        >
-                                            {processingId === item.id && (
-                                                <Spinner className="size-4" />
-                                            )}
-                                            {processingId === item.id
-                                                ? 'Memproses...'
-                                                : nextActionFor(item)?.action}
-                                        </Button>
-                                    ) : null}
-                                </div>
-                            </div>
+                        orderItems.data.map((item) => (
+                            <OrderRow
+                                key={keyOf(item)}
+                                item={item}
+                                active={
+                                    selected !== null &&
+                                    keyOf(selected) === keyOf(item)
+                                }
+                                onSelect={() => select(item)}
+                            />
                         ))
                     )}
-                </div>
 
-                {orderItems.last_page > 1 && (
-                    <WorkspacePagination
-                        prevUrl={orderItems.prev_page_url}
-                        nextUrl={orderItems.next_page_url}
-                        currentPage={orderItems.current_page}
-                        lastPage={orderItems.last_page}
-                        from={orderItems.from}
-                        to={orderItems.to}
-                        total={orderItems.total}
-                        itemLabel="pesanan"
+                    {orderItems.last_page > 1 && (
+                        <nav
+                            aria-label="Halaman pesanan"
+                            className="flex items-center justify-center gap-2 pt-3"
+                        >
+                            <PagerLink
+                                url={orderItems.prev_page_url}
+                                label="‹"
+                                ariaLabel="Halaman sebelumnya"
+                            />
+                            {pageLinks.map((link, index) => (
+                                <PagerLink
+                                    key={`${link.label}-${index}`}
+                                    url={link.url}
+                                    label={link.label}
+                                    active={link.active}
+                                    ariaLabel={
+                                        /^\d+$/.test(link.label)
+                                            ? `Halaman ${link.label}`
+                                            : undefined
+                                    }
+                                />
+                            ))}
+                            <PagerLink
+                                url={orderItems.next_page_url}
+                                label="›"
+                                ariaLabel="Halaman berikutnya"
+                            />
+                        </nav>
+                    )}
+                </section>
+
+                {selected && (
+                    <OrderDetailPanel
+                        ref={panelRef}
+                        item={selected}
+                        processing={processing}
+                        onPrimary={() => runPrimary(selected)}
+                        onCancel={() => setCancelOpen(true)}
+                        onChat={() => setChatOpen(true)}
                     />
                 )}
-            </WorkspaceSection>
+            </div>
+
+            {selected && selected.source === 'online' && (
+                <OrderChatDialog
+                    open={chatOpen}
+                    onOpenChange={setChatOpen}
+                    target={{
+                        orderId: Number(selected.order_id),
+                        orderCode: orderCode(selected),
+                        sellerId: auth.user.id,
+                        counterpartName: selected.buyer.name,
+                        counterpartRole: 'Pembeli',
+                    }}
+                />
+            )}
+
+            <Dialog
+                open={cancelOpen}
+                onOpenChange={(open) => !processing && setCancelOpen(open)}
+            >
+                <DialogContent
+                    className="bg-canvas p-6"
+                    showCloseButton={!processing}
+                >
+                    <DialogHeader>
+                        <DialogTitle>Batalkan item pesanan?</DialogTitle>
+                        <DialogDescription>
+                            {selected
+                                ? `${selected.product_name} ×${selected.quantity} di ${orderCode(selected)} akan dibatalkan dan stoknya dikembalikan. Tindakan ini tidak dapat diurungkan.`
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={processing}
+                            >
+                                Kembali
+                            </Button>
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={processing}
+                            onClick={confirmCancel}
+                        >
+                            {processing && (
+                                <Spinner
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                            )}
+                            Batalkan item
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </WorkspacePage>
+    );
+}
+
+function HeaderPill({
+    icon: Icon,
+    onClick,
+    disabled,
+    children,
+}: {
+    icon: typeof Search;
+    onClick: () => void;
+    disabled?: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+        >
+            <Icon className="size-4" aria-hidden="true" />
+            {children}
+        </button>
+    );
+}
+
+function StatusTag({
+    item,
+    className,
+}: {
+    item: SellerOrderItem;
+    className?: string;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center justify-center rounded-full px-3 py-[5px] text-xs font-bold whitespace-nowrap',
+                STATUS_TAG[item.status.code],
+                className,
+            )}
+        >
+            {item.status.label}
+        </span>
+    );
+}
+
+function OrderRow({
+    item,
+    active,
+    onSelect,
+}: {
+    item: SellerOrderItem;
+    active: boolean;
+    onSelect: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={active}
+            aria-label={`Lihat pesanan ${orderCode(item)} dari ${item.buyer.name}`}
+            className={cn(
+                'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[24px] px-4 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:flex lg:rounded-full',
+                active ? 'bg-brand-soft' : 'bg-[#F8FAFC] hover:bg-canvas',
+            )}
+        >
+            <span
+                className="truncate text-[13px] font-bold text-ink lg:w-[84px]"
+                title={orderCode(item)}
+            >
+                {shortCode(item)}
+            </span>
+            <span className="row-span-2 justify-self-end lg:hidden">
+                <StatusTag item={item} />
+            </span>
+            <span className="flex min-w-0 flex-col lg:w-[130px]">
+                <span className="truncate text-[13px] font-bold text-ink">
+                    {item.buyer.name}
+                </span>
+                <span className="truncate text-[11px] font-medium text-subtle">
+                    {item.buyer.class ??
+                        (item.source === 'offline' ? 'Offline · POS' : '—')}
+                </span>
+            </span>
+            <span className="col-span-2 truncate text-[13px] font-medium text-ink lg:col-auto lg:min-w-0 lg:flex-1">
+                {item.product_name} ×{item.quantity}
+                {item.is_pre_order && (
+                    <span className="ml-1.5 text-[11px] font-bold text-[#B45309]">
+                        PO
+                    </span>
+                )}
+            </span>
+            <span className="hidden items-center gap-1.5 lg:flex lg:w-24">
+                <Bell
+                    className="size-3 shrink-0 text-subtle"
+                    aria-hidden="true"
+                />
+                <span className="truncate text-xs font-semibold text-ink">
+                    {pickupLabel(item)}
+                </span>
+            </span>
+            <span className="text-[13px] font-bold text-ink tabular-nums lg:w-[92px]">
+                {rupiah(item.subtotal)}
+            </span>
+            <span className="hidden lg:block lg:w-[100px]">
+                <StatusTag item={item} className="w-full" />
+            </span>
+        </button>
+    );
+}
+
+function PagerLink({
+    url,
+    label,
+    active,
+    ariaLabel,
+}: {
+    url: string | null;
+    label: string;
+    active?: boolean;
+    ariaLabel?: string;
+}) {
+    const className = cn(
+        'flex size-9 items-center justify-center rounded-full text-[13px] font-bold tabular-nums',
+        active ? 'bg-ink text-white' : 'bg-canvas text-ink',
+    );
+
+    if (!url || active) {
+        return (
+            <span
+                className={cn(className, !url && !active && 'opacity-40')}
+                aria-current={active ? 'page' : undefined}
+                aria-label={ariaLabel}
+            >
+                {label}
+            </span>
+        );
+    }
+
+    return (
+        <Link
+            href={url}
+            preserveScroll
+            aria-label={ariaLabel}
+            className={cn(
+                className,
+                'transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+            )}
+        >
+            {label}
+        </Link>
+    );
+}
+
+type Step = {
+    label: string;
+    meta: string;
+    state: 'done' | 'todo' | 'cancelled';
+};
+
+function timelineFor(item: SellerOrderItem): Step[] {
+    const status = item.status.code;
+    const paid = item.payment.status.code === 'paid';
+    const prepared = item.is_pre_order
+        ? ['ready', 'sent', 'completed'].includes(status)
+        : ['packed', 'sent', 'completed'].includes(status);
+    const handedOver = ['sent', 'completed'].includes(status);
+    const pickup =
+        pickupLabel(item) +
+        (item.pickup.location ? ` · ${item.pickup.location}` : '');
+
+    const steps: Step[] = [
+        {
+            label: 'Dipesan',
+            meta: `${clock(item.created_at)} · ${item.source === 'offline' ? 'kasir POS' : 'via aplikasi'}`,
+            state: 'done',
+        },
+        {
+            label: 'Dibayar',
+            meta: paid
+                ? `${clock(item.payment.confirmed_at ?? item.payment_confirmed_at)} · ${item.payment.method.label}`
+                : item.payment.status.label,
+            state: paid ? 'done' : 'todo',
+        },
+        {
+            label: item.is_pre_order ? 'Diproduksi' : 'Dikemas',
+            meta: prepared
+                ? item.is_pre_order
+                    ? 'Produksi selesai'
+                    : 'Siap diserahkan'
+                : status === 'in_production'
+                  ? 'Sedang diproduksi'
+                  : '—',
+            state: prepared ? 'done' : 'todo',
+        },
+        {
+            label: item.pickup.method === 'delivery' ? 'Diantar' : 'Diambil',
+            meta: status === 'completed' ? `Selesai · ${pickup}` : pickup,
+            state: handedOver ? 'done' : 'todo',
+        },
+    ];
+
+    if (status === 'cancelled') {
+        const firstTodo = steps.findIndex((step) => step.state === 'todo');
+        const cut = firstTodo === -1 ? steps.length : firstTodo;
+
+        return [
+            ...steps.slice(0, cut),
+            {
+                label: 'Dibatalkan',
+                meta: clock(item.cancelled_at),
+                state: 'cancelled',
+            },
+        ];
+    }
+
+    return steps;
+}
+
+function OrderDetailPanel({
+    ref,
+    item,
+    processing,
+    onPrimary,
+    onCancel,
+    onChat,
+}: {
+    ref: React.Ref<HTMLElement>;
+    item: SellerOrderItem;
+    processing: boolean;
+    onPrimary: () => void;
+    onCancel: () => void;
+    onChat: () => void;
+}) {
+    const approve = needsPaymentApproval(item);
+    const action = nextActionFor(item);
+    const primaryLabel = approve ? 'Tandai lunas' : action?.action;
+    const lowStock =
+        item.product.stock !== null &&
+        item.product.stock <= LOW_STOCK_THRESHOLD &&
+        !['completed', 'cancelled'].includes(item.status.code);
+    const buyerMeta = [
+        item.buyer.class,
+        item.buyer.order_count ? `pesanan ke-${item.buyer.order_count}` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    return (
+        <section
+            ref={ref}
+            aria-label={`Detail pesanan ${orderCode(item)}`}
+            className="flex scroll-mt-20 flex-col gap-[18px] rounded-[32px] bg-white p-6 xl:sticky xl:top-5"
+        >
+            <div className="flex items-center gap-3">
+                <Link
+                    href={detailHref(item)}
+                    className="group flex min-w-0 flex-1 items-center gap-1.5 text-xl font-extrabold text-ink focus-visible:outline-none"
+                >
+                    <span
+                        className="truncate group-hover:underline group-focus-visible:underline"
+                        title={orderCode(item)}
+                    >
+                        {shortCode(item)}
+                    </span>
+                    <ExternalLink
+                        className="size-3.5 shrink-0 text-subtle"
+                        aria-label="Buka detail lengkap"
+                    />
+                </Link>
+                <StatusTag item={item} />
+            </div>
+
+            <div className="flex items-center gap-2.5 rounded-full bg-canvas p-2">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[13px] font-extrabold text-[#92400E]">
+                    {initials(item.buyer.name) || '?'}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink">
+                        {item.buyer.name}
+                    </p>
+                    <p className="truncate text-xs font-medium text-subtle">
+                        {buyerMeta ||
+                            (item.source === 'offline'
+                                ? 'Penjualan kasir UP Jurusan'
+                                : 'Pembeli')}
+                    </p>
+                </div>
+                {item.source === 'online' && (
+                    <button
+                        type="button"
+                        onClick={onChat}
+                        aria-label={`Chat ${item.buyer.name}`}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                    >
+                        <MessageCircle className="size-4" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+                <div className="flex items-start gap-3 text-[13px]">
+                    <span className="min-w-0 flex-1 font-medium text-ink">
+                        {item.product_name} ×{item.quantity}
+                    </span>
+                    <span className="font-semibold text-ink tabular-nums">
+                        {rupiah(item.price * item.quantity)}
+                    </span>
+                </div>
+                <div className="h-px bg-line" />
+                <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 text-[13px] font-semibold text-subtle">
+                        Total ·{' '}
+                        {item.payment.status.code === 'paid'
+                            ? `lunas via ${item.payment.method.label}`
+                            : `${item.payment.status.label.toLowerCase()} · ${item.payment.method.label}`}
+                    </span>
+                    <span className="text-base font-extrabold text-ink tabular-nums">
+                        {rupiah(item.subtotal)}
+                    </span>
+                </div>
+            </div>
+
+            {lowStock && (
+                <p className="flex items-center gap-2 rounded-full bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                    <TriangleAlert
+                        className="size-3.5 shrink-0 text-[#B45309]"
+                        aria-hidden="true"
+                    />
+                    {item.product.name}: sisa {item.product.stock} stok
+                </p>
+            )}
+
+            {item.is_pre_order && (
+                <p className="rounded-[20px] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                    Pre-order {item.pre_order_estimate_days} hari
+                    {item.pre_order_deadline &&
+                        ` · deadline ${item.pre_order_deadline}`}
+                    {item.pre_order_note && ` · ${item.pre_order_note}`}
+                </p>
+            )}
+
+            <p className="text-[11px] font-bold tracking-[0.5px] text-subtle uppercase">
+                Progres
+            </p>
+            <ol className="flex flex-col gap-3.5">
+                {timelineFor(item).map((step) => (
+                    <li key={step.label} className="flex items-center gap-3">
+                        <span
+                            className={cn(
+                                'flex size-6 shrink-0 items-center justify-center rounded-full',
+                                step.state === 'done' && 'bg-brand text-white',
+                                step.state === 'todo' && 'bg-canvas',
+                                step.state === 'cancelled' &&
+                                    'bg-[#DC2626] text-white',
+                            )}
+                        >
+                            {step.state === 'done' && (
+                                <Check
+                                    className="size-[13px]"
+                                    aria-hidden="true"
+                                />
+                            )}
+                            {step.state === 'cancelled' && (
+                                <X className="size-[13px]" aria-hidden="true" />
+                            )}
+                        </span>
+                        <span className="min-w-0">
+                            <span
+                                className={cn(
+                                    'block text-[13px] font-bold',
+                                    step.state === 'todo'
+                                        ? 'text-subtle'
+                                        : 'text-ink',
+                                )}
+                            >
+                                {step.label}
+                                <span className="sr-only">
+                                    {step.state === 'done'
+                                        ? ' (selesai)'
+                                        : step.state === 'todo'
+                                          ? ' (belum)'
+                                          : ''}
+                                </span>
+                            </span>
+                            <span className="block truncate text-[11px] font-medium text-subtle">
+                                {step.meta}
+                            </span>
+                        </span>
+                    </li>
+                ))}
+            </ol>
+
+            {item.managed_by_up_jurusan ? (
+                <p className="rounded-full bg-canvas px-4 py-3 text-center text-xs font-semibold text-subtle">
+                    {item.source === 'offline'
+                        ? 'Terjual di kasir UP Jurusan'
+                        : 'Pemenuhan dikelola UP Jurusan'}
+                </p>
+            ) : (
+                <div className="flex gap-2">
+                    {canCancel(item) && (
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            disabled={processing}
+                            className="inline-flex h-12 items-center justify-center rounded-full bg-canvas px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+                        >
+                            Batalkan
+                        </button>
+                    )}
+                    {primaryLabel ? (
+                        <button
+                            type="button"
+                            onClick={onPrimary}
+                            disabled={processing}
+                            aria-busy={processing}
+                            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
+                        >
+                            {processing ? (
+                                <Spinner
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                            ) : (
+                                <PackageCheck
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                            )}
+                            {processing ? 'Memproses…' : primaryLabel}
+                        </button>
+                    ) : (
+                        <Link
+                            href={detailHref(item)}
+                            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-canvas px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            Lihat detail
+                        </Link>
+                    )}
+                </div>
+            )}
+        </section>
     );
 }
 

@@ -99,13 +99,25 @@ class SellerOrderController extends Controller
             ? collect()
             : OrderItem::query()
                 ->with([
-                    'order:id,code,user_id,created_at',
-                    'order.user:id,name',
-                    'product:id,name,slug,seller_id,sales_method',
+                    'order:id,code,user_id,created_at,pickup_method,pickup_location',
+                    'order.user:id,name,class_id',
+                    'order.user.schoolClass:id,name',
+                    'product:id,name,slug,seller_id,sales_method,stock,up_jurusan_id',
                 ])
                 ->whereIn('id', $onlineIds)
                 ->get()
                 ->map(fn (OrderItem $item): array => $this->onlineOrderPayload($item));
+        $buyerOrderCounts = $this->buyerOrderCounts(
+            $seller,
+            $onlineItems->pluck('buyer.id')->filter()->unique()->values()->all(),
+        );
+        $onlineItems = $onlineItems->map(fn (array $item): array => [
+            ...$item,
+            'buyer' => [
+                ...$item['buyer'],
+                'order_count' => $buyerOrderCounts[$item['buyer']['id']] ?? 1,
+            ],
+        ]);
 
         $offlineItems = $offlineIds === []
             ? collect()
@@ -136,6 +148,8 @@ class SellerOrderController extends Controller
 
         return Inertia::render('seller/orders/index', [
             'orderItems' => $orderItems,
+            'statusCounts' => $this->statusCounts($seller),
+            'today' => $this->todaySummary($seller),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'status' => $validated['status'] ?? '',
@@ -416,12 +430,20 @@ class SellerOrderController extends Controller
             'buyer' => [
                 'id' => $item->order->user->id,
                 'name' => $item->order->user->name,
+                'class' => $item->order->user->schoolClass?->name,
             ],
             'product' => [
                 'id' => $item->product->id,
                 'name' => $item->product->name,
                 'slug' => $item->product->slug,
+                'stock' => $item->product->usesConsignmentStock() ? null : (int) $item->product->stock,
             ],
+            'pickup' => [
+                'method' => $item->order->pickup_method,
+                'location' => $item->order->pickup_location,
+            ],
+            'payment_confirmed_at' => $item->payment_confirmed_at?->toIso8601String(),
+            'updated_at' => $item->updated_at?->toIso8601String(),
             'managed_by_up_jurusan' => $item->product->usesConsignmentStock(),
             'is_pre_order' => $item->is_pre_order,
             'pre_order_estimate_days' => $item->pre_order_estimate_days,
@@ -455,12 +477,21 @@ class SellerOrderController extends Controller
             'buyer' => [
                 'id' => null,
                 'name' => 'Pembeli offline',
+                'class' => null,
+                'order_count' => null,
             ],
             'product' => [
                 'id' => $movement->consignment->product->id,
                 'name' => $movement->consignment->product->name,
                 'slug' => $movement->consignment->product->slug,
+                'stock' => null,
             ],
+            'pickup' => [
+                'method' => 'pos',
+                'location' => null,
+            ],
+            'payment_confirmed_at' => $movement->created_at?->toIso8601String(),
+            'updated_at' => $movement->created_at?->toIso8601String(),
             'managed_by_up_jurusan' => true,
             'is_pre_order' => false,
             'pre_order_estimate_days' => null,
@@ -573,5 +604,79 @@ class SellerOrderController extends Controller
             'confirmed_at' => $item->payment_confirmed_at?->toIso8601String(),
             'rejection_reason' => $item->payment_rejection_reason,
         ];
+    }
+
+    /**
+     * Online item counts per status, plus "all" including offline POS sales.
+     *
+     * @return array<string, int>
+     */
+    private function statusCounts(User $seller): array
+    {
+        $online = OrderItem::query()
+            ->whereHas('product', fn ($q) => $q->where('seller_id', $seller->id))
+            ->groupBy('status')
+            ->selectRaw('status, COUNT(*) as total')
+            ->pluck('total', 'status');
+        $offline = UpJurusanStockMovement::query()
+            ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
+            ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
+            ->count();
+
+        $counts = ['all' => (int) $online->sum() + $offline];
+
+        foreach (OrderItemStatus::cases() as $status) {
+            $counts[$status->value] = (int) ($online[$status->value] ?? 0);
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return array{orders: int, revenue: int}
+     */
+    private function todaySummary(User $seller): array
+    {
+        $start = now()->startOfDay();
+        $online = OrderItem::query()
+            ->whereHas('product', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $start)
+            ->where('status', '!=', OrderItemStatus::Cancelled);
+        $offline = UpJurusanStockMovement::query()
+            ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
+            ->whereHas('consignment', fn ($q) => $q->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $start);
+
+        return [
+            'orders' => (int) (clone $online)->distinct()->count('order_id') + (clone $offline)->count(),
+            'revenue' => (int) (clone $online)->where('payment_status', PaymentStatus::Paid)->sum('subtotal')
+                + (int) $offline->sum('seller_amount'),
+        ];
+    }
+
+    /**
+     * How many distinct orders each buyer has placed with this seller.
+     *
+     * @param  array<int, int>  $buyerIds
+     * @return array<int, int>
+     */
+    private function buyerOrderCounts(User $seller, array $buyerIds): array
+    {
+        if ($buyerIds === []) {
+            return [];
+        }
+
+        return DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->where('products.seller_id', $seller->id)
+            ->whereIn('orders.user_id', $buyerIds)
+            ->groupBy('orders.user_id')
+            ->selectRaw('orders.user_id as buyer_id, COUNT(DISTINCT orders.id) as total')
+            ->pluck('total', 'buyer_id')
+            ->mapWithKeys(fn ($total, $buyerId) => [(int) $buyerId => (int) $total])
+            ->all();
     }
 }

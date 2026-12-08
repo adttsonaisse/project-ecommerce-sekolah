@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -193,12 +196,12 @@ test('seller can filter products by stock condition', function () {
         );
 });
 
-test('seller product index uses pagination with default 10 per page', function () {
+test('seller product index paginates 12 per page for the card grid', function () {
     $seller = User::factory()->create(['role' => UserRole::Seller]);
     $category = Category::factory()->create();
 
     Product::factory()
-        ->count(12)
+        ->count(14)
         ->for($seller, 'seller')
         ->for($category)
         ->create();
@@ -210,7 +213,7 @@ test('seller product index uses pagination with default 10 per page', function (
     $response
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('products.data', 10)
+            ->has('products.data', 12)
             ->etc(),
         );
 });
@@ -256,3 +259,37 @@ test('non seller users cannot access seller products index', function (UserRole 
     UserRole::Buyer,
     UserRole::PicketOfficer,
 ]);
+
+test('seller product index exposes counts, images and best selling sort', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $buyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $snacks = Category::factory()->create();
+    $pens = Category::factory()->create();
+    $slow = Product::factory()->for($seller, 'seller')->for($snacks)->approved()->create(['name' => 'Jarang', 'image' => 'products/a.jpg']);
+    $hit = Product::factory()->for($seller, 'seller')->for($snacks)->approved()->create(['name' => 'Laris']);
+    Product::factory()->for($seller, 'seller')->for($pens)->create(['status' => ProductStatus::Draft]);
+
+    $order = Order::factory()->for($buyer)->create();
+    OrderItem::factory()->for($order)->for($hit)->create([
+        'payment_status' => PaymentStatus::Paid->value,
+        'quantity' => 5,
+    ]);
+
+    $this->actingAs($seller)
+        ->get(route('seller.products.index', ['sort' => 'best']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.sort', 'best')
+            ->where('products.data.0.name', 'Laris')
+            ->where('products.data.0.sold', 5)
+            ->where('products.data.1.image', 'products/a.jpg')
+            ->where('categoryCounts.'.$snacks->id, 2)
+            ->where('categoryCounts.'.$pens->id, 1)
+            ->where('statusCounts.approved', 2)
+            ->where('statusCounts.draft', 1),
+        );
+
+    $this->actingAs($seller)
+        ->get(route('seller.products.index', ['sort' => 'nope']))
+        ->assertSessionHasErrors('sort');
+});

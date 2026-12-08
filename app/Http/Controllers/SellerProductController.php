@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
 use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
@@ -43,15 +44,42 @@ class SellerProductController extends Controller
         $validated = $this->validateFilters($request);
         $query = $this->filteredProductsQuery($seller, $validated);
 
-        $perPage = 10;
+        $perPage = 12;
+        $sort = $validated['sort'] ?? 'newest';
 
-        $products = $query->latest()->paginate($perPage)->withQueryString();
+        $query->withSum(
+            ['orderItems as sold_quantity' => fn (Builder $items) => $items->where('payment_status', PaymentStatus::Paid)],
+            'quantity',
+        );
+
+        match ($sort) {
+            'best' => $query->orderByDesc('sold_quantity')->latest(),
+            'price_asc' => $query->orderBy('price')->latest(),
+            'price_desc' => $query->orderByDesc('price')->latest(),
+            'stock_asc' => $query->orderByRaw(Product::REAL_STOCK_SQL.' asc')->latest(),
+            default => $query->latest(),
+        };
+
+        $products = $query->paginate($perPage)->withQueryString();
+        $statusCounts = Product::query()
+            ->where('seller_id', $seller->id)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $categoryCounts = Product::query()
+            ->where('seller_id', $seller->id)
+            ->selectRaw('category_id, COUNT(*) as total')
+            ->groupBy('category_id')
+            ->pluck('total', 'category_id');
 
         return Inertia::render('seller/products/index', [
             'products' => $products->through(fn (Product $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
+                'image' => $product->image,
+                'is_consigned' => $product->usesConsignmentStock(),
+                'sold' => (int) $product->getAttribute('sold_quantity'),
                 'category' => [
                     'id' => $product->category->id,
                     'name' => $product->category->name,
@@ -73,11 +101,16 @@ class SellerProductController extends Controller
                 ],
             ]),
             'categories' => $this->categoryOptions(),
+            'categoryCounts' => $categoryCounts->mapWithKeys(fn (mixed $total, mixed $id) => [(string) $id => (int) $total])->all(),
+            'statusCounts' => collect(ProductStatus::cases())
+                ->mapWithKeys(fn (ProductStatus $status) => [$status->value => (int) ($statusCounts[$status->value] ?? 0)])
+                ->all(),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'status' => $validated['status'] ?? '',
                 'category_id' => $validated['category_id'] ?? '',
                 'stock' => $validated['stock'] ?? '',
+                'sort' => $sort,
             ],
         ]);
     }
@@ -99,16 +132,17 @@ class SellerProductController extends Controller
     }
 
     /**
-     * @return array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, page?: int|string|null}
+     * @return array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, sort?: string|null, page?: int|string|null}
      */
     private function validateFilters(Request $request): array
     {
-        /** @var array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, page?: int|string|null} $validated */
+        /** @var array{q?: string|null, status?: string|null, category_id?: int|string|null, stock?: string|null, sort?: string|null, page?: int|string|null} $validated */
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(ProductStatus::class)],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'stock' => ['nullable', Rule::in(['all', 'low', 'out'])],
+            'sort' => ['nullable', Rule::in(['newest', 'best', 'price_asc', 'price_desc', 'stock_asc'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 

@@ -1,15 +1,19 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowUpDown,
+    ChevronDown,
     Download,
-    FileSpreadsheet,
+    ImageOff,
+    MoreHorizontal,
     Package,
     Pencil,
     Plus,
     Search,
+    SlidersHorizontal,
     Trash2,
+    Upload,
+    X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,37 +24,24 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
     WorkspaceEmptyState,
-    WorkspaceFilterBar,
     WorkspaceFlashBanner,
     WorkspaceHeader,
-    WorkspaceHeaderLinkButton,
     WorkspacePage,
     WorkspacePagination,
-    WorkspaceSection,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import {
     create as sellerProductsCreate,
@@ -62,11 +53,15 @@ import {
 import { index as sellerProductsImport } from '@/routes/seller/products/import';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+type SortKey = 'newest' | 'best' | 'price_asc' | 'price_desc' | 'stock_asc';
 
 type SellerProduct = {
     id: number;
     name: string;
     slug: string;
+    image: string | null;
+    is_consigned: boolean;
+    sold: number;
     category: { id: number; name: string; slug: string };
     price: number;
     stock: number;
@@ -88,134 +83,153 @@ type Paginator<T> = {
     total: number;
 };
 
+type Filters = {
+    q: string;
+    status: string;
+    category_id: string | number;
+    stock: string;
+    sort: SortKey;
+};
+
 type SellerProductsIndexProps = {
     products: Paginator<SellerProduct>;
     categories: { id: number; name: string; slug: string }[];
-    filters: {
-        q: string;
-        status: string;
-        category_id: string | number;
-        stock: string;
-    };
+    categoryCounts: Record<string, number>;
+    statusCounts: Record<ProductStatus, number>;
+    filters: Filters;
 };
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+const LOW_STOCK_THRESHOLD = 5;
 
-type SortKey = 'name' | 'category' | 'price' | 'stock' | 'status';
-type SortOrder = 'asc' | 'desc';
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+    { value: 'newest', label: 'Terbaru' },
+    { value: 'best', label: 'Terlaris' },
+    { value: 'price_asc', label: 'Harga terendah' },
+    { value: 'price_desc', label: 'Harga tertinggi' },
+    { value: 'stock_asc', label: 'Stok paling sedikit' },
+];
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+    { value: '', label: 'Semua status' },
+    { value: 'approved', label: 'Tayang' },
+    { value: 'pending', label: 'Menunggu tinjauan' },
+    { value: 'draft', label: 'Draf' },
+    { value: 'rejected', label: 'Ditolak' },
+];
+
+const STOCK_OPTIONS: { value: string; label: string }[] = [
+    { value: '', label: 'Semua stok' },
+    { value: 'low', label: 'Stok menipis' },
+    { value: 'out', label: 'Stok habis' },
+];
+
+const formatRupiah = (value: number) =>
+    `Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
+
+type Tag = { label: string; className: string };
+
+const productTag = (product: SellerProduct): Tag => {
+    switch (product.status.code) {
+        case 'draft':
+            return { label: 'Draf', className: 'bg-line text-[#475569]' };
+        case 'pending':
+            return {
+                label: 'Ditinjau',
+                className: 'bg-[#FEF3C7] text-[#B45309]',
+            };
+        case 'rejected':
+            return {
+                label: 'Ditolak',
+                className: 'bg-[#FEE2E2] text-[#B91C1C]',
+            };
+    }
+
+    if (product.is_pre_order) {
+        return {
+            label: 'Pre-order',
+            className: 'bg-brand-soft text-[#4338CA]',
+        };
+    }
+
+    if (product.stock === 0) {
+        return { label: 'Habis', className: 'bg-[#FEE2E2] text-[#B91C1C]' };
+    }
+
+    if (product.stock <= LOW_STOCK_THRESHOLD) {
+        return {
+            label: 'Stok menipis',
+            className: 'bg-[#FEF3C7] text-[#B45309]',
+        };
+    }
+
+    return { label: 'Tayang', className: 'bg-brand-soft text-[#4338CA]' };
+};
+
+const stockLabel = (product: SellerProduct) => {
+    if (product.status.code === 'draft') {
+        return '—';
+    }
+
+    if (product.is_pre_order) {
+        return `PO ${product.pre_order_estimate_days ?? '-'} hari`;
+    }
+
+    if (product.is_consigned) {
+        return `Titipan · ${product.stock}`;
+    }
+
+    return product.stock <= LOW_STOCK_THRESHOLD
+        ? `${product.stock} sisa`
+        : `${product.stock} pcs`;
+};
 
 export default function SellerProductsIndex({
     products,
     categories,
+    categoryCounts,
+    statusCounts,
     filters,
 }: SellerProductsIndexProps) {
     const { flash } = usePage().props as {
         flash: { success?: string; error?: string };
     };
     const [q, setQ] = useState(filters.q);
-    const [status, setStatus] = useState(filters.status || '');
-    const [categoryId, setCategoryId] = useState(
-        String(filters.category_id || ''),
-    );
-    const [stock, setStock] = useState(filters.stock || '');
+    const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
+    const [isFiltering, setIsFiltering] = useState(false);
     const [selected, setSelected] = useState<SellerProduct | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
-    const [sortKey, setSortKey] = useState<SortKey | null>(null);
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
-    const [isFiltering, setIsFiltering] = useState(false);
+    const searchRef = useRef<HTMLInputElement>(null);
 
-    const handleSort = (key: SortKey) => {
-        if (sortKey === key) {
-            setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortKey(key);
-            setSortOrder('asc');
+    useEffect(() => {
+        if (searchOpen) {
+            searchRef.current?.focus();
         }
-    };
+    }, [searchOpen]);
 
-    const sortedData = useMemo(() => {
-        if (!sortKey) {
-            return products.data;
-        }
+    const current: Filters = { ...filters, q };
 
-        const copy = [...products.data];
-        copy.sort((a, b) => {
-            let aVal: string | number = '';
-            let bVal: string | number = '';
-
-            switch (sortKey) {
-                case 'name':
-                    aVal = a.name.toLowerCase();
-                    bVal = b.name.toLowerCase();
-                    break;
-                case 'category':
-                    aVal = a.category.name.toLowerCase();
-                    bVal = b.category.name.toLowerCase();
-                    break;
-                case 'price':
-                    aVal = a.price;
-                    bVal = b.price;
-                    break;
-                case 'stock':
-                    aVal = a.is_pre_order ? -1 : a.stock;
-                    bVal = b.is_pre_order ? -1 : b.stock;
-                    break;
-                case 'status':
-                    aVal = a.status.label.toLowerCase();
-                    bVal = b.status.label.toLowerCase();
-                    break;
-            }
-
-            if (aVal < bVal) {
-                return sortOrder === 'asc' ? -1 : 1;
-            }
-
-            if (aVal > bVal) {
-                return sortOrder === 'asc' ? 1 : -1;
-            }
-
-            return 0;
-        });
-
-        return copy;
-    }, [products.data, sortKey, sortOrder]);
-
-    const submitFilters = (event: React.FormEvent) => {
-        event.preventDefault();
+    const visit = (next: Partial<Filters>) => {
+        const merged = { ...current, ...next };
         setIsFiltering(true);
         router.get(
             sellerProductsIndex(),
             Object.fromEntries(
                 Object.entries({
-                    q,
-                    status: status === 'all' ? '' : status,
-                    category_id: categoryId === 'all' ? '' : categoryId,
-                    stock: stock === 'all' ? '' : stock,
-                }).filter(([, value]) => value),
+                    q: merged.q.trim(),
+                    status: merged.status,
+                    category_id: merged.category_id,
+                    stock: merged.stock,
+                    sort: merged.sort === 'newest' ? '' : merged.sort,
+                }).filter(([, value]) => Boolean(value)),
             ),
             {
                 preserveState: true,
+                preserveScroll: true,
                 replace: true,
                 onFinish: () => setIsFiltering(false),
             },
         );
-    };
-
-    const resetFilters = () => {
-        setQ('');
-        setStatus('');
-        setCategoryId('');
-        setStock('');
-        setIsFiltering(true);
-        router.get(sellerProductsIndex().url, undefined, {
-            onFinish: () => setIsFiltering(false),
-        });
     };
 
     const deleteProduct = () => {
@@ -239,461 +253,285 @@ export default function SellerProductsIndex({
         });
     };
 
-    const columns: {
-        key: SortKey | 'actions';
-        label: string;
-        sortable: boolean;
-    }[] = [
-        { key: 'name', label: 'Nama', sortable: true },
-        { key: 'category', label: 'Kategori', sortable: true },
-        { key: 'price', label: 'Harga', sortable: true },
-        { key: 'stock', label: 'Stok', sortable: true },
-        { key: 'status', label: 'Status', sortable: true },
-        { key: 'actions', label: 'Aksi', sortable: false },
-    ];
-
-    const isEmpty = !isFiltering && sortedData.length === 0;
-
     const exportUrl = sellerProductsExport.url({
         query: Object.fromEntries(
             Object.entries({
                 q: q.trim(),
-                status: status === 'all' ? '' : status,
-                category_id: categoryId === 'all' ? '' : categoryId,
-                stock: stock === 'all' ? '' : stock,
+                status: filters.status,
+                category_id: filters.category_id,
+                stock: filters.stock,
             }).filter(([, value]) => Boolean(value)),
         ),
     });
 
+    const total = Object.values(statusCounts).reduce(
+        (sum, value) => sum + value,
+        0,
+    );
+    const ownCategories = categories.filter(
+        (category) => (categoryCounts[String(category.id)] ?? 0) > 0,
+    );
+    const activeCategory = String(filters.category_id || '');
+    const sortLabel =
+        SORT_OPTIONS.find((option) => option.value === filters.sort)?.label ??
+        'Terbaru';
+    const extraFilters = [
+        STATUS_OPTIONS.find((o) => o.value && o.value === filters.status)
+            ?.label,
+        STOCK_OPTIONS.find((o) => o.value && o.value === filters.stock)?.label,
+    ].filter(Boolean) as string[];
+    const hasQuery =
+        Boolean(filters.q) || Boolean(filters.status) || Boolean(filters.stock);
+
     return (
-        <WorkspacePage>
+        <WorkspacePage className="space-y-[18px]">
             <Head title="Produk Seller" />
 
             <WorkspaceHeader
-                title="Produk Toko"
-                description="Kelola daftar produk, harga, stok, dan status moderasi."
-                badge={
-                    <WorkspaceStatusBadge
-                        tone="info"
-                        label={`${products.total} produk`}
-                    />
-                }
+                title="Produk"
+                description={`${total} produk di toko · ${statusCounts.approved} tayang, ${statusCounts.draft} draf, ${statusCounts.pending} ditinjau`}
                 actions={
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button asChild variant="outline">
-                            <a href={exportUrl} download>
-                                <Download
-                                    className="size-4"
+                    <>
+                        {searchOpen ? (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    visit({ q });
+                                }}
+                                className="relative"
+                            >
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-[18px] size-4 -translate-y-1/2 text-ink"
                                     aria-hidden="true"
                                 />
-                                Export Excel
-                            </a>
-                        </Button>
-                        <WorkspaceHeaderLinkButton
-                            href={sellerProductsImport()}
-                            variant="outline"
-                        >
-                            <FileSpreadsheet
-                                className="size-4"
-                                aria-hidden="true"
-                            />
+                                <input
+                                    ref={searchRef}
+                                    value={q}
+                                    onChange={(event) =>
+                                        setQ(event.target.value)
+                                    }
+                                    type="search"
+                                    placeholder="Cari produk…"
+                                    aria-label="Cari produk"
+                                    className="h-11 w-60 rounded-full border border-transparent bg-white pr-10 pl-11 text-[13px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#94A3B8] focus-visible:border-brand"
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Tutup pencarian"
+                                    onClick={() => {
+                                        setSearchOpen(false);
+
+                                        if (filters.q) {
+                                            setQ('');
+                                            visit({ q: '' });
+                                        }
+                                    }}
+                                    className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                >
+                                    <X
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </form>
+                        ) : (
+                            <HeaderPill
+                                onClick={() => setSearchOpen(true)}
+                                icon={Search}
+                            >
+                                Cari produk
+                            </HeaderPill>
+                        )}
+                        <HeaderPill href={sellerProductsImport()} icon={Upload}>
                             Import Excel
-                        </WorkspaceHeaderLinkButton>
-                        <WorkspaceHeaderLinkButton
-                            href={sellerProductsCreate()}
+                        </HeaderPill>
+                        <a
+                            href={exportUrl}
+                            download
+                            aria-label="Export Excel"
+                            title="Export Excel"
+                            className="inline-flex size-11 items-center justify-center rounded-full bg-white text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                         >
-                            <Plus className="size-4" />
-                            Tambah Produk
-                        </WorkspaceHeaderLinkButton>
-                    </div>
+                            <Download className="size-4" aria-hidden="true" />
+                        </a>
+                        <Link
+                            href={sellerProductsCreate()}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Plus className="size-4" aria-hidden="true" />
+                            Tambah produk
+                        </Link>
+                    </>
                 }
             />
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
-            <WorkspaceFilterBar onSubmit={submitFilters}>
-                <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-[1fr_11rem_11rem_10rem_auto]">
-                    <div className="relative">
-                        <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            id="q"
-                            value={q}
-                            onChange={(event) => setQ(event.target.value)}
-                            placeholder="Cari produk..."
-                            aria-label="Cari produk"
-                            className="pl-9"
-                        />
-                    </div>
-                    <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger
-                            aria-label="Filter status"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Pilih status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Status</SelectLabel>
-                                <SelectItem value="all">
-                                    Semua status
-                                </SelectItem>
-                                <SelectItem value="draft">Draft</SelectItem>
-                                <SelectItem value="pending">Pending</SelectItem>
-                                <SelectItem value="approved">
-                                    Disetujui
-                                </SelectItem>
-                                <SelectItem value="rejected">
-                                    Ditolak
-                                </SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <Select value={categoryId} onValueChange={setCategoryId}>
-                        <SelectTrigger
-                            aria-label="Filter kategori"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Pilih kategori" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Kategori</SelectLabel>
-                                <SelectItem value="all">
-                                    Semua kategori
-                                </SelectItem>
-                                {categories.map((category) => (
-                                    <SelectItem
-                                        key={category.id}
-                                        value={String(category.id)}
-                                    >
-                                        {category.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <Select value={stock} onValueChange={setStock}>
-                        <SelectTrigger
-                            aria-label="Filter kondisi stok"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Kondisi stok" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Kondisi stok</SelectLabel>
-                                <SelectItem value="all">Semua stok</SelectItem>
-                                <SelectItem value="low">Stok rendah</SelectItem>
-                                <SelectItem value="out">Stok habis</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={isFiltering}>
-                            {isFiltering && (
-                                <Spinner
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            Terapkan
-                        </Button>
-                        <Button
+            <div className="flex flex-wrap items-center gap-2">
+                <CategoryPill
+                    active={!activeCategory}
+                    count={total}
+                    onClick={() => visit({ category_id: '' })}
+                >
+                    Semua
+                </CategoryPill>
+                {ownCategories.map((category) => (
+                    <CategoryPill
+                        key={category.id}
+                        active={activeCategory === String(category.id)}
+                        count={categoryCounts[String(category.id)] ?? 0}
+                        onClick={() => visit({ category_id: category.id })}
+                    >
+                        {category.name}
+                    </CategoryPill>
+                ))}
+
+                <div className="hidden flex-1 sm:block" />
+
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
                             type="button"
-                            variant="outline"
-                            onClick={resetFilters}
-                        >
-                            Reset
-                        </Button>
-                    </div>
-                </div>
-            </WorkspaceFilterBar>
-
-            <WorkspaceSection
-                title="Katalog Produk"
-                description={`${products.from ?? 0}-${products.to ?? 0} dari ${products.total} produk`}
-                noPadding
-            >
-                <div className="hidden overflow-x-auto bg-canvas md:block">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                {columns.map((col) => (
-                                    <TableHead key={col.key} className="px-5">
-                                        {col.sortable ? (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleSort(
-                                                        col.key as SortKey,
-                                                    )
-                                                }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                            >
-                                                {col.label}
-                                                <ArrowUpDown
-                                                    className={cn(
-                                                        'size-3.5 shrink-0',
-                                                        sortKey === col.key
-                                                            ? 'text-brand'
-                                                            : 'text-subtle',
-                                                    )}
-                                                />
-                                            </button>
-                                        ) : (
-                                            <span className="block text-right">
-                                                {col.label}
-                                            </span>
-                                        )}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {isFiltering ? (
-                                Array.from({ length: 5 }).map((_, idx) => (
-                                    <TableRow key={`skeleton-${idx}`}>
-                                        <TableCell className="px-5" colSpan={6}>
-                                            <Skeleton className="h-6 w-full rounded" />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : isEmpty ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="p-0">
-                                        <WorkspaceEmptyState
-                                            icon={
-                                                <Package className="size-5" />
-                                            }
-                                            title="Tidak ada produk"
-                                            description="Belum ada produk yang sesuai filter. Tambah produk baru atau reset filter."
-                                            action={{
-                                                label: 'Tambah Produk',
-                                                href: sellerProductsCreate()
-                                                    .url,
-                                            }}
-                                            secondaryAction={{
-                                                label: 'Reset Filter',
-                                                href: sellerProductsIndex().url,
-                                            }}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedData.map((product) => (
-                                    <TableRow key={product.id}>
-                                        <TableCell className="min-w-48 px-5 font-medium">
-                                            <p className="font-semibold text-ink">
-                                                {product.name}
-                                            </p>
-                                            {product.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
-                                                    PO{' '}
-                                                    {
-                                                        product.pre_order_estimate_days
-                                                    }{' '}
-                                                    hari
-                                                    {product.pre_order_deadline &&
-                                                        ` / Deadline ${product.pre_order_deadline}`}
-                                                </p>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-subtle">
-                                            {product.category.name}
-                                        </TableCell>
-                                        <TableCell className="px-5 font-semibold text-ink tabular-nums">
-                                            {formatRupiah(product.price)}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            {product.is_pre_order ? (
-                                                <WorkspaceStatusBadge
-                                                    tone="warning"
-                                                    label="Pre-Order"
-                                                />
-                                            ) : (
-                                                <span className="font-medium text-ink tabular-nums">
-                                                    {product.stock}
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <WorkspaceStatusBadge
-                                                status={product.status.code}
-                                                label={product.status.label}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <div className="flex justify-end gap-2">
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="min-h-11 sm:min-h-9"
-                                                    aria-label={`Edit ${product.name}`}
-                                                >
-                                                    <Link
-                                                        href={sellerProductsEdit(
-                                                            product.id,
-                                                        )}
-                                                    >
-                                                        <Pencil className="size-3.5" />
-                                                        Edit
-                                                    </Link>
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setDeleteError(
-                                                            undefined,
-                                                        );
-                                                        setSelected(product);
-                                                    }}
-                                                    className="min-h-11 border-danger/30 text-[#B91C1C] hover:bg-danger/10 sm:min-h-9"
-                                                    aria-label={`Hapus ${product.name}`}
-                                                >
-                                                    <Trash2 className="size-3.5" />
-                                                    Hapus
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
+                            className={cn(
+                                'inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                extraFilters.length > 0
+                                    ? 'bg-brand-soft text-brand'
+                                    : 'bg-white text-ink hover:bg-white/70',
                             )}
-                        </TableBody>
-                    </Table>
-                </div>
+                        >
+                            <SlidersHorizontal
+                                className="size-3.5"
+                                aria-hidden="true"
+                            />
+                            {extraFilters.length > 0
+                                ? extraFilters.join(' · ')
+                                : 'Filter'}
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                        <DropdownMenuLabel>Status</DropdownMenuLabel>
+                        {STATUS_OPTIONS.map((option) => (
+                            <DropdownMenuItem
+                                key={`status-${option.value}`}
+                                onSelect={() => visit({ status: option.value })}
+                                className={cn(
+                                    filters.status === option.value &&
+                                        'font-bold text-brand',
+                                )}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Stok</DropdownMenuLabel>
+                        {STOCK_OPTIONS.map((option) => (
+                            <DropdownMenuItem
+                                key={`stock-${option.value}`}
+                                onSelect={() => visit({ stock: option.value })}
+                                className={cn(
+                                    filters.stock === option.value &&
+                                        'font-bold text-brand',
+                                )}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
 
-                <div className="divide-y divide-line/60 bg-canvas md:hidden">
-                    {isFiltering ? (
-                        <div className="space-y-3 p-4">
-                            {Array.from({ length: 3 }).map((_, idx) => (
-                                <Skeleton
-                                    key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-[16px]"
-                                />
-                            ))}
-                        </div>
-                    ) : isEmpty ? (
-                        <WorkspaceEmptyState
-                            icon={<Package className="size-5" />}
-                            title="Tidak ada produk"
-                            description="Belum ada produk yang sesuai filter."
-                            action={{
-                                label: 'Tambah Produk',
-                                href: sellerProductsCreate().url,
-                            }}
-                            secondaryAction={{
-                                label: 'Reset Filter',
-                                href: sellerProductsIndex().url,
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            Urutkan: {sortLabel}
+                            <ChevronDown
+                                className="size-3.5 text-subtle"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                        {SORT_OPTIONS.map((option) => (
+                            <DropdownMenuItem
+                                key={option.value}
+                                onSelect={() => visit({ sort: option.value })}
+                                className={cn(
+                                    filters.sort === option.value &&
+                                        'font-bold text-brand',
+                                )}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+
+            {isFiltering ? (
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                    {Array.from({ length: 8 }).map((_, index) => (
+                        <Skeleton
+                            key={index}
+                            className="aspect-[4/5.6] w-full rounded-[32px] bg-white"
+                        />
+                    ))}
+                </div>
+            ) : products.data.length === 0 ? (
+                <WorkspaceEmptyState
+                    icon={<Package className="size-5" />}
+                    title={hasQuery ? 'Tidak ada produk' : 'Belum ada produk'}
+                    description={
+                        hasQuery || activeCategory
+                            ? 'Belum ada produk yang sesuai filter.'
+                            : 'Tambahkan produk pertamamu agar tampil di katalog sekolah.'
+                    }
+                    action={{
+                        label: 'Tambah produk',
+                        href: sellerProductsCreate().url,
+                    }}
+                    secondaryAction={
+                        hasQuery || activeCategory
+                            ? {
+                                  label: 'Reset filter',
+                                  href: sellerProductsIndex().url,
+                              }
+                            : undefined
+                    }
+                />
+            ) : (
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                    {products.data.map((product) => (
+                        <ProductCard
+                            key={product.id}
+                            product={product}
+                            onDelete={() => {
+                                setDeleteError(undefined);
+                                setSelected(product);
                             }}
                         />
-                    ) : (
-                        sortedData.map((product) => (
-                            <div
-                                key={`mobile-${product.id}`}
-                                className="space-y-3 p-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-ink">
-                                            {product.name}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-subtle">
-                                            {product.category.name}
-                                        </p>
-                                        {product.is_pre_order && (
-                                            <p className="mt-0.5 text-xs font-medium text-[#92400E]">
-                                                PO{' '}
-                                                {
-                                                    product.pre_order_estimate_days
-                                                }{' '}
-                                                hari
-                                            </p>
-                                        )}
-                                    </div>
-                                    <WorkspaceStatusBadge
-                                        status={product.status.code}
-                                        label={product.status.label}
-                                    />
-                                </div>
-
-                                <div className="flex items-center justify-between text-sm">
-                                    <span className="font-semibold text-ink tabular-nums">
-                                        {formatRupiah(product.price)}
-                                    </span>
-                                    {product.is_pre_order ? (
-                                        <WorkspaceStatusBadge
-                                            tone="warning"
-                                            label="Pre-Order"
-                                        />
-                                    ) : (
-                                        <span className="text-xs font-medium text-subtle tabular-nums">
-                                            Stok {product.stock}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="flex gap-2">
-                                    <Button
-                                        asChild
-                                        variant="outline"
-                                        className="min-h-11 flex-1"
-                                    >
-                                        <Link
-                                            href={sellerProductsEdit(
-                                                product.id,
-                                            )}
-                                            aria-label={`Edit ${product.name}`}
-                                        >
-                                            <Pencil className="size-4" />
-                                            Edit
-                                        </Link>
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => {
-                                            setDeleteError(undefined);
-                                            setSelected(product);
-                                        }}
-                                        className="min-h-11 flex-1 border-danger/30 text-[#B91C1C] hover:bg-danger/10"
-                                        aria-label={`Hapus ${product.name}`}
-                                    >
-                                        <Trash2 className="size-4" />
-                                        Hapus
-                                    </Button>
-                                </div>
-                            </div>
-                        ))
-                    )}
+                    ))}
                 </div>
+            )}
 
-                {products.last_page > 1 && (
-                    <WorkspacePagination
-                        links={products.links}
-                        currentPage={products.current_page}
-                        lastPage={products.last_page}
-                        from={products.from}
-                        to={products.to}
-                        total={products.total}
-                        itemLabel="produk"
-                    />
-                )}
-            </WorkspaceSection>
+            {products.last_page > 1 && (
+                <WorkspacePagination
+                    links={products.links}
+                    currentPage={products.current_page}
+                    lastPage={products.last_page}
+                    from={products.from}
+                    to={products.to}
+                    total={products.total}
+                    itemLabel="produk"
+                />
+            )}
 
             <Dialog
                 open={Boolean(selected)}
                 onOpenChange={(open) => !open && !deleting && setSelected(null)}
             >
-                <DialogContent
-                    className="bg-canvas p-6"
-                    showCloseButton={!deleting}
-                >
+                <DialogContent className="p-6" showCloseButton={!deleting}>
                     <DialogHeader>
                         <DialogTitle>Hapus produk?</DialogTitle>
                         <DialogDescription>
@@ -711,11 +549,7 @@ export default function SellerProductsIndex({
                     </DialogHeader>
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button
-                                variant="outline"
-                                disabled={deleting}
-                                className="min-h-11 sm:min-h-9"
-                            >
+                            <Button variant="outline" disabled={deleting}>
                                 Batal
                             </Button>
                         </DialogClose>
@@ -724,7 +558,6 @@ export default function SellerProductsIndex({
                             variant="destructive"
                             disabled={deleting}
                             onClick={deleteProduct}
-                            className="min-h-11 sm:min-h-9"
                             aria-busy={deleting}
                         >
                             {deleting && (
@@ -739,6 +572,162 @@ export default function SellerProductsIndex({
                 </DialogContent>
             </Dialog>
         </WorkspacePage>
+    );
+}
+
+function HeaderPill({
+    href,
+    onClick,
+    icon: Icon,
+    children,
+}: {
+    href?: Parameters<typeof Link>[0]['href'];
+    onClick?: () => void;
+    icon: typeof Search;
+    children: React.ReactNode;
+}) {
+    const className =
+        'inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none';
+
+    if (href) {
+        return (
+            <Link href={href} className={className}>
+                <Icon className="size-4" aria-hidden="true" />
+                {children}
+            </Link>
+        );
+    }
+
+    return (
+        <button type="button" onClick={onClick} className={className}>
+            <Icon className="size-4" aria-hidden="true" />
+            {children}
+        </button>
+    );
+}
+
+function CategoryPill({
+    active,
+    count,
+    onClick,
+    children,
+}: {
+    active: boolean;
+    count: number;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={active}
+            onClick={onClick}
+            className={cn(
+                'inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                active
+                    ? 'bg-ink text-white'
+                    : 'bg-white text-ink hover:bg-white/70',
+            )}
+        >
+            {children}
+            <span
+                className={cn(
+                    'rounded-full px-2 py-px text-[11px] font-bold tabular-nums',
+                    active ? 'bg-white/15 text-white' : 'bg-canvas text-subtle',
+                )}
+            >
+                {count}
+            </span>
+        </button>
+    );
+}
+
+function ProductCard({
+    product,
+    onDelete,
+}: {
+    product: SellerProduct;
+    onDelete: () => void;
+}) {
+    const tag = productTag(product);
+    const src = productImageUrl(product.image);
+
+    return (
+        <article className="group relative flex flex-col gap-3 rounded-[28px] bg-white p-2.5 sm:rounded-[32px]">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-canvas sm:rounded-[24px]">
+                {src ? (
+                    <img
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                ) : (
+                    <div className="flex size-full items-center justify-center text-subtle">
+                        <ImageOff className="size-8" aria-hidden="true" />
+                    </div>
+                )}
+                <span
+                    className={cn(
+                        'absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-[11px] font-bold',
+                        tag.className,
+                    )}
+                >
+                    {tag.label}
+                </span>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            aria-label={`Aksi untuk ${product.name}`}
+                            className="absolute top-2.5 right-2.5 z-10 flex size-8 items-center justify-center rounded-full bg-white/90 text-ink opacity-100 transition-opacity focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 sm:aria-expanded:opacity-100"
+                        >
+                            <MoreHorizontal
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem asChild>
+                            <Link href={sellerProductsEdit(product.id)}>
+                                <Pencil className="size-4" aria-hidden="true" />
+                                Edit
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={onDelete}
+                            className="text-[#B91C1C] focus:text-[#B91C1C]"
+                        >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                            Hapus
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+
+            <Link
+                href={sellerProductsEdit(product.id)}
+                className="flex flex-col gap-1 px-2 after:absolute after:inset-0 after:rounded-[32px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
+                aria-label={`Edit ${product.name}`}
+            >
+                <span className="truncate text-[11px] font-semibold text-subtle">
+                    {product.category.name}
+                </span>
+                <span className="line-clamp-1 text-[15px] font-bold text-ink">
+                    {product.name}
+                </span>
+            </Link>
+
+            <div className="flex items-center gap-2 pb-1 pl-2">
+                <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold text-ink tabular-nums">
+                    {formatRupiah(product.price)}
+                </span>
+                <span className="shrink-0 rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold text-ink">
+                    {stockLabel(product)}
+                </span>
+            </div>
+        </article>
     );
 }
 

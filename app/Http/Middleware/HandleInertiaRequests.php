@@ -3,11 +3,13 @@
 namespace App\Http\Middleware;
 
 use App\Enums\OrderStatus;
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\CartItem;
 use App\Models\Notification;
 use App\Models\NotificationDismissal;
 use App\Models\Order;
+use App\Models\UpJurusanConsignment;
 use App\Models\User;
 use App\Services\OrderChatService;
 use Illuminate\Http\Request;
@@ -255,7 +257,7 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null, upJurusanName: string|null, pendingReceivingCount: int}|null
      */
     private function picketOfficerHeader(Request $request, \Closure $notificationsFor): ?array
     {
@@ -266,9 +268,21 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        $picket->loadMissing('upJurusan:id,name');
+
+        $pendingReceivingCount = $picket->up_jurusan_id !== null
+            ? (int) UpJurusanConsignment::query()
+                ->where('up_jurusan_id', $picket->up_jurusan_id)
+                ->where('status', UpJurusanConsignmentStatus::Approved->value)
+                ->whereColumn('received_quantity', '<', 'requested_quantity')
+                ->count()
+            : 0;
+
         return [
             'notifications' => $notificationsFor($picket),
             'supportEmail' => config('mail.from.address'),
+            'upJurusanName' => $picket->upJurusan?->name,
+            'pendingReceivingCount' => $pendingReceivingCount,
         ];
     }
 

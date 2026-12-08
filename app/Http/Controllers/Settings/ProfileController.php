@@ -52,14 +52,23 @@ class ProfileController extends Controller
      * Read-only context for the SmeCart settings frame: the store a seller
      * was approved with, their class and how buyers pick up and pay.
      *
-     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>, notifications: array<string, bool>}
+     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>, notifications: array<string, bool>, up_jurusan: array{id: int, name: string, assigned_since: string|null}|null, position: string|null, identity_number: string|null}
      */
     private function profileContext(User $user): array
     {
         $isSeller = $user->role === UserRole::Seller;
+        $isPicket = $user->role === UserRole::PicketOfficer;
         $application = $isSeller
             ? $user->sellerApplications()->where('status', SellerApplication::APPROVED)->latest('reviewed_at')->first()
             : null;
+
+        if ($isPicket) {
+            $user->loadMissing([
+                'upJurusan:id,name',
+                'position:id,name',
+                'schoolMember:id,user_id,identity_number',
+            ]);
+        }
 
         return [
             'class' => $user->schoolClass?->name,
@@ -75,6 +84,13 @@ class ProfileController extends Controller
                 : null,
             'payment_methods' => array_map(fn (PaymentMethod $method) => $method->label(), PaymentMethod::cases()),
             'notifications' => NotificationPreference::inAppMap($user->id),
+            'up_jurusan' => $isPicket && $user->upJurusan ? [
+                'id' => $user->upJurusan->id,
+                'name' => $user->upJurusan->name,
+                'assigned_since' => $user->created_at?->toIso8601String(),
+            ] : null,
+            'position' => $isPicket ? $user->position?->name : null,
+            'identity_number' => $isPicket ? $user->schoolMember?->identity_number : null,
         ];
     }
 

@@ -51,7 +51,13 @@ class PicketUpJurusanConsignmentController extends Controller
 
     public function dashboard(Request $request): Response
     {
-        return Inertia::render('picket/dashboard', $this->pageData($request));
+        /** @var User $picket */
+        $picket = $request->user();
+
+        return Inertia::render('picket/dashboard', [
+            ...$this->pageData($request),
+            'stock_attention' => $this->stockAttention((int) $picket->up_jurusan_id),
+        ]);
     }
 
     public function pos(Request $request): Response
@@ -88,7 +94,16 @@ class PicketUpJurusanConsignmentController extends Controller
 
     public function reports(Request $request): Response
     {
-        return Inertia::render('picket/reports', $this->pageData($request));
+        /** @var User $picket */
+        $picket = $request->user();
+
+        return Inertia::render('picket/reports', [
+            ...$this->pageData($request),
+            'previous_reports' => $this->previousReports(
+                (int) $picket->up_jurusan_id,
+                (int) $picket->id,
+            ),
+        ]);
     }
 
     public function receipt(Request $request, UpJurusanPosSale $sale): Response
@@ -191,8 +206,10 @@ class PicketUpJurusanConsignmentController extends Controller
         $upId = (int) $picket->up_jurusan_id;
         $orderItems = OrderItem::query()
             ->with([
-                'order:id,code,user_id,created_at',
-                'order.user:id,name',
+                'order:id,code,user_id,created_at,cancelled_at,pickup_location',
+                'order.user:id,name,class_id,position_id',
+                'order.user.schoolClass:id,name',
+                'order.user.position:id,code,name',
                 'product:id,name,seller_id,up_jurusan_id',
                 'product.seller:id,name',
                 'product.upJurusan:id,name',
@@ -299,6 +316,12 @@ class PicketUpJurusanConsignmentController extends Controller
                     'requested_quantity' => $consignment->requested_quantity,
                     'received_quantity' => $consignment->received_quantity,
                     'sold_quantity' => $consignment->sold_quantity,
+                    'image' => $consignment->product->image,
+                    'unit_price' => $consignment->unitPrice(),
+                    'commission_rate' => (int) ($consignment->commission_rate ?? 0),
+                    'note' => $consignment->note,
+                    'created_at' => $consignment->created_at?->toIso8601String(),
+                    'updated_at' => $consignment->updated_at?->toIso8601String(),
                     'status' => [
                         'code' => $consignment->status->value,
                         'label' => $consignment->status->label(),
@@ -316,6 +339,8 @@ class PicketUpJurusanConsignmentController extends Controller
                         'code' => $item->order->code ?? "TRX-{$item->order_id}",
                         'order_id' => $item->order_id,
                         'buyer_name' => $item->order->user->name,
+                        'buyer_meta' => $item->order->user->schoolClass?->name
+                            ?? $item->order->user->position?->name,
                         'seller_name' => $ownerName,
                         'product_name' => $item->displayName(),
                         'quantity' => $item->quantity,
@@ -324,6 +349,10 @@ class PicketUpJurusanConsignmentController extends Controller
                             'code' => $item->status->value,
                             'label' => $item->status->label(),
                         ],
+                        'status_changed_at' => $item->status_changed_at?->toIso8601String(),
+                        'pre_order_note' => $item->pre_order_note,
+                        'pickup_location' => $item->order->pickup_location,
+                        'cancel_reason' => $item->cancel_reason,
                         'payment' => [
                             'status' => [
                                 'code' => $item->payment_status->value,
@@ -344,6 +373,81 @@ class PicketUpJurusanConsignmentController extends Controller
         ];
     }
 
+    /**
+     * @return array<int, array{key: string, product_name: string, available_quantity: int, reference_quantity: int}>
+     */
+    private function stockAttention(int $upJurusanId): array
+    {
+        if ($upJurusanId <= 0) {
+            return [];
+        }
+
+        $upProducts = Product::query()
+            ->where('up_jurusan_id', $upJurusanId)
+            ->whereNull('seller_id')
+            ->where('status', ProductStatus::Approved)
+            ->where('stock', '<=', 5)
+            ->get(['id', 'name', 'stock'])
+            ->map(fn (Product $product): array => [
+                'key' => "product:{$product->id}",
+                'product_name' => $product->name,
+                'available_quantity' => (int) $product->stock,
+                'reference_quantity' => max(10, (int) $product->stock),
+            ]);
+
+        $consignments = UpJurusanConsignment::query()
+            ->with(['product:id,name', 'variant:id,name'])
+            ->where('up_jurusan_id', $upJurusanId)
+            ->where('status', UpJurusanConsignmentStatus::Received->value)
+            ->where('received_quantity', '>', 0)
+            ->whereRaw('(received_quantity - sold_quantity) <= 5')
+            ->get()
+            ->map(function (UpJurusanConsignment $consignment): array {
+                $available = max(0, $consignment->received_quantity - $consignment->sold_quantity);
+
+                return [
+                    'key' => "consignment:{$consignment->id}",
+                    'product_name' => $consignment->displayName(),
+                    'available_quantity' => $available,
+                    'reference_quantity' => max(10, $consignment->received_quantity),
+                ];
+            });
+
+        return $upProducts
+            ->concat($consignments)
+            ->sortBy('available_quantity')
+            ->take(6)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{id: int, report_date: string, total_sold: int, total_revenue: int, submitted_at: string|null}>
+     */
+    private function previousReports(int $upJurusanId, int $userId): array
+    {
+        if ($upJurusanId <= 0) {
+            return [];
+        }
+
+        return UpJurusanDailyReport::query()
+            ->where('up_jurusan_id', $upJurusanId)
+            ->where('user_id', $userId)
+            ->whereDate('report_date', '<', now()->toDateString())
+            ->orderByDesc('report_date')
+            ->limit(5)
+            ->get(['id', 'report_date', 'total_sold', 'total_revenue', 'submitted_at'])
+            ->map(fn (UpJurusanDailyReport $report): array => [
+                'id' => $report->id,
+                'report_date' => $report->report_date->toDateString(),
+                'total_sold' => (int) $report->total_sold,
+                'total_revenue' => (int) $report->total_revenue,
+                'submitted_at' => $report->submitted_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+    }
+
     public function receive(Request $request, UpJurusanConsignment $consignment): RedirectResponse
     {
         /** @var User $picket */
@@ -352,6 +456,7 @@ class PicketUpJurusanConsignmentController extends Controller
 
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         DB::transaction(function () use ($consignment, $picket, $validated) {
@@ -362,6 +467,13 @@ class PicketUpJurusanConsignmentController extends Controller
             );
 
             $consignment->refresh();
+
+            $note = trim((string) ($validated['note'] ?? ''));
+
+            if ($note !== '') {
+                $consignment->update(['note' => $note]);
+            }
+
             $consignment->loadMissing(['product:id,name', 'variant:id,name', 'seller:id,name']);
 
             OrderItemStatusChanged::dispatch(

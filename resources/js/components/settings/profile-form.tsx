@@ -1,5 +1,12 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Store, UserRound } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckCircle2,
+    Lock,
+    Store,
+    UserRound,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
@@ -13,6 +20,13 @@ export type ProfileContext = {
     slots: { key: string; label: string; share: number }[] | null;
     payment_methods: string[];
     notifications: Record<string, boolean>;
+    up_jurusan?: {
+        id: number;
+        name: string;
+        assigned_since: string | null;
+    } | null;
+    position?: string | null;
+    identity_number?: string | null;
 };
 
 const roleLabels: Record<string, string> = {
@@ -37,6 +51,51 @@ const NOTIFICATIONS = [
     },
     { type: 'review', title: 'Ulasan', hint: 'Ulasan baru dari pembeli' },
 ];
+
+const PICKET_NOTIFICATIONS = [
+    {
+        type: 'order',
+        title: 'Pesanan masuk & siap diambil',
+        hint: 'Kabar saat pembeli membuat pesanan ke UP',
+    },
+    {
+        type: 'stock',
+        title: 'Stok menipis & barang titipan',
+        hint: 'Notifikasi barang titipan masuk atau stok hampir habis',
+    },
+    {
+        type: 'payment',
+        title: 'Verifikasi pembayaran',
+        hint: 'Pesanan yang perlu konfirmasi lunas di konter',
+    },
+];
+
+const PICKET_POS_PREFS_KEY = 'smecart_picket_pos_prefs';
+
+type PicketPosPrefs = {
+    autoOpenReceipt: boolean;
+    showQuickCash: boolean;
+    remindDailyReport: boolean;
+};
+
+const DEFAULT_PICKET_POS_PREFS: PicketPosPrefs = {
+    autoOpenReceipt: true,
+    showQuickCash: true,
+    remindDailyReport: true,
+};
+
+function getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+        return 'PK';
+    }
+
+    return parts
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('');
+}
 
 const fieldClass =
     'w-full rounded-[16px] border-0 bg-canvas px-4 py-3 text-sm font-semibold text-ink placeholder:font-medium placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-[#B91C1C]';
@@ -96,14 +155,395 @@ export default function ProfileForm() {
         profileContext?: ProfileContext;
     };
     const user = auth.user;
+    const isSeller = user?.role === 'seller';
+    const isPicket = user?.role === 'picket_officer';
+    const [posPrefs, setPosPrefs] = useState<PicketPosPrefs>(() => {
+        if (typeof window === 'undefined') {
+            return DEFAULT_PICKET_POS_PREFS;
+        }
+
+        try {
+            const raw = window.localStorage.getItem(PICKET_POS_PREFS_KEY);
+
+            if (!raw) {
+                return DEFAULT_PICKET_POS_PREFS;
+            }
+
+            return { ...DEFAULT_PICKET_POS_PREFS, ...JSON.parse(raw) };
+        } catch {
+            return DEFAULT_PICKET_POS_PREFS;
+        }
+    });
+
+    useEffect(() => {
+        if (!isPicket || typeof window === 'undefined') {
+            return;
+        }
+
+        try {
+            window.localStorage.setItem(
+                PICKET_POS_PREFS_KEY,
+                JSON.stringify(posPrefs),
+            );
+        } catch {
+            // Abaikan error kuota storage
+        }
+    }, [isPicket, posPrefs]);
 
     if (!user) {
         return null;
     }
 
-    const isSeller = user.role === 'seller';
     const store = profileContext?.store ?? null;
     const roleLabel = roleLabels[user.role] ?? user.role;
+
+    const togglePosPref = (key: keyof PicketPosPrefs) => {
+        setPosPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+    };
+
+    const assignedSinceFormatted = profileContext?.up_jurusan?.assigned_since
+        ? new Intl.DateTimeFormat('id-ID', {
+              month: 'short',
+              year: 'numeric',
+          }).format(new Date(profileContext.up_jurusan.assigned_since))
+        : null;
+
+    if (isPicket) {
+        return (
+            <>
+                {(flash?.success || flash?.error) && (
+                    <div
+                        className={cn(
+                            'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
+                            flash.error
+                                ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                : 'bg-[#DCFCE7] text-[#15803D]',
+                        )}
+                        role="status"
+                        aria-live="polite"
+                    >
+                        {flash.error ? (
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                        ) : (
+                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                        )}
+                        <p className="leading-5">
+                            {flash.error ?? flash.success}
+                        </p>
+                    </div>
+                )}
+
+                {/* Kartu Profil Petugas Piket */}
+                <section className="space-y-4 rounded-[32px] bg-white p-6">
+                    <div className="flex items-center gap-4">
+                        <div className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-soft font-heading text-xl font-extrabold text-brand">
+                            {getInitials(user.name)}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                            <h2 className="truncate font-heading text-lg font-extrabold text-ink">
+                                {user.name}
+                            </h2>
+                            <p className="text-xs font-medium text-subtle">
+                                Petugas Piket
+                                {profileContext?.position
+                                    ? ` · ${profileContext.position}`
+                                    : ''}
+                            </p>
+                        </div>
+                        <span className="hidden shrink-0 items-center rounded-full bg-canvas px-4 py-2 text-xs font-bold text-ink sm:inline-flex">
+                            {roleLabel}
+                        </span>
+                    </div>
+
+                    <Form
+                        {...ProfileController.update.form()}
+                        id={PROFILE_FORM_ID}
+                        options={{ preserveScroll: true }}
+                        className="space-y-4"
+                    >
+                        {({ errors }) => (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field
+                                    label="Nama lengkap"
+                                    htmlFor="name"
+                                    error={errors.name}
+                                >
+                                    <div className="relative">
+                                        <input
+                                            id="name"
+                                            name="name"
+                                            defaultValue={user.name}
+                                            required
+                                            readOnly={Boolean(
+                                                profileContext?.identity_number,
+                                            )}
+                                            autoComplete="name"
+                                            placeholder="Nama lengkap"
+                                            aria-invalid={Boolean(errors.name)}
+                                            className={cn(
+                                                'h-11 w-full rounded-full bg-canvas px-4 text-sm font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-[#B91C1C]',
+                                                profileContext?.identity_number &&
+                                                    'pr-10 text-subtle',
+                                            )}
+                                        />
+                                        {profileContext?.identity_number && (
+                                            <Lock
+                                                className="pointer-events-none absolute top-1/2 right-4 size-3.5 -translate-y-1/2 text-subtle"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                    </div>
+                                </Field>
+
+                                <Field label="NIP / NIS">
+                                    <div className="relative flex h-11 items-center rounded-full bg-canvas px-4 pr-10 text-sm font-semibold text-subtle">
+                                        <span>
+                                            {profileContext?.identity_number ??
+                                                'Belum tertaut data sekolah'}
+                                        </span>
+                                        <Lock
+                                            className="pointer-events-none absolute top-1/2 right-4 size-3.5 -translate-y-1/2 text-subtle"
+                                            aria-hidden="true"
+                                        />
+                                    </div>
+                                </Field>
+
+                                <Field
+                                    label="Nomor HP (WhatsApp)"
+                                    htmlFor="phone"
+                                    error={errors.phone}
+                                >
+                                    <input
+                                        id="phone"
+                                        type="tel"
+                                        name="phone"
+                                        defaultValue={user.phone ?? ''}
+                                        autoComplete="tel"
+                                        inputMode="tel"
+                                        placeholder="08xxxxxxxxxx"
+                                        aria-invalid={Boolean(errors.phone)}
+                                        className="h-11 w-full rounded-full bg-canvas px-4 text-sm font-semibold text-ink placeholder:font-medium placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-[#B91C1C]"
+                                    />
+                                </Field>
+
+                                <Field
+                                    label="Email"
+                                    htmlFor="email"
+                                    error={errors.email}
+                                >
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        defaultValue={user.email}
+                                        required
+                                        autoComplete="username"
+                                        placeholder="Alamat email"
+                                        aria-invalid={Boolean(errors.email)}
+                                        className="h-11 w-full rounded-full bg-canvas px-4 text-sm font-semibold text-ink placeholder:font-medium placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-[#B91C1C]"
+                                    />
+                                </Field>
+                            </div>
+                        )}
+                    </Form>
+
+                    {profileContext?.identity_number && (
+                        <p className="text-xs font-medium text-subtle">
+                            Nama dan NIP / NIS berasal dari data sekolah.
+                            Hubungi admin (TU) jika perlu perubahan.
+                        </p>
+                    )}
+                </section>
+
+                {/* Baris Bawah: Tugas & Outlet + Preferensi POS & Notifikasi */}
+                <div className="grid gap-[18px] md:grid-cols-2">
+                    <section
+                        id="tugas-outlet"
+                        className="scroll-mt-5 space-y-4 rounded-[32px] bg-white p-6"
+                    >
+                        <CardHead
+                            title="Tugas & outlet"
+                            subtitle="Diatur oleh admin jurusan"
+                        />
+
+                        <div className="flex items-center gap-3.5 rounded-[24px] bg-canvas p-4">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-ink">
+                                <Store className="size-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-ink">
+                                    {profileContext?.up_jurusan?.name ??
+                                        'Belum ditugaskan ke UP Jurusan'}
+                                </p>
+                                <p className="mt-0.5 text-xs font-medium text-subtle">
+                                    {assignedSinceFormatted
+                                        ? `Terdaftar sejak ${assignedSinceFormatted}`
+                                        : 'Penugasan aktif'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <p className="text-xs font-semibold text-subtle">
+                                Hari piket
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {(
+                                    ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'] as const
+                                ).map((day) => (
+                                    <span
+                                        key={day}
+                                        className="inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white"
+                                    >
+                                        {day}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                                <p className="text-xs font-semibold text-subtle">
+                                    Mulai shift
+                                </p>
+                                <div className="flex h-10 items-center justify-between rounded-full bg-canvas px-4 text-xs font-bold text-ink">
+                                    <span>07:00</span>
+                                    <Lock
+                                        className="size-3 text-subtle"
+                                        aria-hidden="true"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-xs font-semibold text-subtle">
+                                    Selesai shift
+                                </p>
+                                <div className="flex h-10 items-center justify-between rounded-full bg-canvas px-4 text-xs font-bold text-ink">
+                                    <span>14:00</span>
+                                    <Lock
+                                        className="size-3 text-subtle"
+                                        aria-hidden="true"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section
+                        id="preferensi-pos"
+                        className="scroll-mt-5 space-y-5 rounded-[32px] bg-white p-6"
+                    >
+                        <CardHead
+                            title="Preferensi POS"
+                            subtitle="Pengaturan kasir dan notifikasi piket"
+                        />
+
+                        <ul className="space-y-3.5">
+                            {(
+                                [
+                                    {
+                                        key: 'autoOpenReceipt',
+                                        title: 'Tampilkan nota setelah transaksi',
+                                        hint: 'Munculkan tautan cetak nota setelah jual tunai',
+                                    },
+                                    {
+                                        key: 'showQuickCash',
+                                        title: 'Tombol uang cepat di kasir POS',
+                                        hint: 'Pintasan nominal uang tunai saat checkout',
+                                    },
+                                    {
+                                        key: 'remindDailyReport',
+                                        title: 'Ingatkan kirim laporan harian',
+                                        hint: 'Tampilkan banner pengingat di dashboard piket',
+                                    },
+                                ] as const
+                            ).map((pref) => {
+                                const enabled = posPrefs[pref.key];
+                                const switchId = `pos-pref-${pref.key}`;
+
+                                return (
+                                    <li
+                                        key={pref.key}
+                                        className="flex items-center gap-3"
+                                    >
+                                        <label
+                                            htmlFor={switchId}
+                                            className="min-w-0 flex-1"
+                                        >
+                                            <span className="block text-[13px] font-semibold text-ink">
+                                                {pref.title}
+                                            </span>
+                                            <span className="block text-[11px] font-medium text-subtle">
+                                                {pref.hint}
+                                            </span>
+                                        </label>
+                                        <button
+                                            id={switchId}
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={enabled}
+                                            onClick={() =>
+                                                togglePosPref(pref.key)
+                                            }
+                                            className={cn(
+                                                'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full p-[3px] transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none',
+                                                enabled
+                                                    ? 'bg-brand'
+                                                    : 'bg-line',
+                                            )}
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'size-[18px] rounded-full bg-white transition-transform',
+                                                    enabled
+                                                        ? 'translate-x-4'
+                                                        : 'translate-x-0',
+                                                )}
+                                            />
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        <div className="space-y-2">
+                            <p className="text-xs font-semibold text-subtle">
+                                Tombol uang cepat
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {['Pas', '10rb', '20rb', '50rb', '100rb'].map(
+                                    (chip) => (
+                                        <span
+                                            key={chip}
+                                            className="inline-flex h-8 items-center rounded-full bg-canvas px-3 text-xs font-bold text-ink"
+                                        >
+                                            {chip}
+                                        </span>
+                                    ),
+                                )}
+                            </div>
+                        </div>
+
+                        <div
+                            id="notifikasi"
+                            className="scroll-mt-5 border-t border-line/60 pt-4"
+                        >
+                            <p className="mb-3 text-xs font-bold text-ink">
+                                Notifikasi piket
+                            </p>
+                            <NotificationPreferenceList
+                                preferences={
+                                    profileContext?.notifications ?? {}
+                                }
+                                items={PICKET_NOTIFICATIONS}
+                                className="space-y-3"
+                            />
+                        </div>
+                    </section>
+                </div>
+            </>
+        );
+    }
 
     return (
         <>

@@ -2,10 +2,14 @@ import { Link, router, usePage } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import {
     Bell,
+    Calculator,
+    CalendarClock,
     Check,
     Clock,
     Handshake,
     LayoutDashboard,
+    Lock,
+    LogOut,
     ShieldCheck,
     Store,
     UserRound,
@@ -17,6 +21,7 @@ import DeleteUser from '@/components/delete-user';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { dashboard as sellerDashboard } from '@/routes/seller';
@@ -39,13 +44,14 @@ const roleDescriptions: Record<string, string> = {
     seller: 'Profil toko, jam istirahat, pembayaran dan notifikasi toko kamu',
     admin: 'Profil dan keamanan akun Super Admin',
     admin_jurusan: 'Profil dan keamanan akun Admin Jurusan',
-    picket_officer: 'Profil dan keamanan akun Petugas Piket',
+    picket_officer: 'Profil, penugasan piket, dan preferensi kasir POS',
 };
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
     const { auth, shoppingMode } = usePage().props;
     const isSeller = auth.user?.role === 'seller';
+    const isPicket = auth.user?.role === 'picket_officer';
     const onProfile = isCurrentUrl(edit());
     const profileUrl = toUrl(edit());
 
@@ -78,10 +84,37 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
               },
               { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
           ]
-        : [
-              { title: 'Profil', href: edit(), icon: UserRound },
-              { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
-          ];
+        : isPicket
+          ? [
+                { title: 'Profil saya', href: edit(), icon: UserRound },
+                {
+                    title: 'Tugas & outlet',
+                    href: `${profileUrl}#tugas-outlet`,
+                    icon: CalendarClock,
+                    passive: true,
+                },
+                {
+                    title: 'Preferensi POS',
+                    href: `${profileUrl}#preferensi-pos`,
+                    icon: Calculator,
+                    passive: true,
+                },
+                {
+                    title: 'Notifikasi',
+                    href: `${profileUrl}#notifikasi`,
+                    icon: Bell,
+                    passive: true,
+                },
+                {
+                    title: 'Kata sandi & keamanan',
+                    href: editSecurity(),
+                    icon: Lock,
+                },
+            ]
+          : [
+                { title: 'Profil', href: edit(), icon: UserRound },
+                { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
+            ];
 
     if (isSeller && shoppingMode === 'buyer') {
         sections.unshift({
@@ -172,14 +205,36 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     </nav>
                     <div className="hidden flex-1 lg:block" />
                     <div className="hidden pt-3 lg:block">
-                        <DeleteUser compact />
+                        {isPicket ? (
+                            <button
+                                type="button"
+                                onClick={() => router.post(logout().url)}
+                                className="inline-flex h-10 w-full items-center gap-2 rounded-full bg-[#FEE2E2] px-4 text-[13px] font-bold text-[#B91C1C] transition hover:bg-[#FECACA]"
+                            >
+                                <LogOut className="size-4" aria-hidden="true" />
+                                Keluar
+                            </button>
+                        ) : (
+                            <DeleteUser compact />
+                        )}
                     </div>
                 </aside>
 
                 <div className="min-w-0 space-y-[18px]">
                     {children}
                     <div className="lg:hidden">
-                        <DeleteUser compact />
+                        {isPicket ? (
+                            <button
+                                type="button"
+                                onClick={() => router.post(logout().url)}
+                                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#FEE2E2] px-4 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FECACA]"
+                            >
+                                <LogOut className="size-4" aria-hidden="true" />
+                                Keluar
+                            </button>
+                        ) : (
+                            <DeleteUser compact />
+                        )}
                     </div>
                 </div>
             </div>

@@ -112,7 +112,7 @@ class ReportAggregationService
             sources: [StockMovementSource::PosSale->value],
             actorUserId: $picketUserId,
         )
-            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'product:id,name', 'variant:id,name', 'posSale'])
+            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'consignment.seller:id,name', 'product:id,name', 'variant:id,name', 'posSale'])
             ->orderByDesc('id')
             ->get();
 
@@ -121,7 +121,7 @@ class ReportAggregationService
             date: $date,
             sources: [StockMovementSource::OnlineOrder->value],
         )
-            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'product:id,name', 'variant:id,name', 'order:id,code'])
+            ->with(['consignment.product:id,name', 'consignment.variant:id,name', 'consignment.seller:id,name', 'product:id,name', 'variant:id,name', 'order:id,code'])
             ->orderByDesc('id')
             ->get();
 
@@ -405,18 +405,24 @@ class ReportAggregationService
 
     /**
      * @param  Collection<int, UpJurusanStockMovement>  $group
-     * @return array<int, array{product_name: string, source: string, quantity: int, unit_price: int, subtotal: int}>
+     * @return array<int, array{product_name: string, source: string, owner_name: string, quantity: int, unit_price: int, subtotal: int, seller_amount: int}>
      */
     private static function productLines(Collection $group): array
     {
         return $group
             ->map(function (UpJurusanStockMovement $movement) {
+                $isUpOwned = $movement->up_jurusan_consignment_id === null;
+
                 return [
                     'product_name' => $movement->displayName(),
-                    'source' => $movement->up_jurusan_consignment_id === null ? 'Produk UP' : 'Titipan Seller',
+                    'source' => $isUpOwned ? 'Produk UP' : 'Titipan Seller',
+                    'owner_name' => $isUpOwned
+                        ? 'Produk UP'
+                        : ($movement->consignment?->seller?->name ?? 'Titipan Seller'),
                     'quantity' => $movement->quantity,
                     'unit_price' => $movement->unit_price,
                     'subtotal' => $movement->gross_amount,
+                    'seller_amount' => (int) $movement->seller_amount,
                 ];
             })
             ->values()

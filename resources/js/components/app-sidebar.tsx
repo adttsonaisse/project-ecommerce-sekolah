@@ -64,7 +64,7 @@ const roleSubtitleMap: Record<string, string> = {
 };
 
 export function AppSidebar() {
-    const { auth, buyerHeader } = usePage().props;
+    const { auth, buyerHeader, picketOfficerHeader } = usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const chatUnreadCount = useChatUnreadCount();
     const role = auth.user?.role;
@@ -107,6 +107,14 @@ export function AppSidebar() {
     const settingsActive = isCurrentOrParentUrl(edit());
 
     const badgeFor = (item: NavItem): number => {
+        if (role === 'picket_officer') {
+            if (item.title === 'Terima Barang') {
+                return Number(picketOfficerHeader?.pendingReceivingCount ?? 0);
+            }
+
+            return 0;
+        }
+
         if (role !== 'buyer' && role !== 'seller') {
             return 0;
         }
@@ -262,10 +270,15 @@ export function AppSidebar() {
                     <div className="flex flex-col gap-2.5 rounded-[28px] bg-[#1E293B] p-[18px] group-data-[collapsible=icon]:hidden">
                         <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-white">
-                                {auth.user.name}
+                                {role === 'picket_officer'
+                                    ? (picketOfficerHeader?.upJurusanName ??
+                                      auth.user.name)
+                                    : auth.user.name}
                             </p>
                             <p className="truncate text-xs font-medium text-[#94A3B8]">
-                                {roleSubtitle}
+                                {role === 'picket_officer'
+                                    ? `Bertugas: ${auth.user.name}`
+                                    : roleSubtitle}
                             </p>
                         </div>
                         {role === 'seller' ? (
@@ -288,7 +301,9 @@ export function AppSidebar() {
                                     className="size-1.5 rounded-full bg-white"
                                     aria-hidden="true"
                                 />
-                                Aktif
+                                {role === 'picket_officer'
+                                    ? 'Outlet buka'
+                                    : 'Aktif'}
                             </span>
                         )}
                     </div>

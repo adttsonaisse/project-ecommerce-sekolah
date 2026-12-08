@@ -1,39 +1,28 @@
-import { Head, router } from '@inertiajs/react';
-import { ArrowUpDown, Package, Plus, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Head, Link } from '@inertiajs/react';
 import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+    Building2,
+    Clock,
+    HandCoins,
+    Info,
+    Package,
+    Percent,
+    Plus,
+    Search,
+    X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     WorkspaceEmptyState,
-    WorkspaceFilterBar,
     WorkspaceHeader,
-    WorkspaceHeaderLinkButton,
     WorkspacePage,
-    WorkspaceSection,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { avatarTone, initialsOf } from '@/lib/avatar-tone';
 import { cn } from '@/lib/utils';
 import { index as sellerConsignmentsIndex } from '@/routes/seller/consignments';
-import { create as sellerProductsCreate } from '@/routes/seller/products';
+import {
+    create as sellerProductsCreate,
+    edit as sellerProductsEdit,
+} from '@/routes/seller/products';
 
 type ConsignmentStatus =
     | 'pending_approval'
@@ -43,513 +32,627 @@ type ConsignmentStatus =
     | 'rejected'
     | 'cancelled';
 
-type Props = {
-    consignments: {
-        id: number;
-        product_name: string;
-        up_jurusan_name: string;
-        requested_quantity: number;
-        received_quantity: number;
-        sold_quantity: number;
-        commission_rate: number;
-        seller_earnings: number;
-        paid_amount: number;
-        unpaid_amount: number;
-        status: { code: ConsignmentStatus; label: string };
-    }[];
+type Consignment = {
+    id: number;
+    product_id: number;
+    product_name: string;
+    product_price: number;
+    up_jurusan_id: number;
+    up_jurusan_name: string;
+    note: string | null;
+    created_at: string | null;
+    requested_quantity: number;
+    received_quantity: number;
+    sold_quantity: number;
+    commission_rate: number | null;
+    seller_earnings: number;
+    paid_amount: number;
+    unpaid_amount: number;
+    status: { code: ConsignmentStatus; label: string };
 };
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+type Props = {
+    consignments: Consignment[];
+    commissionThisMonth: number;
+};
 
-type SortKey = 'product' | 'up_jurusan' | 'unpaid_amount' | 'status';
-type SortOrder = 'asc' | 'desc';
+const STATUS_TAG: Record<ConsignmentStatus, string> = {
+    pending_approval: 'bg-[#FEF3C7] text-[#B45309]',
+    approved: 'bg-[#DBEAFE] text-[#1D4ED8]',
+    received: 'bg-brand-soft text-[#4338CA]',
+    completed: 'bg-[#DCFCE7] text-[#15803D]',
+    rejected: 'bg-[#FEE2E2] text-[#B91C1C]',
+    cancelled: 'bg-line text-[#475569]',
+};
 
-export default function SellerConsignments({ consignments }: Props) {
+const rupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
+
+function shortRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
+    }
+
+    if (value >= 1_000) {
+        return `Rp ${(value / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
+    }
+
+    return rupiah(value);
+}
+
+const onShelf = (item: Consignment) =>
+    item.status.code === 'received'
+        ? Math.max(0, item.received_quantity - item.sold_quantity)
+        : 0;
+
+const supplied = (item: Consignment) =>
+    item.received_quantity > 0
+        ? item.received_quantity
+        : item.requested_quantity;
+
+/** UP Jurusan's cut implied by the seller's share and the commission rate. */
+function commissionOf(item: Consignment) {
+    const rate = item.commission_rate ?? 0;
+
+    if (rate <= 0 || rate >= 100) {
+        return 0;
+    }
+
+    return Math.round((item.seller_earnings * rate) / (100 - rate));
+}
+
+function sinceLabel(value: string | null) {
+    if (!value) {
+        return null;
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(value));
+}
+
+export default function SellerConsignments({
+    consignments,
+    commissionThisMonth = 0,
+}: Props) {
     const [q, setQ] = useState('');
-    const [statusFilter, setStatusFilter] = useState<string>('all');
-    const [isFiltering, setIsFiltering] = useState(false);
-    const [sortKey, setSortKey] = useState<SortKey | null>(null);
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
-    const [currentPage, setCurrentPage] = useState(1);
-    const perPage = 10;
+    const [searchOpen, setSearchOpen] = useState(false);
+    const searchRef = useRef<HTMLInputElement>(null);
+    const panelRef = useRef<HTMLElement>(null);
+    const [selectedId, setSelectedId] = useState<number>();
 
-    const handleSort = (key: SortKey) => {
-        if (sortKey === key) {
-            setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortKey(key);
-            setSortOrder('asc');
+    useEffect(() => {
+        if (searchOpen) {
+            searchRef.current?.focus();
         }
-    };
+    }, [searchOpen]);
 
-    const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        setIsFiltering(true);
-        setCurrentPage(1);
-        router.get(
-            sellerConsignmentsIndex(),
-            Object.fromEntries(
-                Object.entries({
-                    q: q || undefined,
-                    status: statusFilter === 'all' ? undefined : statusFilter,
-                }).filter(([, v]) => v !== undefined && v !== ''),
-            ),
-            {
-                preserveState: true,
-                replace: true,
-                onFinish: () => setIsFiltering(false),
-            },
-        );
-    };
+    const listed = useMemo(() => {
+        const needle = q.trim().toLowerCase();
 
-    const resetFilters = () => {
-        setQ('');
-        setStatusFilter('all');
-        setIsFiltering(true);
-        setCurrentPage(1);
-        router.get(sellerConsignmentsIndex().url, undefined, {
-            preserveState: true,
-            replace: true,
-            onFinish: () => setIsFiltering(false),
-        });
-    };
-
-    const filteredAndSorted = useMemo(() => {
-        let data = [...consignments];
-
-        if (q.trim()) {
-            const needle = q.trim().toLowerCase();
-            data = data.filter(
-                (item) =>
+        return consignments.filter(
+            (item) =>
+                item.status.code !== 'pending_approval' &&
+                (!needle ||
                     item.product_name.toLowerCase().includes(needle) ||
-                    item.up_jurusan_name.toLowerCase().includes(needle),
+                    item.up_jurusan_name.toLowerCase().includes(needle)),
+        );
+    }, [consignments, q]);
+    const pending = consignments.filter(
+        (item) => item.status.code === 'pending_approval',
+    );
+    const selected =
+        listed.find((item) => item.id === selectedId) ?? listed[0] ?? null;
+
+    const unpaidTotal = consignments.reduce(
+        (sum, item) => sum + item.unpaid_amount,
+        0,
+    );
+    const partners = new Set(
+        consignments
+            .filter((item) =>
+                ['approved', 'received'].includes(item.status.code),
+            )
+            .map((item) => item.up_jurusan_id),
+    ).size;
+    const shelfTotal = consignments.reduce(
+        (sum, item) => sum + onShelf(item),
+        0,
+    );
+    const active = consignments.filter(
+        (item) =>
+            !['completed', 'rejected', 'cancelled'].includes(item.status.code),
+    ).length;
+
+    const select = (item: Consignment) => {
+        setSelectedId(item.id);
+
+        if (window.matchMedia('(max-width: 1279px)').matches) {
+            requestAnimationFrame(() =>
+                panelRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                }),
             );
         }
-
-        if (statusFilter !== 'all') {
-            data = data.filter((item) => item.status.code === statusFilter);
-        }
-
-        if (sortKey) {
-            data.sort((a, b) => {
-                let aVal: string | number = '';
-                let bVal: string | number = '';
-
-                switch (sortKey) {
-                    case 'product':
-                        aVal = a.product_name.toLowerCase();
-                        bVal = b.product_name.toLowerCase();
-                        break;
-                    case 'up_jurusan':
-                        aVal = a.up_jurusan_name.toLowerCase();
-                        bVal = b.up_jurusan_name.toLowerCase();
-                        break;
-                    case 'unpaid_amount':
-                        aVal = a.unpaid_amount;
-                        bVal = b.unpaid_amount;
-                        break;
-                    case 'status':
-                        aVal = a.status.label.toLowerCase();
-                        bVal = b.status.label.toLowerCase();
-                        break;
-                }
-
-                if (aVal < bVal) {
-                    return sortOrder === 'asc' ? -1 : 1;
-                }
-
-                if (aVal > bVal) {
-                    return sortOrder === 'asc' ? 1 : -1;
-                }
-
-                return 0;
-            });
-        }
-
-        return data;
-    }, [consignments, q, statusFilter, sortKey, sortOrder]);
-
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredAndSorted.length / perPage),
-    );
-    const safeCurrentPage = Math.min(currentPage, totalPages);
-
-    const paginatedData = useMemo(() => {
-        const start = (safeCurrentPage - 1) * perPage;
-
-        return filteredAndSorted.slice(start, start + perPage);
-    }, [filteredAndSorted, safeCurrentPage]);
-
-    const isEmpty = !isFiltering && filteredAndSorted.length === 0;
-    const showPagination = totalPages > 1;
+    };
 
     return (
-        <WorkspacePage>
+        <WorkspacePage className="space-y-[18px]">
             <Head title="Titip Barang" />
 
             <WorkspaceHeader
-                title="Titip Barang UP Jurusan"
-                description="Pantau status produk yang dijual melalui UP Jurusan."
-                badge={
-                    <WorkspaceStatusBadge
-                        tone="info"
-                        label={`${consignments.length} titipan`}
-                    />
-                }
+                title="Titip Barang"
+                description={`Titip jual lewat UP Jurusan · ${active} titipan aktif · dicairkan oleh admin UP`}
                 actions={
-                    <WorkspaceHeaderLinkButton href={sellerProductsCreate()}>
-                        <Plus className="size-4" />
-                        Tambah Produk Titipan
-                    </WorkspaceHeaderLinkButton>
+                    <>
+                        {searchOpen ? (
+                            <div className="relative">
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-[18px] size-4 -translate-y-1/2 text-ink"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    ref={searchRef}
+                                    value={q}
+                                    onChange={(event) =>
+                                        setQ(event.target.value)
+                                    }
+                                    type="search"
+                                    placeholder="Produk atau UP Jurusan…"
+                                    aria-label="Cari titipan"
+                                    className="h-11 w-60 rounded-full border border-transparent bg-white pr-10 pl-11 text-[13px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#94A3B8] focus-visible:border-brand"
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Tutup pencarian"
+                                    onClick={() => {
+                                        setSearchOpen(false);
+                                        setQ('');
+                                    }}
+                                    className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                >
+                                    <X
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => setSearchOpen(true)}
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Search className="size-4" aria-hidden="true" />
+                                Cari titipan
+                            </button>
+                        )}
+                        <Link
+                            href={sellerProductsCreate()}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Plus className="size-4" aria-hidden="true" />
+                            Tambah produk titipan
+                        </Link>
+                    </>
                 }
             />
 
-            <WorkspaceFilterBar onSubmit={submitFilters}>
-                <div className="grid w-full gap-3 md:grid-cols-[1fr_12rem_auto]">
-                    <div className="relative">
-                        <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            value={q}
-                            onChange={(event) => setQ(event.target.value)}
-                            placeholder="Cari produk atau UP Jurusan"
-                            aria-label="Cari titipan"
-                            className="pl-9"
-                        />
-                    </div>
-                    <Select
-                        value={statusFilter}
-                        onValueChange={setStatusFilter}
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <Kpi
+                    icon={HandCoins}
+                    label="Belum dicairkan"
+                    value={shortRupiah(unpaidTotal)}
+                    highlight
+                />
+                <Kpi
+                    icon={Building2}
+                    label="UP Jurusan mitra"
+                    value={partners.toLocaleString('id-ID')}
+                />
+                <Kpi
+                    icon={Package}
+                    label="Barang di rak"
+                    value={`${shelfTotal.toLocaleString('id-ID')} pcs`}
+                />
+                <Kpi
+                    icon={Percent}
+                    label="Potongan UP bulan ini"
+                    value={shortRupiah(commissionThisMonth)}
+                />
+            </div>
+
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <section
+                        aria-label="Daftar titipan"
+                        className="flex flex-col gap-2 rounded-[32px] bg-white p-4"
                     >
-                        <SelectTrigger
-                            aria-label="Filter status titipan"
-                            className="w-full"
-                        >
-                            <SelectValue placeholder="Pilih status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectLabel>Status</SelectLabel>
-                                <SelectItem value="all">
-                                    Semua status
-                                </SelectItem>
-                                <SelectItem value="pending_approval">
-                                    Menunggu persetujuan
-                                </SelectItem>
-                                <SelectItem value="approved">
-                                    Disetujui
-                                </SelectItem>
-                                <SelectItem value="received">
-                                    Diterima
-                                </SelectItem>
-                                <SelectItem value="completed">
-                                    Selesai
-                                </SelectItem>
-                                <SelectItem value="rejected">
-                                    Ditolak
-                                </SelectItem>
-                                <SelectItem value="cancelled">
-                                    Dibatalkan
-                                </SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <div className="flex gap-2">
-                        <Button type="submit" disabled={isFiltering}>
-                            {isFiltering && (
-                                <Spinner
-                                    className="size-4"
+                        <div className="hidden gap-3.5 px-4 py-1.5 text-[11px] font-bold tracking-[0.5px] text-subtle uppercase lg:flex">
+                            <span className="min-w-0 flex-1">
+                                Produk titipan
+                            </span>
+                            <span className="w-[170px]">Terjual / dititip</span>
+                            <span className="w-11">Potong</span>
+                            <span className="w-[92px]">Belum cair</span>
+                            <span className="w-[116px]">Status</span>
+                        </div>
+
+                        {listed.length === 0 ? (
+                            <WorkspaceEmptyState
+                                icon={<Package className="size-5" />}
+                                title={
+                                    q.trim()
+                                        ? 'Titipan tidak ditemukan'
+                                        : 'Belum ada titipan berjalan'
+                                }
+                                description={
+                                    q.trim()
+                                        ? 'Coba kata kunci lain.'
+                                        : 'Tambahkan produk dengan metode titip UP Jurusan untuk mulai menitip barang.'
+                                }
+                                action={
+                                    q.trim()
+                                        ? undefined
+                                        : {
+                                              label: 'Tambah Produk',
+                                              href: sellerProductsCreate().url,
+                                          }
+                                }
+                            />
+                        ) : (
+                            listed.map((item) => (
+                                <ConsignmentRow
+                                    key={item.id}
+                                    item={item}
+                                    active={selected?.id === item.id}
+                                    onSelect={() => select(item)}
+                                />
+                            ))
+                        )}
+
+                        <div className="flex justify-center pt-1.5 lg:justify-end">
+                            <p className="inline-flex items-center gap-2 rounded-full bg-canvas px-3.5 py-2 text-xs font-medium text-subtle">
+                                <Info
+                                    className="size-3.5 shrink-0"
                                     aria-hidden="true"
                                 />
-                            )}
-                            Terapkan
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={resetFilters}
-                        >
-                            Reset
-                        </Button>
-                    </div>
-                </div>
-            </WorkspaceFilterBar>
-
-            <WorkspaceSection
-                title="Daftar Titipan"
-                description={
-                    filteredAndSorted.length === 0
-                        ? 'Belum ada produk titipan'
-                        : `${filteredAndSorted.length} produk titipan - pantau stok diterima, terjual, dan saldo`
-                }
-                noPadding
-            >
-                <div className="hidden overflow-x-auto bg-canvas md:block">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('product')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Produk
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'product'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('up_jurusan')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        UP Jurusan
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'up_jurusan'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5">Request</TableHead>
-                                <TableHead className="px-5">Diterima</TableHead>
-                                <TableHead className="px-5">Terjual</TableHead>
-                                <TableHead className="px-5">Komisi</TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleSort('unpaid_amount')
-                                        }
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Saldo Belum Dibayar
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'unpaid_amount'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                                <TableHead className="px-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSort('status')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
-                                    >
-                                        Status
-                                        <ArrowUpDown
-                                            className={cn(
-                                                'size-3.5 shrink-0',
-                                                sortKey === 'status'
-                                                    ? 'text-brand'
-                                                    : 'text-subtle',
-                                            )}
-                                        />
-                                    </button>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {isFiltering ? (
-                                Array.from({ length: 5 }).map((_, idx) => (
-                                    <TableRow key={`skeleton-${idx}`}>
-                                        <TableCell className="px-5" colSpan={8}>
-                                            <Skeleton className="h-5 w-full rounded" />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : isEmpty ? (
-                                <TableRow>
-                                    <TableCell colSpan={8} className="p-0">
-                                        <WorkspaceEmptyState
-                                            icon={
-                                                <Package className="size-5" />
-                                            }
-                                            title="Belum ada titipan"
-                                            description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
-                                            action={{
-                                                label: 'Tambah Produk Titipan',
-                                                href: sellerProductsCreate()
-                                                    .url,
-                                            }}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                paginatedData.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="min-w-52 px-5 font-semibold text-ink">
-                                            {item.product_name}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-subtle">
-                                            {item.up_jurusan_name}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink tabular-nums">
-                                            {item.requested_quantity}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink tabular-nums">
-                                            {item.received_quantity}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink tabular-nums">
-                                            {item.sold_quantity}
-                                        </TableCell>
-                                        <TableCell className="px-5 text-ink tabular-nums">
-                                            {item.commission_rate}%
-                                        </TableCell>
-                                        <TableCell className="px-5 font-semibold text-ink tabular-nums">
-                                            {formatRupiah(item.unpaid_amount)}
-                                        </TableCell>
-                                        <TableCell className="px-5">
-                                            <WorkspaceStatusBadge
-                                                status={item.status.code}
-                                                label={item.status.label}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-
-                <div className="divide-y divide-line/60 bg-canvas md:hidden">
-                    {isFiltering ? (
-                        <div className="space-y-3 p-4">
-                            {Array.from({ length: 3 }).map((_, idx) => (
-                                <Skeleton
-                                    key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-[16px]"
-                                />
-                            ))}
+                                Bagian kamu = penjualan lunas − potongan UP.
+                                Dicairkan oleh admin UP Jurusan.
+                            </p>
                         </div>
-                    ) : isEmpty ? (
-                        <WorkspaceEmptyState
-                            icon={<Package className="size-5" />}
-                            title="Belum ada titipan"
-                            description="Belum ada produk titipan. Tambah produk titipan untuk mulai menjual lewat UP Jurusan."
-                            action={{
-                                label: 'Tambah Produk Titipan',
-                                href: sellerProductsCreate().url,
-                            }}
-                        />
-                    ) : (
-                        paginatedData.map((item) => (
-                            <div
-                                key={`mobile-${item.id}`}
-                                className="space-y-3 p-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-ink">
-                                            {item.product_name}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-subtle">
-                                            {item.up_jurusan_name}
-                                        </p>
-                                    </div>
-                                    <WorkspaceStatusBadge
-                                        status={item.status.code}
-                                        label={item.status.label}
-                                    />
-                                </div>
-                                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                                    <div className="rounded-[16px] bg-white p-2">
-                                        <span className="block text-subtle">
-                                            Request
-                                        </span>
-                                        <span className="mt-0.5 block font-semibold text-ink tabular-nums">
-                                            {item.requested_quantity}
-                                        </span>
-                                    </div>
-                                    <div className="rounded-[16px] bg-white p-2">
-                                        <span className="block text-subtle">
-                                            Diterima
-                                        </span>
-                                        <span className="mt-0.5 block font-semibold text-ink tabular-nums">
-                                            {item.received_quantity}
-                                        </span>
-                                    </div>
-                                    <div className="rounded-[16px] bg-white p-2">
-                                        <span className="block text-subtle">
-                                            Terjual
-                                        </span>
-                                        <span className="mt-0.5 block font-semibold text-ink tabular-nums">
-                                            {item.sold_quantity}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="flex items-center justify-between text-xs text-subtle">
-                                    <span>Komisi {item.commission_rate}%</span>
-                                    <span className="font-semibold text-ink tabular-nums">
-                                        Belum dibayar:{' '}
-                                        {formatRupiah(item.unpaid_amount)}
-                                    </span>
-                                </div>
+                    </section>
+
+                    <section
+                        aria-label="Pengajuan titip"
+                        className="flex flex-col gap-2.5 rounded-[32px] bg-white p-5"
+                    >
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-[15px] font-extrabold text-ink">
+                                Pengajuan titip
+                            </h2>
+                            <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309]">
+                                {pending.length} menunggu
+                            </span>
+                        </div>
+                        {pending.length === 0 ? (
+                            <p className="rounded-[28px] bg-[#F8FAFC] px-4 py-5 text-center text-xs font-medium text-subtle">
+                                Tidak ada pengajuan yang menunggu persetujuan UP
+                                Jurusan.
+                            </p>
+                        ) : (
+                            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                                {pending.map((item) => (
+                                    <PendingCard key={item.id} item={item} />
+                                ))}
                             </div>
-                        ))
-                    )}
+                        )}
+                    </section>
                 </div>
 
-                {showPagination && (
-                    <div className="flex items-center justify-between border-t border-line/60 px-5 py-3">
-                        <span className="text-xs font-medium text-subtle tabular-nums">
-                            Halaman {safeCurrentPage} dari {totalPages}
-                        </span>
-                        <div className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11 sm:min-h-9"
-                                disabled={safeCurrentPage <= 1}
-                                onClick={() =>
-                                    setCurrentPage((p) => Math.max(1, p - 1))
-                                }
-                            >
-                                Sebelumnya
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11 sm:min-h-9"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((p) =>
-                                        Math.min(totalPages, p + 1),
-                                    )
-                                }
-                            >
-                                Berikutnya
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </WorkspaceSection>
+                {selected && <SettlementPanel ref={panelRef} item={selected} />}
+            </div>
         </WorkspacePage>
+    );
+}
+
+function Kpi({
+    icon: Icon,
+    label,
+    value,
+    highlight = false,
+}: {
+    icon: typeof Package;
+    label: string;
+    value: string;
+    highlight?: boolean;
+}) {
+    return (
+        <div
+            className={cn(
+                'flex min-w-0 items-center gap-2.5 rounded-full py-2.5 pr-4 pl-2.5 sm:gap-3 sm:py-3.5 sm:pr-[22px] sm:pl-3.5',
+                highlight ? 'bg-brand text-white' : 'bg-white text-ink',
+            )}
+        >
+            <span
+                className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-full',
+                    highlight ? 'bg-white/15 text-white' : 'bg-canvas text-ink',
+                )}
+            >
+                <Icon className="size-[18px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+                <span
+                    className={cn(
+                        'block truncate text-xs font-semibold',
+                        highlight ? 'text-brand-soft' : 'text-subtle',
+                    )}
+                >
+                    {label}
+                </span>
+                <span className="block truncate text-[15px] font-extrabold tabular-nums sm:text-lg">
+                    {value}
+                </span>
+            </span>
+        </div>
+    );
+}
+
+function StatusTag({
+    item,
+    className,
+}: {
+    item: Consignment;
+    className?: string;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center justify-center rounded-full px-3 py-[5px] text-xs font-bold whitespace-nowrap',
+                STATUS_TAG[item.status.code],
+                className,
+            )}
+        >
+            {item.status.code === 'received' ? 'Di rak' : item.status.label}
+        </span>
+    );
+}
+
+function upInitials(name: string) {
+    const core = name.replace(/^UP\s+/i, '').trim();
+
+    return core.includes(' ')
+        ? initialsOf(core)
+        : core.slice(0, 2).toUpperCase() || 'UP';
+}
+
+function UpAvatar({ item, size }: { item: Consignment; size: 'md' | 'lg' }) {
+    const tone = avatarTone(item.up_jurusan_id);
+
+    return (
+        <span
+            className={cn(
+                'grid shrink-0 place-items-center rounded-full font-extrabold',
+                size === 'md' ? 'size-10 text-[13px]' : 'size-[52px] text-base',
+            )}
+            style={{ backgroundColor: tone.background, color: tone.color }}
+            aria-hidden="true"
+        >
+            {upInitials(item.up_jurusan_name)}
+        </span>
+    );
+}
+
+function ConsignmentRow({
+    item,
+    active,
+    onSelect,
+}: {
+    item: Consignment;
+    active: boolean;
+    onSelect: () => void;
+}) {
+    const total = supplied(item);
+    const progress =
+        total > 0 ? Math.min(100, (item.sold_quantity / total) * 100) : 0;
+
+    return (
+        <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={active}
+            aria-label={`Lihat bagi hasil ${item.product_name} di ${item.up_jurusan_name}`}
+            className={cn(
+                'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 rounded-[28px] py-2 pr-2.5 pl-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:flex lg:rounded-full',
+                active ? 'bg-brand-soft' : 'bg-[#F8FAFC] hover:bg-canvas',
+            )}
+        >
+            <span className="flex min-w-0 items-center gap-2.5 lg:flex-1">
+                <UpAvatar item={item} size="md" />
+                <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-bold text-ink">
+                        {item.product_name}
+                    </span>
+                    <span className="block truncate text-[11px] font-medium text-subtle">
+                        {item.up_jurusan_name} ·{' '}
+                        {shortRupiah(item.product_price)}
+                    </span>
+                </span>
+            </span>
+            <span className="justify-self-end lg:hidden">
+                <StatusTag item={item} />
+            </span>
+            <span className="col-span-2 flex flex-col gap-[5px] px-2 lg:w-[170px] lg:px-0">
+                <span className="h-2 overflow-hidden rounded-full bg-line">
+                    <span
+                        className="block h-full rounded-full bg-brand"
+                        style={{ width: `${progress}%` }}
+                    />
+                </span>
+                <span className="text-[11px] font-semibold text-subtle tabular-nums">
+                    {item.sold_quantity} dari {total} terjual
+                </span>
+            </span>
+            <span className="hidden text-[13px] font-bold text-ink tabular-nums lg:block lg:w-11">
+                {item.commission_rate ?? 0}%
+            </span>
+            <span className="col-span-2 px-2 text-[13px] font-extrabold text-ink tabular-nums lg:w-[92px] lg:px-0">
+                <span className="text-[11px] font-medium text-subtle lg:hidden">
+                    Belum cair{' '}
+                </span>
+                {rupiah(item.unpaid_amount)}
+            </span>
+            <span className="hidden lg:block lg:w-[116px]">
+                <StatusTag item={item} className="w-full" />
+            </span>
+        </button>
+    );
+}
+
+function PendingCard({ item }: { item: Consignment }) {
+    return (
+        <article className="flex flex-col gap-2.5 rounded-[28px] bg-[#F8FAFC] p-4">
+            <div className="flex items-center gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-ink">
+                    <Package className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                    <p className="truncate text-[13px] font-bold text-ink">
+                        {item.product_name}
+                    </p>
+                    <p className="truncate text-[11px] font-medium text-subtle">
+                        {item.up_jurusan_name} · {item.requested_quantity} pcs
+                    </p>
+                </div>
+            </div>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]">
+                <Clock className="size-3" aria-hidden="true" />
+                Menunggu persetujuan admin UP
+            </p>
+            {item.note && (
+                <p className="line-clamp-2 text-[11px] font-medium text-subtle">
+                    {item.note}
+                </p>
+            )}
+            <Link
+                href={sellerProductsEdit(item.product_id)}
+                className="inline-flex h-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            >
+                Lihat produk
+            </Link>
+        </article>
+    );
+}
+
+function SettlementPanel({
+    ref,
+    item,
+}: {
+    ref: React.Ref<HTMLElement>;
+    item: Consignment;
+}) {
+    const rate = item.commission_rate ?? 0;
+    const commission = commissionOf(item);
+    const gross = item.seller_earnings + commission;
+    const sellerShare =
+        gross > 0 ? (item.seller_earnings / gross) * 100 : 100 - rate;
+    const since = sinceLabel(item.created_at);
+
+    const lines = [
+        {
+            label: 'Penjualan lunas',
+            value: rupiah(gross),
+        },
+        { label: `Potongan UP ${rate}%`, value: `− ${rupiah(commission)}` },
+        { label: 'Sudah dicairkan', value: rupiah(item.paid_amount) },
+        {
+            label: 'Masih di rak',
+            value: `${onShelf(item).toLocaleString('id-ID')} pcs`,
+        },
+    ];
+
+    return (
+        <section
+            ref={ref}
+            aria-label={`Bagi hasil ${item.product_name}`}
+            className="flex scroll-mt-20 flex-col gap-4 rounded-[32px] bg-white p-6 xl:sticky xl:top-5 xl:min-h-[calc(100dvh-14rem)]"
+        >
+            <div className="flex items-center gap-3">
+                <UpAvatar item={item} size="lg" />
+                <div className="min-w-0">
+                    <h2 className="truncate text-[17px] font-extrabold text-ink">
+                        {item.product_name}
+                    </h2>
+                    <p className="truncate text-xs font-medium text-subtle">
+                        {item.up_jurusan_name}
+                        {since ? ` · sejak ${since}` : ''}
+                    </p>
+                </div>
+            </div>
+
+            <div>
+                <p className="text-[13px] font-bold text-subtle">
+                    Belum dicairkan
+                </p>
+                <p className="text-[32px] leading-tight font-extrabold text-ink tabular-nums">
+                    {rupiah(item.unpaid_amount)}
+                </p>
+                <p className="text-xs font-medium text-subtle">
+                    dari bagian kamu {rupiah(item.seller_earnings)}
+                </p>
+            </div>
+
+            <div
+                className="flex h-4 overflow-hidden rounded-full bg-ink"
+                role="img"
+                aria-label={`Bagian kamu ${Math.round(sellerShare)} persen, UP Jurusan ${rate} persen`}
+            >
+                <span
+                    className="h-full bg-brand"
+                    style={{ width: `${sellerShare}%` }}
+                />
+            </div>
+            <div className="flex items-center gap-3 text-xs font-semibold">
+                <span className="min-w-0 flex-1 text-[#4338CA]">
+                    ● Kamu {Math.round(sellerShare)}%
+                </span>
+                <span className="text-ink">
+                    ● UP {rate}% · {rupiah(commission)}
+                </span>
+            </div>
+
+            <dl className="flex flex-col gap-2">
+                {lines.map((line) => (
+                    <div
+                        key={line.label}
+                        className="flex items-center gap-3 rounded-full bg-canvas px-4 py-2.5"
+                    >
+                        <dt className="min-w-0 flex-1 truncate text-xs font-medium text-subtle">
+                            {line.label}
+                        </dt>
+                        <dd className="text-xs font-bold text-ink tabular-nums">
+                            {line.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+
+            <div className="mt-auto flex flex-col gap-2 pt-2">
+                <p className="flex items-center justify-center gap-2 rounded-full bg-canvas px-4 py-2.5 text-xs font-semibold text-subtle">
+                    <Info className="size-3.5 shrink-0" aria-hidden="true" />
+                    Pencairan oleh admin UP Jurusan
+                </p>
+                <Link
+                    href={sellerProductsEdit(item.product_id)}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                    <Package className="size-4" aria-hidden="true" />
+                    Kelola produk
+                </Link>
+            </div>
+        </section>
     );
 }
 

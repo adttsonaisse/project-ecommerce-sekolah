@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UpJurusanConsignment;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\MoneyCalculationService;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class SellerConsignmentController extends Controller
         $seller = $request->user();
 
         $consignments = UpJurusanConsignment::query()
-            ->with(['product:id,name', 'upJurusan:id,name'])
+            ->with(['product:id,name,price', 'upJurusan:id,name'])
             ->where('seller_id', $seller->id)
             ->latest()
             ->get();
@@ -33,8 +34,13 @@ class SellerConsignmentController extends Controller
 
                     return [
                         'id' => $consignment->id,
+                        'product_id' => $consignment->product_id,
                         'product_name' => $consignment->product->name,
+                        'product_price' => (int) $consignment->product->price,
+                        'up_jurusan_id' => $consignment->up_jurusan_id,
                         'up_jurusan_name' => $consignment->upJurusan->name,
+                        'note' => $consignment->note,
+                        'created_at' => $consignment->created_at?->toIso8601String(),
                         'requested_quantity' => $consignment->requested_quantity,
                         'received_quantity' => $consignment->received_quantity,
                         'sold_quantity' => $consignment->sold_quantity,
@@ -49,6 +55,33 @@ class SellerConsignmentController extends Controller
                     ];
                 })
                 ->all(),
+            'commissionThisMonth' => $this->commissionThisMonth($consignments->modelKeys()),
         ]);
+    }
+
+    /**
+     * UP Jurusan's cut on this seller's consignment sales this month, net of
+     * reversals. Display only; payouts keep using MoneyCalculationService.
+     *
+     * @param  array<int, int>  $consignmentIds
+     */
+    private function commissionThisMonth(array $consignmentIds): int
+    {
+        if ($consignmentIds === []) {
+            return 0;
+        }
+
+        $start = now()->startOfMonth();
+        $outIds = UpJurusanStockMovement::query()
+            ->whereIn('up_jurusan_consignment_id', $consignmentIds)
+            ->where('type', 'out')
+            ->where('created_at', '>=', $start);
+
+        $out = (int) (clone $outIds)->sum('commission_amount');
+        $reversed = (int) UpJurusanStockMovement::query()
+            ->whereIn('reverses_movement_id', (clone $outIds)->select('id'))
+            ->sum('commission_amount');
+
+        return max(0, $out - $reversed);
     }
 }

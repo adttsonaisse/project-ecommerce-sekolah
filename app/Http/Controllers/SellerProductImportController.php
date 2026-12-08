@@ -6,6 +6,7 @@ use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\BulkProductPhotoService;
 use App\Services\ProductImportService;
@@ -35,7 +36,7 @@ class SellerProductImportController extends Controller
 
         if ($batchIds !== []) {
             $products = Product::query()
-                ->with('category:id,name')
+                ->with(['category:id,name', 'variants'])
                 ->where('seller_id', $seller->id)
                 ->whereIn('id', $batchIds)
                 ->where('status', ProductStatus::Draft)
@@ -43,7 +44,7 @@ class SellerProductImportController extends Controller
                 ->get();
         } else {
             $products = Product::query()
-                ->with('category:id,name')
+                ->with(['category:id,name', 'variants'])
                 ->where('seller_id', $seller->id)
                 ->where('sales_method', ProductSalesMethod::SelfManaged)
                 ->where('status', ProductStatus::Draft)
@@ -62,6 +63,16 @@ class SellerProductImportController extends Controller
                 'price' => $product->price,
                 'original_price' => $product->original_price,
                 'stock' => $product->stock,
+                'variant_label' => $product->variant_label,
+                'variants' => $product->variants
+                    ->map(fn (ProductVariant $variant): array => [
+                        'id' => $variant->id,
+                        'name' => $variant->name,
+                        'price' => $variant->price,
+                        'stock' => $variant->stock,
+                    ])
+                    ->values()
+                    ->all(),
                 'is_pre_order' => $product->fulfillment_type === ProductFulfillmentType::PreOrder,
                 'pre_order_estimate_days' => $product->pre_order_estimate_days,
                 'status' => [

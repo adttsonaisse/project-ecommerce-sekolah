@@ -9,6 +9,7 @@ use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
@@ -112,9 +113,9 @@ class AdminJurusanUpJurusanController extends Controller
             'picketOfficers:id,name,email,up_jurusan_id',
             'products' => fn ($query) => $query
                 ->whereNull('seller_id')
-                ->with('category:id,name')
+                ->with(['category:id,name', 'variants:id,product_id,name,price,stock,position'])
                 ->latest()
-                ->select(['id', 'up_jurusan_id', 'category_id', 'name', 'price', 'stock', 'status']),
+                ->select(['id', 'up_jurusan_id', 'category_id', 'name', 'price', 'stock', 'status', 'variant_label']),
         ]);
 
         $revenueChart = $this->revenueChart($upJurusan);
@@ -139,6 +140,16 @@ class AdminJurusanUpJurusanController extends Controller
                         'category_name' => $product->category->name,
                         'price' => $product->price,
                         'stock' => $product->stock,
+                        'variant_label' => $product->variant_label,
+                        'variants' => $product->variants
+                            ->map(fn (ProductVariant $variant): array => [
+                                'id' => $variant->id,
+                                'name' => $variant->name,
+                                'price' => $variant->price,
+                                'stock' => $variant->stock,
+                            ])
+                            ->values()
+                            ->all(),
                         'status' => [
                             'code' => $product->status->value,
                             'label' => $product->status->label(),
@@ -166,7 +177,7 @@ class AdminJurusanUpJurusanController extends Controller
         abort_unless($upJurusan->admin_jurusan_id === $adminJurusan->id, 403);
 
         $products = Product::query()
-            ->with('category:id,name')
+            ->with(['category:id,name', 'variants'])
             ->where('up_jurusan_id', $upJurusan->id)
             ->whereNull('seller_id')
             ->latest()

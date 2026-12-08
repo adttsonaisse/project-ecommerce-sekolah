@@ -32,7 +32,11 @@ class ProductTemplateService
                 'stok',
                 'deskripsi',
                 'nama_file_foto',
+                'opsi_varian',
+                'varian',
             ];
+            // A product with variants takes one row per variant under the
+            // same nama_produk; later rows only need harga, stok and varian.
             $rows = [
                 [
                     'Jasa Print & Jilid Laporan',
@@ -42,7 +46,21 @@ class ProductTemplateService
                     50,
                     'Paket cetak dan jilid rapi dari unit produksi jurusan.',
                     'print-laporan.jpg',
+                    '',
+                    '',
                 ],
+                [
+                    'Kaos Jurusan',
+                    $sampleCategory,
+                    75000,
+                    '',
+                    10,
+                    'Kaos jurusan bahan cotton combed 30s, tersedia beberapa ukuran.',
+                    'kaos-jurusan.jpg',
+                    'Ukuran',
+                    'S',
+                ],
+                ['Kaos Jurusan', '', 80000, '', 8, '', '', '', 'M'],
             ];
         } else {
             $headers = [
@@ -55,7 +73,11 @@ class ProductTemplateService
                 'tipe',
                 'estimasi_po_hari',
                 'nama_file_foto',
+                'opsi_varian',
+                'varian',
             ];
+            // A product with variants takes one row per variant under the
+            // same nama_produk; later rows only need harga, stok and varian.
             $rows = [
                 [
                     'Pulpen Gel Biru',
@@ -67,6 +89,8 @@ class ProductTemplateService
                     'ready_stock',
                     '',
                     'pulpen-gel.jpg',
+                    '',
+                    '',
                 ],
                 [
                     'Kaos Praktik Jurusan',
@@ -78,7 +102,23 @@ class ProductTemplateService
                     'pre_order',
                     5,
                     'kaos-praktik.jpg',
+                    '',
+                    '',
                 ],
+                [
+                    'Hoodie Jurusan',
+                    $sampleCategory,
+                    140000,
+                    '',
+                    6,
+                    'Hoodie jurusan bahan fleece tebal, tersedia beberapa ukuran.',
+                    'ready_stock',
+                    '',
+                    'hoodie-jurusan.jpg',
+                    'Ukuran',
+                    'S',
+                ],
+                ['Hoodie Jurusan', '', 145000, '', 4, '', '', '', '', '', 'M'],
             ];
         }
 

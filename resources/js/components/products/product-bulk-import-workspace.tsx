@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { VariantStockChips } from '@/components/product/variant-stock-chips';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,6 +58,8 @@ export type ImportBatchProduct = {
     price: number;
     original_price: number | null;
     stock: number;
+    variant_label: string | null;
+    variants: { id: number; name: string; price: number; stock: number }[];
     is_pre_order: boolean;
     pre_order_estimate_days: number | null;
     status: { code: string; label: string };
@@ -598,8 +601,25 @@ export function ProductBulkImportWorkspace({
                                 </p>
                                 <p className="font-mono text-[11px] text-ink">
                                     {mode === 'up_jurusan'
-                                        ? 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, nama_file_foto'
-                                        : 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, tipe, estimasi_po_hari, nama_file_foto'}
+                                        ? 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, nama_file_foto, opsi_varian, varian'
+                                        : 'nama_produk, kategori, harga, harga_coret, stok, deskripsi, tipe, estimasi_po_hari, nama_file_foto, opsi_varian, varian'}
+                                </p>
+                                <p className="text-subtle">
+                                    Produk bervarian: isi satu baris per varian
+                                    dengan{' '}
+                                    <span className="font-mono font-semibold text-ink">
+                                        nama_produk
+                                    </span>{' '}
+                                    yang sama, lalu isi{' '}
+                                    <span className="font-mono font-semibold text-ink">
+                                        varian
+                                    </span>{' '}
+                                    (mis. S, M, L) beserta harga dan stoknya.
+                                    Kolom{' '}
+                                    <span className="font-mono font-semibold text-ink">
+                                        opsi_varian
+                                    </span>{' '}
+                                    (mis. Ukuran) cukup diisi di baris pertama.
                                 </p>
                                 <p className="text-subtle">
                                     Isi kolom{' '}
@@ -911,10 +931,24 @@ export function ProductBulkImportWorkspace({
                                                                 product.category_name
                                                             }{' '}
                                                             ·{' '}
+                                                            {product.variants
+                                                                .length > 0 &&
+                                                                'mulai '}
                                                             {formatRupiah(
                                                                 product.price,
                                                             )}
                                                         </p>
+                                                        <VariantStockChips
+                                                            label={
+                                                                product.variant_label
+                                                            }
+                                                            variants={
+                                                                product.variants
+                                                            }
+                                                            showStock={
+                                                                !product.is_pre_order
+                                                            }
+                                                        />
                                                         {product.image_hint && (
                                                             <p className="font-mono text-[11px] text-subtle">
                                                                 Hint:{' '}
@@ -1017,6 +1051,11 @@ export function ProductBulkImportWorkspace({
                                                         </TableCell>
                                                         <TableCell className="text-xs">
                                                             <p className="font-semibold text-ink tabular-nums">
+                                                                {product
+                                                                    .variants
+                                                                    .length >
+                                                                    0 &&
+                                                                    'mulai '}
                                                                 {formatRupiah(
                                                                     product.price,
                                                                 )}
@@ -1026,6 +1065,18 @@ export function ProductBulkImportWorkspace({
                                                                     ? `Pre-Order (${product.pre_order_estimate_days ?? '-'} hr)`
                                                                     : `Stok: ${product.stock}`}
                                                             </p>
+                                                            <VariantStockChips
+                                                                label={
+                                                                    product.variant_label
+                                                                }
+                                                                variants={
+                                                                    product.variants
+                                                                }
+                                                                showStock={
+                                                                    !product.is_pre_order
+                                                                }
+                                                                className="mt-1"
+                                                            />
                                                         </TableCell>
                                                         <TableCell>
                                                             <PhotoStatusBadge

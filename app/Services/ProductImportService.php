@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
+use App\Http\Requests\Seller\StoreProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\UpJurusan;
@@ -63,6 +64,12 @@ class ProductImportService
         $highestRow = $sheet->getHighestRow();
         $validRows = [];
         $errors = [];
+        /** @var array<string, int> $variantGroups lowercased product name => index in $validRows */
+        $variantGroups = [];
+        /** @var array<string, true> $failedVariantGroups */
+        $failedVariantGroups = [];
+        /** @var array<int, list<array{name: string, price: int, stock: int}>> $moreVariants variants from later rows, by index in $validRows */
+        $moreVariants = [];
 
         for ($row = 2; $row <= $highestRow; $row++) {
             $name = $this->readTextCell($sheet, $headers['name'], $row);
@@ -84,6 +91,12 @@ class ProductImportService
             $imageHintRaw = $headers['image_hint'] !== null
                 ? $this->readTextCell($sheet, $headers['image_hint'], $row)
                 : '';
+            $variantName = $headers['variant'] !== null
+                ? $this->readTextCell($sheet, $headers['variant'], $row)
+                : '';
+            $variantLabelRaw = $headers['variant_label'] !== null
+                ? $this->readTextCell($sheet, $headers['variant_label'], $row)
+                : '';
 
             if (
                 $name === ''
@@ -95,8 +108,48 @@ class ProductImportService
                 && $typeRaw === ''
                 && $poDaysRaw === ''
                 && $imageHintRaw === ''
+                && $variantName === ''
             ) {
                 continue;
+            }
+
+            $groupKey = mb_strtolower($name);
+
+            if ($variantName !== '' && isset($variantGroups[$groupKey])) {
+                // Another variant of a product started on an earlier row: only
+                // its own name, price and stock are read from this row.
+                $groupIndex = $variantGroups[$groupKey];
+                $variant = $this->readVariantRow(
+                    $sheet,
+                    $headers,
+                    $row,
+                    $validRows[$groupIndex]['fulfillment_type'],
+                    [...$validRows[$groupIndex]['variants'], ...($moreVariants[$groupIndex] ?? [])],
+                    $variantName,
+                );
+
+                if (is_string($variant)) {
+                    $errors[] = ['row' => $row, 'message' => $variant];
+                } else {
+                    $moreVariants[$groupIndex][] = $variant;
+                }
+
+                continue;
+            }
+
+            if ($variantName !== '' && isset($failedVariantGroups[$groupKey])) {
+                $errors[] = [
+                    'row' => $row,
+                    'message' => "Varian '{$variantName}' dilewati karena baris pertama produk '{$name}' tidak valid.",
+                ];
+
+                continue;
+            }
+
+            if ($variantName !== '') {
+                // Until this row passes, later variant rows of the same
+                // product are reported against it instead of re-validated.
+                $failedVariantGroups[$groupKey] = true;
             }
 
             $nameLen = mb_strlen($name);
@@ -218,6 +271,25 @@ class ProductImportService
                 $imageHint = mb_substr($basename, 0, 255);
             }
 
+            $variants = [];
+            $variantLabel = null;
+
+            if ($variantName !== '') {
+                if (mb_strlen($variantName) > 60) {
+                    $errors[] = [
+                        'row' => $row,
+                        'message' => 'Nama varian maksimal 60 karakter.',
+                    ];
+
+                    continue;
+                }
+
+                $variantLabel = $variantLabelRaw !== '' ? mb_substr($variantLabelRaw, 0, 40) : 'Varian';
+                $variants[] = ['name' => $variantName, 'price' => $price, 'stock' => $stock];
+                unset($failedVariantGroups[$groupKey]);
+                $variantGroups[$groupKey] = count($validRows);
+            }
+
             $validRows[] = [
                 'name' => $name,
                 'category_id' => $category->id,
@@ -228,6 +300,8 @@ class ProductImportService
                 'fulfillment_type' => $fulfillmentType,
                 'pre_order_estimate_days' => $preOrderEstimateDays,
                 'image_hint' => $imageHint,
+                'variant_label' => $variantLabel,
+                'variants' => $variants,
             ];
         }
 
@@ -237,8 +311,10 @@ class ProductImportService
         $imageHints = [];
 
         if ($validRows !== []) {
-            DB::transaction(function () use ($validRows, $mode, $seller, $upJurusan, &$productIds, &$imageHints): void {
-                foreach ($validRows as $rowData) {
+            DB::transaction(function () use ($validRows, $moreVariants, $mode, $seller, $upJurusan, &$productIds, &$imageHints): void {
+                foreach ($validRows as $index => $rowData) {
+                    $variants = [...$rowData['variants'], ...($moreVariants[$index] ?? [])];
+
                     $product = Product::query()->create([
                         'seller_id' => $mode === 'seller' ? $seller?->id : null,
                         'up_jurusan_id' => $mode === 'up_jurusan' ? $upJurusan?->id : null,
@@ -256,7 +332,22 @@ class ProductImportService
                         'pre_order_estimate_days' => $rowData['pre_order_estimate_days'],
                         'status' => ProductStatus::Draft,
                         'image' => null,
+                        'variant_label' => $rowData['variant_label'],
                     ]);
+
+                    if ($variants !== []) {
+                        foreach ($variants as $position => $variant) {
+                            $product->variants()->create([...$variant, 'position' => $position]);
+                        }
+
+                        $product->syncFromVariants();
+
+                        // The strike-through price only makes sense above the
+                        // cheapest variant the catalog shows.
+                        if ($product->original_price !== null && $product->original_price <= $product->price) {
+                            $product->update(['original_price' => null]);
+                        }
+                    }
 
                     $productIds[] = $product->id;
                     if ($rowData['image_hint'] !== '') {
@@ -276,7 +367,7 @@ class ProductImportService
     }
 
     /**
-     * @return array{name: int, category: int, price: int, original_price: int|null, stock: int|null, description: int, type: int|null, po_days: int|null, image_hint: int|null}
+     * @return array{name: int, category: int, price: int, original_price: int|null, stock: int|null, description: int, type: int|null, po_days: int|null, image_hint: int|null, variant: int|null, variant_label: int|null}
      */
     private function parseHeaders(Worksheet $sheet, string $mode): array
     {
@@ -301,6 +392,8 @@ class ProductImportService
         $typeCol = $headers['tipe'] ?? null;
         $poDaysCol = $headers['estimasi_po_hari'] ?? null;
         $imageHintCol = $headers['nama_file_foto'] ?? ($headers['foto'] ?? null);
+        $variantCol = $headers['varian'] ?? null;
+        $variantLabelCol = $headers['opsi_varian'] ?? null;
 
         if ($nameCol === null || $categoryCol === null || $priceCol === null || $descriptionCol === null) {
             throw ValidationException::withMessages([
@@ -324,7 +417,60 @@ class ProductImportService
             'type' => $typeCol !== null ? (int) $typeCol : null,
             'po_days' => $poDaysCol !== null ? (int) $poDaysCol : null,
             'image_hint' => $imageHintCol !== null ? (int) $imageHintCol : null,
+            'variant' => $variantCol !== null ? (int) $variantCol : null,
+            'variant_label' => $variantLabelCol !== null ? (int) $variantLabelCol : null,
         ];
+    }
+
+    /**
+     * Read one more variant of a product whose first variant row was already
+     * accepted. Returns the variant, or the reason the row is skipped.
+     *
+     * @param  array{name: int, category: int, price: int, original_price: int|null, stock: int|null, description: int, type: int|null, po_days: int|null, image_hint: int|null, variant: int|null, variant_label: int|null}  $headers
+     * @param  list<array{name: string, price: int, stock: int}>  $existing
+     * @return array{name: string, price: int, stock: int}|string
+     */
+    private function readVariantRow(
+        Worksheet $sheet,
+        array $headers,
+        int $row,
+        ProductFulfillmentType $fulfillmentType,
+        array $existing,
+        string $variantName,
+    ): array|string {
+        if (mb_strlen($variantName) > 60) {
+            return 'Nama varian maksimal 60 karakter.';
+        }
+
+        if (count($existing) >= StoreProductRequest::MAX_VARIANTS) {
+            return 'Satu produk maksimal memiliki '.StoreProductRequest::MAX_VARIANTS.' varian.';
+        }
+
+        foreach ($existing as $variant) {
+            if (mb_strtolower($variant['name']) === mb_strtolower($variantName)) {
+                return "Varian '{$variantName}' sudah ada di baris sebelumnya untuk produk ini.";
+            }
+        }
+
+        $price = $this->parseWholeNumber($sheet, $headers['price'], $row);
+        if ($price === null || $price < 1 || $price > 100_000_000) {
+            return 'Harga harus berupa angka bulat antara 1 sampai 100.000.000.';
+        }
+
+        $stock = 0;
+        if ($fulfillmentType === ProductFulfillmentType::ReadyStock) {
+            $parsedStock = $headers['stock'] !== null
+                ? $this->parseWholeNumber($sheet, $headers['stock'], $row)
+                : null;
+
+            if ($parsedStock === null || $parsedStock < 0 || $parsedStock > 100_000) {
+                return 'Stok varian wajib diisi berupa angka bulat 0–100.000.';
+            }
+
+            $stock = $parsedStock;
+        }
+
+        return ['name' => $variantName, 'price' => $price, 'stock' => $stock];
     }
 
     /**

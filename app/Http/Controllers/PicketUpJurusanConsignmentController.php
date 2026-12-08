@@ -12,6 +12,7 @@ use App\Events\OrderItemStatusChanged;
 use App\Events\OrderPaymentApproved;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanPosSale;
@@ -23,6 +24,7 @@ use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
 use App\Support\PaymentTransitionService;
+use App\Support\ProductVariantSelection;
 use App\Support\ReportAggregationService;
 use App\Support\TransactionCode;
 use App\Support\UniqueViolationRetry;
@@ -83,6 +85,7 @@ class PicketUpJurusanConsignmentController extends Controller
             'upJurusan:id,name',
             'user:id,name',
             'movements.product:id,name',
+            'movements.variant:id,name',
             'movements.consignment.product:id,name',
             'movements.consignment.variant:id,name',
         ]);
@@ -106,9 +109,7 @@ class PicketUpJurusanConsignmentController extends Controller
                     ->map(function (UpJurusanStockMovement $movement) {
                         return [
                             'id' => $movement->id,
-                            'product_name' => $movement->up_jurusan_consignment_id === null
-                                ? $movement->product->name
-                                : $movement->consignment->displayName(),
+                            'product_name' => $movement->displayName(),
                             'source' => $movement->up_jurusan_consignment_id === null ? 'Produk UP' : 'Titipan Seller',
                             'quantity' => $movement->quantity,
                             'unit_price' => $movement->unit_price,
@@ -124,7 +125,7 @@ class PicketUpJurusanConsignmentController extends Controller
     /**
      * @return array{
      *     up_jurusan: array{id: int, name: string}|null,
-     *     pos_products: array<int, array{id: int, source: string, seller_name: string, product_name: string, price: int, available_quantity: int}>,
+     *     pos_products: array<int, array{key: string, id: int, variant_id: int|null, source: string, seller_name: string, product_name: string, price: int, available_quantity: int}>,
      *     daily_report: array{date: string, status: array{code: string, label: string}, total_sold: int, total_revenue: int, submitted_at: Carbon|null, items: array<int, array<string, mixed>>},
      *     consignments: array<int, array{id: int, seller_name: string, product_name: string, up_jurusan_name: string, requested_quantity: int, received_quantity: int, sold_quantity: int, status: array{code: string, label: string}}>,
      *     order_items: array<int, array{id: int, code: string, order_id: int, buyer_name: string, seller_name: string, product_name: string, quantity: int, subtotal: int, status: array{code: string, label: string}, created_at: string|null}>
@@ -142,13 +143,13 @@ class PicketUpJurusanConsignmentController extends Controller
             ->latest()
             ->get();
         $upProducts = Product::query()
-            ->with('upJurusan:id,name')
+            ->with(['upJurusan:id,name', 'variants'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
             ->whereNull('seller_id')
             ->where('status', ProductStatus::Approved)
             ->where('stock', '>', 0)
             ->latest()
-            ->get(['id', 'up_jurusan_id', 'name', 'price', 'stock']);
+            ->get(['id', 'up_jurusan_id', 'name', 'price', 'stock', 'variant_label']);
         $dailyReport = UpJurusanDailyReport::query()
             ->with(['transactions.items'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
@@ -247,21 +248,16 @@ class PicketUpJurusanConsignmentController extends Controller
             'pos_products' => $consignments
                 ->filter(fn (UpJurusanConsignment $consignment) => $consignment->received_quantity > $consignment->sold_quantity)
                 ->map(fn (UpJurusanConsignment $consignment) => [
+                    'key' => "consignment:{$consignment->id}",
                     'id' => $consignment->id,
+                    'variant_id' => null,
                     'source' => 'consignment',
                     'seller_name' => $consignment->seller->name,
                     'product_name' => $consignment->displayName(),
                     'price' => $consignment->unitPrice(),
                     'available_quantity' => $consignment->received_quantity - $consignment->sold_quantity,
                 ])
-                ->concat($upProducts->map(fn (Product $product) => [
-                    'id' => $product->id,
-                    'source' => 'product',
-                    'seller_name' => $product->upJurusan->name,
-                    'product_name' => $product->name,
-                    'price' => $product->price,
-                    'available_quantity' => $product->stock,
-                ]))
+                ->concat($upProducts->flatMap(fn (Product $product) => $this->posProductEntries($product)))
                 ->values()
                 ->all(),
             'daily_report' => [
@@ -436,6 +432,7 @@ class PicketUpJurusanConsignmentController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.id' => ['required', 'integer', 'min:1'],
             'items.*.source' => ['required', 'string', 'in:consignment,product'],
+            'items.*.variant_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
         ]);
 
@@ -459,7 +456,8 @@ class PicketUpJurusanConsignmentController extends Controller
                             ->firstOrFail();
 
                         $this->authorizeProductPicket($picket, $product);
-                        $totalAmount += $this->recordProductSale($picket, $product, (int) $item['quantity'], $sale);
+                        $variant = ProductVariantSelection::resolve($product, $item['variant_id'] ?? null, 'items', lock: true);
+                        $totalAmount += $this->recordProductSale($picket, $product, $variant, (int) $item['quantity'], $sale);
                         $totalQuantity += (int) $item['quantity'];
 
                         continue;
@@ -803,7 +801,7 @@ class PicketUpJurusanConsignmentController extends Controller
         return $money['gross_amount'];
     }
 
-    private function recordProductSale(User $picket, Product $product, int $quantity, ?UpJurusanPosSale $sale = null): int
+    private function recordProductSale(User $picket, Product $product, ?ProductVariant $variant, int $quantity, ?UpJurusanPosSale $sale = null): int
     {
         // Produk pre-order tidak punya stok fisik siap jual; POS hanya untuk ready stock.
         if ($product->isPreOrder()) {
@@ -812,23 +810,31 @@ class PicketUpJurusanConsignmentController extends Controller
             ]);
         }
 
-        if ($quantity > $product->stock) {
+        if ($quantity > $product->sellableStock($variant)) {
             throw ValidationException::withMessages([
                 'quantity' => 'Jumlah keluar tidak boleh melebihi stok produk tersedia.',
             ]);
         }
 
-        $money = MoneyCalculationService::upOwnedProductSaleSplit((int) $product->price, $quantity);
+        $money = MoneyCalculationService::upOwnedProductSaleSplit($product->unitPrice($variant), $quantity);
 
-        $product->update([
-            'stock' => $product->stock - $quantity,
-        ]);
+        if ($variant !== null) {
+            $variant->update([
+                'stock' => $variant->stock - $quantity,
+            ]);
+            $product->syncFromVariants();
+        } else {
+            $product->update([
+                'stock' => $product->stock - $quantity,
+            ]);
+        }
 
-        $product->dispatchLowStockNotificationIfReached();
+        $product->dispatchLowStockNotificationIfReached($variant);
 
         UpJurusanStockMovement::query()->create([
             'up_jurusan_consignment_id' => null,
             'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
             'up_jurusan_pos_sale_id' => $sale?->id,
             'user_id' => $picket->id,
             'type' => 'out',
@@ -838,6 +844,45 @@ class PicketUpJurusanConsignmentController extends Controller
         ]);
 
         return $money['gross_amount'];
+    }
+
+    /**
+     * POS entries for one UP-owned product: one per in-stock variant, or the
+     * product itself when it has no variants.
+     *
+     * @return array<int, array{key: string, id: int, variant_id: int|null, source: string, seller_name: string, product_name: string, price: int, available_quantity: int}>
+     */
+    private function posProductEntries(Product $product): array
+    {
+        $sellerName = $product->upJurusan->name ?? '-';
+
+        if ($product->variants->isEmpty()) {
+            return [[
+                'key' => "product:{$product->id}",
+                'id' => $product->id,
+                'variant_id' => null,
+                'source' => 'product',
+                'seller_name' => $sellerName,
+                'product_name' => $product->name,
+                'price' => $product->price,
+                'available_quantity' => $product->stock,
+            ]];
+        }
+
+        return $product->variants
+            ->filter(fn (ProductVariant $variant): bool => $variant->stock > 0)
+            ->map(fn (ProductVariant $variant): array => [
+                'key' => "product:{$product->id}:{$variant->id}",
+                'id' => $product->id,
+                'variant_id' => $variant->id,
+                'source' => 'product',
+                'seller_name' => $sellerName,
+                'product_name' => "{$product->name} · {$variant->name}",
+                'price' => $variant->price,
+                'available_quantity' => $variant->stock,
+            ])
+            ->values()
+            ->all();
     }
 
     private function posSaleCode(): string

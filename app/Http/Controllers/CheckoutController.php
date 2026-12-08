@@ -530,6 +530,7 @@ class CheckoutController extends Controller
                 UpJurusanStockMovement::query()->create([
                     'up_jurusan_consignment_id' => null,
                     'product_id' => $product->id,
+                    'product_variant_id' => $variant?->id,
                     'order_id' => $order->id,
                     'user_id' => $actor->id,
                     'type' => 'out',

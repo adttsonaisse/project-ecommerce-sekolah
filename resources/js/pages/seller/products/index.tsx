@@ -14,6 +14,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { VariantStockChips } from '@/components/product/variant-stock-chips';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -721,29 +722,12 @@ function ProductCard({
                 </span>
             </Link>
 
-            {product.variants.length > 0 && (
-                <ul
-                    aria-label={`Stok per ${(product.variant_label ?? 'varian').toLowerCase()}`}
-                    className="flex flex-wrap gap-1 px-2"
-                >
-                    {product.variants.map((variant) => (
-                        <li
-                            key={variant.id}
-                            className={cn(
-                                'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
-                                variant.stock === 0 && !product.is_pre_order
-                                    ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                    : 'bg-canvas text-subtle',
-                            )}
-                        >
-                            <span className="font-bold text-ink">
-                                {variant.name}
-                            </span>
-                            {!product.is_pre_order && ` · ${variant.stock}`}
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <VariantStockChips
+                label={product.variant_label}
+                variants={product.variants}
+                showStock={!product.is_pre_order}
+                className="px-2"
+            />
 
             <div className="flex items-center gap-2 pb-1 pl-2">
                 <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold text-ink tabular-nums">

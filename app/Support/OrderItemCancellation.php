@@ -380,9 +380,12 @@ class OrderItemCancellation
         }
 
         if ($product->seller_id === null && $product->up_jurusan_id !== null) {
+            // One order can hold several variants of the same UP product, so
+            // only this line's variant is reversed.
             $outMovements = UpJurusanStockMovement::query()
                 ->where('order_id', $item->order_id)
                 ->where('product_id', $product->id)
+                ->where('product_variant_id', $item->product_variant_id)
                 ->where('type', 'out')
                 ->whereNull('reverses_movement_id')
                 ->lockForUpdate()
@@ -398,6 +401,7 @@ class OrderItemCancellation
                 UpJurusanStockMovement::query()->create([
                     'up_jurusan_consignment_id' => null,
                     'product_id' => $product->id,
+                    'product_variant_id' => $movement->product_variant_id,
                     'order_id' => $item->order_id,
                     'user_id' => $actor->id,
                     'type' => 'in',

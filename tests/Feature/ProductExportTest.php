@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
@@ -228,6 +229,8 @@ test('admin jurusan exports only direct products of their own up jurusan', funct
             'status',
             'slug',
             'dibuat_pada',
+            'opsi_varian',
+            'varian',
         ])
         ->and($rows[1][0])->toBe($ownUpProduct->name);
 
@@ -366,4 +369,29 @@ test('product export neutralizes excel formula injection prefixes', function () 
         ->and($sheet->getCell('A2')->getValue())->toBe("'=SUM(A1:A2)")
         ->and($sheet->getCell('F2')->getDataType())->toBe(DataType::TYPE_STRING)
         ->and($sheet->getCell('F2')->getValue())->toBe("'+cmd|' /C calc'!A0");
+});
+
+test('admin jurusan export writes one row per variant in the import shape', function () {
+    $category = Category::factory()->create(['name' => 'Seragam', 'slug' => 'seragam']);
+    $adminJurusan = User::factory()->create(['role' => UserRole::AdminJurusan]);
+    $up = UpJurusan::factory()->create(['admin_jurusan_id' => $adminJurusan->id]);
+    $product = Product::factory()->create([
+        'seller_id' => null,
+        'up_jurusan_id' => $up->id,
+        'category_id' => $category->id,
+        'name' => 'Kaos Jurusan',
+        'sales_method' => ProductSalesMethod::UpJurusan,
+        'variant_label' => 'Ukuran',
+    ]);
+    ProductVariant::factory()->for($product)->create(['name' => 'S', 'price' => 75000, 'stock' => 10, 'position' => 0]);
+    ProductVariant::factory()->for($product)->create(['name' => 'M', 'price' => 80000, 'stock' => 8, 'position' => 1]);
+    $product->syncFromVariants();
+
+    $rows = parseExportedProductSpreadsheet(
+        $this->actingAs($adminJurusan)->get(route('admin-jurusan.up-jurusan.products.export', $up)),
+    )->getActiveSheet()->toArray(null, false, false, false);
+
+    expect($rows)->toHaveCount(3)
+        ->and([$rows[1][0], $rows[1][2], $rows[1][4], $rows[1][9], $rows[1][10]])->toBe(['Kaos Jurusan', 75000, 10, 'Ukuran', 'S'])
+        ->and([$rows[2][0], $rows[2][2], $rows[2][4], $rows[2][9], $rows[2][10]])->toBe(['Kaos Jurusan', 80000, 8, 'Ukuran', 'M']);
 });

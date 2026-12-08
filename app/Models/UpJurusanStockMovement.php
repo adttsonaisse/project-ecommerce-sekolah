@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $up_jurusan_consignment_id
  * @property int|null $up_jurusan_id
  * @property int|null $product_id
+ * @property int|null $product_variant_id
  * @property int|null $up_jurusan_pos_sale_id
  * @property int|null $order_id
  * @property int $user_id
@@ -28,10 +29,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property UpJurusanConsignment|null $consignment
  * @property UpJurusan|null $upJurusan
  * @property Product|null $product
+ * @property ProductVariant|null $variant
  * @property UpJurusanPosSale|null $posSale
  * @property User $user
  */
-#[Fillable(['up_jurusan_consignment_id', 'up_jurusan_id', 'product_id', 'up_jurusan_pos_sale_id', 'order_id', 'user_id', 'type', 'source', 'quantity', 'unit_price', 'gross_amount', 'commission_amount', 'seller_amount', 'note', 'reverses_movement_id'])]
+#[Fillable(['up_jurusan_consignment_id', 'up_jurusan_id', 'product_id', 'product_variant_id', 'up_jurusan_pos_sale_id', 'order_id', 'user_id', 'type', 'source', 'quantity', 'unit_price', 'gross_amount', 'commission_amount', 'seller_amount', 'note', 'reverses_movement_id'])]
 class UpJurusanStockMovement extends Model
 {
     /**
@@ -71,6 +73,29 @@ class UpJurusanStockMovement extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductVariant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /**
+     * Name of what moved, with the variant for both UP-owned products and
+     * consigned items, e.g. "Hoodie SMK · M".
+     */
+    public function displayName(): string
+    {
+        if ($this->up_jurusan_consignment_id !== null) {
+            return $this->consignment?->displayName() ?? '-';
+        }
+
+        $name = $this->product->name ?? '-';
+
+        return $this->variant === null ? $name : "{$name} · {$this->variant->name}";
     }
 
     /**

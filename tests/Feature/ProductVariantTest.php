@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\OrderItemCancellation;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -629,4 +630,108 @@ test('inventory counts a product as low stock when one of its variants runs low'
             ->where('restock.0.variant_name', 'S')
             ->where('restock.0.stock', 2)
             ->where('restock.0.suggested', 8));
+});
+
+/**
+ * @return array{0: Product, 1: array<string, ProductVariant>, 2: UpJurusan}
+ */
+function upOwnedVariantProduct(): array
+{
+    $up = UpJurusan::factory()->create();
+    [$product, $variants] = variantProduct(['S' => [70000, 3], 'M' => [75000, 5]], [
+        'name' => 'Kaos UP',
+        'seller_id' => null,
+        'up_jurusan_id' => $up->id,
+        'sales_method' => ProductSalesMethod::UpJurusan,
+    ]);
+
+    return [$product, $variants, $up];
+}
+
+test('pos lists each variant of a UP-owned product and sells it from that variant', function () {
+    [$product, $variants, $up] = upOwnedVariantProduct();
+    $picket = User::factory()->create(['role' => UserRole::PicketOfficer, 'up_jurusan_id' => $up->id]);
+
+    $this->actingAs($picket)
+        ->get(route('picket.pos'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('pos_products', 2)
+            ->where('pos_products.0.key', "product:{$product->id}:{$variants['S']->id}")
+            ->where('pos_products.0.product_name', 'Kaos UP · S')
+            ->where('pos_products.1.variant_id', $variants['M']->id)
+            ->where('pos_products.1.price', 75000)
+            ->where('pos_products.1.available_quantity', 5));
+
+    $this->post(route('picket.up-jurusan.sales.store'), [
+        'items' => [
+            ['id' => $product->id, 'source' => 'product', 'variant_id' => $variants['M']->id, 'quantity' => 2],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    expect($variants['M']->fresh()->stock)->toBe(3)
+        ->and($variants['S']->fresh()->stock)->toBe(3)
+        ->and($product->fresh()->stock)->toBe(6);
+
+    $movement = UpJurusanStockMovement::query()->sole();
+
+    expect($movement->product_variant_id)->toBe($variants['M']->id)
+        ->and($movement->unit_price)->toBe(75000)
+        ->and($movement->gross_amount)->toBe(150000)
+        ->and($movement->displayName())->toBe('Kaos UP · M');
+
+    $this->get(route('picket.pos.receipt', $movement->up_jurusan_pos_sale_id))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sale.items.0.product_name', 'Kaos UP · M'));
+});
+
+test('pos rejects a UP-owned variant sale without a variant or above that variant stock', function () {
+    [$product, $variants, $up] = upOwnedVariantProduct();
+    $picket = User::factory()->create(['role' => UserRole::PicketOfficer, 'up_jurusan_id' => $up->id]);
+
+    $this->actingAs($picket)
+        ->post(route('picket.up-jurusan.sales.store'), [
+            'items' => [['id' => $product->id, 'source' => 'product', 'quantity' => 1]],
+        ])
+        ->assertSessionHasErrors('items');
+
+    $this->post(route('picket.up-jurusan.sales.store'), [
+        'items' => [
+            ['id' => $product->id, 'source' => 'product', 'variant_id' => $variants['S']->id, 'quantity' => 4],
+        ],
+    ])->assertSessionHasErrors('quantity');
+
+    expect($variants['S']->fresh()->stock)->toBe(3)
+        ->and(UpJurusanStockMovement::query()->exists())->toBeFalse();
+});
+
+test('cancelling one variant of a UP-owned product reverses only that variant', function () {
+    $buyer = variantBuyer();
+    [$product, $variants] = upOwnedVariantProduct();
+
+    foreach (['S' => 2, 'M' => 1] as $name => $quantity) {
+        CartItem::query()->create([
+            'user_id' => $buyer->id,
+            'product_id' => $product->id,
+            'product_variant_id' => $variants[$name]->id,
+            'quantity' => $quantity,
+        ]);
+    }
+
+    $this->actingAs($buyer)->post(route('checkout'))->assertSessionHasNoErrors();
+
+    expect($variants['S']->fresh()->stock)->toBe(1)
+        ->and($variants['M']->fresh()->stock)->toBe(4)
+        ->and(UpJurusanStockMovement::query()->where('type', 'out')->pluck('product_variant_id')->sort()->values()->all())
+        ->toBe([$variants['S']->id, $variants['M']->id]);
+
+    $smallItem = OrderItem::query()->where('product_variant_id', $variants['S']->id)->sole();
+    OrderItemCancellation::cancelItem($smallItem, $buyer, 'Salah ukuran', asBuyer: true);
+
+    $reverse = UpJurusanStockMovement::query()->where('type', 'in')->sole();
+
+    expect($reverse->product_variant_id)->toBe($variants['S']->id)
+        ->and($reverse->quantity)->toBe(2)
+        ->and($variants['S']->fresh()->stock)->toBe(3)
+        ->and($variants['M']->fresh()->stock)->toBe(4)
+        ->and($product->fresh()->stock)->toBe(7);
 });

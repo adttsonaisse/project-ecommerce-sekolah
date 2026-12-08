@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Database\Eloquent\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -72,19 +73,36 @@ class ProductExportService
             'status',
             'slug',
             'dibuat_pada',
+            'opsi_varian',
+            'varian',
         ];
 
-        $rows = array_values($products->map(fn (Product $product): array => [
-            $product->name,
-            $product->category->name,
-            $product->price,
-            $product->original_price,
-            $product->stock,
-            $product->description,
-            $product->status->label(),
-            $product->slug,
-            $product->created_at?->format('Y-m-d H:i') ?? '',
-        ])->all());
+        // One row per variant, in the same shape the import reads back.
+        $rows = array_values($products->flatMap(function (Product $product): array {
+            $base = fn (int $price, int $stock): array => [
+                $product->name,
+                $product->category->name,
+                $price,
+                $product->original_price,
+                $stock,
+                $product->description,
+                $product->status->label(),
+                $product->slug,
+                $product->created_at?->format('Y-m-d H:i') ?? '',
+            ];
+
+            if ($product->variants->isEmpty()) {
+                return [[...$base($product->price, $product->stock), '', '']];
+            }
+
+            return $product->variants
+                ->map(fn (ProductVariant $variant): array => [
+                    ...$base($variant->price, $variant->stock),
+                    $product->variant_label ?? 'Varian',
+                    $variant->name,
+                ])
+                ->all();
+        })->all());
 
         $this->writeSheet($spreadsheet, 'Produk UP Jurusan', $headers, $rows);
 

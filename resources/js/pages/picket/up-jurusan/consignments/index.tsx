@@ -32,7 +32,10 @@ import { safeInternalHref } from '@/lib/url';
 import { cn } from '@/lib/utils';
 
 type PosProduct = {
+    /** Unique per POS line: a UP product with variants has one line per variant. */
+    key: string;
     id: number;
+    variant_id: number | null;
     source: 'consignment' | 'product';
     seller_name: string;
     product_name: string;
@@ -93,9 +96,7 @@ export default function PicketUpJurusanConsignments({
         }
 
         if (filter === 'cart') {
-            base = base.filter((p) =>
-                cart.some((c) => c.id === p.id && c.source === p.source),
-            );
+            base = base.filter((p) => cart.some((c) => c.key === p.key));
         }
 
         const keyword = query.trim().toLowerCase();
@@ -123,22 +124,15 @@ export default function PicketUpJurusanConsignments({
             Math.min(quantity, product.available_quantity),
         );
         setCart((items) => {
-            const exists = items.some(
-                (item) =>
-                    item.id === product.id && item.source === product.source,
-            );
+            const exists = items.some((item) => item.key === product.key);
 
             if (nextQuantity === 0) {
-                return items.filter(
-                    (item) =>
-                        item.id !== product.id ||
-                        item.source !== product.source,
-                );
+                return items.filter((item) => item.key !== product.key);
             }
 
             if (exists) {
                 return items.map((item) =>
-                    item.id === product.id && item.source === product.source
+                    item.key === product.key
                         ? { ...item, quantity: nextQuantity }
                         : item,
                 );
@@ -149,9 +143,7 @@ export default function PicketUpJurusanConsignments({
     };
 
     const quantityFor = (product: PosProduct) =>
-        cart.find(
-            (item) => item.id === product.id && item.source === product.source,
-        )?.quantity ?? 0;
+        cart.find((item) => item.key === product.key)?.quantity ?? 0;
 
     return (
         <WorkspacePage className="pb-28 xl:pb-6">
@@ -331,7 +323,7 @@ export default function PicketUpJurusanConsignments({
 
                                 return (
                                     <article
-                                        key={`${product.source}:${product.id}`}
+                                        key={product.key}
                                         className={cn(
                                             'flex flex-col overflow-hidden rounded-[24px] bg-white transition-all duration-200',
                                             isInCart
@@ -577,7 +569,7 @@ function CartPanel({
                 ) : (
                     cart.map((item) => (
                         <div
-                            key={`${item.source}:${item.id}`}
+                            key={item.key}
                             className="rounded-[16px] bg-canvas p-3"
                         >
                             <div className="flex justify-between gap-3">
@@ -659,7 +651,7 @@ function CartPanel({
                 {({ processing, errors }) => (
                     <>
                         {cart.map((item, index) => (
-                            <div key={`${item.source}:${item.id}`}>
+                            <div key={item.key}>
                                 <input
                                     type="hidden"
                                     name={`items[${index}][id]`}
@@ -670,6 +662,13 @@ function CartPanel({
                                     name={`items[${index}][source]`}
                                     value={item.source}
                                 />
+                                {item.variant_id !== null && (
+                                    <input
+                                        type="hidden"
+                                        name={`items[${index}][variant_id]`}
+                                        value={item.variant_id}
+                                    />
+                                )}
                                 <input
                                     type="hidden"
                                     name={`items[${index}][quantity]`}

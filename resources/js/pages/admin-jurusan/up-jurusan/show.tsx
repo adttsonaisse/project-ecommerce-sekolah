@@ -17,6 +17,7 @@ import type { ChangeEvent } from 'react';
 import { UpJurusanRevenueChart } from '@/components/admin-jurusan/up-jurusan/revenue-chart';
 import { UpJurusanSummary } from '@/components/admin-jurusan/up-jurusan/summary';
 import InputError from '@/components/input-error';
+import { VariantStockChips } from '@/components/product/variant-stock-chips';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -75,6 +76,8 @@ type UpJurusan = {
         category_name: string;
         price: number;
         stock: number;
+        variant_label: string | null;
+        variants: { id: number; name: string; price: number; stock: number }[];
         status: { code: string; label: string };
     }[];
     revenue_chart: { day: string; revenue: number }[];
@@ -871,6 +874,14 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                 <p className="text-xs text-subtle">
                                                     Dikelola {up.name}
                                                 </p>
+                                                <VariantStockChips
+                                                    label={
+                                                        product.variant_label
+                                                    }
+                                                    variants={product.variants}
+                                                    surface="canvas"
+                                                    className="mt-1.5"
+                                                />
                                             </TableCell>
                                             <TableCell className="px-5 text-subtle">
                                                 {product.category_name}
@@ -890,6 +901,12 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                 />
                                             </TableCell>
                                             <TableCell className="px-5 text-right font-semibold text-ink tabular-nums">
+                                                {product.variants.length >
+                                                    0 && (
+                                                    <span className="mr-1 text-xs font-semibold text-subtle">
+                                                        mulai
+                                                    </span>
+                                                )}
                                                 {formatRupiah(product.price)}
                                             </TableCell>
                                             <TableCell className="px-5 text-right">
@@ -916,6 +933,12 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                 {product.category_name} /{' '}
                                                 {up.name}
                                             </p>
+                                            <VariantStockChips
+                                                label={product.variant_label}
+                                                variants={product.variants}
+                                                surface="canvas"
+                                                className="mt-1.5"
+                                            />
                                         </div>
                                         <WorkspaceStatusBadge
                                             status={product.status.code}
@@ -924,6 +947,8 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                     </div>
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="font-semibold text-ink tabular-nums">
+                                            {product.variants.length > 0 &&
+                                                'mulai '}
                                             {formatRupiah(product.price)}
                                         </span>
                                         <WorkspaceStatusBadge

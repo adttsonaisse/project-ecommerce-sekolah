@@ -329,3 +329,51 @@ test('authorization and listing ban guards protect product import endpoints', fu
     expect($otherProduct->fresh()->image)->toBeNull()
         ->and($otherProduct->fresh()->status)->toBe(ProductStatus::Draft);
 });
+
+test('admin jurusan imports a product with variants from one row per variant', function () {
+    $adminJurusan = User::factory()->create(['role' => UserRole::AdminJurusan]);
+    $upJurusan = UpJurusan::factory()->create(['admin_jurusan_id' => $adminJurusan->id]);
+    Category::factory()->create(['name' => 'Seragam', 'slug' => 'seragam']);
+
+    $workbook = createProductImportWorkbook('up-varian.xlsx', [
+        ['nama_produk', 'kategori', 'harga', 'harga_coret', 'stok', 'deskripsi', 'nama_file_foto', 'opsi_varian', 'varian'],
+        ['Kaos Jurusan', 'Seragam', 75000, 90000, 10, 'Kaos jurusan bahan cotton combed 30s.', 'kaos.jpg', 'Ukuran', 'S'],
+        ['Kaos Jurusan', '', 80000, '', 8, '', '', '', 'M'],
+        ['Kaos Jurusan', '', 85000, '', 'abc', '', '', '', 'L'],
+        ['kaos jurusan', '', 85000, '', 4, '', '', '', 'm'],
+        ['Topi Jurusan', 'Tidak Ada', 30000, '', 5, 'Topi jurusan bordir logo sekolah.', '', 'Warna', 'Hitam'],
+        ['Topi Jurusan', '', 30000, '', 5, '', '', '', 'Putih'],
+        ['Stiker Vinyl', 'Seragam', 10000, '', 50, 'Stiker vinyl anti air ukuran A3 plus potong.', '', '', ''],
+    ]);
+
+    $this->actingAs($adminJurusan)
+        ->post(route('admin-jurusan.up-jurusan.products.import.store', $upJurusan), ['file' => $workbook])
+        ->assertRedirect(route('admin-jurusan.up-jurusan.products.import.index', $upJurusan));
+
+    $kaos = Product::query()->where('name', 'Kaos Jurusan')->sole();
+
+    expect($kaos->variant_label)->toBe('Ukuran')
+        ->and($kaos->variants->map(fn ($v) => [$v->name, $v->price, $v->stock])->all())
+        ->toBe([['S', 75000, 10], ['M', 80000, 8]])
+        ->and($kaos->price)->toBe(75000)
+        ->and($kaos->original_price)->toBe(90000)
+        ->and($kaos->stock)->toBe(18)
+        ->and($kaos->seller_id)->toBeNull()
+        ->and($kaos->status)->toBe(ProductStatus::Draft)
+        ->and(Product::query()->where('name', 'Topi Jurusan')->exists())->toBeFalse()
+        ->and(Product::query()->where('name', 'Stiker Vinyl')->sole()->variants)->toHaveCount(0);
+
+    $errors = collect(session("up_jurusan_product_import_batch.{$upJurusan->id}.summary.errors"))
+        ->pluck('message', 'row');
+
+    expect($errors[4])->toContain('Stok varian')
+        ->and($errors[5])->toContain("Varian 'm' sudah ada")
+        ->and($errors[6])->toContain('Kategori')
+        ->and($errors[7])->toContain('baris pertama produk')
+        ->and(count($errors))->toBe(4);
+
+    $this->get(route('admin-jurusan.up-jurusan.products.import.index', $upJurusan))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('batchProducts', fn ($products) => collect($products)
+                ->firstWhere('name', 'Kaos Jurusan')['variants'][1]['name'] === 'M'));
+});

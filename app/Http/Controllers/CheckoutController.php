@@ -522,7 +522,7 @@ class CheckoutController extends Controller
                 'stock' => $product->stock - $quantity,
             ]);
 
-            $product->dispatchLowStockNotificationIfReached();
+            $product->dispatchLowStockNotificationIfReached($variant);
 
             if ($product->seller_id === null && $product->up_jurusan_id !== null) {
                 $money = MoneyCalculationService::upOwnedProductSaleSplit($product->unitPrice($variant), $quantity);

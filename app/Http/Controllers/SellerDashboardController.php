@@ -13,6 +13,7 @@ use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\ReportAggregationService;
 use App\Support\SellerDashboardInsights;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -85,8 +86,7 @@ class SellerDashboardController extends Controller
             ->whereRaw(Product::REAL_STOCK_EXPRESSION.' = 0')
             ->count();
         $lowStockProducts = (clone $stockQuery)
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' > 0')
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
+            ->lowStock()
             ->count();
 
         return [
@@ -325,13 +325,27 @@ class SellerDashboardController extends Controller
             ->withRealStock()
             ->where('seller_id', $seller->id)
             ->where('fulfillment_type', ProductFulfillmentType::ReadyStock)
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
+            ->where(fn (Builder $low) => $low->lowStock()->orWhereRaw(Product::REAL_STOCK_EXPRESSION.' = 0'))
             ->orderByRaw(Product::REAL_STOCK_EXPRESSION)
             ->orderBy('id')
+            ->with('variants:id,product_id,name,stock')
             ->limit(5)
             ->get()
             ->map(function (Product $product): array {
                 $realStock = (int) $product->getAttribute('real_stock');
+                $lowestVariant = $product->usesConsignmentStock()
+                    ? null
+                    : $product->variants->sortBy('stock')->first();
+
+                if ($lowestVariant !== null && $realStock > 0) {
+                    return [
+                        'product' => "{$product->name} · {$lowestVariant->name}",
+                        'sku' => '#'.$product->id,
+                        'stock' => (string) $lowestVariant->stock,
+                        'tone' => $lowestVariant->stock === 0 ? 'danger' : 'warning',
+                        'icon' => 'package',
+                    ];
+                }
 
                 return [
                     'product' => $product->name,

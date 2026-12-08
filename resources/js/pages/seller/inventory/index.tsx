@@ -77,6 +77,7 @@ type RestockItem = {
     name: string;
     stock: number;
     suggested: number;
+    variant_name: string | null;
     variant_label: string | null;
     variants: InventoryVariant[];
 };
@@ -474,6 +475,8 @@ export default function SellerInventoryIndex({
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-[13px] font-bold">
                                                 {item.name}
+                                                {item.variant_name &&
+                                                    ` · ${item.variant_name}`}
                                             </p>
                                             <p className="text-[11px] font-medium text-white/60">
                                                 Sisa {item.stock} · tambah{' '}

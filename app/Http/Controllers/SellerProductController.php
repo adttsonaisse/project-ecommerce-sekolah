@@ -187,9 +187,7 @@ class SellerProductController extends Controller
         if ($stock = $validated['stock'] ?? null) {
             match ($stock) {
                 'out' => $query->whereRaw(Product::REAL_STOCK_SQL.' = 0'),
-                'low' => $query
-                    ->whereRaw(Product::REAL_STOCK_SQL.' > 0')
-                    ->whereRaw(Product::REAL_STOCK_SQL.' <= ?', [Product::LOW_STOCK_THRESHOLD]),
+                'low' => $query->lowStock(Product::REAL_STOCK_SQL),
                 default => null,
             };
         }

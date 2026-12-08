@@ -7,6 +7,7 @@ use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Notification;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -556,4 +557,76 @@ test('a consigned variant can not be removed nor repriced while its consignment 
 
     expect($variants['M']->fresh()->price)->toBe(80000)
         ->and(ProductVariant::query()->count())->toBe(2);
+});
+
+test('admin moderation shows the variants of a pending product', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    [$product] = variantProduct(['S' => [140000, 6], 'M' => [145000, 2]], ['status' => ProductStatus::Pending]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.moderation.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/products/moderation')
+            ->where('products.data.0.id', $product->id)
+            ->where('products.data.0.variant_label', 'Ukuran')
+            ->where('products.data.0.price', 140000)
+            ->has('products.data.0.variants', 2)
+            ->where('products.data.0.variants.1.name', 'M')
+            ->where('products.data.0.variants.1.price', 145000)
+            ->where('products.data.0.variants.1.stock', 2));
+});
+
+test('checkout raises a low stock notification for the variant that ran low', function () {
+    $buyer = variantBuyer();
+    [$product, $variants] = variantProduct(['S' => [140000, 6], 'M' => [145000, 20]]);
+    CartItem::query()->create([
+        'user_id' => $buyer->id,
+        'product_id' => $product->id,
+        'product_variant_id' => $variants['S']->id,
+        'quantity' => 2,
+    ]);
+
+    $this->actingAs($buyer)->post(route('checkout'))->assertSessionHasNoErrors();
+
+    $notification = Notification::query()
+        ->where('user_id', $product->seller_id)
+        ->where('key', "seller-stock-low:{$product->id}:{$variants['S']->id}")
+        ->sole();
+
+    expect($notification->title)->toBe('Hoodie SMK · S stok menipis!')
+        ->and($notification->description)->toBe('Sisa stok hanya 4 unit')
+        ->and(Notification::query()->where('key', "seller-stock-low:{$product->id}")->exists())->toBeFalse();
+});
+
+test('checkout of a variant that still has plenty of stock raises no low stock notification', function () {
+    $buyer = variantBuyer();
+    [$product, $variants] = variantProduct(['S' => [140000, 2], 'M' => [145000, 20]]);
+    CartItem::query()->create([
+        'user_id' => $buyer->id,
+        'product_id' => $product->id,
+        'product_variant_id' => $variants['M']->id,
+        'quantity' => 1,
+    ]);
+
+    $this->actingAs($buyer)->post(route('checkout'))->assertSessionHasNoErrors();
+
+    expect(Notification::query()->where('key', 'like', "seller-stock-low:{$product->id}%")->exists())->toBeFalse();
+});
+
+test('inventory counts a product as low stock when one of its variants runs low', function () {
+    [$product, $variants] = variantProduct(['S' => [140000, 2], 'M' => [145000, 20]]);
+    Product::factory()->approved()->for($product->seller, 'seller')->create(['stock' => 50]);
+
+    $this->actingAs($product->seller)
+        ->get(route('seller.inventory.index', ['stock' => 'low']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('products.data', 1)
+            ->where('products.data.0.id', $product->id)
+            ->where('summary.low_stock', 1)
+            ->where('restock.0.id', $product->id)
+            ->where('restock.0.variant_name', 'S')
+            ->where('restock.0.stock', 2)
+            ->where('restock.0.suggested', 8));
 });

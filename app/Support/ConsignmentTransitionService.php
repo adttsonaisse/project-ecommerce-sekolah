@@ -297,7 +297,7 @@ class ConsignmentTransitionService
         $consignmentProduct = $current->product()->first();
 
         if ($consignmentProduct !== null) {
-            $consignmentProduct->dispatchLowStockNotificationIfReached();
+            $consignmentProduct->dispatchLowStockNotificationIfReached($current->variant()->first());
         }
 
         DomainEventService::record(

@@ -60,15 +60,42 @@ class Product extends Model
      * Single source of truth for low-stock detection: re-reads real stock
      * with the same expression the seller header uses, and fires
      * LowStockDetected once the threshold is reached. Safe to call after any
-     * stock-decreasing write.
+     * stock-decreasing write. Pass the variant that was sold so a product
+     * with variants is checked per variant: one size running out matters
+     * even while the product total is still high.
      */
-    public function dispatchLowStockNotificationIfReached(): void
+    public function dispatchLowStockNotificationIfReached(?ProductVariant $variant = null): void
     {
         if ($this->fulfillment_type !== ProductFulfillmentType::ReadyStock) {
             return;
         }
 
         if ($this->seller_id === null) {
+            return;
+        }
+
+        if ($variant !== null) {
+            $fresh = ProductVariant::query()->find($variant->id);
+
+            if ($fresh === null) {
+                return;
+            }
+
+            $variantStock = $fresh->availableStock($this);
+
+            if ($variantStock > self::LOW_STOCK_THRESHOLD) {
+                return;
+            }
+
+            LowStockDetected::dispatch(
+                productId: $this->id,
+                productName: $this->name,
+                realStock: $variantStock,
+                sellerId: $this->seller_id,
+                variantId: $fresh->id,
+                variantName: $fresh->name,
+            );
+
             return;
         }
 
@@ -357,6 +384,33 @@ class Product extends Model
                 '=',
                 'products.id',
             );
+    }
+
+    /**
+     * Products that need restocking but are not fully sold out: the real
+     * stock is at or below the threshold, or (for self-held stock) any one
+     * variant is. Pass REAL_STOCK_SQL when the query has no withRealStock join.
+     *
+     * @param  Builder<Product>  $query
+     * @param  literal-string  $stockExpression
+     * @return Builder<Product>
+     */
+    public function scopeLowStock(Builder $query, string $stockExpression = self::REAL_STOCK_EXPRESSION): Builder
+    {
+        return $query
+            ->whereRaw($stockExpression.' > 0')
+            ->where(function (Builder $low) use ($stockExpression): void {
+                $low->whereRaw($stockExpression.' <= ?', [self::LOW_STOCK_THRESHOLD])
+                    ->orWhere(function (Builder $variantLow): void {
+                        $variantLow->where('products.sales_method', '!=', ProductSalesMethod::UpJurusan->value)
+                            ->whereExists(function ($exists): void {
+                                $exists->select(DB::raw(1))
+                                    ->from('product_variants')
+                                    ->whereColumn('product_variants.product_id', 'products.id')
+                                    ->where('product_variants.stock', '<=', self::LOW_STOCK_THRESHOLD);
+                            });
+                    });
+            });
     }
 
     /**

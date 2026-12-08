@@ -23,6 +23,7 @@ class CreateLowStockNotification
                 'description' => $event->notificationDescription(),
                 'data' => [
                     'product_id' => $event->productId,
+                    'product_variant_id' => $event->variantId,
                     'real_stock' => $event->realStock,
                     'source' => 'low_stock_detected',
                 ],

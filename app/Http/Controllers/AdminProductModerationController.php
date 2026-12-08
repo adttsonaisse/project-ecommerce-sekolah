@@ -8,6 +8,7 @@ use App\Enums\SellerViolationType;
 use App\Events\ProductModerationDecided;
 use App\Http\Requests\Admin\RejectProductRequest;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Support\DomainEventService;
 use App\Support\SellerSanctionService;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,7 @@ class AdminProductModerationController extends Controller
         ]);
 
         $products = Product::query()
-            ->with(['category:id,name,slug', 'seller:id,name,email'])
+            ->with(['category:id,name,slug', 'seller:id,name,email', 'variants'])
             ->where('status', ProductStatus::Pending)
             ->where('sales_method', ProductSalesMethod::SelfManaged)
             ->whereNotNull('seller_id')
@@ -41,6 +42,11 @@ class AdminProductModerationController extends Controller
                 'description' => $product->description,
                 'price' => $product->price,
                 'stock' => $product->stock,
+                'variant_label' => $product->variant_label,
+                'variants' => $product->variants
+                    ->map(fn (ProductVariant $variant): array => $variant->payload($product))
+                    ->values()
+                    ->all(),
                 'submitted_at' => $product->created_at?->diffForHumans() ?? '-',
                 'seller' => [
                     'id' => $product->seller->id,

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,9 +49,7 @@ class SellerInventoryController extends Controller
         if ($stock = $validated['stock'] ?? null) {
             match ($stock) {
                 'out' => $query->whereRaw(Product::REAL_STOCK_EXPRESSION.' = 0'),
-                'low' => $query
-                    ->whereRaw(Product::REAL_STOCK_EXPRESSION.' > 0')
-                    ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD]),
+                'low' => $query->lowStock(),
                 default => null,
             };
         }
@@ -63,8 +62,7 @@ class SellerInventoryController extends Controller
         $lowStockCount = Product::query()
             ->withRealStock()
             ->where('seller_id', $seller->id)
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' > 0')
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
+            ->lowStock()
             ->count();
         $outOfStockCount = Product::query()
             ->withRealStock()
@@ -76,7 +74,7 @@ class SellerInventoryController extends Controller
             ->withRealStock()
             ->where('seller_id', $seller->id)
             ->where('sales_method', '!=', ProductSalesMethod::UpJurusan)
-            ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
+            ->where(fn (Builder $low) => $low->lowStock()->orWhereRaw(Product::REAL_STOCK_EXPRESSION.' = 0'))
             ->orderByRaw(Product::REAL_STOCK_EXPRESSION.' asc')
             ->with('variants')
             ->limit(4)
@@ -128,10 +126,26 @@ class SellerInventoryController extends Controller
             'restock' => $restockProducts->map(function (Product $product) use ($soldPerDay): array {
                 $realStock = (int) $product->getAttribute('real_stock');
                 $weekly = (int) ceil(($soldPerDay[$product->id] ?? 0) * 7);
+                // A variant product is restocked one variant at a time, so the
+                // suggestion follows the variant that runs out first.
+                $lowestVariant = $product->variants->sortBy('stock')->first();
+
+                if ($lowestVariant !== null) {
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'variant_name' => $lowestVariant->name,
+                        'stock' => $lowestVariant->stock,
+                        'suggested' => max(Product::LOW_STOCK_THRESHOLD * 2 - $lowestVariant->stock, 1),
+                        'variant_label' => $product->variant_label,
+                        'variants' => $this->variantRows($product),
+                    ];
+                }
 
                 return [
                     'id' => $product->id,
                     'name' => $product->name,
+                    'variant_name' => null,
                     'stock' => $realStock,
                     'suggested' => max(Product::LOW_STOCK_THRESHOLD * 2 - $realStock, $weekly - $realStock, 1),
                     'variant_label' => $product->variant_label,

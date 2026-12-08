@@ -31,6 +31,14 @@ import {
     reject as rejectProduct,
 } from '@/routes/admin/products/moderation';
 
+type ModerationVariant = {
+    id: number;
+    name: string;
+    sku: string | null;
+    price: number;
+    stock: number;
+};
+
 type PendingProduct = {
     id: number;
     name: string;
@@ -38,6 +46,8 @@ type PendingProduct = {
     description: string;
     price: number;
     stock: number;
+    variant_label: string | null;
+    variants: ModerationVariant[];
     submitted_at: string;
     seller: {
         id: number;
@@ -115,6 +125,11 @@ export default function AdminProductModeration({
 
                                     <div className="shrink-0 sm:text-right">
                                         <p className="font-heading text-lg font-extrabold text-ink tabular-nums">
+                                            {product.variants.length > 0 && (
+                                                <span className="mr-1 text-xs font-semibold text-subtle">
+                                                    mulai
+                                                </span>
+                                            )}
                                             {formatRupiah(product.price)}
                                         </p>
                                         <p className="text-xs font-medium text-subtle tabular-nums">
@@ -127,6 +142,13 @@ export default function AdminProductModeration({
                                     <p className="text-sm leading-6 text-ink/85">
                                         {product.description}
                                     </p>
+
+                                    {product.variants.length > 0 && (
+                                        <ModerationVariantTable
+                                            label={product.variant_label}
+                                            variants={product.variants}
+                                        />
+                                    )}
 
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[16px] bg-canvas px-3.5 py-2.5 text-xs text-subtle">
                                         <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
@@ -295,3 +317,64 @@ AdminProductModeration.layout = {
         },
     ],
 };
+
+function ModerationVariantTable({
+    label,
+    variants,
+}: {
+    label: string | null;
+    variants: ModerationVariant[];
+}) {
+    return (
+        <div className="overflow-hidden rounded-[16px] border border-line/70">
+            <p className="bg-canvas px-3.5 py-2 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+                {label ?? 'Varian'} · {variants.length} varian
+            </p>
+            <table className="w-full text-left text-sm">
+                <thead className="text-xs text-subtle">
+                    <tr className="border-t border-line/60">
+                        <th scope="col" className="px-3.5 py-2 font-semibold">
+                            Nama
+                        </th>
+                        <th scope="col" className="px-3.5 py-2 font-semibold">
+                            SKU
+                        </th>
+                        <th
+                            scope="col"
+                            className="px-3.5 py-2 text-right font-semibold"
+                        >
+                            Harga
+                        </th>
+                        <th
+                            scope="col"
+                            className="px-3.5 py-2 text-right font-semibold"
+                        >
+                            Stok
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {variants.map((variant) => (
+                        <tr
+                            key={variant.id}
+                            className="border-t border-line/60 text-ink"
+                        >
+                            <td className="px-3.5 py-2 font-semibold">
+                                {variant.name}
+                            </td>
+                            <td className="px-3.5 py-2 text-subtle">
+                                {variant.sku ?? '-'}
+                            </td>
+                            <td className="px-3.5 py-2 text-right tabular-nums">
+                                {formatRupiah(variant.price)}
+                            </td>
+                            <td className="px-3.5 py-2 text-right tabular-nums">
+                                {variant.stock}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}

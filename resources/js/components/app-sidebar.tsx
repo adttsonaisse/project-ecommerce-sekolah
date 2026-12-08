@@ -47,6 +47,7 @@ import { dashboard as sellerDashboard } from '@/routes/seller';
 import { index as sellerInventoryIndex } from '@/routes/seller/inventory';
 import { index as sellerOrdersIndex } from '@/routes/seller/orders';
 import { index as sellerProductsIndex } from '@/routes/seller/products';
+import { index as sellerReportsIndex } from '@/routes/seller/reports';
 import { enter as enterShoppingMode } from '@/routes/shopping-mode';
 import type { NavItem } from '@/types';
 
@@ -373,6 +374,12 @@ function getMainNavItems(
                 title: 'Titip Barang',
                 href: '/seller/consignments',
                 icon: ClipboardList,
+            },
+            {
+                group: 'Pelaporan',
+                title: 'Laporan',
+                href: sellerReportsIndex(),
+                icon: FileText,
             },
         ];
     }

@@ -38,6 +38,7 @@ use App\Http\Controllers\SellerInventoryController;
 use App\Http\Controllers\SellerOrderController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerProductImportController;
+use App\Http\Controllers\SellerReportController;
 use App\Http\Controllers\ShoppingModeController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -212,6 +213,8 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::post('orders/{orderItem}/cancel', [SellerOrderController::class, 'cancel'])->name('orders.cancel');
 
         Route::get('consignments', [SellerConsignmentController::class, 'index'])->name('consignments.index');
+
+        Route::get('reports', [SellerReportController::class, 'index'])->name('reports.index');
     });
 
 Route::middleware(['auth', EnsureUserIsAdminJurusan::class])

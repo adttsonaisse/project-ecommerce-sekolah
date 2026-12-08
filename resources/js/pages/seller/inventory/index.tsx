@@ -40,6 +40,7 @@ import {
     index as inventoryIndex,
     update as inventoryUpdate,
 } from '@/routes/seller/inventory';
+import { update as inventoryVariantUpdate } from '@/routes/seller/inventory/variants';
 import { create as sellerProductsCreate } from '@/routes/seller/products';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
@@ -58,6 +59,17 @@ type InventoryProduct = {
     is_consigned: boolean;
     price: number;
     sold_per_day: number;
+    variant_label: string | null;
+    variants: InventoryVariant[];
+};
+
+type InventoryVariant = {
+    id: number;
+    name: string;
+    sku: string | null;
+    stock: number;
+    is_low_stock: boolean;
+    is_out_of_stock: boolean;
 };
 
 type RestockItem = {
@@ -65,6 +77,8 @@ type RestockItem = {
     name: string;
     stock: number;
     suggested: number;
+    variant_label: string | null;
+    variants: InventoryVariant[];
 };
 
 type Movement = {
@@ -160,6 +174,7 @@ export default function SellerInventoryIndex({
     const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
     const searchRef = useRef<HTMLInputElement>(null);
     const [selected, setSelected] = useState<InventoryProduct | null>(null);
+    const [variantId, setVariantId] = useState<number | null>(null);
     const [stock, setStock] = useState('0');
     const [stockError, setStockError] = useState<string>();
     const [processing, setProcessing] = useState(false);
@@ -193,6 +208,8 @@ export default function SellerInventoryIndex({
         id: number;
         name: string;
         stock: number;
+        variant_label?: string | null;
+        variants?: InventoryVariant[];
     }) => {
         const match = products.data.find((item) => item.id === product.id);
 
@@ -208,9 +225,23 @@ export default function SellerInventoryIndex({
                 is_consigned: false,
                 price: 0,
                 sold_per_day: 0,
+                variant_label: product.variant_label ?? null,
+                variants: product.variants ?? [],
             },
         );
-        setStock(String(product.stock));
+        // Variant products are restocked one variant at a time, starting
+        // with the variant that runs out first.
+        const firstVariant = (match?.variants ?? product.variants ?? [])
+            .slice()
+            .sort((a, b) => a.stock - b.stock)[0];
+        setVariantId(firstVariant?.id ?? null);
+        setStock(String(firstVariant?.stock ?? product.stock));
+        setStockError(undefined);
+    };
+
+    const chooseVariant = (variant: InventoryVariant) => {
+        setVariantId(variant.id);
+        setStock(String(variant.stock));
         setStockError(undefined);
     };
 
@@ -222,7 +253,9 @@ export default function SellerInventoryIndex({
         }
 
         router.patch(
-            inventoryUpdate(selected.id),
+            variantId === null
+                ? inventoryUpdate(selected.id)
+                : inventoryVariantUpdate([selected.id, variantId]),
             { stock },
             {
                 preserveScroll: true,
@@ -555,8 +588,55 @@ export default function SellerInventoryIndex({
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={updateStock} className="space-y-4">
+                        {selected && selected.variants.length > 0 && (
+                            <fieldset className="grid gap-2">
+                                <legend className="mb-2 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+                                    {selected.variant_label ?? 'Varian'}
+                                </legend>
+                                <div className="flex flex-wrap gap-2">
+                                    {selected.variants.map((variant) => {
+                                        const active = variant.id === variantId;
+
+                                        return (
+                                            <button
+                                                key={variant.id}
+                                                type="button"
+                                                aria-pressed={active}
+                                                onClick={() =>
+                                                    chooseVariant(variant)
+                                                }
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                                    active
+                                                        ? 'bg-brand-soft font-bold text-brand-strong ring-[1.5px] ring-brand'
+                                                        : 'bg-white font-semibold text-ink',
+                                                )}
+                                            >
+                                                {variant.name}
+                                                <span
+                                                    className={cn(
+                                                        'text-[11px] tabular-nums',
+                                                        variant.is_out_of_stock
+                                                            ? 'text-danger'
+                                                            : variant.is_low_stock
+                                                              ? 'text-[#B45309]'
+                                                              : 'text-subtle',
+                                                    )}
+                                                >
+                                                    {variant.stock}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
+                        )}
                         <div className="grid gap-2">
-                            <Label htmlFor="stock">Jumlah stok</Label>
+                            <Label htmlFor="stock">
+                                {variantId === null
+                                    ? 'Jumlah stok'
+                                    : `Stok ${selected?.variants.find((variant) => variant.id === variantId)?.name ?? ''}`}
+                            </Label>
                             <Input
                                 id="stock"
                                 type="number"
@@ -695,6 +775,31 @@ function StockRow({
                     {product.status.code !== 'approved' &&
                         ` · ${product.status.label}`}
                 </p>
+                {product.variants.length > 0 && (
+                    <ul
+                        aria-label={`Stok per ${(product.variant_label ?? 'varian').toLowerCase()}`}
+                        className="mt-1.5 flex flex-wrap gap-1"
+                    >
+                        {product.variants.map((variant) => (
+                            <li
+                                key={variant.id}
+                                className={cn(
+                                    'rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                                    variant.is_out_of_stock
+                                        ? 'text-danger'
+                                        : variant.is_low_stock
+                                          ? 'text-[#B45309]'
+                                          : 'text-subtle',
+                                )}
+                            >
+                                <span className="font-bold text-ink">
+                                    {variant.name}
+                                </span>{' '}
+                                · {variant.stock}
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
 
             <div className="md:w-[200px]">

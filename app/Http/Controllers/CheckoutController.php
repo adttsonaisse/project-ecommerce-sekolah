@@ -80,6 +80,7 @@ class CheckoutController extends Controller
                         'is_valid' => $invalidReasons === [],
                         'invalid_reasons' => $invalidReasons,
                         'variant' => ProductVariantSelection::linePayload($cartItem->product, $cartItem->variant),
+                        'needs_variant' => ProductVariantSelection::invalidReasons($cartItem->product, $cartItem->variant) !== [],
                         'product' => $this->productPayload($cartItem->product, $cartItem->variant),
                     ];
                 })
@@ -345,7 +346,7 @@ class CheckoutController extends Controller
     }
 
     /**
-     * @return array{id: int, source: 'buy_now', quantity: int, subtotal: int, is_valid: bool, invalid_reasons: list<string>, variant: array{id: int, name: string, label: string|null}|null, product: array<string, mixed>}
+     * @return array{id: int, source: 'buy_now', quantity: int, subtotal: int, is_valid: bool, invalid_reasons: list<string>, variant: array{id: int, name: string, label: string|null}|null, needs_variant: bool, product: array<string, mixed>}
      */
     private function buyNowItemPayload(Request $request): array
     {
@@ -385,6 +386,7 @@ class CheckoutController extends Controller
             'is_valid' => $invalidReasons === [],
             'invalid_reasons' => $invalidReasons,
             'variant' => ProductVariantSelection::linePayload($product, $variant),
+            'needs_variant' => ProductVariantSelection::invalidReasons($product, $variant) !== [],
             'product' => $this->productPayload($product, $variant),
         ];
     }

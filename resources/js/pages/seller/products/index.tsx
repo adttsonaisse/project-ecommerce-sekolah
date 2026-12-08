@@ -70,6 +70,8 @@ type SellerProduct = {
     pre_order_estimate_days: number | null;
     pre_order_deadline: string | null;
     pre_order_min_quantity: number | null;
+    variant_label: string | null;
+    variants: { id: number; name: string; price: number; stock: number }[];
     status: { code: ProductStatus; label: string };
 };
 
@@ -719,8 +721,37 @@ function ProductCard({
                 </span>
             </Link>
 
+            {product.variants.length > 0 && (
+                <ul
+                    aria-label={`Stok per ${(product.variant_label ?? 'varian').toLowerCase()}`}
+                    className="flex flex-wrap gap-1 px-2"
+                >
+                    {product.variants.map((variant) => (
+                        <li
+                            key={variant.id}
+                            className={cn(
+                                'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                                variant.stock === 0 && !product.is_pre_order
+                                    ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                    : 'bg-canvas text-subtle',
+                            )}
+                        >
+                            <span className="font-bold text-ink">
+                                {variant.name}
+                            </span>
+                            {!product.is_pre_order && ` · ${variant.stock}`}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
             <div className="flex items-center gap-2 pb-1 pl-2">
                 <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold text-ink tabular-nums">
+                    {product.variants.length > 0 && (
+                        <span className="mr-1 text-xs font-semibold text-subtle">
+                            mulai
+                        </span>
+                    )}
                     {formatRupiah(product.price)}
                 </span>
                 <span className="shrink-0 rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold text-ink">

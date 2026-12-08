@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
 import InputError from '@/components/input-error';
+import { VariantTag } from '@/components/product/variant-tag';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -65,6 +66,8 @@ type CartItem = {
     subtotal: number;
     is_valid?: boolean;
     invalid_reasons?: string[];
+    variant: { id: number; name: string; label: string | null } | null;
+    needs_variant: boolean;
     product: CartItemProduct;
 };
 
@@ -159,7 +162,9 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
     const hasInvalidPreOrder = selectedItems.some(
         (item) => preOrderIssue(item) !== null,
     );
-    const hasBlockingIssue = hasInvalidStock || hasInvalidPreOrder;
+    const hasMissingVariant = selectedItems.some((item) => item.needs_variant);
+    const hasBlockingIssue =
+        hasInvalidStock || hasInvalidPreOrder || hasMissingVariant;
     const canCheckout = selectedIds.length > 0 && !hasBlockingIssue;
     const checkoutHref = checkoutConfirm({ query: { items: selectedIds } });
 
@@ -364,6 +369,20 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                             {item.product.name}
                                                         </Link>
                                                         <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                            {item.variant && (
+                                                                <VariantTag
+                                                                    name={
+                                                                        item
+                                                                            .variant
+                                                                            .name
+                                                                    }
+                                                                    label={
+                                                                        item
+                                                                            .variant
+                                                                            .label
+                                                                    }
+                                                                />
+                                                            )}
                                                             <span className="text-xs font-medium text-subtle tabular-nums">
                                                                 {formatRupiah(
                                                                     item.product
@@ -430,13 +449,19 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                     </p>
                                                 </div>
 
-                                                {(stockIssue || poIssue) && (
+                                                {(stockIssue ||
+                                                    poIssue ||
+                                                    item.needs_variant) && (
                                                     <p className="rounded-[12px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
-                                                        {poIssue ??
-                                                            (item.product
-                                                                .stock <= 0
-                                                                ? 'Stok produk sedang habis. Hapus item ini untuk lanjut checkout.'
-                                                                : `Stok tersisa ${item.product.stock} item. Kurangi jumlah pesanan.`)}
+                                                        {item.needs_variant
+                                                            ? (item
+                                                                  .invalid_reasons?.[0] ??
+                                                              'Pilih varian produk ini lagi dari halaman produk.')
+                                                            : (poIssue ??
+                                                              (item.product
+                                                                  .stock <= 0
+                                                                  ? 'Stok produk sedang habis. Hapus item ini untuk lanjut checkout.'
+                                                                  : `Stok tersisa ${item.product.stock} item. Kurangi jumlah pesanan.`))}
                                                     </p>
                                                 )}
                                             </div>

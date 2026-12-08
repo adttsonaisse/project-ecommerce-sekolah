@@ -27,6 +27,7 @@ export type ProductCardProduct = {
     price: number;
     original_price: number | null;
     stock: number;
+    has_variants?: boolean;
     is_pre_order: boolean;
     fulfillment_type: {
         code: 'ready_stock' | 'pre_order';
@@ -339,6 +340,11 @@ export function ProductCard({
             <div className="mt-auto flex items-center gap-2 pl-1 sm:pl-1.5">
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold text-ink tabular-nums sm:text-[15px]">
+                        {product.has_variants && (
+                            <span className="mr-1 text-[11px] font-semibold text-subtle">
+                                mulai
+                            </span>
+                        )}
                         {formatRupiah(product.price)}
                     </p>
                     {showOriginal && (

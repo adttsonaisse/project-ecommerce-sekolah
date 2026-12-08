@@ -78,6 +78,7 @@ class SellerInventoryController extends Controller
             ->where('sales_method', '!=', ProductSalesMethod::UpJurusan)
             ->whereRaw(Product::REAL_STOCK_EXPRESSION.' <= ?', [Product::LOW_STOCK_THRESHOLD])
             ->orderByRaw(Product::REAL_STOCK_EXPRESSION.' asc')
+            ->with('variants')
             ->limit(4)
             ->get();
         $soldPerDay = $this->soldPerDay(
@@ -113,21 +114,7 @@ class SellerInventoryController extends Controller
                     'price' => $product->price,
                     'sold_per_day' => $soldPerDay[$product->id] ?? 0.0,
                     'variant_label' => $product->variant_label,
-                    'variants' => $product->variants
-                        ->map(function (ProductVariant $variant) use ($product): array {
-                            $stock = $variant->availableStock($product);
-
-                            return [
-                                'id' => $variant->id,
-                                'name' => $variant->name,
-                                'sku' => $variant->sku,
-                                'stock' => $stock,
-                                'is_low_stock' => $stock > 0 && $stock <= Product::LOW_STOCK_THRESHOLD,
-                                'is_out_of_stock' => $stock === 0,
-                            ];
-                        })
-                        ->values()
-                        ->all(),
+                    'variants' => $this->variantRows($product),
                 ];
             }),
             'summary' => [
@@ -147,6 +134,8 @@ class SellerInventoryController extends Controller
                     'name' => $product->name,
                     'stock' => $realStock,
                     'suggested' => max(Product::LOW_STOCK_THRESHOLD * 2 - $realStock, $weekly - $realStock, 1),
+                    'variant_label' => $product->variant_label,
+                    'variants' => $this->variantRows($product),
                 ];
             })->all(),
             'movements' => $this->movementsToday($seller),
@@ -211,6 +200,28 @@ class SellerInventoryController extends Controller
 
         return to_route('seller.inventory.index')
             ->with('success', "Stok varian {$variant->name} berhasil diperbarui.");
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, sku: string|null, stock: int, is_low_stock: bool, is_out_of_stock: bool}>
+     */
+    private function variantRows(Product $product): array
+    {
+        return $product->variants
+            ->map(function (ProductVariant $variant) use ($product): array {
+                $stock = $variant->availableStock($product);
+
+                return [
+                    'id' => $variant->id,
+                    'name' => $variant->name,
+                    'sku' => $variant->sku,
+                    'stock' => $stock,
+                    'is_low_stock' => $stock > 0 && $stock <= Product::LOW_STOCK_THRESHOLD,
+                    'is_out_of_stock' => $stock === 0,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

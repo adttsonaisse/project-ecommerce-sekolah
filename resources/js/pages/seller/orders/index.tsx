@@ -74,6 +74,7 @@ type SellerOrderItem = {
     pre_order_min_quantity: number | null;
     pre_order_note: string | null;
     product_name: string;
+    variant_name?: string | null;
     price: number;
     quantity: number;
     subtotal: number;
@@ -267,10 +268,16 @@ p{color:#64748B;margin:0 0 16px;font-size:12px}table{width:100%;border-collapse:
 td{padding:6px 0;border-bottom:1px solid #E2E8F0;vertical-align:top}td:last-child{text-align:right;font-weight:600}
 .total{font-size:16px;font-weight:800}</style></head><body>
 <h1>${escape(orderCode(item))}</h1><p>SmeCart · ${escape(new Date(item.created_at).toLocaleString('id-ID'))}</p>
-<table><tr><td>${escape(item.product_name)} ×${item.quantity}</td><td>${escape(rupiah(item.subtotal))}</td></tr>${rows}
+<table><tr><td>${escape(itemName(item))} ×${item.quantity}</td><td>${escape(rupiah(item.subtotal))}</td></tr>${rows}
 <tr><td class="total">Total</td><td class="total">${escape(rupiah(item.subtotal))}</td></tr></table>
 <script>window.onload=function(){window.print()}</script></body></html>`);
     slip.document.close();
+}
+
+function itemName(item: SellerOrderItem): string {
+    return item.variant_name
+        ? `${item.product_name} · ${item.variant_name}`
+        : item.product_name;
 }
 
 function exportCsv(items: SellerOrderItem[]) {
@@ -290,7 +297,7 @@ function exportCsv(items: SellerOrderItem[]) {
             orderCode(item),
             item.buyer.name,
             item.buyer.class ?? '',
-            item.product_name,
+            itemName(item),
             item.quantity,
             item.subtotal,
             item.payment.status.label,
@@ -671,7 +678,7 @@ export default function SellerOrdersIndex({
                         <DialogTitle>Batalkan item pesanan?</DialogTitle>
                         <DialogDescription>
                             {selected
-                                ? `${selected.product_name} ×${selected.quantity} di ${orderCode(selected)} akan dibatalkan dan stoknya dikembalikan. Tindakan ini tidak dapat diurungkan.`
+                                ? `${itemName(selected)} ×${selected.quantity} di ${orderCode(selected)} akan dibatalkan dan stoknya dikembalikan. Tindakan ini tidak dapat diurungkan.`
                                 : ''}
                         </DialogDescription>
                     </DialogHeader>
@@ -789,7 +796,7 @@ function OrderRow({
                 </span>
             </span>
             <span className="col-span-2 truncate text-[13px] font-medium text-ink lg:col-auto lg:min-w-0 lg:flex-1">
-                {item.product_name} ×{item.quantity}
+                {itemName(item)} ×{item.quantity}
                 {item.is_pre_order && (
                     <span className="ml-1.5 text-[11px] font-bold text-[#B45309]">
                         PO
@@ -1007,7 +1014,7 @@ function OrderDetailPanel({
             <div className="flex flex-col gap-2.5">
                 <div className="flex items-start gap-3 text-[13px]">
                     <span className="min-w-0 flex-1 font-medium text-ink">
-                        {item.product_name} ×{item.quantity}
+                        {itemName(item)} ×{item.quantity}
                     </span>
                     <span className="font-semibold text-ink tabular-nums">
                         {rupiah(item.price * item.quantity)}

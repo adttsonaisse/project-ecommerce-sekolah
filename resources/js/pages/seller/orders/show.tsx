@@ -61,6 +61,7 @@ type OrderDetailProps = {
         pre_order_min_quantity: number | null;
         pre_order_note: string | null;
         product_name: string;
+        variant_name?: string | null;
         price: number;
         quantity: number;
         gross_amount?: number;
@@ -183,6 +184,11 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
         ['Nomor transaksi', orderItem.code ?? `#${orderItem.order_id}`],
         ['Pembeli', orderItem.buyer.name],
         ['Produk', orderItem.product_name],
+        ...(orderItem.variant_name
+            ? ([['Varian', orderItem.variant_name]] as Array<
+                  [string, React.ReactNode]
+              >)
+            : []),
         ['Kategori', orderItem.product.category.name],
         ['Harga satuan', formatRupiah(orderItem.price)],
         ['Jumlah', String(orderItem.quantity)],
@@ -281,7 +287,11 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
             />
 
             <WorkspaceSection
-                title={orderItem.product_name}
+                title={
+                    orderItem.variant_name
+                        ? `${orderItem.product_name} · ${orderItem.variant_name}`
+                        : orderItem.product_name
+                }
                 description={orderItem.product.slug}
                 headerAction={
                     <WorkspaceStatusBadge

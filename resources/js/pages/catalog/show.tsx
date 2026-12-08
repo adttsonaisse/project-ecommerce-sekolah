@@ -52,6 +52,14 @@ type ProductReview = {
     created_at: string | null;
 };
 
+type ProductVariantOption = {
+    id: number;
+    name: string;
+    sku: string | null;
+    price: number;
+    stock: number;
+};
+
 type CatalogProduct = {
     id: number;
     name: string;
@@ -60,6 +68,8 @@ type CatalogProduct = {
     price: number;
     original_price: number | null;
     stock: number;
+    variant_label: string | null;
+    variants: ProductVariantOption[];
     is_pre_order: boolean;
     fulfillment_type: {
         code: 'ready_stock' | 'pre_order';
@@ -131,7 +141,22 @@ export default function CatalogShow({ product }: CatalogShowProps) {
     const src = productImageUrl(product.image);
     const [imgError, setImgError] = useState(false);
 
-    const isOutOfStock = !product.is_pre_order && product.stock <= 0;
+    const hasVariants = product.variants.length > 0;
+    const [variantId, setVariantId] = useState<number | null>(
+        () =>
+            (
+                product.variants.find(
+                    (variant) => product.is_pre_order || variant.stock > 0,
+                ) ?? null
+            )?.id ?? null,
+    );
+    const selectedVariant =
+        product.variants.find((variant) => variant.id === variantId) ?? null;
+    // A chosen variant drives the shown price and stock; with nothing to
+    // choose (all variants sold out) the product reads as out of stock.
+    const price = selectedVariant?.price ?? product.price;
+    const stock = hasVariants ? (selectedVariant?.stock ?? 0) : product.stock;
+    const isOutOfStock = !product.is_pre_order && stock <= 0;
     const preOrderStatus = resolvePreOrderStatus(product);
     const preOrderMeta =
         preOrderStatus !== null ? preOrderStatusMeta(preOrderStatus) : null;
@@ -146,9 +171,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
         product.is_pre_order && product.pre_order_min_quantity
             ? Math.max(1, product.pre_order_min_quantity)
             : 1;
-    const maxQuantity = product.is_pre_order
-        ? 1000
-        : Math.max(1, product.stock);
+    const maxQuantity = product.is_pre_order ? 1000 : Math.max(1, stock);
 
     const [quantity, setQuantity] = useState(minQuantity);
     const [wishlisted, setWishlisted] = useState(
@@ -162,11 +185,9 @@ export default function CatalogShow({ product }: CatalogShowProps) {
     const activeRating = hoveredRating > 0 ? hoveredRating : formRating;
 
     const discountPercent =
-        product.original_price !== null &&
-        product.original_price > product.price
+        product.original_price !== null && product.original_price > price
             ? Math.round(
-                  ((product.original_price - product.price) /
-                      product.original_price) *
+                  ((product.original_price - price) / product.original_price) *
                       100,
               )
             : null;
@@ -208,8 +229,19 @@ export default function CatalogShow({ product }: CatalogShowProps) {
         query: {
             product: product.slug,
             quantity,
+            ...(selectedVariant ? { variant: selectedVariant.id } : {}),
         },
     });
+
+    const chooseVariant = (variant: ProductVariantOption) => {
+        setVariantId(variant.id);
+
+        if (!product.is_pre_order) {
+            setQuantity((current) =>
+                Math.min(current, Math.max(1, variant.stock)),
+            );
+        }
+    };
 
     const OutletIcon =
         product.owner.type === 'up_jurusan' ? GraduationCap : Store;
@@ -260,6 +292,14 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                         value={quantity}
                         readOnly
                     />
+                    {selectedVariant && (
+                        <input
+                            type="hidden"
+                            name="variant_id"
+                            value={selectedVariant.id}
+                            readOnly
+                        />
+                    )}
                     <Button
                         type="submit"
                         disabled={processing}
@@ -278,10 +318,11 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                 Tambah ke keranjang
                             </span>
                             <span className="sm:hidden">Tambah</span> ·{' '}
-                            {formatRupiah(product.price * quantity)}
+                            {formatRupiah(price * quantity)}
                         </span>
                     </Button>
                     <InputError message={errors.quantity} />
+                    <InputError message={errors.variant_id} />
                 </div>
             )}
         </Form>
@@ -435,7 +476,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
 
                             <div className="flex flex-wrap items-center gap-3">
                                 <p className="text-[26px] font-extrabold text-ink tabular-nums sm:text-[30px]">
-                                    {formatRupiah(product.price)}
+                                    {formatRupiah(price)}
                                 </p>
                                 {discountPercent !== null &&
                                     product.original_price !== null && (
@@ -490,7 +531,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                         />
                                         {isOutOfStock
                                             ? 'Stok habis'
-                                            : `Tersedia · sisa ${product.stock}`}
+                                            : `Tersedia · sisa ${stock}`}
                                     </span>
                                 )}
                             </div>
@@ -498,6 +539,16 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                             <p className="text-sm leading-relaxed font-medium whitespace-pre-line text-subtle">
                                 {product.description}
                             </p>
+
+                            {hasVariants && (
+                                <VariantPicker
+                                    label={product.variant_label}
+                                    variants={product.variants}
+                                    selectedId={variantId}
+                                    trackStock={!product.is_pre_order}
+                                    onSelect={chooseVariant}
+                                />
+                            )}
 
                             {product.is_pre_order &&
                                 preOrderStatus !== null &&
@@ -984,5 +1035,61 @@ function HowYouGetItCard({ pickupName }: { pickupName: string }) {
                 ))}
             </ol>
         </section>
+    );
+}
+
+function VariantPicker({
+    label,
+    variants,
+    selectedId,
+    trackStock,
+    onSelect,
+}: {
+    label: string | null;
+    variants: ProductVariantOption[];
+    selectedId: number | null;
+    trackStock: boolean;
+    onSelect: (variant: ProductVariantOption) => void;
+}) {
+    const heading = label ?? 'Varian';
+
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+                {heading}
+            </legend>
+            <div
+                role="radiogroup"
+                aria-label={heading}
+                className="flex flex-wrap gap-2"
+            >
+                {variants.map((variant) => {
+                    const active = variant.id === selectedId;
+                    const soldOut = trackStock && variant.stock <= 0;
+
+                    return (
+                        <button
+                            key={variant.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            disabled={soldOut}
+                            onClick={() => onSelect(variant)}
+                            title={soldOut ? 'Stok habis' : undefined}
+                            className={cn(
+                                'rounded-full px-4 py-[9px] text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                active
+                                    ? 'bg-brand-soft font-bold text-brand-strong ring-[1.5px] ring-brand'
+                                    : 'bg-canvas font-semibold text-ink hover:bg-line/70',
+                                soldOut &&
+                                    'cursor-not-allowed text-subtle line-through opacity-60 hover:bg-canvas',
+                            )}
+                        >
+                            {variant.name}
+                        </button>
+                    );
+                })}
+            </div>
+        </fieldset>
     );
 }

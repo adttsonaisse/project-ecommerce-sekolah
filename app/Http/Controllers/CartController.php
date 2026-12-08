@@ -55,6 +55,7 @@ class CartController extends Controller
                     'is_valid' => $invalidReasons === [],
                     'invalid_reasons' => $invalidReasons,
                     'variant' => ProductVariantSelection::linePayload($product, $variant),
+                    'needs_variant' => ProductVariantSelection::invalidReasons($product, $variant) !== [],
                     'product' => [
                         'id' => $cartItem->product->id,
                         'name' => $cartItem->product->name,

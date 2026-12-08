@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { CircleDollarSign, Clock3, ImagePlus, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
+import { ProductVariantsEditor } from '@/components/product/product-variants-editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +51,7 @@ export default function SellerProductCreate({
     const [fulfillmentType, setFulfillmentType] = useState('ready_stock');
     const [status, setStatus] = useState('pending');
     const [upJurusanId, setUpJurusanId] = useState('');
+    const [hasVariants, setHasVariants] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [imageError, setImageError] = useState('');
 
@@ -397,44 +399,65 @@ export default function SellerProductCreate({
                                         />
                                     </div>
 
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="price"
-                                            className="text-sm font-medium text-ink"
-                                        >
-                                            Harga (Rp)
-                                        </Label>
-                                        <div className="relative">
-                                            <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-                                                aria-hidden="true"
-                                            />
-                                            <Input
-                                                id="price"
-                                                name="price"
-                                                type="number"
-                                                required
-                                                min={1}
-                                                max={100000000}
-                                                step={1}
-                                                inputMode="numeric"
-                                                placeholder="5000"
-                                                className="pl-9 tabular-nums"
-                                                aria-invalid={Boolean(
-                                                    errors.price,
-                                                )}
-                                                aria-describedby={
-                                                    errors.price
-                                                        ? 'price-error'
-                                                        : undefined
-                                                }
+                                    {hasVariants ? (
+                                        <div className="grid gap-1.5">
+                                            <Label
+                                                htmlFor="price-note"
+                                                className="text-sm font-medium text-ink"
+                                            >
+                                                Harga (Rp)
+                                            </Label>
+                                            <div
+                                                id="price-note"
+                                                className="rounded-[16px] bg-brand-soft px-3 py-2.5 text-sm text-ink"
+                                            >
+                                                Harga diatur per varian. Katalog
+                                                menampilkan harga termurah.
+                                            </div>
+                                            <InputError
+                                                message={errors.price}
                                             />
                                         </div>
-                                        <InputError
-                                            id="price-error"
-                                            message={errors.price}
-                                        />
-                                    </div>
+                                    ) : (
+                                        <div className="grid gap-1.5">
+                                            <Label
+                                                htmlFor="price"
+                                                className="text-sm font-medium text-ink"
+                                            >
+                                                Harga (Rp)
+                                            </Label>
+                                            <div className="relative">
+                                                <CircleDollarSign
+                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
+                                                    aria-hidden="true"
+                                                />
+                                                <Input
+                                                    id="price"
+                                                    name="price"
+                                                    type="number"
+                                                    required
+                                                    min={1}
+                                                    max={100000000}
+                                                    step={1}
+                                                    inputMode="numeric"
+                                                    placeholder="5000"
+                                                    className="pl-9 tabular-nums"
+                                                    aria-invalid={Boolean(
+                                                        errors.price,
+                                                    )}
+                                                    aria-describedby={
+                                                        errors.price
+                                                            ? 'price-error'
+                                                            : undefined
+                                                    }
+                                                />
+                                            </div>
+                                            <InputError
+                                                id="price-error"
+                                                message={errors.price}
+                                            />
+                                        </div>
+                                    )}
 
                                     <div className="grid gap-1.5">
                                         <Label
@@ -477,7 +500,8 @@ export default function SellerProductCreate({
                                         />
                                     </div>
 
-                                    {salesMethod === 'self_managed' &&
+                                    {!hasVariants &&
+                                        salesMethod === 'self_managed' &&
                                         fulfillmentType === 'ready_stock' && (
                                             <div className="grid gap-1.5">
                                                 <Label
@@ -512,7 +536,8 @@ export default function SellerProductCreate({
                                             </div>
                                         )}
 
-                                    {salesMethod === 'up_jurusan' &&
+                                    {!hasVariants &&
+                                        salesMethod === 'up_jurusan' &&
                                         fulfillmentType === 'ready_stock' && (
                                             <div className="grid gap-1.5">
                                                 <Label
@@ -550,6 +575,24 @@ export default function SellerProductCreate({
                                         )}
                                 </div>
                             </div>
+                        </WorkspaceSection>
+
+                        <WorkspaceSection
+                            title="Varian"
+                            description="Opsional. Setiap varian punya harga dan stok sendiri."
+                        >
+                            <ProductVariantsEditor
+                                enabled={hasVariants}
+                                onEnabledChange={setHasVariants}
+                                stockMode={
+                                    fulfillmentType === 'pre_order'
+                                        ? 'none'
+                                        : salesMethod === 'up_jurusan'
+                                          ? 'consignment'
+                                          : 'stock'
+                                }
+                                errors={errors}
+                            />
                         </WorkspaceSection>
 
                         <WorkspaceSection

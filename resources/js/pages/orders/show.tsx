@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
 import InputError from '@/components/input-error';
+import { VariantTag } from '@/components/product/variant-tag';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -74,6 +75,7 @@ type BuyerOrder = {
     items: {
         id: number;
         product_name: string;
+        variant_name: string | null;
         price: number;
         quantity: number;
         subtotal: number;
@@ -508,6 +510,12 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             <p className="font-heading font-extrabold text-ink">
                                                 {item.product_name}
                                             </p>
+                                            {item.variant_name && (
+                                                <VariantTag
+                                                    name={item.variant_name}
+                                                    className="mt-1 bg-white"
+                                                />
+                                            )}
                                             {item.is_pre_order && (
                                                 <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                     Pre-Order{' '}
@@ -612,6 +620,14 @@ export default function BuyerOrdersShow({ order }: Props) {
                                             <TableCell className="font-semibold text-ink">
                                                 <div>
                                                     <p>{item.product_name}</p>
+                                                    {item.variant_name && (
+                                                        <VariantTag
+                                                            name={
+                                                                item.variant_name
+                                                            }
+                                                            className="mt-1"
+                                                        />
+                                                    )}
                                                     {item.is_pre_order && (
                                                         <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                             Pre-Order{' '}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { VariantTag } from '@/components/product/variant-tag';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -42,6 +43,8 @@ type CheckoutItem = {
     subtotal: number;
     is_valid?: boolean;
     invalid_reasons?: string[];
+    variant: { id: number; name: string; label: string | null } | null;
+    needs_variant: boolean;
     product: {
         id: number;
         name: string;
@@ -299,6 +302,14 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 <p className="line-clamp-2 font-heading text-sm font-extrabold text-ink sm:text-base">
                                                     {item.product.name}
                                                 </p>
+                                                {item.variant && (
+                                                    <VariantTag
+                                                        name={item.variant.name}
+                                                        label={
+                                                            item.variant.label
+                                                        }
+                                                    />
+                                                )}
                                                 <p className="flex items-center gap-1.5 text-xs text-subtle">
                                                     <Store
                                                         className="size-3.5 shrink-0"
@@ -438,6 +449,16 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 value={buyNowItem.quantity}
                                                 readOnly
                                             />
+                                            {buyNowItem.variant && (
+                                                <input
+                                                    type="hidden"
+                                                    name="buy_now_variant_id"
+                                                    value={
+                                                        buyNowItem.variant.id
+                                                    }
+                                                    readOnly
+                                                />
+                                            )}
                                         </>
                                     ) : (
                                         items.map((item) => (

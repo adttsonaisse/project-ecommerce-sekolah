@@ -3,52 +3,42 @@ import {
     AlertCircle,
     ArrowLeft,
     ArrowRight,
-    BriefcaseBusiness,
+    BadgeCheck,
+    Briefcase,
     Check,
+    ChevronDown,
+    ChevronUp,
+    CircleCheck,
+    Eye,
+    EyeOff,
     GraduationCap,
     IdCard,
-    KeyRound,
+    Info,
     Lock,
     Mail,
-    Phone,
-    ShieldCheck,
+    Smartphone,
+    UserCheck,
+    UserSearch,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import {
-    authErrorClassName,
-    authFieldClassName,
-    authGhostButtonClassName,
-    authIconClassName,
-    authInputClassName,
-    authLabelClassName,
-    authMutedLinkClassName,
-    authPrimaryButtonClassName,
-    authSelectTriggerClassName,
-} from '@/components/auth-ui';
+import { authErrorClassName } from '@/components/auth-ui';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import AuthSplitLayout, {
+    authBareInputClassName,
+    authPillInputErrorClassName,
+    authPillInputWrapperClassName,
+    authSplitPrimaryButtonClassName,
+} from '@/layouts/auth/auth-split-layout';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
@@ -77,21 +67,19 @@ type Props = {
     positions: PositionOption[];
 };
 
-type RegisterTheme = CSSProperties & Record<`--${string}`, string>;
-
-const selectPortalTheme: RegisterTheme = {
-    '--foreground': '#0F172A',
-    '--popover': '#ffffff',
-    '--popover-foreground': '#0F172A',
-    '--muted-foreground': '#64748B',
-    '--accent': '#EEF0F3',
-    '--accent-foreground': '#4F46E5',
-    '--border': '#E2E8F0',
-};
-
-const steps = [
-    { id: 'identitas', label: 'Identitas sekolah', icon: GraduationCap },
-    { id: 'akun', label: 'Lengkapi akun', icon: ShieldCheck },
+const asideSteps = [
+    {
+        title: 'Verifikasi identitas sekolah',
+        hint: 'Jabatan dan NIS / NIP',
+    },
+    {
+        title: 'Konfirmasi data dirimu',
+        hint: 'Pastikan data sudah benar',
+    },
+    {
+        title: 'Lengkapi profil akun',
+        hint: 'WhatsApp, email, dan kata sandi',
+    },
 ] as const;
 
 function getXsrfToken(): string {
@@ -104,12 +92,126 @@ function getXsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+function normalizePhoneForSubmit(raw: string): string {
+    const digitsOnly = raw.replace(/\D/g, '').replace(/^(?:62|0)+/, '');
+
+    return digitsOnly ? `+62${digitsOnly}` : '';
+}
+
+function getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+        return 'SC';
+    }
+
+    return parts
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('');
+}
+
+function getPasswordStrength(value: string): {
+    bars: number;
+    label: string;
+    barClass: string;
+    labelClass: string;
+} {
+    if (value.length < 8) {
+        return {
+            bars: 1,
+            label: 'Lemah',
+            barClass: 'bg-danger',
+            labelClass: 'text-danger',
+        };
+    }
+
+    let score = 0;
+
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) {
+        score += 1;
+    }
+
+    if (/[0-9]/.test(value)) {
+        score += 1;
+    }
+
+    if (/[^A-Za-z0-9]/.test(value)) {
+        score += 1;
+    }
+
+    if (value.length >= 12) {
+        score += 1;
+    }
+
+    if (score <= 1) {
+        return {
+            bars: 2,
+            label: 'Cukup',
+            barClass: 'bg-[#D97706]',
+            labelClass: 'text-[#B45309]',
+        };
+    }
+
+    if (score === 2) {
+        return {
+            bars: 3,
+            label: 'Kuat',
+            barClass: 'bg-[#16A34A]',
+            labelClass: 'text-[#15803D]',
+        };
+    }
+
+    return {
+        bars: 4,
+        label: 'Sangat kuat',
+        barClass: 'bg-[#16A34A]',
+        labelClass: 'text-[#15803D]',
+    };
+}
+
+function sortPositions(positions: PositionOption[]): PositionOption[] {
+    const order: Record<string, number> = {
+        student: 0,
+        teacher: 1,
+    };
+
+    return [...positions].sort((a, b) => {
+        const rankA = order[a.code] ?? 99;
+        const rankB = order[b.code] ?? 99;
+
+        if (rankA !== rankB) {
+            return rankA - rankB;
+        }
+
+        return a.name.localeCompare(b.name);
+    });
+}
+
 export default function Register({ passwordRules, positions }: Props) {
+    const sortedPositions = useMemo(
+        () => sortPositions(positions),
+        [positions],
+    );
+
+    const defaultPositionId = useMemo(() => {
+        const student = sortedPositions.find(
+            (position) => position.code === 'student',
+        );
+
+        if (student) {
+            return String(student.id);
+        }
+
+        return sortedPositions[0] ? String(sortedPositions[0].id) : '';
+    }, [sortedPositions]);
+
     const [step, setStep] = useState(0);
     const [direction, setDirection] = useState(1);
 
-    const [positionId, setPositionId] = useState('');
+    const [positionId, setPositionId] = useState(defaultPositionId);
     const [identityNumber, setIdentityNumber] = useState('');
+    const [roleMenuOpen, setRoleMenuOpen] = useState(false);
 
     const [lookupLoading, setLookupLoading] = useState(false);
     const [lookupError, setLookupError] = useState('');
@@ -124,22 +226,59 @@ export default function Register({ passwordRules, positions }: Props) {
         null,
     );
 
+    const [phoneLocal, setPhoneLocal] = useState('');
     const [email, setEmail] = useState('');
-    const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordConfirmation, setShowPasswordConfirmation] =
+        useState(false);
+    const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+
     const focusRafRef = useRef<number>(0);
+    const roleMenuRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         return () => cancelAnimationFrame(focusRafRef.current);
     }, []);
 
-    const selectedPosition = positions.find(
+    useEffect(() => {
+        if (!roleMenuOpen) {
+            return;
+        }
+
+        const handlePointerDown = (event: MouseEvent) => {
+            if (
+                roleMenuRef.current &&
+                !roleMenuRef.current.contains(event.target as Node)
+            ) {
+                setRoleMenuOpen(false);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setRoleMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [roleMenuOpen]);
+
+    const selectedPosition = sortedPositions.find(
         (position) => String(position.id) === positionId,
     );
     const isTeacher = selectedPosition?.code === 'teacher';
     const identityLabel = isTeacher ? 'NIP' : 'NIS';
+    const normalizedPhone = normalizePhoneForSubmit(phoneLocal);
+    const activeVisualStep = step === 1 ? 2 : confirmOpen ? 1 : 0;
 
     const goTo = (nextStep: number) => {
         setDirection(nextStep > step ? 1 : -1);
@@ -155,12 +294,15 @@ export default function Register({ passwordRules, positions }: Props) {
 
     const handlePositionChange = (value: string) => {
         setPositionId(value);
+        setRoleMenuOpen(false);
         setLocalErrors((prev) => ({ ...prev, position_id: '' }));
         setLookupError('');
         setAlreadyRegisteredMessage('');
     };
 
     const handleLookup = async () => {
+        setRoleMenuOpen(false);
+
         const found: Record<string, string> = {};
 
         if (!positionId) {
@@ -264,12 +406,13 @@ export default function Register({ passwordRules, positions }: Props) {
     const validateAccountStep = () => {
         const found: Record<string, string> = {};
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-            found.email = 'Isi email yang valid, contoh nama@email.com.';
+        if (!/^(\+?62|0)[0-9]{8,14}$/.test(normalizedPhone)) {
+            found.phone =
+                'Isi nomor WhatsApp yang valid, contoh 812 3456 7890.';
         }
 
-        if (!/^(\+?62|0)[0-9]{8,14}$/.test(phone.trim())) {
-            found.phone = 'Isi nomor WhatsApp yang valid, contoh 081234567890.';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            found.email = 'Isi email yang valid, contoh nama@email.com.';
         }
 
         if (password.length < 8) {
@@ -281,12 +424,111 @@ export default function Register({ passwordRules, positions }: Props) {
                 'Konfirmasi belum sama dengan kata sandi.';
         }
 
+        if (!acceptedTerms) {
+            found.terms = 'Setujui ketentuan SmeCart untuk melanjutkan.';
+        }
+
         return found;
     };
 
-    return (
+    const passwordStrength = getPasswordStrength(password);
+    const passwordsMatch =
+        passwordConfirmation.length > 0 &&
+        password.length > 0 &&
+        passwordConfirmation === password;
+
+    const topBar = (
         <>
+            <span className="font-medium text-subtle">Sudah punya akun?</span>
+            <Link
+                href={login()}
+                className="font-bold text-brand hover:underline hover:underline-offset-4"
+            >
+                Masuk
+            </Link>
+        </>
+    );
+
+    const asideFooter = (
+        <ol
+            aria-label="Langkah pendaftaran"
+            className="flex flex-col gap-2.5 pt-3"
+        >
+            {asideSteps.map((item, index) => {
+                const isDone = index < activeVisualStep;
+                const isActive = index === activeVisualStep;
+                const canClickBack = index === 0 && step === 1;
+
+                return (
+                    <li key={item.title}>
+                        <button
+                            type="button"
+                            disabled={!canClickBack}
+                            onClick={() => {
+                                if (canClickBack) {
+                                    handleResetIdentity();
+                                }
+                            }}
+                            className={cn(
+                                'flex w-full items-center gap-3.5 rounded-[24px] px-4 py-3 text-left transition-colors',
+                                isActive ? 'bg-[#1E293B]' : 'bg-transparent',
+                                canClickBack
+                                    ? 'cursor-pointer hover:bg-[#1E293B]/60'
+                                    : 'cursor-default',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold',
+                                    isDone && 'bg-[#334155] text-[#4ADE80]',
+                                    isActive && 'bg-brand text-white',
+                                    !isDone &&
+                                        !isActive &&
+                                        'border-[1.5px] border-[#334155] text-[#94A3B8]',
+                                )}
+                            >
+                                {isDone ? (
+                                    <Check
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    index + 1
+                                )}
+                            </span>
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                                <span
+                                    className={cn(
+                                        'text-sm font-bold',
+                                        isActive && 'text-white',
+                                        isDone && 'text-[#94A3B8]',
+                                        !isDone &&
+                                            !isActive &&
+                                            'text-[#CBD5E1]',
+                                    )}
+                                >
+                                    {item.title}
+                                </span>
+                                <span className="text-xs font-medium text-[#64748B]">
+                                    {item.hint}
+                                </span>
+                            </span>
+                        </button>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+
+    return (
+        <AuthSplitLayout
+            headline="Kantin, koperasi, dan UP Jurusan — cukup satu akun."
+            body="Daftar dengan identitas sekolahmu. Kami mencocokkannya dengan data SMK agar hanya siswa dan guru yang bisa bergabung."
+            asideFooter={asideFooter}
+            topBar={topBar}
+        >
             <Head title="Daftar Sekarang" />
+
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -319,7 +561,11 @@ export default function Register({ passwordRules, positions }: Props) {
                         password_confirmation:
                             localErrors.password_confirmation ||
                             errors.password_confirmation,
+                        terms: localErrors.terms,
                     };
+
+                    const isVerifiedTeacher =
+                        verifiedMember?.position.code === 'teacher';
 
                     return (
                         <>
@@ -328,114 +574,10 @@ export default function Register({ passwordRules, positions }: Props) {
                                 onJump={goTo}
                             />
 
-                            {/* Penunjuk langkah */}
-                            <div>
-                                <p className="sr-only" aria-live="polite">
-                                    Langkah {step + 1} dari {steps.length}:{' '}
-                                    {steps[step].label}
-                                </p>
-                                <ol
-                                    className="mx-auto flex max-w-xs items-start"
-                                    aria-label="Langkah pendaftaran"
-                                >
-                                    {steps.map((item, index) => {
-                                        const done = index < step;
-                                        const active = index === step;
-                                        const Icon = item.icon;
-                                        const isFirst = index === 0;
-                                        const isLast =
-                                            index === steps.length - 1;
-
-                                        return (
-                                            <li
-                                                key={item.id}
-                                                className="flex flex-1 flex-col items-center gap-1.5 text-center"
-                                            >
-                                                <div className="flex w-full items-center">
-                                                    <span
-                                                        aria-hidden
-                                                        className={cn(
-                                                            'mx-1 h-0.5 flex-1 rounded-full',
-                                                            isFirst
-                                                                ? 'bg-transparent'
-                                                                : index <= step
-                                                                  ? 'bg-brand'
-                                                                  : 'bg-line',
-                                                        )}
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            if (index < step) {
-                                                                handleResetIdentity();
-                                                            }
-                                                        }}
-                                                        disabled={
-                                                            index >= step ||
-                                                            processing
-                                                        }
-                                                        aria-current={
-                                                            active
-                                                                ? 'step'
-                                                                : undefined
-                                                        }
-                                                        aria-label={`${item.label}${
-                                                            done
-                                                                ? ', selesai, klik untuk kembali'
-                                                                : active
-                                                                  ? ', langkah saat ini'
-                                                                  : ''
-                                                        }`}
-                                                        className={cn(
-                                                            'flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors',
-                                                            done &&
-                                                                'border-brand bg-brand text-white',
-                                                            active &&
-                                                                'border-brand bg-brand/10 text-brand ring-2 ring-brand/20',
-                                                            !done &&
-                                                                !active &&
-                                                                'border-line bg-canvas text-subtle',
-                                                            done &&
-                                                                'cursor-pointer hover:bg-brand',
-                                                            index >= step &&
-                                                                'cursor-default',
-                                                        )}
-                                                    >
-                                                        {done ? (
-                                                            <Check className="size-4" />
-                                                        ) : (
-                                                            <Icon className="size-4" />
-                                                        )}
-                                                    </button>
-                                                    <span
-                                                        aria-hidden
-                                                        className={cn(
-                                                            'mx-1 h-0.5 flex-1 rounded-full',
-                                                            isLast
-                                                                ? 'bg-transparent'
-                                                                : index < step
-                                                                  ? 'bg-brand'
-                                                                  : 'bg-line',
-                                                        )}
-                                                    />
-                                                </div>
-                                                <span
-                                                    className={cn(
-                                                        'text-[11px] leading-tight',
-                                                        active
-                                                            ? 'font-semibold text-ink'
-                                                            : done
-                                                              ? 'font-medium text-brand'
-                                                              : 'text-subtle',
-                                                    )}
-                                                >
-                                                    {item.label}
-                                                </span>
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
-                            </div>
+                            <p className="sr-only" aria-live="polite">
+                                Langkah {activeVisualStep + 1} dari 3:{' '}
+                                {asideSteps[activeVisualStep].title}
+                            </p>
 
                             <div
                                 key={`${step}-${direction}`}
@@ -446,104 +588,221 @@ export default function Register({ passwordRules, positions }: Props) {
                                             direction >= 0 ? '12px' : '-12px',
                                     } as CSSProperties
                                 }
-                                className="flex flex-col gap-4 motion-safe:animate-[register-step-in_240ms_ease-out]"
+                                className="flex flex-col gap-5 motion-safe:animate-[register-step-in_240ms_ease-out]"
                             >
                                 {/* Langkah 1: Verifikasi NIS / NIP */}
                                 <div
                                     className={cn(
-                                        'flex-col gap-4',
+                                        'flex-col gap-5',
                                         step === 0 ? 'flex' : 'hidden',
                                     )}
                                     aria-hidden={step !== 0}
                                 >
-                                    <div className={authFieldClassName}>
+                                    <div className="flex flex-col gap-2 pb-1">
+                                        <p className="text-[11px] font-bold tracking-[1.2px] text-brand uppercase">
+                                            LANGKAH 1 DARI 3
+                                        </p>
+                                        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-[-0.025em] text-ink">
+                                            Buat akunmu
+                                        </h1>
+                                        <p className="text-sm leading-[1.55] font-medium text-subtle">
+                                            Pilih jabatan dan masukkan identitas
+                                            sekolahmu. Kami akan mencarinya di
+                                            data sekolah.
+                                        </p>
+                                    </div>
+
+                                    {/* Dropdown jabatan custom */}
+                                    <div
+                                        ref={roleMenuRef}
+                                        className="relative flex flex-col gap-2"
+                                    >
                                         <Label
                                             htmlFor="position_select"
-                                            className={authLabelClassName}
+                                            className="text-[13px] font-bold text-ink"
                                         >
-                                            Jabatan
+                                            Saya adalah
                                         </Label>
-                                        <div className="relative">
-                                            <BriefcaseBusiness
-                                                className={authIconClassName}
-                                            />
-                                            <Select
-                                                value={positionId}
-                                                onValueChange={
-                                                    handlePositionChange
-                                                }
+                                        <button
+                                            id="position_select"
+                                            type="button"
+                                            role="combobox"
+                                            aria-expanded={roleMenuOpen}
+                                            aria-haspopup="listbox"
+                                            aria-controls="position_listbox"
+                                            aria-invalid={Boolean(
+                                                mergedErrors.position_id,
+                                            )}
+                                            onClick={() =>
+                                                setRoleMenuOpen((prev) => !prev)
+                                            }
+                                            className={cn(
+                                                'flex h-[52px] w-full items-center gap-3 rounded-full bg-white px-5 text-left transition',
+                                                roleMenuOpen
+                                                    ? 'ring-2 ring-brand'
+                                                    : 'ring-1 ring-line ring-inset hover:ring-subtle/50 focus-visible:ring-2 focus-visible:ring-brand',
+                                                mergedErrors.position_id &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
+                                            {isTeacher ? (
+                                                <Briefcase
+                                                    className="size-[18px] shrink-0 text-subtle"
+                                                    aria-hidden="true"
+                                                />
+                                            ) : (
+                                                <GraduationCap
+                                                    className="size-[18px] shrink-0 text-subtle"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            <span
+                                                className={cn(
+                                                    'min-w-0 flex-1 truncate text-[15px] font-semibold',
+                                                    selectedPosition
+                                                        ? 'text-ink'
+                                                        : 'font-medium text-[#94A3B8]',
+                                                )}
                                             >
-                                                <SelectTrigger
-                                                    id="position_select"
-                                                    className={
-                                                        authSelectTriggerClassName
-                                                    }
-                                                    aria-invalid={Boolean(
-                                                        mergedErrors.position_id,
-                                                    )}
-                                                >
-                                                    <SelectValue placeholder="Pilih jabatan (Siswa / Guru)" />
-                                                </SelectTrigger>
-                                                <SelectContent
-                                                    style={selectPortalTheme}
-                                                    position="popper"
-                                                    sideOffset={4}
-                                                    align="start"
-                                                >
-                                                    <SelectGroup>
-                                                        <SelectLabel>
-                                                            Jabatan
-                                                        </SelectLabel>
-                                                        {positions.length ===
-                                                            0 && (
-                                                            <SelectItem
-                                                                value="__empty"
-                                                                disabled
-                                                            >
-                                                                Data jabatan
-                                                                tidak tersedia
-                                                            </SelectItem>
-                                                        )}
-                                                        {positions.map(
-                                                            (position) => (
-                                                                <SelectItem
+                                                {selectedPosition?.name ??
+                                                    'Pilih jabatan'}
+                                            </span>
+                                            {roleMenuOpen ? (
+                                                <ChevronUp
+                                                    className="size-[18px] shrink-0 text-ink"
+                                                    aria-hidden="true"
+                                                />
+                                            ) : (
+                                                <ChevronDown
+                                                    className="size-[18px] shrink-0 text-subtle"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                        </button>
+
+                                        {roleMenuOpen && (
+                                            <div
+                                                id="position_listbox"
+                                                role="listbox"
+                                                aria-label="Pilih jabatan"
+                                                className="absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 rounded-[24px] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)] ring-1 ring-line/60"
+                                            >
+                                                {sortedPositions.length ===
+                                                0 ? (
+                                                    <div className="px-4 py-3 text-sm font-medium text-subtle">
+                                                        Data jabatan tidak
+                                                        tersedia
+                                                    </div>
+                                                ) : (
+                                                    sortedPositions.map(
+                                                        (position) => {
+                                                            const isOptionSelected =
+                                                                String(
+                                                                    position.id,
+                                                                ) ===
+                                                                positionId;
+                                                            const isOptionTeacher =
+                                                                position.code ===
+                                                                'teacher';
+
+                                                            return (
+                                                                <button
                                                                     key={
                                                                         position.id
                                                                     }
-                                                                    value={String(
-                                                                        position.id,
+                                                                    type="button"
+                                                                    role="option"
+                                                                    aria-selected={
+                                                                        isOptionSelected
+                                                                    }
+                                                                    onClick={() =>
+                                                                        handlePositionChange(
+                                                                            String(
+                                                                                position.id,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    className={cn(
+                                                                        'flex w-full items-center gap-3 rounded-[18px] px-3.5 py-3 text-left transition-colors',
+                                                                        isOptionSelected
+                                                                            ? 'bg-[#F5F7FF]'
+                                                                            : 'hover:bg-canvas/70',
                                                                     )}
                                                                 >
-                                                                    {
-                                                                        position.name
-                                                                    }
-                                                                </SelectItem>
-                                                            ),
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
+                                                                    <span
+                                                                        className={cn(
+                                                                            'flex size-[34px] shrink-0 items-center justify-center rounded-full',
+                                                                            isOptionSelected
+                                                                                ? 'bg-brand-soft text-brand'
+                                                                                : 'bg-canvas text-subtle',
+                                                                        )}
+                                                                    >
+                                                                        {isOptionTeacher ? (
+                                                                            <Briefcase
+                                                                                className="size-4"
+                                                                                aria-hidden="true"
+                                                                            />
+                                                                        ) : (
+                                                                            <GraduationCap
+                                                                                className="size-4"
+                                                                                aria-hidden="true"
+                                                                            />
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                                                        <span className="text-sm font-bold text-ink">
+                                                                            {
+                                                                                position.name
+                                                                            }
+                                                                        </span>
+                                                                        <span className="text-xs font-medium text-subtle">
+                                                                            {isOptionTeacher
+                                                                                ? 'Daftar menggunakan NIP'
+                                                                                : 'Daftar menggunakan NIS'}
+                                                                        </span>
+                                                                    </span>
+                                                                    {isOptionSelected && (
+                                                                        <Check
+                                                                            className="size-4 shrink-0 text-brand"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    )}
+                                                                </button>
+                                                            );
+                                                        },
+                                                    )
+                                                )}
+                                            </div>
+                                        )}
+
                                         <InputError
                                             message={mergedErrors.position_id}
                                             className={authErrorClassName}
                                         />
                                     </div>
 
-                                    <div className={authFieldClassName}>
+                                    {/* Input NIS / NIP */}
+                                    <div className="flex flex-col gap-2">
                                         <Label
                                             htmlFor="identity_number_input"
-                                            className={authLabelClassName}
+                                            className="text-[13px] font-bold text-ink"
                                         >
-                                            {positionId
-                                                ? identityLabel
-                                                : 'NIS / NIP'}
+                                            {isTeacher
+                                                ? 'NIP (Nomor Induk Pegawai)'
+                                                : 'NIS (Nomor Induk Siswa)'}
                                         </Label>
-                                        <div className="relative">
+                                        <div
+                                            className={cn(
+                                                authPillInputWrapperClassName,
+                                                mergedErrors.identity_number &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
                                             <IdCard
-                                                className={authIconClassName}
+                                                className="size-[18px] shrink-0 text-subtle"
+                                                aria-hidden="true"
                                             />
-                                            <Input
+                                            <input
                                                 id="identity_number_input"
                                                 type="text"
                                                 autoFocus
@@ -572,12 +831,19 @@ export default function Register({ passwordRules, positions }: Props) {
                                                         ? 'Masukkan NIP kamu'
                                                         : 'Masukkan NIS kamu'
                                                 }
-                                                className={authInputClassName}
                                                 aria-invalid={Boolean(
                                                     mergedErrors.identity_number,
                                                 )}
+                                                className={
+                                                    authBareInputClassName
+                                                }
                                             />
                                         </div>
+                                        <p className="text-xs font-medium text-subtle">
+                                            {isTeacher
+                                                ? 'Siswa menggunakan NIS untuk mendaftar.'
+                                                : 'Guru menggunakan NIP 18 digit untuk mendaftar.'}
+                                        </p>
                                         <InputError
                                             message={
                                                 mergedErrors.identity_number
@@ -589,7 +855,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                     {alreadyRegisteredMessage && (
                                         <div
                                             role="alert"
-                                            className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900"
+                                            className="flex items-start gap-2.5 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
                                         >
                                             <AlertCircle
                                                 className="mt-0.5 size-4 shrink-0"
@@ -601,9 +867,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                                 </p>
                                                 <Link
                                                     href={login()}
-                                                    className={
-                                                        authMutedLinkClassName
-                                                    }
+                                                    className="inline-block font-bold text-brand hover:underline"
                                                 >
                                                     Masuk ke akun sekarang →
                                                 </Link>
@@ -611,21 +875,59 @@ export default function Register({ passwordRules, positions }: Props) {
                                         </div>
                                     )}
 
-                                    <p className="rounded-[16px] bg-white px-3 py-2.5 text-xs leading-5 text-subtle">
-                                        Pastikan {identityLabel} kamu sudah
-                                        didaftarkan oleh admin sekolah. Jika
-                                        belum terdaftar, hubungi pihak admin.
-                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleLookup()}
+                                        disabled={lookupLoading}
+                                        className={cn(
+                                            authSplitPrimaryButtonClassName,
+                                            'gap-2.5',
+                                        )}
+                                        data-test="lookup-identity-button"
+                                    >
+                                        {lookupLoading ? (
+                                            <Spinner />
+                                        ) : (
+                                            <UserSearch
+                                                className="size-[18px]"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {confirmOpen
+                                            ? 'Data ditemukan'
+                                            : 'Cek data'}
+                                    </button>
+
+                                    <div className="flex items-start gap-3 rounded-[20px] bg-white px-4 py-3.5">
+                                        <Info
+                                            className="mt-0.5 size-4 shrink-0 text-brand"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-xs leading-normal font-medium text-subtle">
+                                            Data tidak ditemukan? Minta admin
+                                            sekolah (TU) untuk memperbarui
+                                            datamu, lalu coba lagi.
+                                        </p>
+                                    </div>
                                 </div>
 
-                                {/* Langkah 2: Lengkapi Akun SmeCart */}
+                                {/* Langkah 3: Lengkapi Profil Akun */}
                                 <div
                                     className={cn(
-                                        'flex-col gap-4',
+                                        'flex-col gap-[18px]',
                                         step === 1 ? 'flex' : 'hidden',
                                     )}
                                     aria-hidden={step !== 1}
                                 >
+                                    <div className="flex flex-col gap-2">
+                                        <p className="text-[11px] font-bold tracking-[1.2px] text-brand uppercase">
+                                            LANGKAH 3 DARI 3
+                                        </p>
+                                        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-[-0.025em] text-ink">
+                                            Lengkapi profilmu
+                                        </h1>
+                                    </div>
+
                                     {verifiedMember && (
                                         <>
                                             <input
@@ -642,66 +944,126 @@ export default function Register({ passwordRules, positions }: Props) {
                                                     verifiedMember.identity_number
                                                 }
                                             />
+                                            <input
+                                                type="hidden"
+                                                name="phone"
+                                                value={normalizedPhone}
+                                            />
 
-                                            <div className="rounded-[16px] bg-brand-soft p-3.5 text-sm text-ink">
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="space-y-0.5">
-                                                        <p className="text-xs font-semibold text-brand">
-                                                            Biodata
-                                                            Terverifikasi
-                                                            (Terkunci)
-                                                        </p>
-                                                        <p className="font-semibold text-ink">
-                                                            {
-                                                                verifiedMember.name
-                                                            }
-                                                        </p>
-                                                        <p className="text-xs text-subtle">
-                                                            {
-                                                                verifiedMember
-                                                                    .position
-                                                                    .name
-                                                            }{' '}
-                                                            ·{' '}
-                                                            {verifiedMember
-                                                                .position
-                                                                .code ===
-                                                            'teacher'
-                                                                ? 'NIP'
-                                                                : 'NIS'}{' '}
-                                                            {
-                                                                verifiedMember.identity_number
-                                                            }
-                                                            {verifiedMember.school_class &&
-                                                                ` · ${verifiedMember.school_class.name}`}
-                                                        </p>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={
-                                                            handleResetIdentity
+                                            <div className="flex items-center gap-3 rounded-full bg-white py-2.5 pr-4 pl-2.5">
+                                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-extrabold text-brand">
+                                                    {getInitials(
+                                                        verifiedMember.name,
+                                                    )}
+                                                </span>
+                                                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                                    <span className="truncate text-sm font-bold text-ink">
+                                                        {verifiedMember.name}
+                                                    </span>
+                                                    <span className="truncate text-xs font-medium text-subtle">
+                                                        {
+                                                            verifiedMember
+                                                                .position.name
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {verifiedMember.school_class
+                                                            ? `${verifiedMember.school_class.name} · `
+                                                            : ''}
+                                                        {isVerifiedTeacher
+                                                            ? 'NIP'
+                                                            : 'NIS'}{' '}
+                                                        {
+                                                            verifiedMember.identity_number
                                                         }
-                                                        className="shrink-0 text-xs font-semibold text-brand hover:underline"
-                                                    >
-                                                        Ganti
-                                                    </button>
+                                                    </span>
                                                 </div>
+                                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-[5px] text-[11px] font-bold text-[#15803D]">
+                                                    <BadgeCheck
+                                                        className="size-[13px]"
+                                                        aria-hidden="true"
+                                                    />
+                                                    Terverifikasi
+                                                </span>
                                             </div>
                                         </>
                                     )}
 
-                                    <div className={authFieldClassName}>
+                                    {/* Nomor WhatsApp (+62 prefix pill) */}
+                                    <div className="flex flex-col gap-2">
+                                        <Label
+                                            htmlFor="phone"
+                                            className="text-[13px] font-bold text-ink"
+                                        >
+                                            Nomor WhatsApp
+                                        </Label>
+                                        <div
+                                            className={cn(
+                                                authPillInputWrapperClassName,
+                                                mergedErrors.phone &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
+                                            <Smartphone
+                                                className="size-[18px] shrink-0 text-subtle"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="shrink-0 text-[15px] font-bold text-ink">
+                                                +62
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-[18px] w-px shrink-0 bg-line"
+                                            />
+                                            <input
+                                                id="phone"
+                                                type="tel"
+                                                autoComplete="tel-national"
+                                                inputMode="tel"
+                                                value={phoneLocal}
+                                                onChange={(event) => {
+                                                    setPhoneLocal(
+                                                        event.target.value,
+                                                    );
+                                                    setLocalErrors((prev) => ({
+                                                        ...prev,
+                                                        phone: '',
+                                                    }));
+                                                }}
+                                                placeholder="812 3456 7890"
+                                                aria-invalid={Boolean(
+                                                    mergedErrors.phone,
+                                                )}
+                                                className={
+                                                    authBareInputClassName
+                                                }
+                                            />
+                                        </div>
+                                        <InputError
+                                            message={mergedErrors.phone}
+                                            className={authErrorClassName}
+                                        />
+                                    </div>
+
+                                    {/* Email */}
+                                    <div className="flex flex-col gap-2">
                                         <Label
                                             htmlFor="email"
-                                            className={authLabelClassName}
+                                            className="text-[13px] font-bold text-ink"
                                         >
                                             Email
                                         </Label>
-                                        <div className="relative">
+                                        <div
+                                            className={cn(
+                                                authPillInputWrapperClassName,
+                                                mergedErrors.email &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
                                             <Mail
-                                                className={authIconClassName}
+                                                className="size-[18px] shrink-0 text-subtle"
+                                                aria-hidden="true"
                                             />
-                                            <Input
+                                            <input
                                                 id="email"
                                                 type="email"
                                                 required
@@ -717,11 +1079,13 @@ export default function Register({ passwordRules, positions }: Props) {
                                                         email: '',
                                                     }));
                                                 }}
-                                                placeholder="contoh@email.com"
-                                                className={authInputClassName}
+                                                placeholder="nama@email.com"
                                                 aria-invalid={Boolean(
                                                     mergedErrors.email,
                                                 )}
+                                                className={
+                                                    authBareInputClassName
+                                                }
                                             />
                                         </div>
                                         <InputError
@@ -730,60 +1094,32 @@ export default function Register({ passwordRules, positions }: Props) {
                                         />
                                     </div>
 
-                                    <div className={authFieldClassName}>
-                                        <Label
-                                            htmlFor="phone"
-                                            className={authLabelClassName}
-                                        >
-                                            Nomor WhatsApp
-                                        </Label>
-                                        <div className="relative">
-                                            <Phone
-                                                className={authIconClassName}
-                                            />
-                                            <Input
-                                                id="phone"
-                                                type="tel"
-                                                required
-                                                autoComplete="tel"
-                                                inputMode="tel"
-                                                name="phone"
-                                                value={phone}
-                                                onChange={(event) => {
-                                                    setPhone(
-                                                        event.target.value,
-                                                    );
-                                                    setLocalErrors((prev) => ({
-                                                        ...prev,
-                                                        phone: '',
-                                                    }));
-                                                }}
-                                                placeholder="08xxxxxxxxxx"
-                                                className={authInputClassName}
-                                                aria-invalid={Boolean(
-                                                    mergedErrors.phone,
-                                                )}
-                                            />
-                                        </div>
-                                        <InputError
-                                            message={mergedErrors.phone}
-                                            className={authErrorClassName}
-                                        />
-                                    </div>
-
-                                    <div className={authFieldClassName}>
+                                    {/* Kata Sandi + 4-bar strength */}
+                                    <div className="flex flex-col gap-2">
                                         <Label
                                             htmlFor="password"
-                                            className={authLabelClassName}
+                                            className="text-[13px] font-bold text-ink"
                                         >
-                                            Kata Sandi
+                                            Kata sandi
                                         </Label>
-                                        <div className="relative">
+                                        <div
+                                            className={cn(
+                                                authPillInputWrapperClassName,
+                                                mergedErrors.password &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
                                             <Lock
-                                                className={authIconClassName}
+                                                className="size-[18px] shrink-0 text-subtle"
+                                                aria-hidden="true"
                                             />
-                                            <PasswordInput
+                                            <input
                                                 id="password"
+                                                type={
+                                                    showPassword
+                                                        ? 'text'
+                                                        : 'password'
+                                                }
                                                 required
                                                 autoComplete="new-password"
                                                 name="password"
@@ -800,32 +1136,98 @@ export default function Register({ passwordRules, positions }: Props) {
                                                     }));
                                                 }}
                                                 placeholder="Minimal 8 karakter"
-                                                passwordrules={passwordRules}
-                                                className={authInputClassName}
+                                                {...({
+                                                    passwordrules:
+                                                        passwordRules,
+                                                } as Record<string, string>)}
                                                 aria-invalid={Boolean(
                                                     mergedErrors.password,
                                                 )}
+                                                className={
+                                                    authBareInputClassName
+                                                }
                                             />
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowPassword(
+                                                        (prev) => !prev,
+                                                    )
+                                                }
+                                                aria-label={
+                                                    showPassword
+                                                        ? 'Sembunyikan kata sandi'
+                                                        : 'Tampilkan kata sandi'
+                                                }
+                                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-subtle transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                                            >
+                                                {showPassword ? (
+                                                    <EyeOff className="size-[18px]" />
+                                                ) : (
+                                                    <Eye className="size-[18px]" />
+                                                )}
+                                            </button>
                                         </div>
+
+                                        {password.length > 0 && (
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="grid flex-1 grid-cols-4 gap-1">
+                                                    {[1, 2, 3, 4].map((bar) => (
+                                                        <span
+                                                            key={bar}
+                                                            className={cn(
+                                                                'h-1 rounded-[2px] transition-colors',
+                                                                bar <=
+                                                                    passwordStrength.bars
+                                                                    ? passwordStrength.barClass
+                                                                    : 'bg-line',
+                                                            )}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                <span
+                                                    className={cn(
+                                                        'text-xs font-bold',
+                                                        passwordStrength.labelClass,
+                                                    )}
+                                                >
+                                                    {passwordStrength.label}
+                                                </span>
+                                            </div>
+                                        )}
+
                                         <InputError
                                             message={mergedErrors.password}
                                             className={authErrorClassName}
                                         />
                                     </div>
 
-                                    <div className={authFieldClassName}>
+                                    {/* Konfirmasi Kata Sandi */}
+                                    <div className="flex flex-col gap-2">
                                         <Label
                                             htmlFor="password_confirmation"
-                                            className={authLabelClassName}
+                                            className="text-[13px] font-bold text-ink"
                                         >
-                                            Konfirmasi Kata Sandi
+                                            Konfirmasi kata sandi
                                         </Label>
-                                        <div className="relative">
-                                            <KeyRound
-                                                className={authIconClassName}
+                                        <div
+                                            className={cn(
+                                                authPillInputWrapperClassName,
+                                                mergedErrors.password_confirmation &&
+                                                    authPillInputErrorClassName,
+                                            )}
+                                        >
+                                            <Lock
+                                                className="size-[18px] shrink-0 text-subtle"
+                                                aria-hidden="true"
                                             />
-                                            <PasswordInput
+                                            <input
                                                 id="password_confirmation"
+                                                type={
+                                                    showPasswordConfirmation
+                                                        ? 'text'
+                                                        : 'password'
+                                                }
                                                 required
                                                 autoComplete="new-password"
                                                 name="password_confirmation"
@@ -841,13 +1243,74 @@ export default function Register({ passwordRules, positions }: Props) {
                                                     }));
                                                 }}
                                                 placeholder="Ulangi kata sandi"
-                                                passwordrules={passwordRules}
-                                                className={authInputClassName}
+                                                {...({
+                                                    passwordrules:
+                                                        passwordRules,
+                                                } as Record<string, string>)}
                                                 aria-invalid={Boolean(
                                                     mergedErrors.password_confirmation,
                                                 )}
+                                                className={
+                                                    authBareInputClassName
+                                                }
                                             />
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowPasswordConfirmation(
+                                                        (prev) => !prev,
+                                                    )
+                                                }
+                                                aria-label={
+                                                    showPasswordConfirmation
+                                                        ? 'Sembunyikan konfirmasi kata sandi'
+                                                        : 'Tampilkan konfirmasi kata sandi'
+                                                }
+                                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-subtle transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                                            >
+                                                {showPasswordConfirmation ? (
+                                                    <EyeOff className="size-[18px]" />
+                                                ) : (
+                                                    <Eye className="size-[18px]" />
+                                                )}
+                                            </button>
                                         </div>
+
+                                        {passwordConfirmation.length > 0 &&
+                                            !mergedErrors.password_confirmation && (
+                                                <div
+                                                    className={cn(
+                                                        'flex items-center gap-1.5 text-xs font-semibold',
+                                                        passwordsMatch
+                                                            ? 'text-[#15803D]'
+                                                            : 'text-danger',
+                                                    )}
+                                                >
+                                                    {passwordsMatch ? (
+                                                        <>
+                                                            <CircleCheck
+                                                                className="size-[13px] shrink-0"
+                                                                aria-hidden="true"
+                                                            />
+                                                            <span>
+                                                                Kata sandi cocok
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <AlertCircle
+                                                                className="size-[13px] shrink-0"
+                                                                aria-hidden="true"
+                                                            />
+                                                            <span>
+                                                                Kata sandi belum
+                                                                sama
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+
                                         <InputError
                                             message={
                                                 mergedErrors.password_confirmation
@@ -855,133 +1318,190 @@ export default function Register({ passwordRules, positions }: Props) {
                                             className={authErrorClassName}
                                         />
                                     </div>
-                                </div>
-                            </div>
 
-                            {/* Navigasi langkah */}
-                            <div className="flex flex-col gap-3">
-                                <div className="flex items-center gap-2">
-                                    {step > 0 && (
-                                        <Button
+                                    {/* Persetujuan Ketentuan */}
+                                    <div className="flex flex-col gap-1">
+                                        <div className="flex items-center gap-2.5">
+                                            <Checkbox
+                                                id="accept_terms"
+                                                checked={acceptedTerms}
+                                                onCheckedChange={(checked) => {
+                                                    setAcceptedTerms(
+                                                        checked === true,
+                                                    );
+                                                    setLocalErrors((prev) => ({
+                                                        ...prev,
+                                                        terms: '',
+                                                    }));
+                                                }}
+                                                className="size-5 rounded-[6px] border-line bg-white data-checked:border-ink data-checked:bg-ink data-checked:text-white"
+                                            />
+                                            <Label
+                                                htmlFor="accept_terms"
+                                                className="cursor-pointer text-[13px] leading-snug font-medium text-subtle"
+                                            >
+                                                Saya menyetujui ketentuan
+                                                SmeCart dan aturan marketplace
+                                                sekolah
+                                            </Label>
+                                        </div>
+                                        <InputError
+                                            message={mergedErrors.terms}
+                                            className={authErrorClassName}
+                                        />
+                                    </div>
+
+                                    {/* Tombol Aksi */}
+                                    <div className="flex items-center gap-2.5">
+                                        <button
                                             type="button"
-                                            variant="outline"
                                             onClick={handleResetIdentity}
                                             disabled={processing}
-                                            className={authGhostButtonClassName}
+                                            className="inline-flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-[15px] font-bold text-ink ring-1 ring-line transition ring-inset hover:bg-white/80 disabled:pointer-events-none disabled:opacity-50"
                                         >
-                                            <ArrowLeft className="size-4" />
+                                            <ArrowLeft
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
                                             Kembali
-                                        </Button>
-                                    )}
-                                    {step === 0 ? (
-                                        <Button
-                                            type="button"
-                                            onClick={() => void handleLookup()}
-                                            disabled={lookupLoading}
-                                            className={`${authPrimaryButtonClassName} flex-1`}
-                                            data-test="lookup-identity-button"
-                                        >
-                                            {lookupLoading && <Spinner />}
-                                            Cek Data
-                                            <ArrowRight className="size-4" />
-                                        </Button>
-                                    ) : (
-                                        <Button
+                                        </button>
+                                        <button
                                             type="submit"
                                             disabled={processing}
-                                            className={`${authPrimaryButtonClassName} flex-1`}
+                                            className={cn(
+                                                authSplitPrimaryButtonClassName,
+                                                'w-auto flex-1',
+                                            )}
                                             data-test="register-user-button"
                                         >
                                             {processing && <Spinner />}
                                             Buat akun
-                                            <ArrowRight className="size-4" />
-                                        </Button>
-                                    )}
+                                        </button>
+                                    </div>
                                 </div>
-                                <p className="text-center text-xs font-medium text-subtle">
-                                    Langkah {step + 1} dari {steps.length}
-                                </p>
-                            </div>
-
-                            <div className="border-t border-line/60 pt-4 text-center text-sm leading-6 text-subtle">
-                                Sudah punya akun?{' '}
-                                <Link
-                                    href={login()}
-                                    className={authMutedLinkClassName}
-                                >
-                                    Masuk di sini
-                                </Link>
                             </div>
                         </>
                     );
                 }}
             </Form>
 
-            {/* Popup Konfirmasi Biodata */}
+            {/* Langkah 2: Modal Konfirmasi Data */}
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Konfirmasi Biodata Sekolah</DialogTitle>
-                        <DialogDescription>
-                            Pastikan biodata di bawah ini adalah data kamu
-                            sebelum melanjutkan ke pengisian akun SmeCart.
+                <DialogContent
+                    showCloseButton={false}
+                    className="max-w-[480px] gap-[22px] rounded-[32px] bg-white p-6 shadow-[0_24px_64px_rgba(15,23,42,0.25)] sm:max-w-[480px] sm:p-8"
+                >
+                    <div className="flex size-14 items-center justify-center rounded-full bg-[#DCFCE7]">
+                        <UserCheck
+                            className="size-[26px] text-[#15803D]"
+                            aria-hidden="true"
+                        />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                        <DialogTitle className="font-heading text-2xl leading-tight font-extrabold tracking-[-0.5px] text-ink">
+                            Apakah ini kamu?
+                        </DialogTitle>
+                        <DialogDescription className="text-sm leading-[1.55] font-medium text-subtle">
+                            Kami menemukan data ini di daftar sekolah. Pastikan
+                            semua detail sudah benar sebelum melanjutkan.
                         </DialogDescription>
-                    </DialogHeader>
+                    </div>
 
                     {pendingMember && (
-                        <dl className="divide-y divide-line/60 rounded-[16px] bg-white text-sm">
-                            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-subtle">Jabatan</dt>
-                                <dd className="font-semibold text-ink">
-                                    {pendingMember.position.name}
-                                </dd>
-                            </div>
-                            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-subtle">
+                        <>
+                            <dl className="divide-y divide-line rounded-[24px] bg-[#F8FAFC] px-5 py-1.5">
+                                <div className="flex items-center justify-between gap-4 py-[13px]">
+                                    <dt className="text-[13px] font-medium text-subtle">
+                                        Nama lengkap
+                                    </dt>
+                                    <dd className="text-right text-sm font-bold text-ink">
+                                        {pendingMember.name}
+                                    </dd>
+                                </div>
+                                <div className="flex items-center justify-between gap-4 py-[13px]">
+                                    <dt className="text-[13px] font-medium text-subtle">
+                                        {pendingMember.position.code ===
+                                        'teacher'
+                                            ? 'NIP'
+                                            : 'NIS'}
+                                    </dt>
+                                    <dd className="text-right text-sm font-bold text-ink">
+                                        {pendingMember.identity_number}
+                                    </dd>
+                                </div>
+                                <div className="flex items-center justify-between gap-4 py-[13px]">
+                                    <dt className="text-[13px] font-medium text-subtle">
+                                        Jabatan
+                                    </dt>
+                                    <dd className="text-right text-sm font-bold text-ink">
+                                        {pendingMember.position.name}
+                                    </dd>
+                                </div>
+                                {pendingMember.school_class && (
+                                    <>
+                                        <div className="flex items-center justify-between gap-4 py-[13px]">
+                                            <dt className="text-[13px] font-medium text-subtle">
+                                                Kelas
+                                            </dt>
+                                            <dd className="text-right text-sm font-bold text-ink">
+                                                {
+                                                    pendingMember.school_class
+                                                        .name
+                                                }
+                                            </dd>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-4 py-[13px]">
+                                            <dt className="text-[13px] font-medium text-subtle">
+                                                Jurusan
+                                            </dt>
+                                            <dd className="text-right text-sm font-bold text-ink">
+                                                {
+                                                    pendingMember.school_class
+                                                        .major_name
+                                                }
+                                            </dd>
+                                        </div>
+                                    </>
+                                )}
+                            </dl>
+
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#B45309]">
+                                <AlertCircle
+                                    className="size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span>
+                                    Bukan kamu? Batalkan dan periksa kembali{' '}
                                     {pendingMember.position.code === 'teacher'
                                         ? 'NIP'
                                         : 'NIS'}
-                                </dt>
-                                <dd className="font-mono font-semibold text-ink">
-                                    {pendingMember.identity_number}
-                                </dd>
+                                    -mu.
+                                </span>
                             </div>
-                            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-subtle">Nama Lengkap</dt>
-                                <dd className="text-right font-semibold text-ink">
-                                    {pendingMember.name}
-                                </dd>
-                            </div>
-                            {pendingMember.school_class && (
-                                <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                                    <dt className="text-subtle">
-                                        Kelas / Jurusan
-                                    </dt>
-                                    <dd className="text-right font-semibold text-ink">
-                                        {pendingMember.school_class.name} —{' '}
-                                        {pendingMember.school_class.major_name}
-                                    </dd>
-                                </div>
-                            )}
-                        </dl>
+                        </>
                     )}
 
-                    <DialogFooter>
-                        <Button
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <button
                             type="button"
-                            variant="outline"
                             onClick={() => setConfirmOpen(false)}
+                            className="inline-flex h-[52px] items-center justify-center rounded-full bg-canvas px-5 text-[15px] font-bold text-ink transition hover:bg-line/80"
                         >
                             Batal
-                        </Button>
-                        <Button type="button" onClick={handleConfirmProceed}>
-                            Lanjut
-                            <ArrowRight className="size-4" />
-                        </Button>
-                    </DialogFooter>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleConfirmProceed}
+                            className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-[15px] font-bold text-white transition hover:bg-ink/90"
+                        >
+                            Lanjutkan
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                        </button>
+                    </div>
                 </DialogContent>
             </Dialog>
-        </>
+        </AuthSplitLayout>
     );
 }
 
@@ -1006,8 +1526,3 @@ function StepJumpOnIdentityError({
 
     return null;
 }
-
-Register.layout = {
-    title: 'Daftar ke SmeCart',
-    description: 'Aktivasi akun SmeCart menggunakan NIS atau NIP sekolah.',
-};

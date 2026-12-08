@@ -23,6 +23,8 @@ createInertiaApp({
         switch (true) {
             case name === 'welcome':
             case name === 'search/input':
+            case name === 'auth/login':
+            case name === 'auth/register':
                 return null;
             case name.startsWith('catalog/'):
             case name.startsWith('search/'):

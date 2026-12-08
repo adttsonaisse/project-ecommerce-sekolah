@@ -31,7 +31,7 @@ export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =
         usePage().props;
     const { url } = usePage();
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     const getInitials = useInitials();
     const chatUnreadCount = useChatUnreadCount();
@@ -67,7 +67,11 @@ export function AppHeader() {
                         <BuyerNavLink
                             key={item.title}
                             item={item}
-                            isActive={isCurrentOrParentUrl(item.href)}
+                            isActive={
+                                item.title === 'Beranda'
+                                    ? isCurrentUrl(item.href)
+                                    : isCurrentOrParentUrl(item.href)
+                            }
                         />
                     ))}
                 </nav>

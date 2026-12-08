@@ -1,28 +1,27 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
-    ChevronRight,
+    ArrowLeft,
+    ArrowUpDown,
+    Check,
     Package,
     Search,
     SlidersHorizontal,
     Star,
-    Tag,
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { BuyerPage } from '@/components/buyer/buyer-page';
 import { ProductCard } from '@/components/product/product-card';
 import type { ProductCardProduct } from '@/components/product/product-card';
 import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
-    SelectGroup,
     SelectItem,
-    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
@@ -246,73 +245,39 @@ export default function SearchIndex({
         searchIndex({ query: buildQuery({}, page) }).url;
 
     const filterPanelContent = (
-        <div className="space-y-5">
-            <div className="flex items-center justify-between">
-                <h2 className="font-heading text-xs font-semibold tracking-[0.04em] text-ink uppercase">
-                    Filter Produk
-                </h2>
-                {activeFilterCount > 0 && (
-                    <button
-                        type="button"
-                        onClick={resetAllFilters}
-                        className="text-xs font-medium text-brand hover:underline"
-                    >
-                        Reset ({activeFilterCount})
-                    </button>
-                )}
-            </div>
+        <div className="flex flex-col gap-5">
+            {activeFilterCount > 0 && (
+                <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="self-start text-xs font-bold text-brand hover:text-brand-strong"
+                >
+                    Reset filter ({activeFilterCount})
+                </button>
+            )}
 
-            {/* Kategori */}
-            <div className="space-y-2 border-t border-line/50 pt-4">
-                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
-                    Kategori
-                </h3>
-                <div className="space-y-1">
-                    <button
-                        type="button"
-                        onClick={() => applyFilters({ category: '' })}
-                        className={cn(
-                            'flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
-                            filters.category === ''
-                                ? 'bg-brand/10 font-semibold text-brand'
-                                : 'text-ink hover:bg-white',
-                        )}
-                    >
-                        <span>Semua Kategori</span>
-                    </button>
-                    {categories.map((cat) => {
-                        const selected = filters.category === cat.slug;
+            <FilterGroup title="Kategori">
+                <FilterOption
+                    selected={filters.category === ''}
+                    onSelect={() => applyFilters({ category: '' })}
+                    label="Semua kategori"
+                />
+                {categories.map((cat) => (
+                    <FilterOption
+                        key={cat.id}
+                        selected={filters.category === cat.slug}
+                        onSelect={() => applyFilters({ category: cat.slug })}
+                        label={cat.name}
+                        count={cat.products_count}
+                    />
+                ))}
+            </FilterGroup>
 
-                        return (
-                            <button
-                                key={cat.id}
-                                type="button"
-                                onClick={() =>
-                                    applyFilters({ category: cat.slug })
-                                }
-                                className={cn(
-                                    'flex w-full items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
-                                    selected
-                                        ? 'bg-brand/10 font-semibold text-brand'
-                                        : 'text-ink hover:bg-white',
-                                )}
-                            >
-                                <span className="truncate">{cat.name}</span>
-                                <span className="shrink-0 text-xs text-subtle tabular-nums">
-                                    {cat.products_count}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Batas Harga */}
-            <div className="space-y-2.5 border-t border-line/50 pt-4">
-                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
-                    Batas Harga
-                </h3>
-                <form onSubmit={applyPriceRange} className="space-y-2.5">
+            <FilterGroup title="Harga">
+                <form
+                    onSubmit={applyPriceRange}
+                    className="flex flex-col gap-2"
+                >
                     <div className="grid grid-cols-2 gap-2">
                         <div>
                             <Label htmlFor="min-price" className="sr-only">
@@ -321,14 +286,14 @@ export default function SearchIndex({
                             <Input
                                 id="min-price"
                                 inputMode="numeric"
-                                placeholder="Rp Min"
+                                placeholder="Rp min"
                                 value={minPriceInput}
                                 onChange={(e) =>
                                     setMinPriceInput(
                                         e.target.value.replace(/[^0-9]/g, ''),
                                     )
                                 }
-                                className="h-9 bg-white text-xs"
+                                className="h-9 rounded-[12px] px-3 text-xs"
                             />
                         </div>
                         <div>
@@ -338,24 +303,24 @@ export default function SearchIndex({
                             <Input
                                 id="max-price"
                                 inputMode="numeric"
-                                placeholder="Rp Max"
+                                placeholder="Rp maks"
                                 value={maxPriceInput}
                                 onChange={(e) =>
                                     setMaxPriceInput(
                                         e.target.value.replace(/[^0-9]/g, ''),
                                     )
                                 }
-                                className="h-9 bg-white text-xs"
+                                className="h-9 rounded-[12px] px-3 text-xs"
                             />
                         </div>
                     </div>
                     <Button
                         type="submit"
                         size="sm"
-                        variant="pill"
+                        variant="secondary"
                         className="w-full"
                     >
-                        Terapkan Harga
+                        Terapkan harga
                     </Button>
                 </form>
                 <div className="flex flex-wrap gap-1.5">
@@ -375,10 +340,10 @@ export default function SearchIndex({
                                     })
                                 }
                                 className={cn(
-                                    'rounded-[980px] px-2.5 py-1 text-[11px] font-medium transition-colors',
+                                    'rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors',
                                     active
-                                        ? 'bg-brand text-white'
-                                        : 'bg-white text-ink hover:bg-line',
+                                        ? 'bg-ink text-white'
+                                        : 'bg-canvas text-ink hover:bg-line',
                                 )}
                             >
                                 {preset.label}
@@ -386,103 +351,55 @@ export default function SearchIndex({
                         );
                     })}
                 </div>
-            </div>
+            </FilterGroup>
 
-            {/* Tipe Pemenuhan */}
-            <div className="space-y-2 border-t border-line/50 pt-4">
-                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
-                    Tipe Produk
-                </h3>
-                <div className="space-y-1">
-                    {[
-                        { value: '', label: 'Semua Tipe' },
-                        {
-                            value: 'ready_stock',
-                            label: 'Siap Ambil (Ready Stock)',
-                        },
-                        { value: 'pre_order', label: 'Pre-Order' },
-                    ].map((opt) => {
-                        const selected = filters.fulfillment === opt.value;
+            <FilterGroup title="Tipe produk">
+                {[
+                    { value: '', label: 'Semua tipe' },
+                    { value: 'ready_stock', label: 'Siap ambil' },
+                    { value: 'pre_order', label: 'Pre-order' },
+                ].map((opt) => (
+                    <FilterOption
+                        key={opt.value || 'all'}
+                        selected={filters.fulfillment === opt.value}
+                        onSelect={() =>
+                            applyFilters({ fulfillment: opt.value })
+                        }
+                        label={opt.label}
+                    />
+                ))}
+            </FilterGroup>
 
-                        return (
-                            <button
-                                key={opt.value || 'all'}
-                                type="button"
-                                onClick={() =>
-                                    applyFilters({ fulfillment: opt.value })
-                                }
-                                className={cn(
-                                    'flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
-                                    selected
-                                        ? 'bg-brand/10 font-semibold text-brand'
-                                        : 'text-ink hover:bg-white',
-                                )}
-                            >
-                                {opt.label}
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Rating */}
-            <div className="space-y-2 border-t border-line/50 pt-4">
-                <h3 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
-                    Rating
-                </h3>
-                <div className="space-y-1">
-                    {[
-                        { value: '', label: 'Semua Rating' },
-                        { value: '4', label: '4 Bintang ke atas' },
-                        { value: '3', label: '3 Bintang ke atas' },
-                    ].map((opt) => {
-                        const selected = filters.min_rating === opt.value;
-
-                        return (
-                            <button
-                                key={opt.value || 'all'}
-                                type="button"
-                                onClick={() =>
-                                    applyFilters({ min_rating: opt.value })
-                                }
-                                className={cn(
-                                    'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
-                                    selected
-                                        ? 'bg-brand/10 font-semibold text-brand'
-                                        : 'text-ink hover:bg-white',
-                                )}
-                            >
-                                {opt.value && (
-                                    <Star
-                                        className="size-3.5 fill-[#D97706] text-[#D97706]"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <span>{opt.label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Diskon */}
-            <div className="border-t border-line/50 pt-4">
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-1 py-1 text-sm font-medium text-ink">
-                    <Checkbox
-                        checked={filters.discount}
-                        onCheckedChange={(checked) =>
-                            applyFilters({ discount: Boolean(checked) })
+            <FilterGroup title="Rating">
+                {[
+                    { value: '', label: 'Semua rating' },
+                    { value: '4', label: '4 bintang ke atas' },
+                    { value: '3', label: '3 bintang ke atas' },
+                ].map((opt) => (
+                    <FilterOption
+                        key={opt.value || 'all'}
+                        selected={filters.min_rating === opt.value}
+                        onSelect={() => applyFilters({ min_rating: opt.value })}
+                        label={opt.label}
+                        icon={
+                            opt.value ? (
+                                <Star
+                                    className="size-3.5 fill-[#F59E0B] text-[#F59E0B]"
+                                    aria-hidden="true"
+                                />
+                            ) : null
                         }
                     />
-                    <span className="flex items-center gap-1.5">
-                        <Tag
-                            className="size-3.5 text-danger"
-                            aria-hidden="true"
-                        />
-                        Sedang Diskon
-                    </span>
-                </label>
-            </div>
+                ))}
+            </FilterGroup>
+
+            <FilterGroup title="Promo">
+                <ToggleRow
+                    label="Sedang diskon"
+                    checked={filters.discount}
+                    onChange={(checked) => applyFilters({ discount: checked })}
+                />
+            </FilterGroup>
         </div>
     );
 
@@ -555,49 +472,58 @@ export default function SearchIndex({
           ? activeCategory.name
           : 'Pencarian Produk';
 
-    const isPriceOrRatingSort = PRICE_RATING_SORTS.some(
-        (s) => s.value === filters.sort,
+    const sortLabel =
+        ALL_SORTS.find((opt) => opt.value === (filters.sort || 'relevance'))
+            ?.label ?? 'Terkait';
+
+    const sortSelect = (
+        <Select
+            value={filters.sort || 'relevance'}
+            onValueChange={(value) => applyFilters({ sort: value })}
+        >
+            <SelectTrigger
+                aria-label="Urutkan hasil"
+                className="h-11 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink"
+            >
+                <ArrowUpDown
+                    className="size-3.5 text-subtle"
+                    aria-hidden="true"
+                />
+                <SelectValue>Urutkan: {sortLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end">
+                {ALL_SORTS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
     );
 
     return (
         <>
             <Head title={headTitle} />
 
-            <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-                {/* Breadcrumb */}
-                <nav
-                    aria-label="Breadcrumb"
-                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-subtle"
-                >
+            <BuyerPage>
+                {/* Mobile: back + active search field (design: Mobile Buyer Search Results) */}
+                <div className="flex items-center gap-2 md:hidden">
                     <Link
                         href={home()}
-                        className="hover:text-brand hover:underline"
+                        aria-label="Kembali ke beranda"
+                        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink"
                     >
-                        Beranda
+                        <ArrowLeft className="size-[18px]" aria-hidden="true" />
                     </Link>
-                    <ChevronRight className="size-3.5" aria-hidden="true" />
-                    <span className="text-ink">Pencarian</span>
-                    {activeCategory && (
-                        <>
-                            <ChevronRight
-                                className="size-3.5"
-                                aria-hidden="true"
-                            />
-                            <span className="text-ink">
-                                {activeCategory.name}
-                            </span>
-                        </>
-                    )}
-                </nav>
-
-                {/* Mobile Search + Filter Trigger */}
-                <div className="flex items-center gap-2 md:hidden">
                     <Link
                         href={searchInput({
                             query: filters.q ? { q: filters.q } : undefined,
                         })}
                         aria-label="Ubah kata kunci pencarian"
-                        className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[8px] border border-line bg-canvas px-3.5 text-sm transition-colors hover:border-brand"
+                        className={cn(
+                            'flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border bg-white px-4 text-[13px]',
+                            filters.q ? 'border-brand' : 'border-transparent',
+                        )}
                     >
                         <Search
                             className="size-4 shrink-0 text-subtle"
@@ -607,226 +533,135 @@ export default function SearchIndex({
                             className={cn(
                                 'truncate',
                                 filters.q
-                                    ? 'font-medium text-ink'
-                                    : 'text-subtle',
+                                    ? 'font-semibold text-ink'
+                                    : 'font-medium text-subtle',
                             )}
                         >
-                            {filters.q || 'Cari produk sekolah...'}
+                            {filters.q || 'Cari produk sekolah…'}
                         </span>
                     </Link>
-                    <Sheet
-                        open={mobileFilterOpen}
-                        onOpenChange={setMobileFilterOpen}
-                    >
-                        <SheetTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="relative h-11 shrink-0 rounded-[980px] border-line bg-white px-4"
-                            >
-                                <SlidersHorizontal
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                <span>Filter</span>
-                                {activeFilterCount > 0 && (
-                                    <span className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-white">
-                                        {activeFilterCount}
-                                    </span>
-                                )}
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent
-                            side="left"
-                            className="w-80 overflow-y-auto bg-canvas p-5"
-                        >
-                            <SheetHeader className="mb-4 p-0 text-left">
-                                <SheetTitle>Filter Pencarian</SheetTitle>
-                                <SheetDescription>
-                                    Saring hasil pencarian berdasarkan kategori,
-                                    harga, dan rating.
-                                </SheetDescription>
-                            </SheetHeader>
-                            {filterPanelContent}
-                        </SheetContent>
-                    </Sheet>
                 </div>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16.5rem_1fr]">
-                    {/* Desktop Left Filter Sidebar */}
+                <header className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <h1 className="text-xl font-extrabold text-ink sm:text-[26px] sm:leading-tight">
+                            {filters.q ? (
+                                <>
+                                    <span className="text-subtle">
+                                        Hasil untuk{' '}
+                                    </span>
+                                    “{filters.q}”
+                                </>
+                            ) : (
+                                (activeCategory?.name ?? 'Semua produk')
+                            )}
+                        </h1>
+                        <p className="text-[13px] font-medium text-subtle sm:text-sm">
+                            <span className="tabular-nums">
+                                {products.total}
+                            </span>{' '}
+                            produk ditemukan · ambil di counter outlet
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Sheet
+                            open={mobileFilterOpen}
+                            onOpenChange={setMobileFilterOpen}
+                        >
+                            <SheetTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    className="lg:hidden"
+                                >
+                                    <SlidersHorizontal
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Filter</span>
+                                    {activeFilterCount > 0 && (
+                                        <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-extrabold text-white">
+                                            {activeFilterCount}
+                                        </span>
+                                    )}
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent
+                                side="left"
+                                className="w-80 overflow-y-auto bg-white p-6"
+                            >
+                                <SheetHeader className="mb-2 p-0 text-left">
+                                    <SheetTitle className="text-lg font-extrabold">
+                                        Filter
+                                    </SheetTitle>
+                                    <SheetDescription>
+                                        Saring hasil berdasarkan kategori,
+                                        harga, dan rating.
+                                    </SheetDescription>
+                                </SheetHeader>
+                                {filterPanelContent}
+                            </SheetContent>
+                        </Sheet>
+                        {sortSelect}
+                    </div>
+                </header>
+
+                {activeChips.length > 0 && (
+                    <div className="scrollbar-hide -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+                        {activeChips.map((chip) => (
+                            <button
+                                key={chip.key}
+                                type="button"
+                                onClick={chip.onClear}
+                                aria-label={`Hapus filter ${chip.label}`}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink py-[7px] pr-2.5 pl-3.5 text-xs font-bold text-white transition-colors hover:bg-[#1E293B]"
+                            >
+                                <span>{chip.label}</span>
+                                <X className="size-3" aria-hidden="true" />
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            onClick={clearEverything}
+                            className="shrink-0 px-1 text-xs font-bold text-brand hover:text-brand-strong"
+                        >
+                            Hapus semua
+                        </button>
+                    </div>
+                )}
+
+                <div className="flex items-start gap-[18px]">
                     <aside
                         aria-label="Filter pencarian"
-                        className="hidden self-start rounded-[12px] border-0 bg-canvas p-5 lg:sticky lg:top-20 lg:block"
+                        className="sticky top-28 hidden w-[250px] shrink-0 rounded-[32px] bg-white p-[22px] lg:block"
                     >
                         {filterPanelContent}
                     </aside>
 
-                    {/* Right Results Column */}
-                    <div className="min-w-0 space-y-4">
-                        {/* Sort & Summary Bar */}
-                        <div className="flex flex-col gap-3 rounded-[12px] border-0 bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-sm text-subtle">
-                                Menampilkan{' '}
-                                <span className="font-semibold text-ink tabular-nums">
-                                    {products.total}
-                                </span>{' '}
-                                produk
-                                {filters.q && (
-                                    <>
-                                        {' '}
-                                        untuk{' '}
-                                        <span className="font-semibold text-ink">
-                                            "{filters.q}"
-                                        </span>
-                                    </>
-                                )}
-                            </p>
-
-                            {/* Mobile Sort Select */}
-                            <div className="flex items-center gap-2 sm:hidden">
-                                <Select
-                                    value={filters.sort}
-                                    onValueChange={(value) =>
-                                        applyFilters({ sort: value })
-                                    }
-                                >
-                                    <SelectTrigger
-                                        aria-label="Urutkan hasil"
-                                        className="h-10 w-full bg-white"
-                                    >
-                                        <SelectValue placeholder="Urutkan" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectLabel>Urutkan</SelectLabel>
-                                            {ALL_SORTS.map((opt) => (
-                                                <SelectItem
-                                                    key={opt.value}
-                                                    value={opt.value}
-                                                >
-                                                    {opt.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            {/* Desktop Sort Bar */}
-                            <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
-                                <span className="mr-1 text-xs font-medium text-subtle">
-                                    Urutkan:
-                                </span>
-                                {QUICK_SORTS.map((opt) => {
-                                    const active = filters.sort === opt.value;
-
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() =>
-                                                applyFilters({
-                                                    sort: opt.value,
-                                                })
-                                            }
-                                            className={cn(
-                                                'h-9 rounded-[980px] px-3.5 text-xs font-medium transition-colors',
-                                                active
-                                                    ? 'bg-brand text-white'
-                                                    : 'bg-white text-ink hover:bg-line',
-                                            )}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    );
-                                })}
-
-                                <Select
-                                    value={
-                                        isPriceOrRatingSort ? filters.sort : ''
-                                    }
-                                    onValueChange={(value) =>
-                                        applyFilters({ sort: value })
-                                    }
-                                >
-                                    <SelectTrigger
-                                        aria-label="Urutkan harga atau rating"
-                                        className={cn(
-                                            'h-9 w-[11.5rem] rounded-[980px] text-xs font-medium',
-                                            isPriceOrRatingSort
-                                                ? 'border-brand bg-brand/10 text-brand'
-                                                : 'border-line bg-white text-ink',
-                                        )}
-                                    >
-                                        <SelectValue placeholder="Harga / Rating" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectLabel>
-                                                Harga & Rating
-                                            </SelectLabel>
-                                            {PRICE_RATING_SORTS.map((opt) => (
-                                                <SelectItem
-                                                    key={opt.value}
-                                                    value={opt.value}
-                                                >
-                                                    {opt.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        {/* Active Filter Chips */}
-                        {activeChips.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2">
-                                {activeChips.map((chip) => (
-                                    <button
-                                        key={chip.key}
-                                        type="button"
-                                        onClick={chip.onClear}
-                                        className="inline-flex items-center gap-1.5 rounded-[980px] bg-brand/10 px-3.5 py-1 text-xs font-medium text-brand transition-colors hover:bg-brand/18"
-                                    >
-                                        <span>{chip.label}</span>
-                                        <X
-                                            className="size-3.5"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-                                ))}
-                                <button
-                                    type="button"
-                                    onClick={clearEverything}
-                                    className="px-2 py-1 text-xs font-medium text-subtle hover:text-ink hover:underline"
-                                >
-                                    Hapus semua
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Results Grid or Empty State */}
+                    <div className="flex min-w-0 flex-1 flex-col gap-3.5">
                         {isLoading ? (
                             <ProductGridSkeleton count={8} />
                         ) : products.data.length === 0 ? (
-                            <div className="space-y-6">
+                            <div className="flex flex-col gap-6">
                                 <WorkspaceEmptyState
                                     icon={Package}
-                                    title="Produk tidak ditemukan"
-                                    description="Coba gunakan kata kunci yang lebih umum atau kurangi filter yang sedang aktif."
+                                    title={
+                                        filters.q
+                                            ? `Tidak ada hasil untuk “${filters.q}”`
+                                            : 'Produk tidak ditemukan'
+                                    }
+                                    description="Coba kata kunci yang lebih umum atau kurangi filter yang sedang aktif."
                                     action={{
-                                        label: 'Reset Pencarian',
+                                        label: 'Reset pencarian',
                                         onClick: clearEverything,
                                     }}
                                 />
-
                                 {recommendedProducts.length > 0 && (
-                                    <section className="space-y-3">
-                                        <h2 className="font-heading text-base font-semibold tracking-[-0.021em] text-ink">
-                                            Rekomendasi Produk Populer
+                                    <section className="flex flex-col gap-3">
+                                        <h2 className="text-base font-extrabold text-ink">
+                                            Populer di semua outlet
                                         </h2>
-                                        <ProductGrid>
+                                        <ProductGrid className="xl:grid-cols-4">
                                             {recommendedProducts.map(
                                                 (product) => (
                                                     <ProductCard
@@ -841,7 +676,7 @@ export default function SearchIndex({
                             </div>
                         ) : (
                             <>
-                                <ProductGrid>
+                                <ProductGrid className="xl:grid-cols-4">
                                     {products.data.map((product, index) => (
                                         <ProductCard
                                             key={product.id}
@@ -850,7 +685,6 @@ export default function SearchIndex({
                                         />
                                     ))}
                                 </ProductGrid>
-
                                 <WorkspacePagination
                                     prevUrl={
                                         products.current_page > 1
@@ -878,7 +712,107 @@ export default function SearchIndex({
                         )}
                     </div>
                 </div>
-            </div>
+            </BuyerPage>
         </>
+    );
+}
+
+function FilterGroup({
+    title,
+    children,
+}: {
+    title: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <fieldset className="flex flex-col gap-2.5">
+            <legend className="mb-2.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
+                {title}
+            </legend>
+            {children}
+        </fieldset>
+    );
+}
+
+function FilterOption({
+    selected,
+    onSelect,
+    label,
+    count,
+    icon,
+}: {
+    selected: boolean;
+    onSelect: () => void;
+    label: string;
+    count?: number;
+    icon?: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={onSelect}
+            className="group flex w-full items-center gap-2.5 rounded-[8px] text-left text-[13px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'flex size-[18px] shrink-0 items-center justify-center rounded-[6px] border transition-colors',
+                    selected
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-[#CBD5E1] bg-white group-hover:border-subtle',
+                )}
+            >
+                {selected && <Check className="size-3" strokeWidth={3} />}
+            </span>
+            {icon}
+            <span
+                className={cn(
+                    'min-w-0 flex-1 truncate',
+                    selected ? 'font-bold text-ink' : 'font-medium text-ink',
+                )}
+            >
+                {label}
+            </span>
+            {count !== undefined && (
+                <span className="shrink-0 text-xs font-medium text-subtle tabular-nums">
+                    {count}
+                </span>
+            )}
+        </button>
+    );
+}
+
+function ToggleRow({
+    label,
+    checked,
+    onChange,
+}: {
+    label: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+}) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            onClick={() => onChange(!checked)}
+            className="flex w-full items-center gap-2.5 rounded-[8px] text-left focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <span className="flex-1 text-[13px] font-semibold text-ink">
+                {label}
+            </span>
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'flex h-6 w-10 shrink-0 items-center rounded-full p-[3px] transition-colors',
+                    checked ? 'justify-end bg-brand' : 'justify-start bg-line',
+                )}
+            >
+                <span className="size-[18px] rounded-full bg-white" />
+            </span>
+        </button>
     );
 }

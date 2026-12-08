@@ -28,6 +28,7 @@ import {
     WorkspacePage,
     WorkspaceSearchPill,
 } from '@/components/workspace';
+import { shortOrderCode } from '@/lib/order-code';
 import { cn } from '@/lib/utils';
 import { dashboard as sellerDashboard } from '@/routes/seller';
 import { index as sellerInventoryIndex } from '@/routes/seller/inventory';
@@ -642,7 +643,9 @@ function RecentOrdersCard({
                             className="flex items-center gap-3.5 rounded-[24px] bg-[#F8FAFC] py-2.5 pr-3 pl-4 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:rounded-full"
                         >
                             <span className="w-24 shrink-0 truncate text-[13px] font-bold text-ink sm:w-36">
-                                {order.code ?? `#${order.order_id}`}
+                                {order.code
+                                    ? shortOrderCode(order.code)
+                                    : `#${order.order_id}`}
                             </span>
                             <span className="hidden w-[170px] shrink-0 truncate text-[13px] font-semibold text-ink md:block">
                                 {order.buyer}

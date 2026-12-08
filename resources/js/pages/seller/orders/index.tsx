@@ -32,6 +32,7 @@ import {
     WorkspaceHeader,
     WorkspacePage,
 } from '@/components/workspace';
+import { shortOrderCode } from '@/lib/order-code';
 import { cn } from '@/lib/utils';
 import {
     cancel as ordersCancel,
@@ -191,14 +192,7 @@ const clock = (value: string | null) =>
 const orderCode = (item: SellerOrderItem) => item.code ?? `#${item.order_id}`;
 
 function shortCode(item: SellerOrderItem) {
-    const code = orderCode(item);
-    const match = /^TRX-\d{8,14}-([A-Z0-9]+)$/.exec(code);
-
-    if (match) {
-        return `#${match[1]}`;
-    }
-
-    return code.startsWith('TRX-') ? `#${code.slice(4)}` : code;
+    return shortOrderCode(orderCode(item));
 }
 
 function pickupLabel(item: SellerOrderItem) {

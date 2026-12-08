@@ -52,15 +52,15 @@ export function WorkspaceEmptyState({
     return (
         <div
             className={cn(
-                'flex flex-col items-center justify-center rounded-[12px] border-0 bg-canvas px-6 py-12 text-center',
+                'flex flex-col items-center justify-center rounded-[24px] border-0 bg-white px-6 py-12 text-center',
                 className,
             )}
         >
-            <span className="mb-4 flex size-12 items-center justify-center rounded-[12px] bg-white text-brand">
+            <span className="mb-4 flex size-12 items-center justify-center rounded-[24px] bg-canvas text-brand">
                 {renderWorkspaceIcon(icon)}
             </span>
 
-            <h3 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
+            <h3 className="font-heading text-[17px] font-extrabold text-ink">
                 {title}
             </h3>
             <p className="mt-1.5 max-w-md text-sm leading-relaxed text-subtle">

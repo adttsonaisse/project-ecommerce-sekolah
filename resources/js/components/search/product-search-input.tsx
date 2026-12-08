@@ -401,11 +401,11 @@ export function ProductSearchInput({
                             ? 'h-10 rounded-full border-white/15 bg-white/10 pr-20 pl-10 text-sm text-canvas placeholder:text-[#94A3B8] focus-visible:border-[#6366F1] focus-visible:bg-white/15 focus-visible:ring-[#6366F1]/25'
                             : variant === 'header'
                               ? cn(
-                                    'h-11 rounded-full border-transparent bg-canvas pl-11 text-[13px] text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white',
+                                    'h-11 rounded-full border-transparent bg-white pl-11 text-[13px] text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-canvas',
                                     query ? 'pr-12' : 'pr-11',
-                                    query && 'border-brand bg-white',
+                                    query && 'border-brand bg-canvas',
                                 )
-                              : 'h-11 rounded-full border-transparent bg-canvas pr-20 pl-11 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white',
+                              : 'h-11 rounded-full border-transparent bg-white pr-20 pl-11 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-canvas',
                         inputClassName,
                     )}
                 />
@@ -423,7 +423,7 @@ export function ProductSearchInput({
                                 'flex size-8 items-center justify-center rounded-full transition',
                                 isDarkGlass
                                     ? 'text-[#94A3B8] hover:bg-white/15 hover:text-white'
-                                    : 'text-subtle hover:bg-canvas hover:text-ink',
+                                    : 'text-subtle hover:bg-white hover:text-ink',
                             )}
                         >
                             <X className="size-4" aria-hidden="true" />
@@ -433,7 +433,7 @@ export function ProductSearchInput({
                         !query && (
                             <kbd
                                 aria-hidden="true"
-                                className="mr-2 rounded-[8px] bg-white px-[7px] py-[3px] font-sans text-[11px] font-bold text-subtle"
+                                className="mr-2 rounded-[16px] bg-canvas px-[7px] py-[3px] font-sans text-[11px] font-bold text-subtle"
                             >
                                 /
                             </kbd>
@@ -455,7 +455,7 @@ export function ProductSearchInput({
                     id="educart-search-suggestions"
                     role="listbox"
                     aria-label="Saran pencarian"
-                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-[22px] border border-line bg-white p-2 text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)]"
+                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-[22px] border border-line bg-canvas p-2 text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)]"
                 >
                     {loading && (
                         <div className="flex items-center gap-2 px-3 py-2 text-xs text-subtle">
@@ -503,10 +503,10 @@ export function ProductSearchInput({
                                                         })
                                                     }
                                                     className={cn(
-                                                        'flex cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-sm transition-colors',
+                                                        'flex cursor-pointer items-center justify-between gap-2 rounded-[16px] px-2.5 py-2 text-sm transition-colors',
                                                         selected
                                                             ? 'bg-brand/10 text-brand'
-                                                            : 'text-ink hover:bg-canvas',
+                                                            : 'text-ink hover:bg-white',
                                                     )}
                                                 >
                                                     <span className="flex min-w-0 items-center gap-2.5 truncate">
@@ -562,7 +562,7 @@ export function ProductSearchInput({
                                                             category.slug,
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 rounded-[980px] bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand"
+                                                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand"
                                                 >
                                                     {category.name}
                                                 </button>
@@ -622,10 +622,10 @@ export function ProductSearchInput({
                                                     })
                                                 }
                                                 className={cn(
-                                                    'flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
+                                                    'flex w-full items-center gap-2.5 rounded-[16px] px-2.5 py-2 text-left text-sm transition-colors',
                                                     selected
                                                         ? 'bg-brand/10 text-brand'
-                                                        : 'text-ink hover:bg-canvas',
+                                                        : 'text-ink hover:bg-white',
                                                 )}
                                             >
                                                 <Search
@@ -646,7 +646,7 @@ export function ProductSearchInput({
 
                             {(data?.categories.length ?? 0) > 0 && (
                                 <div className="space-y-0.5 border-t border-line/50 pt-2">
-                                    <p className="px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <p className="px-2.5 py-0.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         Kategori
                                     </p>
                                     {data?.categories.map((category) => {
@@ -666,10 +666,10 @@ export function ProductSearchInput({
                                                     })
                                                 }
                                                 className={cn(
-                                                    'flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-sm transition-colors',
+                                                    'flex w-full items-center gap-2.5 rounded-[16px] px-2.5 py-2 text-left text-sm transition-colors',
                                                     selected
                                                         ? 'bg-brand/10 text-brand'
-                                                        : 'text-ink hover:bg-canvas',
+                                                        : 'text-ink hover:bg-white',
                                                 )}
                                             >
                                                 <Tag
@@ -690,7 +690,7 @@ export function ProductSearchInput({
 
                             {(data?.products.length ?? 0) > 0 && (
                                 <div className="space-y-0.5 border-t border-line/50 pt-2">
-                                    <p className="px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <p className="px-2.5 py-0.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         Produk Terkait
                                     </p>
                                     {data?.products.map((product) => {
@@ -735,10 +735,10 @@ export function ProductSearchInput({
                                             navigateToSearch(trimmedQuery)
                                         }
                                         className={cn(
-                                            'flex w-full items-center justify-between rounded-[8px] border-t border-line/50 px-3 py-2.5 text-left text-xs font-medium transition-colors',
+                                            'flex w-full items-center justify-between rounded-[16px] border-t border-line/50 px-3 py-2.5 text-left text-xs font-medium transition-colors',
                                             selected
                                                 ? 'bg-brand/10 text-brand'
-                                                : 'text-brand hover:bg-canvas',
+                                                : 'text-brand hover:bg-white',
                                         )}
                                     >
                                         <span className="truncate">
@@ -780,13 +780,11 @@ function SuggestionProductRow({
             aria-selected={selected}
             onClick={onSelect}
             className={cn(
-                'flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors',
-                selected
-                    ? 'bg-brand/10 text-brand'
-                    : 'text-ink hover:bg-canvas',
+                'flex w-full items-center gap-3 rounded-[16px] px-2.5 py-2 text-left transition-colors',
+                selected ? 'bg-brand/10 text-brand' : 'text-ink hover:bg-white',
             )}
         >
-            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas">
+            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-white">
                 {imgSrc ? (
                     <img
                         src={imgSrc}
@@ -809,7 +807,7 @@ function SuggestionProductRow({
                         {formatRupiah(product.price)}
                     </span>
                     {product.is_pre_order && (
-                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-brand uppercase">
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold tracking-[1px] text-brand uppercase">
                             PO
                         </span>
                     )}

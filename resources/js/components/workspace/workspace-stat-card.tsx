@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger';
 
 const iconToneClasses: Record<StatTone, string> = {
-    default: 'bg-white text-ink',
+    default: 'bg-canvas text-ink',
     primary: 'bg-brand/10 text-brand',
     success: 'bg-[#16A34A]/15 text-[#15803D]',
     warning: 'bg-[#D97706]/15 text-[#92400E]',
@@ -80,20 +80,20 @@ export function WorkspaceStatCard({
     const content = (
         <div
             className={cn(
-                'flex h-full flex-col justify-between gap-3 rounded-[8px] border-0 bg-canvas p-5 transition-[background-color,box-shadow] duration-200',
+                'flex h-full flex-col justify-between gap-3 rounded-[16px] border-0 bg-white p-5 transition-[background-color,box-shadow] duration-200',
                 href &&
                     'group hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                 className,
             )}
         >
             <div className="flex items-start justify-between gap-3">
-                <p className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                <p className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                     {label}
                 </p>
                 {icon && (
                     <span
                         className={cn(
-                            'flex size-9 shrink-0 items-center justify-center rounded-[8px]',
+                            'flex size-9 shrink-0 items-center justify-center rounded-[16px]',
                             iconToneClasses[tone],
                         )}
                     >
@@ -103,7 +103,7 @@ export function WorkspaceStatCard({
             </div>
 
             <div className="space-y-1">
-                <p className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink tabular-nums">
+                <p className="font-heading text-2xl font-extrabold text-ink tabular-nums">
                     {value}
                 </p>
                 {hint && (
@@ -125,7 +125,7 @@ export function WorkspaceStatCard({
         return (
             <Link
                 href={href}
-                className="block rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                className="block rounded-[16px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
                 {content}
             </Link>

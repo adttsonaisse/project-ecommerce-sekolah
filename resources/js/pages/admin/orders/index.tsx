@@ -160,7 +160,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-line/60 bg-white xl:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas xl:hidden">
                                 {orders.data.map((order) => (
                                     <div
                                         key={order.id}
@@ -168,7 +168,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                     >
                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                             <div>
-                                                <p className="font-heading font-semibold text-ink">
+                                                <p className="font-heading font-extrabold text-ink">
                                                     {order.code}
                                                 </p>
                                                 <p className="mt-0.5 text-xs text-subtle">
@@ -196,7 +196,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1 rounded-[8px] bg-canvas p-3 text-xs text-ink">
+                                        <div className="space-y-1 rounded-[16px] bg-white p-3 text-xs text-ink">
                                             {order.items.map((item) => (
                                                 <div
                                                     key={item.id}
@@ -235,7 +235,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                 Total (
                                                 {order.payment.method.label})
                                             </span>
-                                            <span className="font-heading font-semibold text-ink tabular-nums">
+                                            <span className="font-heading font-extrabold text-ink tabular-nums">
                                                 {formatRupiah(
                                                     order.total_price,
                                                 )}
@@ -246,7 +246,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden bg-white xl:block">
+                            <div className="hidden bg-canvas xl:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>

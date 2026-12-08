@@ -305,7 +305,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
 
                 <div className="mt-6 border-t border-line/60 pt-5">
                     {!isOffline && !orderItem.managed_by_up_jurusan && (
-                        <div className="mb-5 flex flex-col gap-3 rounded-[8px] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="mb-5 flex flex-col gap-3 rounded-[16px] bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-sm font-semibold text-ink">
                                     Pelunasan Tunai
@@ -325,7 +325,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                                         variant="outline"
                                         disabled={paymentProcessing}
                                         onClick={approvePayment}
-                                        className="min-h-11 border-[#16A34A]/30 bg-white font-semibold text-[#15803D] hover:bg-[#16A34A]/10 sm:min-h-9"
+                                        className="min-h-11 border-[#16A34A]/30 bg-canvas font-semibold text-[#15803D] hover:bg-[#16A34A]/10 sm:min-h-9"
                                         aria-label="Tandai lunas"
                                     >
                                         {paymentProcessing ? (
@@ -353,7 +353,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             Seller menerima hak penjualan setelah komisi UP.
                         </p>
                     ) : orderItem.cancelled_at ? (
-                        <div className="rounded-[8px] border-l-4 border-l-danger bg-white p-4 text-ink">
+                        <div className="rounded-[16px] border-l-4 border-l-danger bg-canvas p-4 text-ink">
                             <p className="flex items-center gap-2 text-sm font-semibold text-[#B91C1C]">
                                 <XCircle className="size-4 shrink-0 text-[#B91C1C]" />
                                 Pesanan telah dibatalkan

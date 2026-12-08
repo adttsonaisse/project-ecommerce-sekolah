@@ -68,7 +68,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         <div
                             role="tablist"
                             aria-label="Metode masuk"
-                            className="grid grid-cols-2 gap-1.5 rounded-[12px] bg-canvas p-1"
+                            className="grid grid-cols-2 gap-1.5 rounded-[24px] bg-white p-1"
                         >
                             <button
                                 type="button"
@@ -76,9 +76,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                 aria-selected={!isIdentityMode}
                                 onClick={() => switchMode('email')}
                                 className={cn(
-                                    'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors',
+                                    'inline-flex h-9 items-center justify-center gap-2 rounded-[16px] text-[13px] font-semibold transition-colors',
                                     !isIdentityMode
-                                        ? 'bg-white text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                                        ? 'bg-canvas text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
                                         : 'text-subtle hover:text-ink',
                                 )}
                             >
@@ -91,9 +91,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                 aria-selected={isIdentityMode}
                                 onClick={() => switchMode('identity')}
                                 className={cn(
-                                    'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors',
+                                    'inline-flex h-9 items-center justify-center gap-2 rounded-[16px] text-[13px] font-semibold transition-colors',
                                     isIdentityMode
-                                        ? 'bg-white text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                                        ? 'bg-canvas text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
                                         : 'text-subtle hover:text-ink',
                                 )}
                             >
@@ -184,12 +184,12 @@ export default function Login({ status, canResetPassword }: Props) {
                                 />
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 rounded-[8px] bg-canvas px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white px-3 py-2.5">
                                 <div className="flex items-center gap-2.5">
                                     <Checkbox
                                         id="remember"
                                         name="remember"
-                                        className="size-[18px] border-line bg-white data-checked:border-brand data-checked:bg-brand data-checked:text-white"
+                                        className="size-[18px] border-line bg-canvas data-checked:border-brand data-checked:bg-brand data-checked:text-white"
                                     />
                                     <Label
                                         htmlFor="remember"

@@ -71,7 +71,7 @@ export default function PicketReceipt({ sale }: Props) {
     return (
         <WorkspacePage
             maxWidth="3xl"
-            className="print:min-h-0 print:max-w-none print:bg-white print:p-0"
+            className="print:min-h-0 print:max-w-none print:bg-canvas print:p-0"
         >
             <Head title={`Nota ${sale.code}`} />
 
@@ -116,7 +116,7 @@ export default function PicketReceipt({ sale }: Props) {
                 />
             </div>
 
-            <WorkspaceSection className="print:border-0 print:bg-white print:shadow-none">
+            <WorkspaceSection className="print:border-0 print:bg-canvas print:shadow-none">
                 <header className="border-b border-line/60 pb-6">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                         <div>
@@ -130,7 +130,7 @@ export default function PicketReceipt({ sale }: Props) {
                                 Transaksi tunai oleh {sale.picket.name}
                             </p>
                         </div>
-                        <div className="rounded-[8px] bg-white px-4 py-3 text-left sm:text-right">
+                        <div className="rounded-[16px] bg-canvas px-4 py-3 text-left sm:text-right">
                             <p className="font-mono text-sm font-semibold text-ink">
                                 {sale.code}
                             </p>
@@ -140,7 +140,7 @@ export default function PicketReceipt({ sale }: Props) {
                         </div>
                     </div>
 
-                    <div className="mt-5 grid gap-4 rounded-[8px] bg-white p-4 text-sm sm:grid-cols-3">
+                    <div className="mt-5 grid gap-4 rounded-[16px] bg-canvas p-4 text-sm sm:grid-cols-3">
                         <div>
                             <span className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 Petugas Piket
@@ -166,7 +166,7 @@ export default function PicketReceipt({ sale }: Props) {
                     </div>
                 </header>
 
-                <div className="mt-6 hidden overflow-hidden rounded-[8px] bg-white md:block print:block print:border print:border-line">
+                <div className="mt-6 hidden overflow-hidden rounded-[16px] bg-canvas md:block print:block print:border print:border-line">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -211,7 +211,7 @@ export default function PicketReceipt({ sale }: Props) {
                     </Table>
                 </div>
 
-                <div className="mt-6 divide-y divide-line/60 rounded-[8px] bg-white md:hidden print:hidden">
+                <div className="mt-6 divide-y divide-line/60 rounded-[16px] bg-canvas md:hidden print:hidden">
                     {sale.items.map((item) => (
                         <div key={item.id} className="space-y-1.5 p-3.5">
                             <div className="flex items-start justify-between gap-2">
@@ -238,7 +238,7 @@ export default function PicketReceipt({ sale }: Props) {
                     ))}
                 </div>
 
-                <footer className="mt-6 rounded-[8px] bg-ink p-5 text-white print:border print:border-line print:bg-white print:text-ink">
+                <footer className="mt-6 rounded-[16px] bg-ink p-5 text-white print:border print:border-line print:bg-canvas print:text-ink">
                     <div className="flex items-center justify-between gap-4">
                         <span className="text-sm font-medium tracking-wide text-white/70 uppercase print:text-subtle">
                             Total Bayar

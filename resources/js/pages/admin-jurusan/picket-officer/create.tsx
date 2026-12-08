@@ -48,7 +48,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                 description="Satu petugas piket hanya mengelola satu UP Jurusan."
             >
                 {upJurusan ? (
-                    <div className="rounded-[8px] bg-white p-4">
+                    <div className="rounded-[16px] bg-canvas p-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0">
                                 <p className="font-semibold text-ink">
@@ -70,7 +70,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                         </p>
                     </div>
                 ) : (
-                    <div className="rounded-[8px] border-l-4 border-l-[#D97706] bg-white p-4">
+                    <div className="rounded-[16px] border-l-4 border-l-[#D97706] bg-canvas p-4">
                         <p className="text-sm font-semibold text-[#92400E]">
                             UP Jurusan belum tersedia
                         </p>
@@ -100,7 +100,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                         {upJurusan.picket_officers.map((picket) => (
                             <div
                                 key={picket.id}
-                                className="flex items-center gap-3 rounded-[8px] bg-white p-4"
+                                className="flex items-center gap-3 rounded-[16px] bg-canvas p-4"
                             >
                                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#16A34A]/12 text-sm font-semibold text-[#15803D]">
                                     {picket.name.charAt(0).toUpperCase()}
@@ -119,7 +119,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                 />
                             </div>
                         ))}
-                        <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-3 text-sm leading-6 text-ink">
+                        <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3 text-sm leading-6 text-ink">
                             Untuk mengganti petugas piket, lepas penugasan dari
                             halaman detail UP Jurusan lalu buat akun baru.
                         </div>
@@ -205,7 +205,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                                 onClick={() =>
                                                     setShowPw(!showPw)
                                                 }
-                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
                                                 aria-label={
                                                     showPw
                                                         ? 'Sembunyikan password'
@@ -253,7 +253,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                                 onClick={() =>
                                                     setShowConfirm(!showConfirm)
                                                 }
-                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
+                                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
                                                 aria-label={
                                                     showConfirm
                                                         ? 'Sembunyikan konfirmasi password'

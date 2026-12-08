@@ -99,14 +99,14 @@ export function NotificationItem({
     return (
         <div
             className={cn(
-                'group relative flex items-start gap-3 rounded-[12px] p-4 transition-colors',
+                'group relative flex items-start gap-3 rounded-[24px] p-4 transition-colors',
                 notification.is_read
-                    ? 'bg-canvas hover:bg-line/70'
-                    : 'border-l-4 border-l-brand bg-canvas hover:bg-line/70',
+                    ? 'bg-white hover:bg-line/70'
+                    : 'border-l-4 border-l-brand bg-white hover:bg-line/70',
             )}
         >
             <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-[12px]"
+                className="flex size-10 shrink-0 items-center justify-center rounded-[24px]"
                 style={{
                     backgroundColor: style.iconBg,
                     color: style.iconColor,
@@ -119,7 +119,7 @@ export function NotificationItem({
             <Link
                 href={safeHref}
                 onClick={handleClick}
-                className="min-w-0 flex-1 rounded-[8px] pr-10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                className="min-w-0 flex-1 rounded-[16px] pr-10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
                 <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -158,7 +158,7 @@ export function NotificationItem({
                 <button
                     type="button"
                     onClick={handleDismissClick}
-                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-[8px] text-subtle transition-colors hover:bg-white hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-[16px] text-subtle transition-colors hover:bg-canvas hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                     aria-label={`Hapus notifikasi: ${notification.title}`}
                     title="Hapus notifikasi"
                 >

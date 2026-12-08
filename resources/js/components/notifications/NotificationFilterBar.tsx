@@ -33,10 +33,10 @@ export function NotificationFilterBar({
                         aria-selected={active}
                         onClick={() => onFilterChange(filter.value)}
                         className={cn(
-                            'inline-flex min-h-11 shrink-0 items-center rounded-[980px] px-4 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9',
+                            'inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9',
                             active
                                 ? 'bg-brand text-white'
-                                : 'bg-canvas text-ink hover:bg-line',
+                                : 'bg-white text-ink hover:bg-line',
                         )}
                     >
                         {filter.label}

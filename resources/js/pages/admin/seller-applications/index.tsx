@@ -115,7 +115,7 @@ export default function AdminSellerApplicationsIndex({
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-line/60 bg-white lg:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas lg:hidden">
                                 {sellerApplications.data.map((application) => (
                                     <div
                                         key={application.id}
@@ -123,7 +123,7 @@ export default function AdminSellerApplicationsIndex({
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-heading font-semibold text-ink">
+                                                <p className="font-heading font-extrabold text-ink">
                                                     {application.store_name}
                                                 </p>
                                                 <p className="mt-0.5 text-xs text-subtle">
@@ -138,7 +138,7 @@ export default function AdminSellerApplicationsIndex({
                                             </span>
                                         </div>
 
-                                        <div className="rounded-[8px] bg-canvas p-3 text-sm text-ink/85">
+                                        <div className="rounded-[16px] bg-white p-3 text-sm text-ink/85">
                                             <p>{application.product_plan}</p>
                                             {application.reason && (
                                                 <p className="mt-1.5 text-xs text-subtle">
@@ -149,7 +149,7 @@ export default function AdminSellerApplicationsIndex({
                                         </div>
 
                                         {application.approval_blocker && (
-                                            <div className="flex items-start gap-2 rounded-[8px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-3 py-2 text-xs text-[#92400E]">
+                                            <div className="flex items-start gap-2 rounded-[16px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-3 py-2 text-xs text-[#92400E]">
                                                 <AlertTriangle
                                                     className="mt-0.5 size-3.5 shrink-0"
                                                     aria-hidden="true"
@@ -180,7 +180,7 @@ export default function AdminSellerApplicationsIndex({
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden bg-white lg:block">
+                            <div className="hidden bg-canvas lg:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -236,7 +236,7 @@ export default function AdminSellerApplicationsIndex({
                                                             </p>
                                                         )}
                                                         {application.approval_blocker && (
-                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[8px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-2.5 py-1 text-xs font-medium text-[#92400E]">
+                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[16px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-2.5 py-1 text-xs font-medium text-[#92400E]">
                                                                 <AlertTriangle
                                                                     className="mt-0.5 size-3.5 shrink-0"
                                                                     aria-hidden="true"
@@ -320,7 +320,7 @@ function ApproveButton({
                     size="sm"
                     disabled={processing || blocker !== null}
                     title={blocker ?? undefined}
-                    className={`rounded-[980px] bg-[#16A34A] text-white hover:opacity-88 ${fullWidth ? 'w-full' : ''}`}
+                    className={`rounded-full bg-[#16A34A] text-white hover:opacity-88 ${fullWidth ? 'w-full' : ''}`}
                 >
                     {processing ? (
                         <Spinner />
@@ -350,13 +350,13 @@ function RejectApplicationDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className={`rounded-[980px] border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10 ${fullWidth ? 'w-full' : ''}`}
+                    className={`rounded-full border-danger/35 bg-canvas text-[#B91C1C] hover:bg-danger/10 ${fullWidth ? 'w-full' : ''}`}
                 >
                     <XCircle className="size-4" aria-hidden="true" />
                     Tolak
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[12px] bg-white">
+            <AlertDialogContent className="rounded-[24px] bg-canvas">
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         Tolak pengajuan penjual?

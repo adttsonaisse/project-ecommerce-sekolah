@@ -514,7 +514,7 @@ export default function AdminUsersIndex({
                 {importSummary && (
                     <div
                         role="status"
-                        className="rounded-[8px] border-l-4 border-l-brand bg-canvas p-4 text-sm text-ink"
+                        className="rounded-[16px] border-l-4 border-l-brand bg-white p-4 text-sm text-ink"
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-2">
@@ -523,7 +523,7 @@ export default function AdminUsersIndex({
                                         className="size-4 text-brand"
                                         aria-hidden="true"
                                     />
-                                    <span className="font-heading font-semibold text-ink">
+                                    <span className="font-heading font-extrabold text-ink">
                                         Ringkasan Import{' '}
                                         {importSummary.position_code ===
                                         'teacher'
@@ -546,7 +546,7 @@ export default function AdminUsersIndex({
                                     )}
                                 </div>
                                 {importSummary.errors.length > 0 && (
-                                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-[8px] bg-white p-3 text-xs text-subtle">
+                                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-[16px] bg-canvas p-3 text-xs text-subtle">
                                         {importSummary.errors.map(
                                             (err, idx) => (
                                                 <li key={`${err.row}-${idx}`}>
@@ -564,7 +564,7 @@ export default function AdminUsersIndex({
                                 type="button"
                                 onClick={() => setSummaryDismissed(true)}
                                 aria-label="Tutup ringkasan import"
-                                className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-subtle transition-colors hover:bg-white hover:text-ink"
+                                className="flex size-8 shrink-0 items-center justify-center rounded-[16px] text-subtle transition-colors hover:bg-canvas hover:text-ink"
                             >
                                 <X className="size-4" aria-hidden="true" />
                             </button>
@@ -584,10 +584,10 @@ export default function AdminUsersIndex({
                         aria-selected={isStudentTab}
                         onClick={() => switchTab('student')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isStudentTab
                                 ? 'bg-brand text-white'
-                                : 'bg-canvas text-ink hover:bg-line',
+                                : 'bg-white text-ink hover:bg-line',
                         )}
                     >
                         <GraduationCap className="size-4" aria-hidden="true" />
@@ -597,7 +597,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isStudentTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-subtle',
+                                    : 'bg-canvas text-subtle',
                             )}
                         >
                             {counts.student}
@@ -609,10 +609,10 @@ export default function AdminUsersIndex({
                         aria-selected={isTeacherTab}
                         onClick={() => switchTab('teacher')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isTeacherTab
                                 ? 'bg-brand text-white'
-                                : 'bg-canvas text-ink hover:bg-line',
+                                : 'bg-white text-ink hover:bg-line',
                         )}
                     >
                         <Users className="size-4" aria-hidden="true" />
@@ -622,7 +622,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isTeacherTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-subtle',
+                                    : 'bg-canvas text-subtle',
                             )}
                         >
                             {counts.teacher}
@@ -634,10 +634,10 @@ export default function AdminUsersIndex({
                         aria-selected={isStaffTab}
                         onClick={() => switchTab('staff')}
                         className={cn(
-                            'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
+                            'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isStaffTab
                                 ? 'bg-brand text-white'
-                                : 'bg-canvas text-ink hover:bg-line',
+                                : 'bg-white text-ink hover:bg-line',
                         )}
                     >
                         <Shield className="size-4" aria-hidden="true" />
@@ -647,7 +647,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isStaffTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-subtle',
+                                    : 'bg-canvas text-subtle',
                             )}
                         >
                             {counts.staff}
@@ -805,7 +805,7 @@ export default function AdminUsersIndex({
                             </div>
                         ) : (
                             <>
-                                <div className="divide-y divide-line/60 bg-white md:hidden">
+                                <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                     {users.data.map((user) => (
                                         <div
                                             key={user.id}
@@ -813,7 +813,7 @@ export default function AdminUsersIndex({
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <p className="font-heading font-semibold text-ink">
+                                                    <p className="font-heading font-extrabold text-ink">
                                                         {user.name}
                                                     </p>
                                                     <p className="truncate text-xs text-subtle">
@@ -829,7 +829,7 @@ export default function AdminUsersIndex({
                                                     label={user.role.label}
                                                 />
                                             </div>
-                                            <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
+                                            <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-white p-3 text-xs">
                                                 <div>
                                                     <p className="text-subtle">
                                                         Produk
@@ -861,7 +861,7 @@ export default function AdminUsersIndex({
                                     ))}
                                 </div>
 
-                                <div className="hidden bg-white md:block">
+                                <div className="hidden bg-canvas md:block">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -942,7 +942,7 @@ export default function AdminUsersIndex({
                         ) : (
                             <>
                                 {/* Mobile Cards */}
-                                <div className="divide-y divide-line/60 bg-white md:hidden">
+                                <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                     {members.data.map((member) => (
                                         <div
                                             key={member.id}
@@ -954,7 +954,7 @@ export default function AdminUsersIndex({
                                                         {identityLabel}:{' '}
                                                         {member.identity_number}
                                                     </p>
-                                                    <p className="font-heading font-semibold text-ink">
+                                                    <p className="font-heading font-extrabold text-ink">
                                                         {member.name}
                                                     </p>
                                                     {member.user ? (
@@ -988,7 +988,7 @@ export default function AdminUsersIndex({
                                                 />
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
+                                            <div className="grid grid-cols-2 gap-2 rounded-[16px] bg-white p-3 text-xs">
                                                 {isStudentTab && (
                                                     <div>
                                                         <p className="text-subtle">
@@ -1085,7 +1085,7 @@ export default function AdminUsersIndex({
                                 </div>
 
                                 {/* Desktop Table */}
-                                <div className="hidden bg-white md:block">
+                                <div className="hidden bg-canvas md:block">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -1248,7 +1248,7 @@ export default function AdminUsersIndex({
                                                                             member,
                                                                         )
                                                                     }
-                                                                    className="text-ink hover:bg-canvas"
+                                                                    className="text-ink hover:bg-white"
                                                                 >
                                                                     <CalendarClock
                                                                         className="size-3.5"
@@ -1526,7 +1526,7 @@ export default function AdminUsersIndex({
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitImport} className="space-y-4">
-                        <div className="rounded-[8px] border-l-4 border-l-brand bg-canvas p-3.5 text-xs text-subtle">
+                        <div className="rounded-[16px] border-l-4 border-l-brand bg-white p-3.5 text-xs text-subtle">
                             <p className="font-semibold text-ink">
                                 Kolom wajib pada sheet pertama:
                             </p>
@@ -1606,7 +1606,7 @@ export default function AdminUsersIndex({
                         <div className="space-y-2">
                             <Label>Target Kelulusan</Label>
                             <div className="grid gap-2">
-                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-line/60 p-3 transition-colors hover:bg-canvas has-checked:border-brand has-checked:bg-canvas">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-[16px] border border-line/60 p-3 transition-colors hover:bg-white has-checked:border-brand has-checked:bg-white">
                                     <input
                                         type="radio"
                                         name="graduate-scope"
@@ -1635,7 +1635,7 @@ export default function AdminUsersIndex({
                                     </div>
                                 </label>
 
-                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-line/60 p-3 transition-colors hover:bg-canvas has-checked:border-brand has-checked:bg-canvas">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-[16px] border border-line/60 p-3 transition-colors hover:bg-white has-checked:border-brand has-checked:bg-white">
                                     <input
                                         type="radio"
                                         name="graduate-scope"

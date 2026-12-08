@@ -133,7 +133,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                     Kirim Laporan Harian
                                 </Button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent className="bg-white">
+                            <AlertDialogContent className="bg-canvas">
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>
                                         Kirim laporan harian?
@@ -247,7 +247,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setQ('')}
-                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
                                 aria-label="Hapus pencarian"
                             >
                                 <X className="size-4" />
@@ -272,7 +272,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -318,7 +318,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                                         (product) => (
                                                             <div
                                                                 key={`${item.code}-${product.product_name}-${product.source}`}
-                                                                className="rounded-[8px] bg-canvas p-2"
+                                                                className="rounded-[16px] bg-white p-2"
                                                             >
                                                                 <div className="flex flex-wrap items-center gap-2">
                                                                     <p className="text-sm font-medium text-ink">
@@ -394,7 +394,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {filtered.map((item) => (
                                 <div key={item.code} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
@@ -414,7 +414,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                         {item.products.map((p) => (
                                             <div
                                                 key={p.product_name + p.source}
-                                                className="rounded-[8px] bg-canvas p-3"
+                                                className="rounded-[16px] bg-white p-3"
                                             >
                                                 <div className="flex items-center justify-between gap-2">
                                                     <p className="truncate text-sm font-medium text-ink">
@@ -438,7 +438,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-center">
+                                    <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-white p-3 text-center">
                                         <div>
                                             <p className="text-xs text-subtle">
                                                 Omzet

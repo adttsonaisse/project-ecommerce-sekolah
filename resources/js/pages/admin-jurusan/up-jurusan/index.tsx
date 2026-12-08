@@ -156,7 +156,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                         description="Buat UP pertama di formulir atas untuk mulai mengelola produk dan petugas piket."
                     />
                 ) : (
-                    <div className="divide-y divide-line/60 bg-white">
+                    <div className="divide-y divide-line/60 bg-canvas">
                         {upJurusans.map((up) => {
                             const hasPicket = up.picket_officers.length > 0;
 
@@ -164,7 +164,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                 <Link
                                     key={up.id}
                                     href={`/admin-jurusan/up-jurusan/${up.id}`}
-                                    className="group block p-4 transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none sm:p-5"
+                                    className="group block p-4 transition-colors hover:bg-white focus-visible:bg-white focus-visible:outline-none sm:p-5"
                                 >
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                         <div className="min-w-0 flex-1">
@@ -203,18 +203,18 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                     'Tidak ada deskripsi'}
                                             </p>
                                             <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink">
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
+                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
                                                     Omzet 7h:{' '}
                                                     {formatRupiah(
                                                         up.summary
                                                             .revenue_7_days,
                                                     )}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
+                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
                                                     Stok:{' '}
                                                     {up.summary.available_stock}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
+                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
                                                     Titipan:{' '}
                                                     {
                                                         up.summary
@@ -222,7 +222,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                     }
                                                 </span>
                                                 {hasPicket && (
-                                                    <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
+                                                    <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
                                                         <Users className="size-3.5" />
                                                         {
                                                             up.picket_officers

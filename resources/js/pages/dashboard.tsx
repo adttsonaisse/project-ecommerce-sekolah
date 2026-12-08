@@ -157,7 +157,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                         </div>
                     ) : (
                         <>
-                            <div className="divide-y divide-line/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                 {data.adminQueue.map((item) => (
                                     <div
                                         key={item.key}
@@ -165,10 +165,10 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                                <p className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                                     {item.type}
                                                 </p>
-                                                <p className="mt-0.5 font-heading font-semibold text-ink">
+                                                <p className="mt-0.5 font-heading font-extrabold text-ink">
                                                     {item.title}
                                                 </p>
                                                 <p className="mt-0.5 text-xs text-subtle">
@@ -184,7 +184,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                         <Button
                                             asChild
                                             size="sm"
-                                            className="w-full rounded-[980px]"
+                                            className="w-full rounded-full"
                                         >
                                             <Link href={item.href}>
                                                 Tinjau
@@ -198,7 +198,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                 ))}
                             </div>
 
-                            <div className="hidden bg-white md:block">
+                            <div className="hidden bg-canvas md:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -237,7 +237,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                                     <Button
                                                         asChild
                                                         size="sm"
-                                                        className="rounded-[980px]"
+                                                        className="rounded-full"
                                                     >
                                                         <Link href={item.href}>
                                                             Tinjau

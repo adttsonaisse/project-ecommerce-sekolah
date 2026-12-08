@@ -145,7 +145,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
 
             <div
                 className={cn(
-                    'flex flex-col gap-4 rounded-[12px] border-l-4 bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+                    'flex flex-col gap-4 rounded-[24px] border-l-4 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
                     dashboard.report_status.code === 'submitted'
                         ? 'border-l-[#16A34A]'
                         : dashboard.report_status.code === 'not_submitted'
@@ -156,7 +156,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                 <div className="flex items-start gap-3">
                     <span
                         className={cn(
-                            'grid size-10 shrink-0 place-items-center rounded-[8px]',
+                            'grid size-10 shrink-0 place-items-center rounded-[16px]',
                             dashboard.report_status.code === 'submitted'
                                 ? 'bg-[#16A34A]/12 text-[#15803D]'
                                 : dashboard.report_status.code ===
@@ -226,7 +226,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -289,12 +289,12 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {dashboard.recent_requests.map((item) => (
                                 <Link
                                     key={item.id}
                                     href={item.href}
-                                    className="flex flex-col gap-3 p-4 transition-colors hover:bg-canvas"
+                                    className="flex flex-col gap-3 p-4 transition-colors hover:bg-white"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">

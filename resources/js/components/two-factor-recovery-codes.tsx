@@ -47,7 +47,7 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card className="bg-white">
+        <Card className="bg-canvas">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <LockKeyhole
@@ -65,7 +65,7 @@ export default function TwoFactorRecoveryCodes({
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         onClick={toggleCodesVisibility}
-                        className="h-11 w-fit rounded-[8px] px-5 font-semibold"
+                        className="h-11 w-fit rounded-[16px] px-5 font-semibold"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
@@ -89,7 +89,7 @@ export default function TwoFactorRecoveryCodes({
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
-                                    className="h-11 rounded-[8px]"
+                                    className="h-11 rounded-[16px]"
                                 >
                                     <RefreshCw className="size-4" /> Buat ulang
                                     kode
@@ -110,7 +110,7 @@ export default function TwoFactorRecoveryCodes({
                                 <>
                                     <div
                                         ref={codesSectionRef}
-                                        className="grid gap-1 rounded-[8px] bg-canvas p-4 font-mono text-sm text-ink"
+                                        className="grid gap-1 rounded-[16px] bg-white p-4 font-mono text-sm text-ink"
                                         role="list"
                                         aria-label="Kode pemulihan"
                                     >

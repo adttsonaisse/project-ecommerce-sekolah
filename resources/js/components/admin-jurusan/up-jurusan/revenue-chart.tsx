@@ -35,7 +35,7 @@ export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
             description={`${up.name}: gross produk UP dan komisi titipan selama 7 hari terakhir`}
         >
             {!hasData ? (
-                <div className="grid h-64 place-items-center rounded-[8px] border border-dashed border-line bg-white p-6 text-center">
+                <div className="grid h-64 place-items-center rounded-[16px] border border-dashed border-line bg-canvas p-6 text-center">
                     <div>
                         <p className="text-sm font-medium text-ink">
                             Belum ada omzet
@@ -99,7 +99,7 @@ export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
                                             </span>
                                         </div>
                                     )}
-                                    className="rounded-[8px] bg-white text-ink ring-line"
+                                    className="rounded-[16px] bg-canvas text-ink ring-line"
                                 />
                             }
                         />

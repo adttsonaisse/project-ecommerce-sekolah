@@ -264,7 +264,7 @@ export default function AdminSanctions({
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -370,7 +370,7 @@ export default function AdminSanctions({
                                                                 type="submit"
                                                                 variant="outline"
                                                                 size="sm"
-                                                                className="min-h-11 rounded-[8px] sm:min-h-9"
+                                                                className="min-h-11 rounded-[16px] sm:min-h-9"
                                                                 disabled={
                                                                     processing
                                                                 }
@@ -396,7 +396,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {sanctions.data.map((sanction) => (
                                 <div
                                     key={`m-${sanction.id}`}
@@ -628,7 +628,7 @@ export default function AdminSanctions({
                                             <ComboboxList>
                                                 {filteredUsers.length === 0 ? (
                                                     <div className="px-3 py-6 text-center">
-                                                        <div className="mx-auto flex size-8 items-center justify-center rounded-full bg-canvas text-subtle">
+                                                        <div className="mx-auto flex size-8 items-center justify-center rounded-full bg-white text-subtle">
                                                             <SearchX className="size-4" />
                                                         </div>
                                                         <p className="mt-2 text-sm font-medium text-ink">
@@ -693,7 +693,7 @@ export default function AdminSanctions({
                                         untuk menyaring, pilih untuk mengisi.
                                     </p>
                                     {selectedUser && (
-                                        <div className="flex items-center gap-2 rounded-[8px] border-l-4 border-l-brand bg-white px-3 py-2 text-xs text-ink">
+                                        <div className="flex items-center gap-2 rounded-[16px] border-l-4 border-l-brand bg-canvas px-3 py-2 text-xs text-ink">
                                             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/10 font-semibold text-brand">
                                                 {selectedUser.name
                                                     .charAt(0)
@@ -938,7 +938,7 @@ export default function AdminSanctions({
                                         </div>
                                     </div>
 
-                                    <div className="rounded-[8px] bg-white p-3">
+                                    <div className="rounded-[16px] bg-canvas p-3">
                                         <div className="text-xs font-medium text-ink">
                                             Bobot poin pelanggaran buyer
                                         </div>
@@ -947,7 +947,7 @@ export default function AdminSanctions({
                                                 <Badge
                                                     key={t.code}
                                                     variant="outline"
-                                                    className="border-line/60 bg-canvas px-2 py-1 text-xs font-medium text-ink"
+                                                    className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
                                                 >
                                                     {t.label}
                                                     <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
@@ -1082,7 +1082,7 @@ export default function AdminSanctions({
                                         </div>
                                     </div>
 
-                                    <div className="rounded-[8px] bg-white p-3">
+                                    <div className="rounded-[16px] bg-canvas p-3">
                                         <div className="text-xs font-medium text-ink">
                                             Bobot poin pelanggaran seller
                                         </div>
@@ -1091,7 +1091,7 @@ export default function AdminSanctions({
                                                 <Badge
                                                     key={t.code}
                                                     variant="outline"
-                                                    className="border-line/60 bg-canvas px-2 py-1 text-xs font-medium text-ink"
+                                                    className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
                                                 >
                                                     {t.label}
                                                     <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
@@ -1136,7 +1136,7 @@ export default function AdminSanctions({
                         </Form>
                     </WorkspaceSection>
 
-                    <div className="flex gap-3 rounded-[8px] border-l-4 border-l-brand bg-canvas p-4 text-sm">
+                    <div className="flex gap-3 rounded-[16px] border-l-4 border-l-brand bg-white p-4 text-sm">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
                         <div className="space-y-1">
                             <h3 className="font-semibold text-ink">
@@ -1172,7 +1172,7 @@ export default function AdminSanctions({
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -1233,7 +1233,7 @@ export default function AdminSanctions({
                                                 {violation.order_code ? (
                                                     <Badge
                                                         variant="outline"
-                                                        className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
+                                                        className="border-line/60 bg-white font-mono text-xs font-medium text-ink"
                                                     >
                                                         {violation.order_code}
                                                     </Badge>
@@ -1249,7 +1249,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {violations.data.map((violation) => (
                                 <div
                                     key={`vm-${violation.id}`}
@@ -1286,7 +1286,7 @@ export default function AdminSanctions({
                                         {violation.order_code ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
+                                                className="border-line/60 bg-white font-mono text-xs font-medium text-ink"
                                             >
                                                 {violation.order_code}
                                             </Badge>
@@ -1334,7 +1334,7 @@ export default function AdminSanctions({
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -1395,7 +1395,7 @@ export default function AdminSanctions({
                                                 {violation.order_code ? (
                                                     <Badge
                                                         variant="outline"
-                                                        className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
+                                                        className="border-line/60 bg-white font-mono text-xs font-medium text-ink"
                                                     >
                                                         {violation.order_code}
                                                     </Badge>
@@ -1415,7 +1415,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {seller_violations.data.map((violation) => (
                                 <div
                                     key={`svm-${violation.id}`}
@@ -1452,14 +1452,14 @@ export default function AdminSanctions({
                                         {violation.order_code ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
+                                                className="border-line/60 bg-white font-mono text-xs font-medium text-ink"
                                             >
                                                 {violation.order_code}
                                             </Badge>
                                         ) : violation.product_name ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-line/60 bg-canvas text-xs font-medium text-ink"
+                                                className="border-line/60 bg-white text-xs font-medium text-ink"
                                             >
                                                 {violation.product_name}
                                             </Badge>

@@ -12,15 +12,15 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <div className="flex min-h-svh flex-col bg-white text-ink">
+        <div className="flex min-h-svh flex-col bg-canvas text-ink">
             <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
                 <Link
                     href={home()}
-                    className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-1 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                    className="flex min-h-11 items-center gap-2.5 rounded-[16px] px-1 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
                     aria-label="Kembali ke beranda SmeCart"
                 >
                     <AppLogoIcon size={32} />
-                    <span className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                    <span className="font-heading text-lg font-extrabold text-ink">
                         SmeCart
                     </span>
                 </Link>
@@ -38,7 +38,7 @@ export default function AuthSimpleLayout({
                         <div className="space-y-1.5 text-center">
                             <h1
                                 id="auth-title"
-                                className="font-heading text-2xl leading-tight font-semibold tracking-[-0.025em] text-ink"
+                                className="font-heading text-2xl leading-tight font-extrabold text-ink"
                             >
                                 {title}
                             </h1>

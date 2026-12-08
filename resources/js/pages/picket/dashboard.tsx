@@ -194,7 +194,7 @@ export default function PicketDashboard({
                     count={awaitingReceive.length}
                 >
                     {awaitingReceive.length === 0 ? (
-                        <div className="rounded-[8px] border border-dashed border-line bg-white p-5 text-center">
+                        <div className="rounded-[16px] border border-dashed border-line bg-canvas p-5 text-center">
                             <p className="text-sm font-medium text-ink">
                                 Semua barang sudah diterima
                             </p>
@@ -225,7 +225,7 @@ export default function PicketDashboard({
                     count={lowStock.length}
                 >
                     {lowStock.length === 0 ? (
-                        <div className="rounded-[8px] border border-dashed border-line bg-white p-5 text-center">
+                        <div className="rounded-[16px] border border-dashed border-line bg-canvas p-5 text-center">
                             <p className="text-sm font-medium text-ink">
                                 Tidak ada stok menipis
                             </p>
@@ -369,7 +369,7 @@ function Row({
     );
 
     const className =
-        'flex min-h-11 items-center justify-between gap-3 rounded-[8px] bg-white px-3 py-2 text-sm transition-colors hover:bg-line/60';
+        'flex min-h-11 items-center justify-between gap-3 rounded-[16px] bg-canvas px-3 py-2 text-sm transition-colors hover:bg-line/60';
 
     return href ? (
         <Link href={href} aria-label={ariaLabel || label} className={className}>
@@ -382,7 +382,7 @@ function Row({
 
 function Metric({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-[8px] bg-white p-4">
+        <div className="rounded-[16px] bg-canvas p-4">
             <p className="text-xs font-medium tracking-wide text-subtle uppercase">
                 {label}
             </p>

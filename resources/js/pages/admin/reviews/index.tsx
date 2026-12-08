@@ -88,7 +88,7 @@ export default function AdminReviewModeration({
                     <div className="grid grid-cols-1 gap-4">
                         {reviews.data.map((review) => (
                             <WorkspaceSection key={review.id} noPadding>
-                                <div className="flex flex-col gap-3 border-b border-line/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                <div className="flex flex-col gap-3 border-b border-line/60 bg-canvas p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2.5">
                                             <WorkspaceStatusBadge
@@ -113,7 +113,7 @@ export default function AdminReviewModeration({
                                                 ))}
                                             </span>
                                         </div>
-                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                                        <h2 className="font-heading text-lg font-extrabold text-ink">
                                             {review.product.name}
                                         </h2>
                                         <p className="text-xs text-subtle">
@@ -147,7 +147,7 @@ export default function AdminReviewModeration({
                                         </p>
                                     )}
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-subtle">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] bg-canvas px-3.5 py-2.5 text-xs text-subtle">
                                         <span className="font-semibold text-ink">
                                             {review.buyer.name}
                                         </span>
@@ -164,7 +164,7 @@ export default function AdminReviewModeration({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="w-full rounded-[980px] bg-[#16A34A] text-white hover:opacity-88 sm:w-auto"
+                                                    className="w-full rounded-full bg-[#16A34A] text-white hover:opacity-88 sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
@@ -185,7 +185,7 @@ export default function AdminReviewModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="w-full rounded-[980px] border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10 sm:w-auto"
+                                                    className="w-full rounded-full border-danger/35 bg-canvas text-[#B91C1C] hover:bg-danger/10 sm:w-auto"
                                                 >
                                                     <XCircle
                                                         className="size-4"
@@ -194,7 +194,7 @@ export default function AdminReviewModeration({
                                                     Tolak
                                                 </Button>
                                             </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-[12px]">
+                                            <AlertDialogContent className="rounded-[24px]">
                                                 <Form
                                                     action={`/admin/reviews/${review.id}/reject`}
                                                     method="post"

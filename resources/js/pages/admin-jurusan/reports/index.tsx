@@ -191,7 +191,7 @@ export default function AdminJurusanReports({
                 title="Daftar Laporan Masuk"
                 description="Dikirim petugas piket setelah tutup transaksi harian. Klik Detail untuk rincian transaksi."
                 headerAction={
-                    <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1 text-xs font-medium text-ink">
+                    <span className="inline-flex items-center gap-1.5 rounded-[16px] bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
                         <CalendarDays className="size-3.5 text-subtle" />
                         {filters.date}
                     </span>
@@ -206,7 +206,7 @@ export default function AdminJurusanReports({
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -271,7 +271,7 @@ export default function AdminJurusanReports({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {reports.data.map((report) => (
                                 <div key={report.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">

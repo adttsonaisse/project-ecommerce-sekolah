@@ -20,14 +20,14 @@ export function AccountHeader({
     const getInitials = useInitials();
 
     return (
-        <div className="overflow-hidden rounded-[12px] border border-line/60 bg-canvas">
+        <div className="overflow-hidden rounded-[24px] border border-line/60 bg-white">
             <button
                 type="button"
                 onClick={onOpen}
                 aria-label="Lihat dan ubah profil"
-                className="flex w-full items-center gap-4 border-b border-line/50 bg-white px-5 py-5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="flex w-full items-center gap-4 border-b border-line/50 bg-canvas px-5 py-5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
             >
-                <Avatar className="size-14 shrink-0 rounded-full border border-line bg-canvas">
+                <Avatar className="size-14 shrink-0 rounded-full border border-line bg-white">
                     <AvatarImage src={avatar ?? undefined} alt={name} />
                     <AvatarFallback className="rounded-full bg-brand/10 text-base font-semibold text-brand">
                         {getInitials(name)}
@@ -35,7 +35,7 @@ export function AccountHeader({
                 </Avatar>
 
                 <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                    <p className="truncate font-heading text-lg font-extrabold text-ink">
                         {name}
                     </p>
                     <p className="flex items-center gap-1.5 truncate text-xs font-medium text-subtle">
@@ -62,7 +62,7 @@ export function AccountHeader({
                 />
             </button>
 
-            <div className="bg-canvas px-5 py-3.5">
+            <div className="bg-white px-5 py-3.5">
                 <Button
                     asChild
                     variant="pill"

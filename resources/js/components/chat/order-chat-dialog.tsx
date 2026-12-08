@@ -129,7 +129,7 @@ function OrderChatDialogBody({
 
     return (
         <>
-            <DialogHeader className="border-b border-line/60 bg-white px-5 py-3.5 text-left">
+            <DialogHeader className="border-b border-line/60 bg-canvas px-5 py-3.5 text-left">
                 <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
                     <div>
                         <DialogTitle className="flex items-center gap-2 text-base text-ink">
@@ -149,7 +149,7 @@ function OrderChatDialogBody({
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="h-8 rounded-[980px] text-xs text-brand hover:bg-canvas hover:text-brand"
+                            className="h-8 rounded-full text-xs text-brand hover:bg-white hover:text-brand"
                         >
                             <Link href={chatShow(conversation.id)}>
                                 <ExternalLink
@@ -164,14 +164,14 @@ function OrderChatDialogBody({
             </DialogHeader>
 
             {loading ? (
-                <div className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-canvas">
+                <div className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-white">
                     <Spinner className="size-6 text-brand" />
                     <p className="text-sm text-subtle">
                         Membuka ruang chat pesanan...
                     </p>
                 </div>
             ) : error || !conversation ? (
-                <div className="flex h-60 flex-col items-center justify-center gap-2 bg-canvas px-6 text-center">
+                <div className="flex h-60 flex-col items-center justify-center gap-2 bg-white px-6 text-center">
                     <p className="text-sm font-medium text-[#B91C1C]">
                         {error ?? 'Ruang chat tidak ditemukan.'}
                     </p>

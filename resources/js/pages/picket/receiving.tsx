@@ -113,7 +113,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                     action={`/picket/up-jurusan/consignments/${consignment.id}/receive`}
                                     method="post"
                                     disableWhileProcessing
-                                    className="rounded-[12px] bg-white p-4 sm:p-5"
+                                    className="rounded-[24px] bg-canvas p-4 sm:p-5"
                                 >
                                     {({ processing, errors }) => (
                                         <>
@@ -140,7 +140,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                         }{' '}
                                                         item
                                                     </p>
-                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-canvas">
+                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-white">
                                                         <div
                                                             className="h-full rounded-full bg-brand transition-all duration-300"
                                                             style={{
@@ -226,7 +226,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                         {history.map((item) => (
                             <div
                                 key={`h-${item.id}`}
-                                className="rounded-[8px] bg-white px-4 py-3"
+                                className="rounded-[16px] bg-canvas px-4 py-3"
                             >
                                 <p className="truncate text-sm font-semibold text-ink">
                                     {item.product_name}

@@ -28,7 +28,7 @@ export default function PicketUnassigned() {
                 description="Admin jurusan perlu menghubungkan akun petugas piket ini ke UP Jurusan yang dikelola. Setelah terhubung, akses terbuka otomatis."
             >
                 <div className="space-y-4 text-sm leading-6 text-subtle">
-                    <div className="flex flex-wrap items-center gap-2 rounded-[8px] border-l-4 border-l-[#D97706] bg-white px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2 rounded-[16px] border-l-4 border-l-[#D97706] bg-canvas px-4 py-3">
                         <ClipboardList className="size-4 shrink-0 text-[#92400E]" />
                         <span>Status akun:</span>
                         <span className="font-semibold text-ink">

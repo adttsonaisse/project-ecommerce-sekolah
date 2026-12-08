@@ -32,16 +32,16 @@ export default function ProfileDetail() {
                     type="button"
                     variant="ghost"
                     onClick={() => router.get('/settings/profile')}
-                    className="-ml-2 text-sm font-medium text-brand-strong hover:bg-canvas hover:text-brand"
+                    className="-ml-2 text-sm font-medium text-brand-strong hover:bg-white hover:text-brand"
                 >
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     Kembali ke Akun Saya
                 </Button>
             </div>
 
-            <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-6">
+            <section className="rounded-[24px] border-0 bg-white p-5 sm:p-6">
                 <div className="border-b border-line/60 pb-4">
-                    <h1 className="font-heading text-xl font-semibold tracking-[-0.021em] text-ink">
+                    <h1 className="font-heading text-xl font-extrabold text-ink">
                         Profil Saya
                     </h1>
                     <p className="mt-1 text-sm text-subtle">
@@ -50,8 +50,8 @@ export default function ProfileDetail() {
                     </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-3.5 rounded-[8px] bg-white p-3.5">
-                    <Avatar className="size-12 shrink-0 rounded-full border border-line/60 bg-white">
+                <div className="mt-5 flex items-center gap-3.5 rounded-[16px] bg-canvas p-3.5">
+                    <Avatar className="size-12 shrink-0 rounded-full border border-line/60 bg-canvas">
                         <AvatarImage src={user.avatar} alt={user.name} />
                         <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
                             {getInitials(user.name)}
@@ -139,7 +139,7 @@ export default function ProfileDetail() {
                             <div className="border-t border-line/60 pt-5">
                                 <Button
                                     disabled={processing}
-                                    className="rounded-[980px]"
+                                    className="rounded-full"
                                     data-test="update-profile-button"
                                 >
                                     {processing && (

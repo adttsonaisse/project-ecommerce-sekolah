@@ -105,7 +105,7 @@ export function AppSidebar() {
         <Sidebar
             collapsible="icon"
             variant="sidebar"
-            className="border-r border-line/70 bg-canvas text-ink"
+            className="border-r border-line/70 bg-white text-ink"
             style={
                 {
                     '--sidebar': '#EEF0F3',
@@ -125,7 +125,7 @@ export function AppSidebar() {
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="h-auto rounded-[8px] px-2 py-1.5 text-ink group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-[state=open]:bg-line"
+                            className="h-auto rounded-[16px] px-2 py-1.5 text-ink group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-[state=open]:bg-line"
                         >
                             <Link href={dashboardHref} prefetch>
                                 <AppLogo
@@ -149,7 +149,7 @@ export function AppSidebar() {
                         key={group.label}
                         className="p-0 pb-3 last:pb-0"
                     >
-                        <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase group-data-[collapsible=icon]:hidden">
+                        <SidebarGroupLabel className="px-2.5 pb-1.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase group-data-[collapsible=icon]:hidden">
                             {group.label}
                         </SidebarGroupLabel>
                         <SidebarGroupContent>
@@ -168,10 +168,10 @@ export function AppSidebar() {
                                                     ...darkTooltip,
                                                 }}
                                                 className={cn(
-                                                    'relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#334155] transition-colors duration-150',
+                                                    'relative h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] transition-colors duration-150',
                                                     'hover:bg-line/70 hover:text-ink',
                                                     'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!',
-                                                    'data-active:bg-white data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)] data-active:hover:bg-white',
+                                                    'data-active:bg-canvas data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)] data-active:hover:bg-canvas',
                                                 )}
                                             >
                                                 <Link
@@ -252,7 +252,7 @@ export function AppSidebar() {
                                         children: 'Mode Belanja',
                                         ...darkTooltip,
                                     }}
-                                    className="h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink"
+                                    className="h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink"
                                 >
                                     <button
                                         type="button"
@@ -281,7 +281,7 @@ export function AppSidebar() {
                                     children: 'Pengaturan',
                                     ...darkTooltip,
                                 }}
-                                className="relative h-10.5 rounded-[8px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-active:bg-white data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                                className="relative h-10.5 rounded-[16px] px-3 text-sm font-medium text-[#334155] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-line/70 hover:text-ink data-active:bg-canvas data-active:font-semibold data-active:text-ink data-active:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                             >
                                 <Link
                                     href={edit()}

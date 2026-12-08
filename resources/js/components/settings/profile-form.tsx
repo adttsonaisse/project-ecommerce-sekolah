@@ -66,8 +66,8 @@ export default function ProfileForm() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3 rounded-[8px] bg-white p-3">
-                        <Avatar className="size-11 shrink-0 rounded-full border border-line/60 bg-white">
+                    <div className="flex items-center gap-3 rounded-[16px] bg-canvas p-3">
+                        <Avatar className="size-11 shrink-0 rounded-full border border-line/60 bg-canvas">
                             <AvatarImage src={user.avatar} alt={user.name} />
                             <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
                                 {getInitials(user.name)}
@@ -174,7 +174,7 @@ export default function ProfileForm() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-[8px] bg-white p-4">
+                        <div className="rounded-[16px] bg-canvas p-4">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
                                     <h3 className="text-sm font-semibold text-ink">

@@ -57,7 +57,7 @@ export default function ManageTwoFactor(props: Props) {
                 <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex gap-3">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/10">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-[24px] bg-brand/10">
                                 <ShieldCheck className="size-5 text-brand" />
                             </span>
                             <div>
@@ -71,7 +71,7 @@ export default function ManageTwoFactor(props: Props) {
                                     ) : (
                                         <Badge
                                             variant="secondary"
-                                            className="h-5 rounded-full bg-white px-2 py-0 text-[11px] font-medium text-subtle"
+                                            className="h-5 rounded-full bg-canvas px-2 py-0 text-[11px] font-medium text-subtle"
                                         >
                                             Nonaktif
                                         </Badge>
@@ -89,7 +89,7 @@ export default function ManageTwoFactor(props: Props) {
                 <CardContent className="space-y-4">
                     {twoFactorEnabled ? (
                         <>
-                            <div className="rounded-[8px] border-l-4 border-l-[#16A34A] bg-white p-3">
+                            <div className="rounded-[16px] border-l-4 border-l-[#16A34A] bg-canvas p-3">
                                 <p className="flex items-center gap-2 text-sm font-medium text-[#15803D]">
                                     <CheckCircle2 className="size-4" />
                                     2FA sudah aktif
@@ -108,7 +108,7 @@ export default function ManageTwoFactor(props: Props) {
                                             variant="destructive"
                                             type="submit"
                                             disabled={processing}
-                                            className="h-11 rounded-[8px] px-5 font-semibold"
+                                            className="h-11 rounded-[16px] px-5 font-semibold"
                                         >
                                             {processing
                                                 ? 'Memproses...'
@@ -126,7 +126,7 @@ export default function ManageTwoFactor(props: Props) {
                         </>
                     ) : (
                         <>
-                            <div className="rounded-[8px] bg-white p-3">
+                            <div className="rounded-[16px] bg-canvas p-3">
                                 <p className="text-sm leading-5 text-subtle">
                                     Saat 2FA aktif, kamu perlu memasukkan kode 6
                                     digit dari aplikasi seperti Google
@@ -140,7 +140,7 @@ export default function ManageTwoFactor(props: Props) {
                                 {hasSetupData ? (
                                     <Button
                                         onClick={() => setShowSetupModal(true)}
-                                        className="h-11 rounded-[8px] px-5 font-semibold"
+                                        className="h-11 rounded-[16px] px-5 font-semibold"
                                     >
                                         <ShieldCheck className="size-4" />
                                         Lanjutkan pengaturan
@@ -156,7 +156,7 @@ export default function ManageTwoFactor(props: Props) {
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
-                                                className="h-11 rounded-[8px] px-5 font-semibold"
+                                                className="h-11 rounded-[16px] px-5 font-semibold"
                                             >
                                                 {processing
                                                     ? 'Memproses...'

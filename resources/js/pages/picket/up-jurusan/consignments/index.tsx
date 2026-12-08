@@ -256,10 +256,10 @@ export default function PicketUpJurusanConsignments({
                                                     )
                                                 }
                                                 className={cn(
-                                                    'min-h-11 shrink-0 rounded-[980px] px-4 text-xs font-semibold transition-colors sm:min-h-9',
+                                                    'min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors sm:min-h-9',
                                                     active
                                                         ? 'bg-brand text-white'
-                                                        : 'bg-white text-ink hover:bg-line',
+                                                        : 'bg-canvas text-ink hover:bg-line',
                                                 )}
                                                 aria-pressed={active}
                                             >
@@ -284,7 +284,7 @@ export default function PicketUpJurusanConsignments({
                                         <button
                                             type="button"
                                             onClick={() => setQuery('')}
-                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
+                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
                                             aria-label="Hapus pencarian"
                                         >
                                             <X className="size-4" />
@@ -333,7 +333,7 @@ export default function PicketUpJurusanConsignments({
                                     <article
                                         key={`${product.source}:${product.id}`}
                                         className={cn(
-                                            'flex flex-col overflow-hidden rounded-[12px] bg-canvas transition-all duration-200',
+                                            'flex flex-col overflow-hidden rounded-[24px] bg-white transition-all duration-200',
                                             isInCart
                                                 ? 'ring-2 ring-brand'
                                                 : 'hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]',
@@ -483,9 +483,9 @@ export default function PicketUpJurusanConsignments({
                         {mobileCartOpen && (
                             <div
                                 id="mobile-cart-sheet"
-                                className="mt-3 max-h-[60vh] overflow-auto rounded-[12px] border border-line/60 bg-white"
+                                className="mt-3 max-h-[60vh] overflow-auto rounded-[24px] border border-line/60 bg-canvas"
                             >
-                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-white px-4 py-3">
+                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-canvas px-4 py-3">
                                     <h2 className="font-semibold text-ink">
                                         Detail Keranjang POS
                                     </h2>
@@ -563,8 +563,8 @@ function CartPanel({
 
             <div className="space-y-2.5">
                 {cart.length === 0 ? (
-                    <div className="rounded-[8px] border border-dashed border-line bg-white p-6 text-center">
-                        <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-canvas text-subtle">
+                    <div className="rounded-[16px] border border-dashed border-line bg-canvas p-6 text-center">
+                        <div className="mx-auto grid size-10 place-items-center rounded-[16px] bg-white text-subtle">
                             <ShoppingCart className="size-5" />
                         </div>
                         <p className="mt-3 text-sm font-semibold text-ink">
@@ -578,7 +578,7 @@ function CartPanel({
                     cart.map((item) => (
                         <div
                             key={`${item.source}:${item.id}`}
-                            className="rounded-[8px] bg-white p-3"
+                            className="rounded-[16px] bg-canvas p-3"
                         >
                             <div className="flex justify-between gap-3">
                                 <div className="min-w-0">
@@ -632,7 +632,7 @@ function CartPanel({
                 )}
             </div>
 
-            <div className="mt-4 rounded-[8px] bg-white p-4">
+            <div className="mt-4 rounded-[16px] bg-canvas p-4">
                 <div className="flex justify-between text-sm">
                     <span className="text-subtle">Subtotal</span>
                     <span className="font-semibold text-ink tabular-nums">
@@ -725,13 +725,13 @@ function Stepper({
     onPlus: () => void;
 }) {
     return (
-        <div className="flex items-center rounded-[8px] border border-line/60 bg-white p-0.5">
+        <div className="flex items-center rounded-[16px] border border-line/60 bg-canvas p-0.5">
             <Button
                 type="button"
                 variant="ghost"
                 onClick={onMinus}
                 disabled={value === 0}
-                className="size-10 rounded-[6px] text-ink hover:bg-canvas disabled:opacity-40 sm:size-8"
+                className="size-10 rounded-[12px] text-ink hover:bg-white disabled:opacity-40 sm:size-8"
                 aria-label="Kurangi jumlah"
             >
                 <Minus className="size-4" />
@@ -743,7 +743,7 @@ function Stepper({
                 type="button"
                 variant="default"
                 onClick={onPlus}
-                className="size-10 rounded-[6px] sm:size-8"
+                className="size-10 rounded-[12px] sm:size-8"
                 aria-label="Tambah jumlah"
             >
                 <Plus className="size-4" />

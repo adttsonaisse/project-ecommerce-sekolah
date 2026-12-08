@@ -36,7 +36,7 @@ export function WorkspaceHeader({
                     <div className="pb-1">
                         <Link
                             href={backHref}
-                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-brand-strong transition-colors hover:bg-canvas hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
+                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[16px] px-2 text-sm font-medium text-brand-strong transition-colors hover:bg-white hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                         >
                             <ArrowLeft className="size-4" aria-hidden="true" />
                             <span>{backLabel}</span>
@@ -45,7 +45,7 @@ export function WorkspaceHeader({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[1.75rem]">
+                    <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-[1.75rem]">
                         {title}
                     </h1>
                     {badge}

@@ -12,12 +12,12 @@ export function BuyerFooter() {
         isBuyer || (auth.user?.role === 'seller' && shoppingMode === 'buyer');
 
     return (
-        <footer className="bg-canvas text-ink">
+        <footer className="bg-white text-ink">
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <div className="space-y-1.5">
                     <Link
                         href={home()}
-                        className="inline-flex items-center rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        className="inline-flex items-center rounded-[16px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
                         <AppLogo
                             title="SmeCart"

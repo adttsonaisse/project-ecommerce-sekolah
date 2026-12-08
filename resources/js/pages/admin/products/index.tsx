@@ -236,7 +236,7 @@ export default function AdminProductsIndex({
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-line/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                 {products.data.map((product) => (
                                     <div
                                         key={product.id}
@@ -244,7 +244,7 @@ export default function AdminProductsIndex({
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-heading font-semibold text-ink">
+                                                <p className="font-heading font-extrabold text-ink">
                                                     {product.name}
                                                 </p>
                                                 <p className="mt-0.5 text-xs text-subtle">
@@ -258,7 +258,7 @@ export default function AdminProductsIndex({
                                             />
                                         </div>
 
-                                        <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
+                                        <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-white p-3 text-xs">
                                             <div>
                                                 <p className="text-subtle">
                                                     Harga
@@ -291,7 +291,7 @@ export default function AdminProductsIndex({
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden bg-white md:block">
+                            <div className="hidden bg-canvas md:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>

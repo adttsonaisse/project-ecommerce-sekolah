@@ -157,7 +157,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                 <header className="flex flex-col justify-between gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end">
                     <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">
                             Pesanan Saya
                         </h1>
                         <p className="text-sm text-subtle">
@@ -168,7 +168,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                     <Button
                         asChild
                         variant="outline"
-                        className="w-fit rounded-[980px] border-line"
+                        className="w-fit rounded-full border-line"
                     >
                         <Link href={home()}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -180,7 +180,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                 {active_sanction && (
                     <div
                         role="alert"
-                        className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#D97706] bg-[#D97706]/10 p-4"
+                        className="flex items-start gap-3 rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-[#D97706]/10 p-4"
                     >
                         <AlertTriangle
                             className="mt-0.5 size-5 shrink-0 text-[#92400E]"
@@ -222,10 +222,10 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                 aria-selected={active}
                                 onClick={() => setStatusFilter(tab.key)}
                                 className={cn(
-                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                    'inline-flex min-h-10 shrink-0 items-center rounded-full px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                     active
                                         ? 'bg-brand text-white'
-                                        : 'bg-canvas text-ink hover:bg-line',
+                                        : 'bg-white text-ink hover:bg-line',
                                 )}
                             >
                                 {tab.label}
@@ -263,12 +263,12 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                             <Link
                                 key={order.id}
                                 href={orderShow(order.id)}
-                                className="group flex flex-col justify-between gap-4 rounded-[12px] border-0 bg-canvas p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                className="group flex flex-col justify-between gap-4 rounded-[24px] border-0 bg-white p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                             >
                                 <div className="space-y-3">
                                     <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/50 pb-3">
                                         <div>
-                                            <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink">
+                                            <p className="font-heading text-base font-extrabold text-ink">
                                                 {order.code}
                                             </p>
                                             <p className="mt-0.5 text-xs text-subtle">
@@ -325,7 +325,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                             Total Pembayaran (
                                             {order.payment.method.label})
                                         </p>
-                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink tabular-nums">
+                                        <p className="font-heading text-base font-extrabold text-ink tabular-nums">
                                             {formatRupiah(order.total_price)}
                                         </p>
                                     </div>

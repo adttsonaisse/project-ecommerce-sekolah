@@ -377,7 +377,7 @@ export default function SellerProductEdit({
                                     />
                                 </div>
 
-                                <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-4">
+                                <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-4">
                                     <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                                         <Info className="size-4 shrink-0 text-brand" />
                                         Informasi Stok
@@ -389,7 +389,7 @@ export default function SellerProductEdit({
                                 </div>
 
                                 {product.status.code === 'draft' && (
-                                    <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-4 text-sm leading-6">
+                                    <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-4 text-sm leading-6">
                                         <p className="font-semibold text-ink">
                                             Produk masih draf
                                         </p>
@@ -563,7 +563,7 @@ export default function SellerProductEdit({
                                         Gambar Produk
                                     </Label>
                                     {product.image ? (
-                                        <div className="overflow-hidden rounded-[8px] border border-line/60 bg-white">
+                                        <div className="overflow-hidden rounded-[16px] border border-line/60 bg-canvas">
                                             <img
                                                 src={
                                                     productImageUrl(
@@ -582,7 +582,7 @@ export default function SellerProductEdit({
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="grid place-items-center rounded-[8px] border border-dashed border-line bg-white px-4 py-8 text-center">
+                                        <div className="grid place-items-center rounded-[16px] border border-dashed border-line bg-canvas px-4 py-8 text-center">
                                             <ImagePlus className="size-6 text-subtle" />
                                             <p className="mt-2 text-sm text-subtle">
                                                 Belum ada gambar
@@ -621,7 +621,7 @@ export default function SellerProductEdit({
 
                                 {fulfillmentType === 'pre_order' &&
                                     product.status.code !== 'draft' && (
-                                        <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-3 text-sm text-ink">
+                                        <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3 text-sm text-ink">
                                             Pengaturan pre-order aktif. Pastikan
                                             estimasi dan deadline sesuai
                                             kemampuan produksi.
@@ -630,7 +630,7 @@ export default function SellerProductEdit({
                             </div>
                         </WorkspaceSection>
 
-                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[12px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
+                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[24px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
                             <Button
                                 asChild
                                 type="button"

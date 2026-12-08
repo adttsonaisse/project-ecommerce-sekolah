@@ -198,7 +198,7 @@ export default function SellerDashboard({
             </WorkspaceStatGrid>
 
             <section className="space-y-3">
-                <h2 className="font-heading text-base font-semibold tracking-[-0.014em] text-ink">
+                <h2 className="font-heading text-base font-extrabold text-ink">
                     Status Pesanan Aktif
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -207,7 +207,7 @@ export default function SellerDashboard({
                             key={item.key}
                             href={sellerOrdersIndex()}
                             aria-label={`Lihat pesanan ${item.label}`}
-                            className="rounded-[12px] bg-canvas p-4 transition-all duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]"
+                            className="rounded-[24px] bg-white p-4 transition-all duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]"
                         >
                             <p className="text-sm font-medium text-subtle">
                                 {item.label}
@@ -247,12 +247,12 @@ export default function SellerDashboard({
                                 return (
                                     <div
                                         key={task.title}
-                                        className="flex flex-col items-stretch gap-3 rounded-[8px] bg-white p-3.5 sm:flex-row sm:items-center"
+                                        className="flex flex-col items-stretch gap-3 rounded-[16px] bg-canvas p-3.5 sm:flex-row sm:items-center"
                                     >
                                         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
                                             <span
                                                 className={cn(
-                                                    'grid size-9 shrink-0 place-items-center rounded-[8px]',
+                                                    'grid size-9 shrink-0 place-items-center rounded-[16px]',
                                                     iconToneStyles[task.tone],
                                                 )}
                                                 aria-hidden="true"
@@ -304,7 +304,7 @@ export default function SellerDashboard({
                                 <div
                                     key={item.sku}
                                     className={cn(
-                                        'flex items-center justify-between gap-3 rounded-[8px] border-l-4 bg-white p-3.5',
+                                        'flex items-center justify-between gap-3 rounded-[16px] border-l-4 bg-canvas p-3.5',
                                         item.tone === 'danger'
                                             ? 'border-l-danger'
                                             : 'border-l-[#D97706]',
@@ -332,7 +332,7 @@ export default function SellerDashboard({
                                     <Button
                                         asChild
                                         variant="outline"
-                                        className="min-h-11 shrink-0 bg-white sm:min-h-9"
+                                        className="min-h-11 shrink-0 bg-canvas sm:min-h-9"
                                     >
                                         <Link
                                             href={sellerInventoryIndex()}
@@ -473,7 +473,7 @@ export default function SellerDashboard({
                         />
                     ) : (
                         <>
-                            <div className="hidden overflow-x-auto bg-white md:block">
+                            <div className="hidden overflow-x-auto bg-canvas md:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -551,7 +551,7 @@ export default function SellerDashboard({
                                 </Table>
                             </div>
 
-                            <div className="divide-y divide-line/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                 {data.orders.map((order) => (
                                     <div
                                         key={`m-${order.source}-${order.id}`}

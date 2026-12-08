@@ -317,7 +317,7 @@ export default function SellerInventoryIndex({
                 description={`${products.from ?? 0}-${products.to ?? 0} dari ${products.total} produk`}
                 noPadding
             >
-                <div className="hidden overflow-x-auto bg-white md:block">
+                <div className="hidden overflow-x-auto bg-canvas md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -435,13 +435,13 @@ export default function SellerInventoryIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-line/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-canvas md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-[8px]"
+                                    className="h-24 w-full rounded-[16px]"
                                 />
                             ))}
                         </div>
@@ -535,7 +535,7 @@ export default function SellerInventoryIndex({
                 }
             >
                 <DialogContent
-                    className="bg-white p-6"
+                    className="bg-canvas p-6"
                     showCloseButton={!processing}
                     aria-describedby="stock-dialog-desc"
                 >

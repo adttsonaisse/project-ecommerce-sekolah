@@ -32,7 +32,7 @@ export const NotificationBellTrigger = React.forwardRef<
                 'relative size-11 shrink-0 rounded-full border border-transparent transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2',
                 isDark
                     ? 'text-canvas/80 hover:bg-white/10 hover:text-white focus-visible:border-[#6366F1] focus-visible:ring-[#6366F1]/30 aria-expanded:bg-white/10 aria-expanded:text-[#6366F1]'
-                    : 'text-subtle hover:bg-canvas hover:text-brand focus-visible:border-brand focus-visible:ring-brand/25 aria-expanded:bg-canvas aria-expanded:text-brand',
+                    : 'text-subtle hover:bg-white hover:text-brand focus-visible:border-brand focus-visible:ring-brand/25 aria-expanded:bg-white aria-expanded:text-brand',
                 className,
             )}
             aria-label={

@@ -38,7 +38,7 @@ export default function DeleteUser() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-3 rounded-[8px] border-l-4 border-l-danger bg-white p-4">
+                <div className="flex gap-3 rounded-[16px] border-l-4 border-l-danger bg-canvas p-4">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" />
                     <div className="space-y-1">
                         <p className="text-sm font-semibold text-[#B91C1C]">
@@ -62,7 +62,7 @@ export default function DeleteUser() {
                             Hapus Akun
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="bg-white sm:max-w-md">
+                    <DialogContent className="bg-canvas sm:max-w-md">
                         <DialogTitle>Hapus akun ini?</DialogTitle>
                         <DialogDescription className="text-sm leading-6 text-subtle">
                             Tindakan ini akan menghapus akun secara permanen dan

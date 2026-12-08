@@ -18,7 +18,7 @@ export function NotificationEmptyState({
 }: NotificationEmptyStateProps) {
     return (
         <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-canvas">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-white">
                 <Bell className="size-6 text-subtle" aria-hidden="true" />
             </div>
 

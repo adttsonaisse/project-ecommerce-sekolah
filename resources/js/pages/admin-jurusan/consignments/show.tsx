@@ -153,7 +153,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                             'grid size-8 place-items-center rounded-full border text-xs font-semibold transition-colors',
                                             active
                                                 ? 'border-brand bg-brand text-white'
-                                                : 'border-line bg-white text-subtle',
+                                                : 'border-line bg-canvas text-subtle',
                                             isCurrent && 'ring-2 ring-brand/25',
                                         )}
                                     >
@@ -207,7 +207,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                 >
                     <div className="space-y-5">
                         <div className="flex gap-4">
-                            <div className="grid size-16 shrink-0 place-items-center rounded-[8px] bg-white text-subtle">
+                            <div className="grid size-16 shrink-0 place-items-center rounded-[16px] bg-canvas text-subtle">
                                 <ShoppingBag className="size-7" />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -222,7 +222,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-[8px] bg-white p-3">
+                            <div className="rounded-[16px] bg-canvas p-3">
                                 <p className="text-xs font-medium text-subtle">
                                     Harga Jual
                                 </p>
@@ -230,7 +230,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                     {formatRupiah(consignment.product.price)}
                                 </p>
                             </div>
-                            <div className="rounded-[8px] bg-white p-3">
+                            <div className="rounded-[16px] bg-canvas p-3">
                                 <p className="text-xs font-medium text-subtle">
                                     Stok Produk
                                 </p>
@@ -238,7 +238,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                     {consignment.product.stock} item
                                 </p>
                             </div>
-                            <div className="rounded-[8px] bg-white p-3">
+                            <div className="rounded-[16px] bg-canvas p-3">
                                 <p className="text-xs font-medium text-subtle">
                                     Qty Request
                                 </p>
@@ -252,7 +252,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                             </div>
                         </div>
 
-                        <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-3.5 text-sm leading-6 text-ink">
+                        <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3.5 text-sm leading-6 text-ink">
                             <p className="flex items-center gap-2 font-semibold">
                                 <Info className="size-4 text-brand" />
                                 Catatan Operasional
@@ -321,7 +321,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                         label={`Sisa ${formatRupiah(consignment.unpaid_amount)} (${unpaidPercent}%)`}
                                     />
                                 </div>
-                                <div className="h-2 overflow-hidden rounded-full bg-white">
+                                <div className="h-2 overflow-hidden rounded-full bg-canvas">
                                     <div
                                         className="h-full rounded-full bg-[#16A34A] transition-all"
                                         style={{
@@ -382,11 +382,11 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                                                         )
                                                                     }
                                                                     className={cn(
-                                                                        'min-h-11 rounded-[980px] px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
+                                                                        'min-h-11 rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
                                                                         commission ===
                                                                             v
                                                                             ? 'bg-brand text-white'
-                                                                            : 'bg-white text-ink hover:bg-line',
+                                                                            : 'bg-canvas text-ink hover:bg-line',
                                                                     )}
                                                                 >
                                                                     {v}%
@@ -457,7 +457,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
 
                             {(consignment.status.code === 'approved' ||
                                 consignment.status.code === 'received') && (
-                                <Alert className="bg-white">
+                                <Alert className="bg-canvas">
                                     <Clock className="size-4" />
                                     <AlertTitle>
                                         Menunggu Penerimaan Piket
@@ -476,8 +476,8 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                         description={`Sisa saldo yang dapat dicairkan: ${formatRupiah(consignment.unpaid_amount)}`}
                     >
                         {consignment.unpaid_amount <= 0 ? (
-                            <div className="rounded-[8px] border border-dashed border-line bg-white p-6 text-center">
-                                <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-[#16A34A]/12 text-[#15803D]">
+                            <div className="rounded-[16px] border border-dashed border-line bg-canvas p-6 text-center">
+                                <div className="mx-auto grid size-10 place-items-center rounded-[16px] bg-[#16A34A]/12 text-[#15803D]">
                                     <Banknote className="size-5" />
                                 </div>
                                 <p className="mt-3 text-sm font-medium text-ink">
@@ -631,7 +631,7 @@ function RejectConsignmentDialog({
                     Tolak Permintaan
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-white">
+            <AlertDialogContent className="bg-canvas">
                 <AlertDialogHeader>
                     <AlertDialogTitle>Tolak permintaan titip?</AlertDialogTitle>
                     <AlertDialogDescription>
@@ -737,12 +737,12 @@ function Mini({
     return (
         <div
             className={cn(
-                'rounded-[8px] p-3 text-center',
+                'rounded-[16px] p-3 text-center',
                 tone === 'emerald'
                     ? 'bg-[#16A34A]/10'
                     : tone === 'amber'
                       ? 'bg-[#D97706]/10'
-                      : 'bg-white',
+                      : 'bg-canvas',
             )}
         >
             <p className="text-xs font-medium text-subtle">{label}</p>

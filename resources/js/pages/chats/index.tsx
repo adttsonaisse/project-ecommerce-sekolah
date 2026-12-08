@@ -181,17 +181,17 @@ function ChatsWorkspace({
             />
 
             <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-                <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] overflow-hidden rounded-[12px] border-0 bg-canvas shadow-[3px_5px_30px_rgba(0,0,0,0.08)] lg:grid-cols-[21rem_1fr]">
+                <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] overflow-hidden rounded-[24px] border-0 bg-white shadow-[3px_5px_30px_rgba(0,0,0,0.08)] lg:grid-cols-[21rem_1fr]">
                     {/* Conversation Sidebar */}
                     <aside
                         className={cn(
-                            'flex flex-col border-r border-line/60 bg-canvas',
+                            'flex flex-col border-r border-line/60 bg-white',
                             activeConversation ? 'hidden lg:flex' : 'flex',
                         )}
                     >
                         <div className="border-b border-line/60 p-4">
                             <div className="flex items-center justify-between gap-2">
-                                <h1 className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                                <h1 className="font-heading text-lg font-extrabold text-ink">
                                     Chat Pesanan
                                 </h1>
                                 <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
@@ -210,7 +210,7 @@ function ChatsWorkspace({
                                     }
                                     placeholder="Cari nama atau nomor TRX..."
                                     aria-label="Cari percakapan"
-                                    className="border-line bg-white pl-9 text-sm"
+                                    className="border-line bg-canvas pl-9 text-sm"
                                 />
                             </div>
                         </div>
@@ -218,7 +218,7 @@ function ChatsWorkspace({
                         <div className="flex-1 divide-y divide-line/40 overflow-y-auto">
                             {filteredConversations.length === 0 ? (
                                 <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
-                                    <div className="grid size-12 place-items-center rounded-[12px] bg-white text-brand">
+                                    <div className="grid size-12 place-items-center rounded-[24px] bg-canvas text-brand">
                                         <MessageCircle
                                             className="size-6"
                                             aria-hidden="true"
@@ -264,7 +264,7 @@ function ChatsWorkspace({
                                             className={cn(
                                                 'flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white/70',
                                                 isActive &&
-                                                    'border-l-4 border-l-brand bg-white',
+                                                    'border-l-4 border-l-brand bg-canvas',
                                             )}
                                         >
                                             <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
@@ -319,7 +319,7 @@ function ChatsWorkspace({
                     {/* Active Chat Panel */}
                     <main
                         className={cn(
-                            'flex min-h-0 flex-col bg-white',
+                            'flex min-h-0 flex-col bg-canvas',
                             activeConversation ? 'flex' : 'hidden lg:flex',
                         )}
                     >
@@ -364,13 +364,13 @@ function ChatsWorkspace({
                             </>
                         ) : (
                             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                                <div className="grid size-14 place-items-center rounded-[12px] bg-canvas text-brand">
+                                <div className="grid size-14 place-items-center rounded-[24px] bg-white text-brand">
                                     <MessageCircle
                                         className="size-7"
                                         aria-hidden="true"
                                     />
                                 </div>
-                                <h2 className="mt-4 font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                                <h2 className="mt-4 font-heading text-lg font-extrabold text-ink">
                                     Pilih Percakapan
                                 </h2>
                                 <p className="mt-1 max-w-sm text-sm text-subtle">

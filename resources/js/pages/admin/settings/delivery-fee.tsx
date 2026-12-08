@@ -181,7 +181,7 @@ export default function AdminDeliveryFeeSettings({
                                 {(formErrors.tiers ?? errors.tiers) && (
                                     <div
                                         role="alert"
-                                        className="rounded-[8px] border-0 border-l-4 border-l-danger bg-white px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
+                                        className="rounded-[16px] border-0 border-l-4 border-l-danger bg-canvas px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
                                     >
                                         {errors.tiers ?? formErrors.tiers}
                                     </div>
@@ -190,7 +190,7 @@ export default function AdminDeliveryFeeSettings({
                                 {duplicateWarning && (
                                     <div
                                         role="alert"
-                                        className="rounded-[8px] border-0 border-l-4 border-l-[#D97706] bg-white px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
+                                        className="rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-canvas px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
                                     >
                                         Nominal minimal belanja tidak boleh sama
                                         pada dua aturan.
@@ -205,7 +205,7 @@ export default function AdminDeliveryFeeSettings({
                                                     ? 'base'
                                                     : `tier-${index}`
                                             }
-                                            className="grid gap-3 rounded-[8px] bg-white p-3.5 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end"
+                                            className="grid gap-3 rounded-[16px] bg-canvas p-3.5 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end"
                                         >
                                             <div className="space-y-1.5">
                                                 <Label
@@ -221,7 +221,7 @@ export default function AdminDeliveryFeeSettings({
                                                         value="0"
                                                     />
                                                 )}
-                                                <InputGroup className="bg-white">
+                                                <InputGroup className="bg-canvas">
                                                     <InputGroupAddon align="inline-start">
                                                         <InputGroupText>
                                                             Rp
@@ -286,7 +286,7 @@ export default function AdminDeliveryFeeSettings({
                                                 >
                                                     Biaya antar
                                                 </Label>
-                                                <InputGroup className="bg-white">
+                                                <InputGroup className="bg-canvas">
                                                     <InputGroupAddon align="inline-start">
                                                         <InputGroupText>
                                                             Rp
@@ -357,7 +357,7 @@ export default function AdminDeliveryFeeSettings({
                                     variant="outline"
                                     onClick={addTier}
                                     disabled={tiers.length >= 20}
-                                    className="w-full border-dashed border-line bg-white"
+                                    className="w-full border-dashed border-line bg-canvas"
                                 >
                                     <Plus
                                         className="size-4"
@@ -370,7 +370,7 @@ export default function AdminDeliveryFeeSettings({
                                     <Button
                                         type="submit"
                                         disabled={processing || !canSubmit}
-                                        className="rounded-[980px]"
+                                        className="rounded-full"
                                     >
                                         {processing && <Spinner />}
                                         Simpan Perubahan
@@ -382,7 +382,7 @@ export default function AdminDeliveryFeeSettings({
                                         onClick={() =>
                                             setTiers(delivery_fee_tiers)
                                         }
-                                        className="rounded-[980px] bg-white"
+                                        className="rounded-full bg-canvas"
                                     >
                                         <RotateCcw
                                             className="size-4"
@@ -397,7 +397,7 @@ export default function AdminDeliveryFeeSettings({
                                     )}
                                 </div>
 
-                                <div className="flex items-start gap-2.5 rounded-[8px] border-0 border-l-4 border-l-brand bg-white p-3.5">
+                                <div className="flex items-start gap-2.5 rounded-[16px] border-0 border-l-4 border-l-brand bg-canvas p-3.5">
                                     <Info
                                         className="mt-0.5 size-4 shrink-0 text-brand"
                                         aria-hidden="true"
@@ -430,7 +430,7 @@ export default function AdminDeliveryFeeSettings({
                         <Label htmlFor="simulation_subtotal">
                             Contoh subtotal belanja
                         </Label>
-                        <InputGroup className="bg-white">
+                        <InputGroup className="bg-canvas">
                             <InputGroupAddon align="inline-start">
                                 <InputGroupText>Rp</InputGroupText>
                             </InputGroupAddon>
@@ -464,7 +464,7 @@ export default function AdminDeliveryFeeSettings({
 
                     <dl
                         aria-live="polite"
-                        className="space-y-2 rounded-[8px] bg-white p-4 text-sm"
+                        className="space-y-2 rounded-[16px] bg-canvas p-4 text-sm"
                     >
                         <div className="flex items-center justify-between">
                             <dt className="text-subtle">Aturan yang berlaku</dt>
@@ -495,7 +495,7 @@ export default function AdminDeliveryFeeSettings({
                             <dt className="font-semibold text-ink">
                                 Total bayar pembeli
                             </dt>
-                            <dd className="font-heading text-base font-semibold text-ink tabular-nums">
+                            <dd className="font-heading text-base font-extrabold text-ink tabular-nums">
                                 {formatRupiah(simulation.total)}
                             </dd>
                         </div>
@@ -510,7 +510,7 @@ export default function AdminDeliveryFeeSettings({
                             'Dana biaya antar tercatat sebagai pendapatan UP Jurusan secara proporsional sesuai UP yang terlibat.',
                         ].map((step, index) => (
                             <li key={step} className="flex items-start gap-3">
-                                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-brand">
+                                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-semibold text-brand">
                                     {index + 1}
                                 </span>
                                 <p>{step}</p>

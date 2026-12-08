@@ -216,7 +216,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                     ) : (
                         <>
                             {/* Mobile Cards */}
-                            <div className="divide-y divide-line/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas md:hidden">
                                 {categories.data.map((category) => (
                                     <div
                                         key={category.id}
@@ -280,7 +280,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden bg-white md:block">
+                            <div className="hidden bg-canvas md:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -397,13 +397,13 @@ function DeleteCategoryDialog({
                     size="icon"
                     variant="outline"
                     disabled={busy}
-                    className="border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10"
+                    className="border-danger/35 bg-canvas text-[#B91C1C] hover:bg-danger/10"
                     aria-label={`Hapus ${category.name}`}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[12px]">
+            <AlertDialogContent className="rounded-[24px]">
                 <AlertDialogHeader>
                     <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
                     <AlertDialogDescription>

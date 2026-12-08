@@ -56,7 +56,7 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
                     {summaryItems.map((item) => (
                         <div
                             key={item.label}
-                            className="rounded-[8px] bg-white p-3"
+                            className="rounded-[16px] bg-canvas p-3"
                         >
                             <p className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 {item.label}
@@ -68,7 +68,7 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
                         </div>
                     ))}
                 </div>
-                <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-3">
+                <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3">
                     <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                         <ClipboardList className="size-4 text-brand" />
                         Petugas Piket Bertugas

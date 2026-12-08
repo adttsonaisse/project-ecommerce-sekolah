@@ -25,7 +25,7 @@ export function WorkspaceSection({
     return (
         <section
             className={cn(
-                'overflow-hidden rounded-[12px] border-0 bg-canvas',
+                'overflow-hidden rounded-[24px] border-0 bg-white',
                 className,
             )}
         >
@@ -33,7 +33,7 @@ export function WorkspaceSection({
                 <div className="flex flex-col gap-3 border-b border-line/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="min-w-0 space-y-0.5">
                         {title && (
-                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
+                            <h2 className="font-heading text-[17px] font-extrabold text-ink">
                                 {title}
                             </h2>
                         )}

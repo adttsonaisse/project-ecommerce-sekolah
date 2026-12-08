@@ -23,9 +23,9 @@ export function MenuGroup({
     return (
         <section
             aria-label={title}
-            className="overflow-hidden rounded-[12px] border-0 bg-canvas"
+            className="overflow-hidden rounded-[24px] border-0 bg-white"
         >
-            <h2 className="border-b border-line/50 px-4 py-3 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+            <h2 className="border-b border-line/50 px-4 py-3 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                 {title}
             </h2>
             <div className="divide-y divide-line/40">
@@ -39,8 +39,8 @@ export function MenuGroup({
                             <span
                                 className={
                                     isDanger
-                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-danger/12 text-[#B91C1C]'
-                                        : 'flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-white text-ink'
+                                        ? 'flex size-10 shrink-0 items-center justify-center rounded-[16px] bg-danger/12 text-[#B91C1C]'
+                                        : 'flex size-10 shrink-0 items-center justify-center rounded-[16px] bg-canvas text-ink'
                                 }
                             >
                                 <Icon className="size-4.5" aria-hidden="true" />

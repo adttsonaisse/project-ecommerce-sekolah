@@ -292,7 +292,7 @@ export default function SellerConsignments({ consignments }: Props) {
                 }
                 noPadding
             >
-                <div className="hidden overflow-x-auto bg-white md:block">
+                <div className="hidden overflow-x-auto bg-canvas md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -435,13 +435,13 @@ export default function SellerConsignments({ consignments }: Props) {
                     </Table>
                 </div>
 
-                <div className="divide-y divide-line/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-canvas md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-24 w-full rounded-[8px]"
+                                    className="h-24 w-full rounded-[16px]"
                                 />
                             ))}
                         </div>
@@ -476,7 +476,7 @@ export default function SellerConsignments({ consignments }: Props) {
                                     />
                                 </div>
                                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                                    <div className="rounded-[8px] bg-canvas p-2">
+                                    <div className="rounded-[16px] bg-white p-2">
                                         <span className="block text-subtle">
                                             Request
                                         </span>
@@ -484,7 +484,7 @@ export default function SellerConsignments({ consignments }: Props) {
                                             {item.requested_quantity}
                                         </span>
                                     </div>
-                                    <div className="rounded-[8px] bg-canvas p-2">
+                                    <div className="rounded-[16px] bg-white p-2">
                                         <span className="block text-subtle">
                                             Diterima
                                         </span>
@@ -492,7 +492,7 @@ export default function SellerConsignments({ consignments }: Props) {
                                             {item.received_quantity}
                                         </span>
                                     </div>
-                                    <div className="rounded-[8px] bg-canvas p-2">
+                                    <div className="rounded-[16px] bg-white p-2">
                                         <span className="block text-subtle">
                                             Terjual
                                         </span>

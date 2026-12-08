@@ -22,7 +22,7 @@ import { index as notificationsIndex } from '@/routes/notifications';
 import type { NotificationForDropdown } from '@/types/notifications';
 
 const desktopMenuClassName =
-    'flex w-[24rem] max-w-[calc(100vw-1.5rem)] max-h-[28rem] flex-col overflow-hidden rounded-[12px] border border-line/60 bg-white/95 p-0 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-[20px] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]';
+    'flex w-[24rem] max-w-[calc(100vw-1.5rem)] max-h-[28rem] flex-col overflow-hidden rounded-[24px] border border-line/60 bg-white/95 p-0 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-[20px] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 const desktopMenuStyle = {
     maxHeight: 'var(--radix-dropdown-menu-content-available-height)',
@@ -117,7 +117,7 @@ export function NotificationDropdown({
                     <button
                         type="button"
                         onClick={markAllAsRead}
-                        className="shrink-0 rounded-[980px] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-brand transition duration-200 hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/45 focus-visible:ring-offset-2 focus-visible:outline-none"
+                        className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-brand transition duration-200 hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/45 focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
                         Tandai semua dibaca
                     </button>
@@ -128,7 +128,7 @@ export function NotificationDropdown({
                 <div
                     role="tablist"
                     aria-label="Filter notifikasi"
-                    className="inline-flex w-fit items-center gap-1 rounded-[980px] bg-canvas p-1"
+                    className="inline-flex w-fit items-center gap-1 rounded-full bg-white p-1"
                 >
                     <button
                         role="tab"
@@ -136,8 +136,8 @@ export function NotificationDropdown({
                         onClick={() => setFilter('all')}
                         className={
                             filter === 'all'
-                                ? 'rounded-[980px] bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition duration-200'
-                                : 'rounded-[980px] px-3 py-1.5 text-xs font-medium text-subtle transition duration-200 hover:text-ink'
+                                ? 'rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold text-ink shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition duration-200'
+                                : 'rounded-full px-3 py-1.5 text-xs font-medium text-subtle transition duration-200 hover:text-ink'
                         }
                     >
                         Semua
@@ -151,8 +151,8 @@ export function NotificationDropdown({
                         onClick={() => setFilter('unread')}
                         className={
                             filter === 'unread'
-                                ? 'rounded-[980px] bg-brand px-3 py-1.5 text-xs font-semibold text-white transition duration-200'
-                                : 'rounded-[980px] px-3 py-1.5 text-xs font-medium text-subtle transition duration-200 hover:text-ink'
+                                ? 'rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white transition duration-200'
+                                : 'rounded-full px-3 py-1.5 text-xs font-medium text-subtle transition duration-200 hover:text-ink'
                         }
                     >
                         Belum dibaca
@@ -182,7 +182,7 @@ export function NotificationDropdown({
         </div>
     ) : hasAnyItems && filter === 'unread' ? (
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-            <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-canvas">
+            <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-white">
                 <Bell className="size-5 text-subtle" aria-hidden="true" />
             </div>
             <p className="text-sm font-semibold text-ink">
@@ -215,7 +215,7 @@ export function NotificationDropdown({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="h-9 w-full rounded-[980px] text-sm font-semibold text-brand hover:bg-brand/10 hover:text-brand"
+                className="h-9 w-full rounded-full text-sm font-semibold text-brand hover:bg-brand/10 hover:text-brand"
             >
                 <Link
                     href={notificationsIndex()}
@@ -293,7 +293,7 @@ export function NotificationDropdown({
                                     <button
                                         type="button"
                                         onClick={markAllAsRead}
-                                        className="min-h-11 shrink-0 rounded-[980px] px-2.5 text-xs font-semibold whitespace-nowrap text-brand hover:bg-brand/10"
+                                        className="min-h-11 shrink-0 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap text-brand hover:bg-brand/10"
                                     >
                                         Tandai semua dibaca
                                     </button>
@@ -303,7 +303,7 @@ export function NotificationDropdown({
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => setOpen(false)}
-                                    className="shrink-0 rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                    className="shrink-0 rounded-full text-subtle hover:bg-white hover:text-ink"
                                     aria-label="Tutup notifikasi"
                                 >
                                     <X className="size-4" aria-hidden="true" />
@@ -311,11 +311,11 @@ export function NotificationDropdown({
                             </div>
                         </div>
                         {hasAnyItems && (
-                            <div className="border-b border-line/60 bg-white px-4 py-2.5">
+                            <div className="border-b border-line/60 bg-canvas px-4 py-2.5">
                                 <div
                                     role="tablist"
                                     aria-label="Filter notifikasi"
-                                    className="inline-flex items-center gap-1 rounded-[980px] bg-canvas p-1"
+                                    className="inline-flex items-center gap-1 rounded-full bg-white p-1"
                                 >
                                     <button
                                         role="tab"
@@ -323,8 +323,8 @@ export function NotificationDropdown({
                                         onClick={() => setFilter('all')}
                                         className={
                                             filter === 'all'
-                                                ? 'rounded-[980px] bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
-                                                : 'rounded-[980px] px-3 py-1.5 text-xs font-medium text-subtle'
+                                                ? 'rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold text-ink shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                                                : 'rounded-full px-3 py-1.5 text-xs font-medium text-subtle'
                                         }
                                     >
                                         Semua
@@ -338,8 +338,8 @@ export function NotificationDropdown({
                                         onClick={() => setFilter('unread')}
                                         className={
                                             filter === 'unread'
-                                                ? 'rounded-[980px] bg-brand px-3 py-1.5 text-xs font-semibold text-white'
-                                                : 'rounded-[980px] px-3 py-1.5 text-xs font-medium text-subtle'
+                                                ? 'rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white'
+                                                : 'rounded-full px-3 py-1.5 text-xs font-medium text-subtle'
                                         }
                                     >
                                         Belum dibaca

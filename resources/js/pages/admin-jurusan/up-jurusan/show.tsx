@@ -203,7 +203,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                         {up.picket_officers.map((picket) => (
                             <div
                                 key={picket.id}
-                                className="flex items-center gap-3 rounded-[8px] bg-white p-3.5"
+                                className="flex items-center gap-3 rounded-[16px] bg-canvas p-3.5"
                             >
                                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand">
                                     {picket.name.charAt(0).toUpperCase()}
@@ -224,7 +224,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-3 rounded-[8px] border-l-4 border-l-brand bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-[16px] border-l-4 border-l-brand bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm leading-6 text-ink">
                             Belum ada petugas piket yang ditugaskan. Akun baru
                             otomatis terhubung ke{' '}
@@ -309,7 +309,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                 </Button>
                             </DialogTrigger>
                             <DialogContent
-                                className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-xl"
+                                className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-canvas p-0 sm:max-w-xl"
                                 onInteractOutside={(e) => {
                                     if (selectOpenRef.current) {
                                         e.preventDefault();
@@ -572,7 +572,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             </span>
                                                         </div>
                                                         <div className="flex items-start gap-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[8px] border border-line/60 bg-canvas text-subtle">
+                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[16px] border border-line/60 bg-white text-subtle">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={
@@ -740,14 +740,14 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                         </div>
                                                     </div>
 
-                                                    <div className="rounded-[8px] border border-dashed border-line bg-canvas p-4">
+                                                    <div className="rounded-[16px] border border-dashed border-line bg-white p-4">
                                                         <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-subtle uppercase">
                                                             <Boxes className="size-3.5" />
                                                             Preview Katalog &
                                                             POS
                                                         </p>
-                                                        <div className="mt-3 flex gap-3 rounded-[8px] bg-white p-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-canvas text-subtle">
+                                                        <div className="mt-3 flex gap-3 rounded-[16px] bg-canvas p-3">
+                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[16px] bg-white text-subtle">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={
@@ -840,7 +840,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -904,7 +904,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {filteredProducts.map((product) => (
                                 <div key={product.id} className="space-y-2 p-4">
                                     <div className="flex items-start justify-between gap-3">

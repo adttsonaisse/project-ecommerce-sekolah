@@ -293,7 +293,7 @@ export default function SellerProductCreate({
                                             </Label>
                                             <div
                                                 id="status-note"
-                                                className="rounded-[8px] border-l-4 border-l-brand bg-white px-3 py-2.5 text-sm text-ink"
+                                                className="rounded-[16px] border-l-4 border-l-brand bg-canvas px-3 py-2.5 text-sm text-ink"
                                             >
                                                 Status otomatis diajukan ke
                                                 admin jurusan.
@@ -590,7 +590,7 @@ export default function SellerProductCreate({
                                         <img
                                             src={imagePreview}
                                             alt="Pratinjau gambar produk"
-                                            className="h-32 w-32 rounded-[8px] border border-line/60 object-cover"
+                                            className="h-32 w-32 rounded-[16px] border border-line/60 object-cover"
                                         />
                                     )}
                                     <InputError
@@ -787,7 +787,7 @@ export default function SellerProductCreate({
                             </div>
                         </WorkspaceSection>
 
-                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[12px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
+                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[24px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
                             <Button
                                 asChild
                                 type="button"

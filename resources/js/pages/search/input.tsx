@@ -276,7 +276,7 @@ export default function SearchInputPage({
         <>
             <Head title="Cari Produk" />
 
-            <div className="min-h-dvh bg-white text-ink">
+            <div className="min-h-dvh bg-canvas text-ink">
                 {/* Sticky Top Search Header */}
                 <header className="sticky top-0 z-20 border-b border-line/60 bg-white/85 backdrop-blur-[20px]">
                     <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-2 px-3 sm:px-6">
@@ -284,7 +284,7 @@ export default function SearchInputPage({
                             type="button"
                             onClick={handleBack}
                             aria-label="Kembali"
-                            className="flex size-10 shrink-0 items-center justify-center rounded-[8px] text-subtle transition-colors hover:bg-canvas hover:text-ink"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-[16px] text-subtle transition-colors hover:bg-white hover:text-ink"
                         >
                             <ArrowLeft className="size-5" aria-hidden="true" />
                         </button>
@@ -307,7 +307,7 @@ export default function SearchInputPage({
                                     autoFocus
                                     aria-label="Cari produk sekolah"
                                     placeholder="Cari seragam, alat praktik, atau makanan..."
-                                    className="h-11 rounded-[8px] border-line bg-canvas pr-10 pl-10 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white"
+                                    className="h-11 rounded-[16px] border-line bg-white pr-10 pl-10 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-canvas"
                                 />
                                 {query && (
                                     <button
@@ -318,7 +318,7 @@ export default function SearchInputPage({
                                             inputRef.current?.focus();
                                         }}
                                         aria-label="Hapus kata kunci"
-                                        className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-subtle hover:bg-line hover:text-ink"
+                                        className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-[12px] text-subtle hover:bg-line hover:text-ink"
                                     >
                                         <X
                                             className="size-4"
@@ -329,7 +329,7 @@ export default function SearchInputPage({
                             </div>
                             <button
                                 type="submit"
-                                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[980px] bg-brand px-5 text-sm font-medium text-white transition hover:opacity-88"
+                                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-sm font-medium text-white transition hover:opacity-88"
                             >
                                 Cari
                             </button>
@@ -344,7 +344,7 @@ export default function SearchInputPage({
                             {recentSearches.length > 0 && (
                                 <section className="space-y-2.5">
                                     <div className="flex items-center justify-between">
-                                        <h2 className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                        <h2 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                             <Clock
                                                 className="size-3.5"
                                                 aria-hidden="true"
@@ -359,7 +359,7 @@ export default function SearchInputPage({
                                             Hapus semua
                                         </button>
                                     </div>
-                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[12px] border-0 bg-canvas">
+                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[24px] border-0 bg-white">
                                         {recentSearches.map((term) => {
                                             const idx = optionCursor++;
                                             const selected =
@@ -409,7 +409,7 @@ export default function SearchInputPage({
                                                             )
                                                         }
                                                         aria-label={`Hapus ${term} dari riwayat`}
-                                                        className="flex size-7 shrink-0 items-center justify-center rounded-[6px] text-subtle hover:bg-white hover:text-ink"
+                                                        className="flex size-7 shrink-0 items-center justify-center rounded-[12px] text-subtle hover:bg-canvas hover:text-ink"
                                                     >
                                                         <X
                                                             className="size-4"
@@ -425,7 +425,7 @@ export default function SearchInputPage({
 
                             {popularCategories.length > 0 && (
                                 <section className="space-y-2.5">
-                                    <h2 className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <h2 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         <TrendingUp
                                             className="size-3.5"
                                             aria-hidden="true"
@@ -443,7 +443,7 @@ export default function SearchInputPage({
                                                         category.slug,
                                                     )
                                                 }
-                                                className="inline-flex min-h-10 items-center gap-1.5 rounded-[980px] border-0 bg-canvas px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand"
+                                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-0 bg-white px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand"
                                             >
                                                 <Tag
                                                     className="size-3.5 text-brand"
@@ -458,14 +458,14 @@ export default function SearchInputPage({
 
                             {trendingProducts.length > 0 && (
                                 <section className="space-y-2.5">
-                                    <h2 className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <h2 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         <Flame
                                             className="size-3.5 text-[#D97706]"
                                             aria-hidden="true"
                                         />
                                         Produk Terlaris
                                     </h2>
-                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[12px] border-0 bg-canvas">
+                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[24px] border-0 bg-white">
                                         {trendingProducts.map((product) => {
                                             const idx = optionCursor++;
 
@@ -491,14 +491,14 @@ export default function SearchInputPage({
                     ) : (
                         <div className="space-y-4">
                             {isSearching && (
-                                <div className="flex items-center gap-2 rounded-[12px] border-0 bg-canvas px-4 py-3 text-xs text-subtle">
+                                <div className="flex items-center gap-2 rounded-[24px] border-0 bg-white px-4 py-3 text-xs text-subtle">
                                     <Spinner className="size-4" />
                                     <span>Mencari saran produk...</span>
                                 </div>
                             )}
 
                             {(activeLiveData?.keywords.length ?? 0) > 0 && (
-                                <section className="divide-y divide-line/40 overflow-hidden rounded-[12px] border-0 bg-canvas">
+                                <section className="divide-y divide-line/40 overflow-hidden rounded-[24px] border-0 bg-white">
                                     {activeLiveData?.keywords.map((term) => {
                                         const idx = optionCursor++;
                                         const selected = idx === activeIndex;
@@ -535,10 +535,10 @@ export default function SearchInputPage({
 
                             {(activeLiveData?.categories.length ?? 0) > 0 && (
                                 <section className="space-y-2">
-                                    <h2 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <h2 className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         Kategori Cocok
                                     </h2>
-                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[12px] border-0 bg-canvas">
+                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[24px] border-0 bg-white">
                                         {activeLiveData?.categories.map(
                                             (category) => {
                                                 const idx = optionCursor++;
@@ -582,10 +582,10 @@ export default function SearchInputPage({
 
                             {(activeLiveData?.products.length ?? 0) > 0 && (
                                 <section className="space-y-2">
-                                    <h2 className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+                                    <h2 className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                                         Produk Terkait
                                     </h2>
-                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[12px] border-0 bg-canvas">
+                                    <div className="divide-y divide-line/40 overflow-hidden rounded-[24px] border-0 bg-white">
                                         {activeLiveData?.products.map(
                                             (product) => {
                                                 const idx = optionCursor++;
@@ -616,7 +616,7 @@ export default function SearchInputPage({
                                 activeLiveData.keywords.length === 0 &&
                                 activeLiveData.categories.length === 0 &&
                                 activeLiveData.products.length === 0 && (
-                                    <div className="rounded-[12px] border-0 bg-canvas px-4 py-4 text-sm text-subtle">
+                                    <div className="rounded-[24px] border-0 bg-white px-4 py-4 text-sm text-subtle">
                                         Tidak ada saran langsung untuk "
                                         {trimmedQuery}". Tekan tombol di bawah
                                         untuk melihat hasil pencarian.
@@ -634,7 +634,7 @@ export default function SearchInputPage({
                                             navigateToSearch(trimmedQuery)
                                         }
                                         className={cn(
-                                            'flex w-full items-center justify-between rounded-[980px] border-0 px-5 py-3.5 text-left text-sm font-medium transition-colors',
+                                            'flex w-full items-center justify-between rounded-full border-0 px-5 py-3.5 text-left text-sm font-medium transition-colors',
                                             selected
                                                 ? 'bg-brand text-white'
                                                 : 'bg-brand/10 text-brand hover:bg-brand/18',
@@ -683,7 +683,7 @@ function ProductSuggestionRow({
                     : 'text-ink hover:bg-line/60',
             )}
         >
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-white">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-canvas">
                 {imgSrc ? (
                     <img
                         src={imgSrc}
@@ -706,7 +706,7 @@ function ProductSuggestionRow({
                         {formatRupiah(product.price)}
                     </span>
                     {product.is_pre_order && (
-                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-brand uppercase">
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold tracking-[1px] text-brand uppercase">
                             PO
                         </span>
                     )}

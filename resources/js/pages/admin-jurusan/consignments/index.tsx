@@ -104,7 +104,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                 title="Permintaan Titip Barang"
                 description="Setujui barang yang layak masuk UP Jurusan atau tolak sebelum stok tercatat."
                 actions={
-                    <div className="rounded-[12px] bg-canvas px-4 py-2 text-right">
+                    <div className="rounded-[24px] bg-white px-4 py-2 text-right">
                         <span className="block text-[11px] font-medium tracking-wide text-subtle uppercase">
                             Total Request
                         </span>
@@ -129,10 +129,10 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                                     type="button"
                                     onClick={() => setStatus(f.value)}
                                     className={cn(
-                                        'inline-flex min-h-11 items-center gap-1.5 rounded-[980px] px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
+                                        'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
                                         active
                                             ? 'bg-brand text-white'
-                                            : 'bg-white text-ink hover:bg-line',
+                                            : 'bg-canvas text-ink hover:bg-line',
                                     )}
                                 >
                                     <span>{f.label}</span>
@@ -142,7 +142,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                                             'rounded-full px-1.5 py-0 text-[11px] tabular-nums',
                                             active
                                                 ? 'bg-white/20 text-white'
-                                                : 'bg-canvas text-subtle',
+                                                : 'bg-white text-subtle',
                                         )}
                                     >
                                         {counts[f.value] ?? 0}
@@ -165,7 +165,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setQ('')}
-                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
                                 aria-label="Hapus pencarian"
                             >
                                 <X className="size-4" />
@@ -197,7 +197,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                     />
                 ) : (
                     <>
-                        <div className="hidden bg-white md:block">
+                        <div className="hidden bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -307,7 +307,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {filtered.map((item) => (
                                 <div key={item.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
@@ -427,7 +427,7 @@ function RejectConsignmentDialog({
                     Tolak
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-white">
+            <AlertDialogContent className="bg-canvas">
                 <AlertDialogHeader>
                     <AlertDialogTitle>Tolak permintaan titip?</AlertDialogTitle>
                     <AlertDialogDescription>

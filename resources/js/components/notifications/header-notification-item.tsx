@@ -103,7 +103,7 @@ export function HeaderNotificationItem({
     return (
         <div
             className={cn(
-                'group relative flex min-h-[72px] items-start gap-3 border-b border-line/40 px-4 py-3.5 transition duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-canvas',
+                'group relative flex min-h-[72px] items-start gap-3 border-b border-line/40 px-4 py-3.5 transition duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-white',
                 !notification.is_read && 'bg-brand/5',
             )}
         >
@@ -122,7 +122,7 @@ export function HeaderNotificationItem({
                     'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full',
                     !notification.is_read
                         ? 'bg-brand/10 text-brand'
-                        : 'bg-canvas text-subtle',
+                        : 'bg-white text-subtle',
                 )}
                 style={
                     !notification.is_read
@@ -152,7 +152,7 @@ export function HeaderNotificationItem({
             <button
                 type="button"
                 onClick={dismiss}
-                className="absolute top-1.5 right-1.5 z-10 flex size-10 items-center justify-center rounded-full text-subtle opacity-100 transition duration-200 hover:bg-white hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                className="absolute top-1.5 right-1.5 z-10 flex size-10 items-center justify-center rounded-full text-subtle opacity-100 transition duration-200 hover:bg-canvas hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                 aria-label={`Hapus notifikasi ${notification.title}`}
                 title="Hapus"
             >
@@ -162,7 +162,7 @@ export function HeaderNotificationItem({
             <Link
                 href={safeHref}
                 onClick={handleClick}
-                className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[8px] pr-10 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[16px] pr-10 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
                 <span className="line-clamp-2 w-full text-sm leading-5">
                     <span
@@ -191,7 +191,7 @@ export function HeaderNotificationItem({
                             'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] leading-none font-medium',
                             !notification.is_read
                                 ? 'bg-brand/10 text-brand'
-                                : 'bg-canvas text-subtle',
+                                : 'bg-white text-subtle',
                         )}
                     >
                         {label}

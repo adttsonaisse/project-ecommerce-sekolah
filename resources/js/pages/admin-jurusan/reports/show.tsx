@@ -143,7 +143,7 @@ export default function AdminJurusanReportDetail({
                     />
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto bg-white md:block">
+                        <div className="hidden overflow-x-auto bg-canvas md:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -188,7 +188,7 @@ export default function AdminJurusanReportDetail({
                                                     {trx.items.map((item) => (
                                                         <span
                                                             key={item.id}
-                                                            className="rounded-[6px] bg-canvas px-2 py-0.5 text-xs text-ink"
+                                                            className="rounded-[12px] bg-white px-2 py-0.5 text-xs text-ink"
                                                         >
                                                             {item.product_name}{' '}
                                                             x{item.quantity} (
@@ -219,7 +219,7 @@ export default function AdminJurusanReportDetail({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
                             {transactions.map((trx) => (
                                 <div key={trx.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
@@ -239,7 +239,7 @@ export default function AdminJurusanReportDetail({
                                         {trx.items.map((item) => (
                                             <span
                                                 key={item.id}
-                                                className="rounded-[6px] bg-canvas px-2 py-0.5 text-xs text-ink"
+                                                className="rounded-[12px] bg-white px-2 py-0.5 text-xs text-ink"
                                             >
                                                 {item.product_name} x
                                                 {item.quantity}
@@ -247,7 +247,7 @@ export default function AdminJurusanReportDetail({
                                         ))}
                                     </div>
                                     <div className="grid grid-cols-3 gap-2 text-center">
-                                        <div className="rounded-[8px] bg-canvas p-2">
+                                        <div className="rounded-[16px] bg-white p-2">
                                             <p className="text-xs text-subtle">
                                                 Omzet
                                             </p>
@@ -255,7 +255,7 @@ export default function AdminJurusanReportDetail({
                                                 {formatRupiah(trx.total_amount)}
                                             </p>
                                         </div>
-                                        <div className="rounded-[8px] bg-brand/10 p-2">
+                                        <div className="rounded-[16px] bg-brand/10 p-2">
                                             <p className="text-xs text-brand">
                                                 Komisi
                                             </p>
@@ -265,7 +265,7 @@ export default function AdminJurusanReportDetail({
                                                 )}
                                             </p>
                                         </div>
-                                        <div className="rounded-[8px] bg-[#16A34A]/12 p-2">
+                                        <div className="rounded-[16px] bg-[#16A34A]/12 p-2">
                                             <p className="text-xs text-[#15803D]">
                                                 Seller
                                             </p>
@@ -280,7 +280,7 @@ export default function AdminJurusanReportDetail({
                             ))}
                         </div>
 
-                        <div className="flex flex-col gap-2 border-t border-line/60 bg-canvas p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-2 border-t border-line/60 bg-white p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-subtle">
                                 Ringkasan:{' '}
                                 <span className="font-semibold text-ink">
@@ -289,7 +289,7 @@ export default function AdminJurusanReportDetail({
                                 / {report.total_sold} item
                             </p>
                             <div className="flex flex-wrap gap-2">
-                                <Badge variant="outline" className="bg-white">
+                                <Badge variant="outline" className="bg-canvas">
                                     Omzet {formatRupiah(report.total_revenue)}
                                 </Badge>
                                 <WorkspaceStatusBadge
@@ -306,7 +306,7 @@ export default function AdminJurusanReportDetail({
                 )}
             </WorkspaceSection>
 
-            <div className="flex flex-col gap-3 rounded-[12px] bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-[24px] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="flex items-center gap-2 text-sm text-ink">
                     <Banknote className="size-4 shrink-0 text-subtle" />
                     Laporan otomatis dibuat dari POS setelah petugas piket

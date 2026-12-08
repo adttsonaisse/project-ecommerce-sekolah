@@ -387,7 +387,7 @@ export default function SellerOrdersIndex({
                 description={`${orderItems.from ?? 0}-${orderItems.to ?? 0} dari ${orderItems.total} item`}
                 noPadding
             >
-                <div className="hidden overflow-x-auto bg-white md:block">
+                <div className="hidden overflow-x-auto bg-canvas md:block">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -648,13 +648,13 @@ export default function SellerOrdersIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-line/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-canvas md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
                                 <Skeleton
                                     key={`ms-${idx}`}
-                                    className="h-28 w-full rounded-[8px]"
+                                    className="h-28 w-full rounded-[16px]"
                                 />
                             ))}
                         </div>

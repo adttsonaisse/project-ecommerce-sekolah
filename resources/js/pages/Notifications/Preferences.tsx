@@ -173,7 +173,7 @@ export default function NotificationPreferencesPage() {
                     <Button
                         asChild
                         variant="ghost"
-                        className="-ml-2 w-fit text-subtle hover:bg-canvas hover:text-ink"
+                        className="-ml-2 w-fit text-subtle hover:bg-white hover:text-ink"
                     >
                         <Link href={notificationsIndex().url}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -181,7 +181,7 @@ export default function NotificationPreferencesPage() {
                         </Link>
                     </Button>
                     <div>
-                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.022em] text-ink">
+                        <h1 className="font-heading text-2xl font-extrabold text-ink">
                             Pengaturan Notifikasi
                         </h1>
                         <p className="mt-1 text-sm text-subtle">
@@ -234,7 +234,7 @@ export default function NotificationPreferencesPage() {
                                         size="sm"
                                         variant="outline"
                                         disabled={form.processing}
-                                        className="border-danger/30 bg-white text-[#B91C1C]"
+                                        className="border-danger/30 bg-canvas text-[#B91C1C]"
                                     >
                                         {form.processing ? (
                                             <Loader2 className="size-4 animate-spin" />
@@ -246,7 +246,7 @@ export default function NotificationPreferencesPage() {
                         )}
 
                         <div
-                            className="overflow-hidden rounded-[12px] bg-canvas"
+                            className="overflow-hidden rounded-[24px] bg-white"
                             aria-busy={form.processing}
                         >
                             <ul className="divide-y divide-line/60">
@@ -302,7 +302,7 @@ export default function NotificationPreferencesPage() {
                                                             !enabled,
                                                         )
                                                     }
-                                                    className="flex min-h-11 min-w-12 shrink-0 items-center justify-end rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed"
+                                                    className="flex min-h-11 min-w-12 shrink-0 items-center justify-end rounded-[16px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed"
                                                 >
                                                     <span
                                                         className={cn(
@@ -312,7 +312,7 @@ export default function NotificationPreferencesPage() {
                                                                 : 'justify-start bg-line',
                                                         )}
                                                     >
-                                                        <span className="size-5 rounded-full bg-white shadow" />
+                                                        <span className="size-5 rounded-full bg-canvas shadow" />
                                                     </span>
                                                 </button>
                                             </div>

@@ -213,7 +213,7 @@ export default function CreateAdminJurusan() {
                                                                 ? 'Sembunyikan kata sandi'
                                                                 : 'Tampilkan kata sandi'
                                                         }
-                                                        className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-subtle hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                                        className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[16px] text-subtle hover:bg-white hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                                                     >
                                                         {showPassword ? (
                                                             <EyeOff
@@ -233,7 +233,7 @@ export default function CreateAdminJurusan() {
                                                 />
                                             </div>
 
-                                            <div className="space-y-2 rounded-[8px] bg-white p-4">
+                                            <div className="space-y-2 rounded-[16px] bg-canvas p-4">
                                                 <div className="flex items-center justify-between text-xs">
                                                     <span className="font-medium text-subtle">
                                                         Kekuatan kata sandi
@@ -340,7 +340,7 @@ export default function CreateAdminJurusan() {
                                                             ? 'Sembunyikan konfirmasi kata sandi'
                                                             : 'Tampilkan konfirmasi kata sandi'
                                                     }
-                                                    className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-subtle hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                                    className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-[16px] text-subtle hover:bg-white hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                                                 >
                                                     {showConfirmation ? (
                                                         <EyeOff
@@ -387,7 +387,7 @@ export default function CreateAdminJurusan() {
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="rounded-[980px]"
+                                            className="rounded-full"
                                         >
                                             {processing && <Spinner />}
                                             {processing
@@ -406,7 +406,7 @@ export default function CreateAdminJurusan() {
                             description="Ringkasan akun yang akan dibuat."
                         >
                             <div className="flex flex-col items-center gap-3 text-center">
-                                <div className="flex size-14 items-center justify-center rounded-full bg-white text-brand">
+                                <div className="flex size-14 items-center justify-center rounded-full bg-canvas text-brand">
                                     {getInitials(name) ? (
                                         <span className="text-lg font-semibold">
                                             {getInitials(name)}

@@ -319,7 +319,7 @@ export function OrderChatPanel({
     return (
         <div
             className={cn(
-                'flex flex-col overflow-hidden bg-white',
+                'flex flex-col overflow-hidden bg-canvas',
                 compact ? 'h-[28rem]' : 'h-full',
                 className,
             )}
@@ -335,7 +335,7 @@ export function OrderChatPanel({
                             <p className="truncate font-semibold text-ink">
                                 {conversation.counterpart.name}
                             </p>
-                            <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-subtle">
+                            <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-subtle">
                                 {conversation.counterpart.role}
                             </span>
                         </div>
@@ -358,7 +358,7 @@ export function OrderChatPanel({
                             'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-[0.03em] uppercase',
                             isRealtimeConnected
                                 ? 'bg-[#16A34A]/15 text-[#15803D]'
-                                : 'bg-canvas text-subtle',
+                                : 'bg-white text-subtle',
                         )}
                         title={
                             isRealtimeConnected
@@ -377,7 +377,7 @@ export function OrderChatPanel({
                         asChild
                         variant="outline"
                         size="sm"
-                        className="h-8 rounded-[980px] border-line text-xs"
+                        className="h-8 rounded-full border-line text-xs"
                     >
                         <Link href={conversation.order_url}>
                             <ExternalLink
@@ -393,11 +393,11 @@ export function OrderChatPanel({
             {/* Messages List */}
             <div
                 ref={scrollContainerRef}
-                className="flex-1 space-y-4 overflow-y-auto bg-white p-4"
+                className="flex-1 space-y-4 overflow-y-auto bg-canvas p-4"
             >
                 {messages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center py-6 text-center">
-                        <div className="grid size-12 place-items-center rounded-[12px] bg-canvas text-brand">
+                        <div className="grid size-12 place-items-center rounded-[24px] bg-white text-brand">
                             <MessageCircle
                                 className="size-6"
                                 aria-hidden="true"
@@ -422,7 +422,7 @@ export function OrderChatPanel({
                                     type="button"
                                     disabled={sending}
                                     onClick={() => void submitMessage(reply)}
-                                    className="rounded-[980px] bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand disabled:opacity-50"
+                                    className="rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-brand/10 hover:text-brand disabled:opacity-50"
                                 >
                                     {reply}
                                 </button>
@@ -433,7 +433,7 @@ export function OrderChatPanel({
                     groupedMessages.map((group) => (
                         <div key={group.day} className="space-y-2.5">
                             <div className="flex justify-center">
-                                <span className="rounded-full bg-canvas px-3 py-0.5 text-[11px] font-medium text-subtle">
+                                <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-medium text-subtle">
                                     {group.day}
                                 </span>
                             </div>
@@ -454,10 +454,10 @@ export function OrderChatPanel({
                                     >
                                         <div
                                             className={cn(
-                                                'max-w-[82%] rounded-[12px] px-3.5 py-2.5 text-sm leading-relaxed',
+                                                'max-w-[82%] rounded-[24px] px-3.5 py-2.5 text-sm leading-relaxed',
                                                 isMine
                                                     ? 'rounded-br-[4px] bg-brand text-white'
-                                                    : 'rounded-bl-[4px] bg-canvas text-ink',
+                                                    : 'rounded-bl-[4px] bg-white text-ink',
                                             )}
                                         >
                                             <p className="break-words whitespace-pre-wrap">
@@ -504,12 +504,12 @@ export function OrderChatPanel({
                     event.preventDefault();
                     void submitMessage();
                 }}
-                className="border-t border-line/60 bg-white p-3"
+                className="border-t border-line/60 bg-canvas p-3"
             >
                 {sendError && (
                     <p
                         role="alert"
-                        className="mb-2 rounded-[8px] border-l-4 border-l-danger bg-danger/8 px-3 py-1.5 text-xs font-medium text-[#B91C1C]"
+                        className="mb-2 rounded-[16px] border-l-4 border-l-danger bg-danger/8 px-3 py-1.5 text-xs font-medium text-[#B91C1C]"
                     >
                         {sendError}
                     </p>
@@ -529,12 +529,12 @@ export function OrderChatPanel({
                         aria-label="Tulis pesan chat"
                         rows={1}
                         maxLength={2000}
-                        className="max-h-28 min-h-11 flex-1 resize-none border-line bg-canvas text-sm focus-visible:bg-white focus-visible:ring-brand"
+                        className="max-h-28 min-h-11 flex-1 resize-none border-line bg-white text-sm focus-visible:bg-canvas focus-visible:ring-brand"
                     />
                     <Button
                         type="submit"
                         disabled={sending || draft.trim().length === 0}
-                        className="h-11 shrink-0 rounded-[980px] px-4"
+                        className="h-11 shrink-0 rounded-full px-4"
                         aria-label="Kirim pesan"
                     >
                         {sending ? (

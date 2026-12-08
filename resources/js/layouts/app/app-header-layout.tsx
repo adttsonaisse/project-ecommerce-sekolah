@@ -28,7 +28,7 @@ export default function AppHeaderLayout({
         AUTO_HIDE_BOTTOM_NAV_PREFIXES.some((prefix) => url.startsWith(prefix));
 
     return (
-        <AppShell variant="header" className="bg-canvas">
+        <AppShell variant="header" className="bg-white">
             <GlobalChatListener />
             <AppHeader />
             <AppContent variant="header">{children}</AppContent>

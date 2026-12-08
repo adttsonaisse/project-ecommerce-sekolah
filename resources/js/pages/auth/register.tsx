@@ -394,7 +394,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                                                 'border-brand bg-brand/10 text-brand ring-2 ring-brand/20',
                                                             !done &&
                                                                 !active &&
-                                                                'border-line bg-white text-subtle',
+                                                                'border-line bg-canvas text-subtle',
                                                             done &&
                                                                 'cursor-pointer hover:bg-brand',
                                                             index >= step &&
@@ -611,7 +611,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                         </div>
                                     )}
 
-                                    <p className="rounded-[8px] bg-canvas px-3 py-2.5 text-xs leading-5 text-subtle">
+                                    <p className="rounded-[16px] bg-white px-3 py-2.5 text-xs leading-5 text-subtle">
                                         Pastikan {identityLabel} kamu sudah
                                         didaftarkan oleh admin sekolah. Jika
                                         belum terdaftar, hubungi pihak admin.
@@ -643,7 +643,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                                 }
                                             />
 
-                                            <div className="rounded-[8px] border-l-4 border-l-brand bg-canvas p-3.5 text-sm text-ink">
+                                            <div className="rounded-[16px] border-l-4 border-l-brand bg-white p-3.5 text-sm text-ink">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="space-y-0.5">
                                                         <p className="text-xs font-semibold text-brand">
@@ -929,7 +929,7 @@ export default function Register({ passwordRules, positions }: Props) {
                     </DialogHeader>
 
                     {pendingMember && (
-                        <dl className="divide-y divide-line/60 rounded-[8px] bg-canvas text-sm">
+                        <dl className="divide-y divide-line/60 rounded-[16px] bg-white text-sm">
                             <div className="flex items-center justify-between gap-4 px-4 py-2.5">
                                 <dt className="text-subtle">Jabatan</dt>
                                 <dd className="font-semibold text-ink">

@@ -69,7 +69,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     description="Kelola profil dan keamanan akun SmeCart"
                 />
                 {auth.user && (
-                    <div className="hidden items-center gap-2 rounded-full bg-canvas px-3.5 py-1.5 sm:flex">
+                    <div className="hidden items-center gap-2 rounded-full bg-white px-3.5 py-1.5 sm:flex">
                         <Settings className="size-3.5 text-subtle" />
                         <span className="text-xs font-medium text-subtle">
                             {roleLabel ?? 'Akun'}
@@ -89,7 +89,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <aside className="w-full max-w-xl lg:w-56 lg:shrink-0">
                     <div className="space-y-4 lg:sticky lg:top-20">
                         {auth.user && (
-                            <div className="flex items-center gap-3 rounded-[12px] bg-canvas p-3.5">
+                            <div className="flex items-center gap-3 rounded-[24px] bg-white p-3.5">
                                 <Avatar className="size-10 shrink-0 rounded-full">
                                     <AvatarImage
                                         src={auth.user.avatar}
@@ -139,10 +139,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         variant="ghost"
                                         asChild
                                         className={cn(
-                                            'min-h-11 w-full justify-start gap-2.5 rounded-[8px] px-3 text-sm font-medium transition-colors',
+                                            'min-h-11 w-full justify-start gap-2.5 rounded-[16px] px-3 text-sm font-medium transition-colors',
                                             isActive
                                                 ? 'bg-brand/10 font-semibold text-brand hover:bg-brand/15 hover:text-brand'
-                                                : 'text-ink hover:bg-canvas',
+                                                : 'text-ink hover:bg-white',
                                         )}
                                     >
                                         <Link

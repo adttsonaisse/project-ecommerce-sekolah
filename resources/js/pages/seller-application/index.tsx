@@ -89,8 +89,8 @@ function StepIndicator({
     ];
 
     return (
-        <div className="rounded-[12px] border-0 bg-canvas p-4 sm:p-5">
-            <p className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+        <div className="rounded-[24px] border-0 bg-white p-4 sm:p-5">
+            <p className="text-[11px] font-bold tracking-[1px] text-subtle uppercase">
                 Alur Pengajuan
             </p>
             <ol className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
@@ -103,7 +103,7 @@ function StepIndicator({
                     return (
                         <li
                             key={s.n}
-                            className="flex items-start gap-3 rounded-[8px] bg-white p-3"
+                            className="flex items-start gap-3 rounded-[16px] bg-canvas p-3"
                         >
                             <span
                                 className={[
@@ -112,7 +112,7 @@ function StepIndicator({
                                         ? 'bg-brand text-white'
                                         : isActive
                                           ? 'bg-brand/10 text-brand'
-                                          : 'bg-canvas text-subtle',
+                                          : 'bg-white text-subtle',
                                 ].join(' ')}
                                 aria-current={isActive ? 'step' : undefined}
                             >
@@ -186,14 +186,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                 >
                     <Link
                         href="/"
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[12px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         Beranda
                     </Link>
                     <ChevronRight className="size-4" aria-hidden="true" />
                     <Link
                         href="/settings/profile"
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[12px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         Akun Saya
                     </Link>
@@ -209,7 +209,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                 <header className="flex flex-col gap-4 border-b border-line/60 pb-5 lg:flex-row lg:items-end lg:justify-between">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
+                            <h1 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">
                                 Daftar Jadi Penjual SmeCart
                             </h1>
                             {application && meta && (
@@ -233,7 +233,7 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                     <div className="shrink-0">
                         {isApproved ? (
-                            <Button asChild className="rounded-[980px]">
+                            <Button asChild className="rounded-full">
                                 <Link href="/seller/dashboard">
                                     <LayoutDashboard
                                         className="size-4"
@@ -246,7 +246,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                             <Button
                                 asChild
                                 variant="outline"
-                                className="rounded-[980px] border-line"
+                                className="rounded-full border-line"
                             >
                                 <Link href="/settings/profile">
                                     <ArrowLeft
@@ -270,13 +270,13 @@ export default function SellerApplicationIndex({ application }: Props) {
                     <div className="space-y-5">
                         <StepIndicator application={application} />
 
-                        <section className="rounded-[12px] border-0 bg-canvas p-5">
-                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
+                        <section className="rounded-[24px] border-0 bg-white p-5">
+                            <h2 className="font-heading text-[17px] font-extrabold text-ink">
                                 Informasi Penjualan di SmeCart
                             </h2>
                             <ul className="mt-4 space-y-3.5 text-sm leading-6 text-subtle">
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[12px] bg-canvas text-brand">
                                         <Store
                                             className="size-4"
                                             aria-hidden="true"
@@ -291,7 +291,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </span>
                                 </li>
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[12px] bg-canvas text-brand">
                                         <ShieldCheck
                                             className="size-4"
                                             aria-hidden="true"
@@ -306,7 +306,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </span>
                                 </li>
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[12px] bg-canvas text-brand">
                                         <UserRound
                                             className="size-4"
                                             aria-hidden="true"
@@ -322,7 +322,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </li>
                             </ul>
 
-                            <div className="mt-4 rounded-[8px] border-0 border-l-4 border-l-brand bg-white p-3.5">
+                            <div className="mt-4 rounded-[16px] border-0 border-l-4 border-l-brand bg-canvas p-3.5">
                                 <p className="flex items-center gap-2 text-xs font-semibold text-brand">
                                     <Info
                                         className="size-4 shrink-0"
@@ -341,11 +341,11 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                         {application && meta && StatusIcon && (
                             <section
-                                className={`rounded-[12px] border-0 bg-canvas p-5 ${meta.cardBorder}`}
+                                className={`rounded-[24px] border-0 bg-white p-5 ${meta.cardBorder}`}
                             >
                                 <div className="flex items-center gap-3">
                                     <span
-                                        className={`flex size-9 shrink-0 items-center justify-center rounded-[8px] ${meta.iconBg}`}
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-[16px] ${meta.iconBg}`}
                                     >
                                         <StatusIcon
                                             className="size-4.5"
@@ -353,7 +353,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                         />
                                     </span>
                                     <div>
-                                        <h2 className="font-heading text-base font-semibold text-ink">
+                                        <h2 className="font-heading text-base font-extrabold text-ink">
                                             Status Pengajuan Terakhir
                                         </h2>
                                         <p className="text-xs text-subtle">
@@ -363,7 +363,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </div>
                                 </div>
 
-                                <div className="mt-4 space-y-2 rounded-[8px] bg-white p-3.5 text-xs">
+                                <div className="mt-4 space-y-2 rounded-[16px] bg-canvas p-3.5 text-xs">
                                     <div className="flex justify-between gap-4">
                                         <span className="text-subtle">
                                             Tanggal diajukan
@@ -389,7 +389,7 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                                 {application.status === 'rejected' &&
                                     application.rejection_reason && (
-                                        <div className="mt-3 rounded-[8px] border-l-4 border-l-danger bg-white p-3.5">
+                                        <div className="mt-3 rounded-[16px] border-l-4 border-l-danger bg-canvas p-3.5">
                                             <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
                                                 <MessageSquare
                                                     className="size-3.5"
@@ -407,16 +407,16 @@ export default function SellerApplicationIndex({ application }: Props) {
                     </div>
 
                     {/* Application Form / Status Column */}
-                    <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-6">
+                    <section className="rounded-[24px] border-0 bg-white p-5 sm:p-6">
                         <div className="flex items-center gap-3 border-b border-line/60 pb-4">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-ink text-white">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-[16px] bg-ink text-white">
                                 <FileText
                                     className="size-4.5"
                                     aria-hidden="true"
                                 />
                             </span>
                             <div>
-                                <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
+                                <h2 className="font-heading text-[17px] font-extrabold text-ink">
                                     Formulir Pengajuan Penjual
                                 </h2>
                                 <p className="text-sm text-subtle">
@@ -618,7 +618,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                                 <Button
                                                     type="submit"
                                                     disabled={processing}
-                                                    className="w-full rounded-[980px] sm:w-auto"
+                                                    className="w-full rounded-full sm:w-auto"
                                                 >
                                                     {processing && <Spinner />}
                                                     {processing
@@ -631,14 +631,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </Form>
                             ) : isApproved ? (
                                 <div className="space-y-4 py-4 text-center">
-                                    <div className="mx-auto flex size-14 items-center justify-center rounded-[12px] bg-[#16A34A]/15 text-[#15803D]">
+                                    <div className="mx-auto flex size-14 items-center justify-center rounded-[24px] bg-[#16A34A]/15 text-[#15803D]">
                                         <CheckCircle2
                                             className="size-7"
                                             aria-hidden="true"
                                         />
                                     </div>
                                     <div>
-                                        <h3 className="font-heading text-lg font-semibold text-ink">
+                                        <h3 className="font-heading text-lg font-extrabold text-ink">
                                             Akun Penjual Sudah Aktif
                                         </h3>
                                         <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-subtle">
@@ -650,7 +650,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
                                         <Button
                                             asChild
-                                            className="rounded-[980px]"
+                                            className="rounded-full"
                                         >
                                             <Link href="/seller/dashboard">
                                                 <LayoutDashboard
@@ -663,7 +663,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                         <Button
                                             asChild
                                             variant="outline"
-                                            className="rounded-[980px] border-line bg-white"
+                                            className="rounded-full border-line bg-canvas"
                                         >
                                             <Link href="/">
                                                 Kembali ke Katalog
@@ -673,7 +673,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex gap-3 rounded-[8px] border-0 border-l-4 border-l-[#D97706] bg-white p-4">
+                                    <div className="flex gap-3 rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-canvas p-4">
                                         <Clock3
                                             className="mt-0.5 size-5 shrink-0 text-[#92400E]"
                                             aria-hidden="true"
@@ -690,7 +690,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                             </p>
                                         </div>
                                     </div>
-                                    <dl className="space-y-2.5 rounded-[8px] bg-white p-4 text-sm">
+                                    <dl className="space-y-2.5 rounded-[16px] bg-canvas p-4 text-sm">
                                         <div className="flex justify-between gap-4">
                                             <dt className="text-subtle">
                                                 Nama toko
@@ -722,7 +722,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     <Button
                                         asChild
                                         variant="outline"
-                                        className="w-full rounded-[980px] border-line bg-white"
+                                        className="w-full rounded-full border-line bg-canvas"
                                     >
                                         <Link href="/settings/profile">
                                             <ArrowLeft

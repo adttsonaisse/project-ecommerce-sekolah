@@ -145,12 +145,12 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
 
             <div
                 className={cn(
-                    'flex flex-col gap-4 rounded-[12px] border-l-4 bg-[#f5f5f7] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+                    'flex flex-col gap-4 rounded-[12px] border-l-4 bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
                     dashboard.report_status.code === 'submitted'
-                        ? 'border-l-[#34c759]'
+                        ? 'border-l-[#16A34A]'
                         : dashboard.report_status.code === 'not_submitted'
-                          ? 'border-l-[#ff9500]'
-                          : 'border-l-[#0071e3]',
+                          ? 'border-l-[#D97706]'
+                          : 'border-l-brand',
                 )}
             >
                 <div className="flex items-start gap-3">
@@ -158,18 +158,18 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                         className={cn(
                             'grid size-10 shrink-0 place-items-center rounded-[8px]',
                             dashboard.report_status.code === 'submitted'
-                                ? 'bg-[#34c759]/12 text-[#1b7432]'
+                                ? 'bg-[#16A34A]/12 text-[#15803D]'
                                 : dashboard.report_status.code ===
                                     'not_submitted'
-                                  ? 'bg-[#ff9500]/12 text-[#9a5500]'
-                                  : 'bg-[#0071e3]/10 text-[#0071e3]',
+                                  ? 'bg-[#D97706]/12 text-[#92400E]'
+                                  : 'bg-brand/10 text-brand',
                         )}
                     >
                         <FileCheck2 className="size-5" />
                     </span>
                     <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-[#1d1d1f]">
+                            <p className="text-sm font-semibold text-ink">
                                 Status Laporan Hari Ini
                             </p>
                             <WorkspaceStatusBadge
@@ -177,7 +177,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                                 label={dashboard.report_status.label}
                             />
                         </div>
-                        <p className="text-sm leading-6 text-[#6e6e73]">
+                        <p className="text-sm leading-6 text-subtle">
                             {dashboard.report_status.code === 'submitted' &&
                             dashboard.report_status.submitted_at
                                 ? `${dashboard.report_status.picket_name} mengirim laporan pukul ${formatTime(dashboard.report_status.submitted_at)}.`
@@ -253,16 +253,16 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                                 <TableBody>
                                     {dashboard.recent_requests.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="px-5 font-medium text-[#1d1d1f]">
+                                            <TableCell className="px-5 font-medium text-ink">
                                                 {item.product_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-[#6e6e73]">
+                                            <TableCell className="px-5 text-subtle">
                                                 {item.seller_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-[#6e6e73]">
+                                            <TableCell className="px-5 text-subtle">
                                                 {item.up_jurusan_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right text-ink tabular-nums">
                                                 {item.requested_quantity} item
                                             </TableCell>
                                             <TableCell className="px-5">
@@ -289,19 +289,19 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {dashboard.recent_requests.map((item) => (
                                 <Link
                                     key={item.id}
                                     href={item.href}
-                                    className="flex flex-col gap-3 p-4 transition-colors hover:bg-[#f5f5f7]"
+                                    className="flex flex-col gap-3 p-4 transition-colors hover:bg-canvas"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-[#1d1d1f]">
+                                            <p className="truncate font-semibold text-ink">
                                                 {item.product_name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {item.seller_name} /{' '}
                                                 {item.up_jurusan_name}
                                             </p>
@@ -312,10 +312,10 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                                         />
                                     </div>
                                     <div className="flex items-center justify-between text-xs">
-                                        <span className="font-medium text-[#1d1d1f] tabular-nums">
+                                        <span className="font-medium text-ink tabular-nums">
                                             {item.requested_quantity} item
                                         </span>
-                                        <span className="font-semibold text-[#0071e3]">
+                                        <span className="font-semibold text-brand">
                                             Lihat detail
                                         </span>
                                     </div>

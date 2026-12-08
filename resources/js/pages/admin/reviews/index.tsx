@@ -88,7 +88,7 @@ export default function AdminReviewModeration({
                     <div className="grid grid-cols-1 gap-4">
                         {reviews.data.map((review) => (
                             <WorkspaceSection key={review.id} noPadding>
-                                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                <div className="flex flex-col gap-3 border-b border-line/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2.5">
                                             <WorkspaceStatusBadge
@@ -105,18 +105,18 @@ export default function AdminReviewModeration({
                                                         className={`size-4 ${
                                                             review.rating >=
                                                             star
-                                                                ? 'fill-[#ff9500] text-[#ff9500]'
-                                                                : 'text-[#d2d2d7]'
+                                                                ? 'fill-[#D97706] text-[#D97706]'
+                                                                : 'text-line'
                                                         }`}
                                                         aria-hidden="true"
                                                     />
                                                 ))}
                                             </span>
                                         </div>
-                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
                                             {review.product.name}
                                         </h2>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Dikirim: {review.submitted_at}
                                         </p>
                                     </div>
@@ -137,18 +137,18 @@ export default function AdminReviewModeration({
 
                                 <div className="space-y-4 p-4 sm:p-5">
                                     {review.comment ? (
-                                        <p className="text-sm leading-6 text-[#1d1d1f]/85">
+                                        <p className="text-sm leading-6 text-ink/85">
                                             “{review.comment}”
                                         </p>
                                     ) : (
-                                        <p className="text-sm text-[#6e6e73] italic">
+                                        <p className="text-sm text-subtle italic">
                                             Pembeli memberi rating tanpa
                                             komentar tertulis.
                                         </p>
                                     )}
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-[#6e6e73]">
-                                        <span className="font-semibold text-[#1d1d1f]">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-subtle">
+                                        <span className="font-semibold text-ink">
                                             {review.buyer.name}
                                         </span>
                                         <span>{review.buyer.email}</span>
@@ -164,7 +164,7 @@ export default function AdminReviewModeration({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="w-full rounded-[980px] bg-[#34c759] text-white hover:opacity-88 sm:w-auto"
+                                                    className="w-full rounded-[980px] bg-[#16A34A] text-white hover:opacity-88 sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
@@ -185,7 +185,7 @@ export default function AdminReviewModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="w-full rounded-[980px] border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10 sm:w-auto"
+                                                    className="w-full rounded-[980px] border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10 sm:w-auto"
                                                 >
                                                     <XCircle
                                                         className="size-4"

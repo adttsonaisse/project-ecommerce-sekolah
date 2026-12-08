@@ -23,7 +23,7 @@ const formatNumber = (value: number) =>
     new Intl.NumberFormat('id-ID').format(value);
 
 const revenueChartConfig = {
-    revenue: { label: 'Omzet jurusan', color: '#0071e3' },
+    revenue: { label: 'Omzet jurusan', color: '#4F46E5' },
 } satisfies ChartConfig;
 
 export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
@@ -35,12 +35,12 @@ export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
             description={`${up.name}: gross produk UP dan komisi titipan selama 7 hari terakhir`}
         >
             {!hasData ? (
-                <div className="grid h-64 place-items-center rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-6 text-center">
+                <div className="grid h-64 place-items-center rounded-[8px] border border-dashed border-line bg-white p-6 text-center">
                     <div>
-                        <p className="text-sm font-medium text-[#1d1d1f]">
+                        <p className="text-sm font-medium text-ink">
                             Belum ada omzet
                         </p>
-                        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-[#6e6e73]">
+                        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-subtle">
                             Penjualan UP dan komisi titipan 7 hari terakhir akan
                             muncul di sini setelah ada transaksi.
                         </p>
@@ -65,7 +65,7 @@ export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
                         <CartesianGrid
                             vertical={false}
                             strokeDasharray="3 3"
-                            className="stroke-[#d2d2d7]"
+                            className="stroke-line"
                         />
                         <XAxis
                             dataKey="day"
@@ -99,7 +99,7 @@ export function UpJurusanRevenueChart({ up }: { up: UpJurusanLike }) {
                                             </span>
                                         </div>
                                     )}
-                                    className="rounded-[8px] bg-white text-[#1d1d1f] ring-[#d2d2d7]"
+                                    className="rounded-[8px] bg-white text-ink ring-line"
                                 />
                             }
                         />

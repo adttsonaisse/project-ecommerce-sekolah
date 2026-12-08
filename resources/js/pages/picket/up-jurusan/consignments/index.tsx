@@ -195,7 +195,7 @@ export default function PicketUpJurusanConsignments({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {flash.success && flash.receipt_url && (
-                <Alert className="border-l-[#34c759] bg-[#34c759]/10 text-[#1b7432] *:data-[slot=alert-description]:text-[#1b7432] *:[svg]:text-[#1b7432]">
+                <Alert className="border-l-[#16A34A] bg-[#16A34A]/10 text-[#15803D] *:data-[slot=alert-description]:text-[#15803D] *:[svg]:text-[#15803D]">
                     <ReceiptText className="size-4" />
                     <AlertTitle>Penjualan Tercatat</AlertTitle>
                     <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -206,7 +206,7 @@ export default function PicketUpJurusanConsignments({
                         <Button
                             asChild
                             size="sm"
-                            className="min-h-11 bg-[#1b7432] text-white hover:bg-[#1b7432]/90 sm:min-h-9"
+                            className="min-h-11 bg-[#15803D] text-white hover:bg-[#15803D]/90 sm:min-h-9"
                         >
                             <Link
                                 href={safeInternalHref(
@@ -258,8 +258,8 @@ export default function PicketUpJurusanConsignments({
                                                 className={cn(
                                                     'min-h-11 shrink-0 rounded-[980px] px-4 text-xs font-semibold transition-colors sm:min-h-9',
                                                     active
-                                                        ? 'bg-[#0071e3] text-white'
-                                                        : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                                        ? 'bg-brand text-white'
+                                                        : 'bg-white text-ink hover:bg-line',
                                                 )}
                                                 aria-pressed={active}
                                             >
@@ -270,7 +270,7 @@ export default function PicketUpJurusanConsignments({
                                 </div>
 
                                 <div className="relative w-full lg:w-72">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
+                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
                                     <Input
                                         value={query}
                                         onChange={(event) =>
@@ -284,7 +284,7 @@ export default function PicketUpJurusanConsignments({
                                         <button
                                             type="button"
                                             onClick={() => setQuery('')}
-                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
                                             aria-label="Hapus pencarian"
                                         >
                                             <X className="size-4" />
@@ -333,19 +333,19 @@ export default function PicketUpJurusanConsignments({
                                     <article
                                         key={`${product.source}:${product.id}`}
                                         className={cn(
-                                            'flex flex-col overflow-hidden rounded-[12px] bg-[#f5f5f7] transition-all duration-200',
+                                            'flex flex-col overflow-hidden rounded-[12px] bg-canvas transition-all duration-200',
                                             isInCart
-                                                ? 'ring-2 ring-[#0071e3]'
+                                                ? 'ring-2 ring-brand'
                                                 : 'hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]',
                                         )}
                                     >
                                         <div className="flex flex-1 flex-col gap-3 p-4">
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-[#1d1d1f]">
+                                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-ink">
                                                         {product.product_name}
                                                     </p>
-                                                    <p className="mt-1 truncate text-xs text-[#6e6e73]">
+                                                    <p className="mt-1 truncate text-xs text-subtle">
                                                         {product.seller_name}
                                                     </p>
                                                     <div className="mt-2">
@@ -377,7 +377,7 @@ export default function PicketUpJurusanConsignments({
                                             </div>
 
                                             <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-                                                <p className="text-sm font-semibold text-[#1d1d1f] tabular-nums">
+                                                <p className="text-sm font-semibold text-ink tabular-nums">
                                                     {formatRupiah(
                                                         product.price,
                                                     )}
@@ -412,7 +412,7 @@ export default function PicketUpJurusanConsignments({
                                                     ? 'secondary'
                                                     : 'default'
                                             }
-                                            className="min-h-11 w-full rounded-none border-t border-[#d2d2d7]/60 font-semibold"
+                                            className="min-h-11 w-full rounded-none border-t border-line/60 font-semibold"
                                         >
                                             <ShoppingCart className="size-4" />
                                             {isInCart
@@ -438,12 +438,12 @@ export default function PicketUpJurusanConsignments({
             </div>
 
             <div className="xl:hidden">
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d2d2d7]/60 bg-white/85 backdrop-blur-[20px]">
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-white/85 backdrop-blur-[20px]">
                     <div className="mx-auto max-w-7xl px-4 py-3">
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
-                                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1d1d1f] text-white">
+                                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-white">
                                         <ShoppingCart className="size-4" />
                                     </span>
                                     {cart.length === 0
@@ -458,7 +458,7 @@ export default function PicketUpJurusanConsignments({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setCart([])}
-                                        className="hidden min-h-11 text-[#c92a22] hover:bg-[#ff3b30]/10 sm:inline-flex"
+                                        className="hidden min-h-11 text-[#B91C1C] hover:bg-danger/10 sm:inline-flex"
                                     >
                                         Kosongkan
                                     </Button>
@@ -483,10 +483,10 @@ export default function PicketUpJurusanConsignments({
                         {mobileCartOpen && (
                             <div
                                 id="mobile-cart-sheet"
-                                className="mt-3 max-h-[60vh] overflow-auto rounded-[12px] border border-[#d2d2d7]/60 bg-white"
+                                className="mt-3 max-h-[60vh] overflow-auto rounded-[12px] border border-line/60 bg-white"
                             >
-                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#d2d2d7]/60 bg-white px-4 py-3">
-                                    <h2 className="font-semibold text-[#1d1d1f]">
+                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-white px-4 py-3">
+                                    <h2 className="font-semibold text-ink">
                                         Detail Keranjang POS
                                     </h2>
                                     <Button
@@ -539,10 +539,10 @@ function CartPanel({
             {!compact && (
                 <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
+                        <h2 className="text-base font-semibold tracking-tight text-ink">
                             Detail Keranjang POS
                         </h2>
-                        <p className="text-xs text-[#6e6e73]">
+                        <p className="text-xs text-subtle">
                             {cartQuantity} item dipilih
                         </p>
                     </div>
@@ -552,7 +552,7 @@ function CartPanel({
                             variant="ghost"
                             size="sm"
                             onClick={() => setCart([])}
-                            className="text-[#c92a22] hover:bg-[#ff3b30]/10"
+                            className="text-[#B91C1C] hover:bg-danger/10"
                         >
                             <Trash2 className="size-4" />
                             Kosongkan
@@ -563,14 +563,14 @@ function CartPanel({
 
             <div className="space-y-2.5">
                 {cart.length === 0 ? (
-                    <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-6 text-center">
-                        <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-[#f5f5f7] text-[#6e6e73]">
+                    <div className="rounded-[8px] border border-dashed border-line bg-white p-6 text-center">
+                        <div className="mx-auto grid size-10 place-items-center rounded-[8px] bg-canvas text-subtle">
                             <ShoppingCart className="size-5" />
                         </div>
-                        <p className="mt-3 text-sm font-semibold text-[#1d1d1f]">
+                        <p className="mt-3 text-sm font-semibold text-ink">
                             Keranjang masih kosong
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
+                        <p className="mt-1 text-xs leading-5 text-subtle">
                             Pilih produk dari daftar di sebelah kiri.
                         </p>
                     </div>
@@ -582,10 +582,10 @@ function CartPanel({
                         >
                             <div className="flex justify-between gap-3">
                                 <div className="min-w-0">
-                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-[#1d1d1f]">
+                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-ink">
                                         {item.product_name}
                                     </p>
-                                    <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+                                    <p className="mt-0.5 truncate text-xs text-subtle">
                                         {item.seller_name}
                                     </p>
                                     <div className="mt-1.5">
@@ -607,14 +607,14 @@ function CartPanel({
                                     type="button"
                                     variant="ghost"
                                     onClick={() => setQuantity(item, 0)}
-                                    className="size-10 shrink-0 text-[#6e6e73] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
+                                    className="size-10 shrink-0 text-subtle hover:bg-danger/10 hover:text-[#B91C1C]"
                                     aria-label={`Hapus ${item.product_name} dari keranjang`}
                                 >
                                     <Trash2 className="size-4" />
                                 </Button>
                             </div>
                             <div className="mt-3 flex items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-[#1d1d1f] tabular-nums">
+                                <p className="text-sm font-semibold text-ink tabular-nums">
                                     {formatRupiah(item.price * item.quantity)}
                                 </p>
                                 <Stepper
@@ -634,18 +634,18 @@ function CartPanel({
 
             <div className="mt-4 rounded-[8px] bg-white p-4">
                 <div className="flex justify-between text-sm">
-                    <span className="text-[#6e6e73]">Subtotal</span>
-                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                    <span className="text-subtle">Subtotal</span>
+                    <span className="font-semibold text-ink tabular-nums">
                         {formatRupiah(cartSubtotal)}
                     </span>
                 </div>
-                <div className="mt-2 flex justify-between border-t border-[#d2d2d7]/60 pt-2.5 text-base">
-                    <span className="font-semibold text-[#1d1d1f]">Total</span>
-                    <span className="text-lg font-semibold text-[#1d1d1f] tabular-nums">
+                <div className="mt-2 flex justify-between border-t border-line/60 pt-2.5 text-base">
+                    <span className="font-semibold text-ink">Total</span>
+                    <span className="text-lg font-semibold text-ink tabular-nums">
                         {formatRupiah(cartSubtotal)}
                     </span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-[#6e6e73]">
+                <p className="mt-2 text-xs leading-5 text-subtle">
                     Tunai. Stok otomatis tercatat ke laporan harian.
                 </p>
             </div>
@@ -680,7 +680,7 @@ function CartPanel({
                         <Button
                             type="submit"
                             disabled={processing || cart.length === 0}
-                            className="min-h-11 w-full bg-[#34c759] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                            className="min-h-11 w-full bg-[#16A34A] font-semibold text-white hover:opacity-90 disabled:opacity-60"
                         >
                             {processing ? (
                                 <Loader2 className="size-4 animate-spin" />
@@ -698,7 +698,7 @@ function CartPanel({
                             }
                         />
                         {cart.length === 0 && (
-                            <p className="mt-2 text-center text-xs text-[#6e6e73]">
+                            <p className="mt-2 text-center text-xs text-subtle">
                                 Tambah minimal 1 produk untuk melanjutkan.
                             </p>
                         )}
@@ -725,18 +725,18 @@ function Stepper({
     onPlus: () => void;
 }) {
     return (
-        <div className="flex items-center rounded-[8px] border border-[#d2d2d7]/60 bg-white p-0.5">
+        <div className="flex items-center rounded-[8px] border border-line/60 bg-white p-0.5">
             <Button
                 type="button"
                 variant="ghost"
                 onClick={onMinus}
                 disabled={value === 0}
-                className="size-10 rounded-[6px] text-[#1d1d1f] hover:bg-[#f5f5f7] disabled:opacity-40 sm:size-8"
+                className="size-10 rounded-[6px] text-ink hover:bg-canvas disabled:opacity-40 sm:size-8"
                 aria-label="Kurangi jumlah"
             >
                 <Minus className="size-4" />
             </Button>
-            <span className="w-8 text-center text-sm font-semibold text-[#1d1d1f] tabular-nums">
+            <span className="w-8 text-center text-sm font-semibold text-ink tabular-nums">
                 {value}
             </span>
             <Button

@@ -25,22 +25,20 @@ export function WorkspaceSection({
     return (
         <section
             className={cn(
-                'overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7]',
+                'overflow-hidden rounded-[12px] border-0 bg-canvas',
                 className,
             )}
         >
             {hasHeader && (
-                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="flex flex-col gap-3 border-b border-line/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="min-w-0 space-y-0.5">
                         {title && (
-                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
                                 {title}
                             </h2>
                         )}
                         {description && (
-                            <p className="text-sm text-[#6e6e73]">
-                                {description}
-                            </p>
+                            <p className="text-sm text-subtle">{description}</p>
                         )}
                     </div>
                     {headerAction && (

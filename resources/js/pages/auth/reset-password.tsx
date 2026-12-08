@@ -52,7 +52,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     value={email}
                                     readOnly
                                     tabIndex={-1}
-                                    className={`${authInputClassName} bg-[#f5f5f7] text-[#6e6e73]`}
+                                    className={`${authInputClassName} bg-canvas text-subtle`}
                                 />
                             </div>
                             <InputError

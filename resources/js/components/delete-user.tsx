@@ -29,22 +29,22 @@ export default function DeleteUser() {
     return (
         <Card className="overflow-hidden">
             <CardHeader className="pb-3">
-                <CardTitle className="text-base font-semibold text-[#1d1d1f]">
+                <CardTitle className="text-base font-semibold text-ink">
                     Hapus Akun
                 </CardTitle>
-                <CardDescription className="text-sm leading-5 text-[#6e6e73]">
+                <CardDescription className="text-sm leading-5 text-subtle">
                     Hapus akun dan semua data terkait secara permanen. Tindakan
                     ini tidak bisa dibatalkan.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-3 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white p-4">
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#c92a22]" />
+                <div className="flex gap-3 rounded-[8px] border-l-4 border-l-danger bg-white p-4">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" />
                     <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#c92a22]">
+                        <p className="text-sm font-semibold text-[#B91C1C]">
                             Peringatan
                         </p>
-                        <p className="text-sm leading-5 text-[#6e6e73]">
+                        <p className="text-sm leading-5 text-subtle">
                             Akun, pesanan, dan data terkait akan dihapus
                             permanen. Anda harus mendaftar ulang jika ingin
                             menggunakan aplikasi kembali.
@@ -64,7 +64,7 @@ export default function DeleteUser() {
                     </DialogTrigger>
                     <DialogContent className="bg-white sm:max-w-md">
                         <DialogTitle>Hapus akun ini?</DialogTitle>
-                        <DialogDescription className="text-sm leading-6 text-[#6e6e73]">
+                        <DialogDescription className="text-sm leading-6 text-subtle">
                             Tindakan ini akan menghapus akun secara permanen dan
                             tidak dapat dibatalkan. Masukkan password untuk
                             melanjutkan.
@@ -84,7 +84,7 @@ export default function DeleteUser() {
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="delete-password"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Konfirmasi password
                                         </Label>
@@ -99,7 +99,7 @@ export default function DeleteUser() {
                                         />
 
                                         <InputError message={errors.password} />
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Masukkan password Anda untuk
                                             mengonfirmasi penghapusan akun.
                                         </p>
@@ -139,7 +139,7 @@ export default function DeleteUser() {
                         </Form>
                     </DialogContent>
                 </Dialog>
-                <p className="text-xs leading-4 text-[#6e6e73]">
+                <p className="text-xs leading-4 text-subtle">
                     Butuh bantuan? Hubungi admin sebelum menghapus akun.
                 </p>
             </CardContent>

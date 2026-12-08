@@ -143,7 +143,7 @@ export default function PicketDashboard({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {isSubmitted && daily_report.submitted_at && (
-                <Alert className="border-l-[#34c759] bg-[#34c759]/10 text-[#1b7432] *:data-[slot=alert-description]:text-[#1b7432] *:[svg]:text-[#1b7432]">
+                <Alert className="border-l-[#16A34A] bg-[#16A34A]/10 text-[#15803D] *:data-[slot=alert-description]:text-[#15803D] *:[svg]:text-[#15803D]">
                     <CheckCircle2 className="size-4" />
                     <AlertTitle>Laporan Harian Sudah Dikirim</AlertTitle>
                     <AlertDescription>
@@ -194,11 +194,11 @@ export default function PicketDashboard({
                     count={awaitingReceive.length}
                 >
                     {awaitingReceive.length === 0 ? (
-                        <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-5 text-center">
-                            <p className="text-sm font-medium text-[#1d1d1f]">
+                        <div className="rounded-[8px] border border-dashed border-line bg-white p-5 text-center">
+                            <p className="text-sm font-medium text-ink">
                                 Semua barang sudah diterima
                             </p>
-                            <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
+                            <p className="mt-1 text-xs leading-5 text-subtle">
                                 Tidak ada permintaan titip disetujui yang
                                 menunggu penerimaan fisik.
                             </p>
@@ -225,11 +225,11 @@ export default function PicketDashboard({
                     count={lowStock.length}
                 >
                     {lowStock.length === 0 ? (
-                        <div className="rounded-[8px] border border-dashed border-[#d2d2d7] bg-white p-5 text-center">
-                            <p className="text-sm font-medium text-[#1d1d1f]">
+                        <div className="rounded-[8px] border border-dashed border-line bg-white p-5 text-center">
+                            <p className="text-sm font-medium text-ink">
                                 Tidak ada stok menipis
                             </p>
-                            <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
+                            <p className="mt-1 text-xs leading-5 text-subtle">
                                 Semua produk masih memiliki stok di atas 3 item.
                             </p>
                         </div>
@@ -359,9 +359,7 @@ function Row({
 }) {
     const content = (
         <>
-            <span className="line-clamp-1 font-medium text-[#1d1d1f]">
-                {label}
-            </span>
+            <span className="line-clamp-1 font-medium text-ink">{label}</span>
             <WorkspaceStatusBadge
                 tone={tone === 'warning' ? 'warning' : 'neutral'}
                 label={value}
@@ -371,7 +369,7 @@ function Row({
     );
 
     const className =
-        'flex min-h-11 items-center justify-between gap-3 rounded-[8px] bg-white px-3 py-2 text-sm transition-colors hover:bg-[#e8e8ed]/60';
+        'flex min-h-11 items-center justify-between gap-3 rounded-[8px] bg-white px-3 py-2 text-sm transition-colors hover:bg-line/60';
 
     return href ? (
         <Link href={href} aria-label={ariaLabel || label} className={className}>
@@ -385,10 +383,10 @@ function Row({
 function Metric({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded-[8px] bg-white p-4">
-            <p className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
+            <p className="text-xs font-medium tracking-wide text-subtle uppercase">
                 {label}
             </p>
-            <p className="mt-1.5 text-lg font-semibold break-words text-[#1d1d1f] tabular-nums">
+            <p className="mt-1.5 text-lg font-semibold break-words text-ink tabular-nums">
                 {value}
             </p>
         </div>

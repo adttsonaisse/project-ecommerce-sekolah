@@ -27,7 +27,7 @@ class ImportantNotificationMail extends Mailable implements ShouldQueue
         public readonly string $notificationTitle,
         public readonly string $notificationDescription,
         public readonly ?string $actionUrl = null,
-        public readonly string $actionLabel = 'Lihat di EduCart',
+        public readonly string $actionLabel = 'Lihat di SmeCart',
     ) {}
 
     /**
@@ -36,7 +36,7 @@ class ImportantNotificationMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[EduCart] '.$this->notificationTitle,
+            subject: '[SmeCart] '.$this->notificationTitle,
         );
     }
 

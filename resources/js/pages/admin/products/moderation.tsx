@@ -93,7 +93,7 @@ export default function AdminProductModeration({
                     <div className="grid grid-cols-1 gap-4">
                         {products.data.map((product) => (
                             <WorkspaceSection key={product.id} noPadding>
-                                <div className="flex flex-col gap-3 border-b border-[#d2d2d7]/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                                <div className="flex flex-col gap-3 border-b border-line/60 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                                     <div className="min-w-0 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <WorkspaceStatusBadge
@@ -105,33 +105,33 @@ export default function AdminProductModeration({
                                                 label={product.category.name}
                                             />
                                         </div>
-                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                        <h2 className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
                                             {product.name}
                                         </h2>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Slug: {product.slug}
                                         </p>
                                     </div>
 
                                     <div className="shrink-0 sm:text-right">
-                                        <p className="font-heading text-lg font-semibold text-[#1d1d1f] tabular-nums">
+                                        <p className="font-heading text-lg font-semibold text-ink tabular-nums">
                                             {formatRupiah(product.price)}
                                         </p>
-                                        <p className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                                        <p className="text-xs font-medium text-subtle tabular-nums">
                                             Stok: {product.stock}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="space-y-4 p-4 sm:p-5">
-                                    <p className="text-sm leading-6 text-[#1d1d1f]/85">
+                                    <p className="text-sm leading-6 text-ink/85">
                                         {product.description}
                                     </p>
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-[#6e6e73]">
-                                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f]">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] bg-white px-3.5 py-2.5 text-xs text-subtle">
+                                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                                             <Store
-                                                className="size-4 text-[#0071e3]"
+                                                className="size-4 text-brand"
                                                 aria-hidden="true"
                                             />
                                             {product.seller.name}
@@ -151,7 +151,7 @@ export default function AdminProductModeration({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    className="w-full rounded-[980px] bg-[#34c759] text-white hover:opacity-88 sm:w-auto"
+                                                    className="w-full rounded-[980px] bg-[#16A34A] text-white hover:opacity-88 sm:w-auto"
                                                     disabled={processing}
                                                 >
                                                     {processing ? (
@@ -172,7 +172,7 @@ export default function AdminProductModeration({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="w-full rounded-[980px] border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10 sm:w-auto"
+                                                    className="w-full rounded-[980px] border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10 sm:w-auto"
                                                 >
                                                     <XCircle
                                                         className="size-4"

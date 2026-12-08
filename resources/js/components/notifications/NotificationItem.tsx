@@ -101,8 +101,8 @@ export function NotificationItem({
             className={cn(
                 'group relative flex items-start gap-3 rounded-[12px] p-4 transition-colors',
                 notification.is_read
-                    ? 'bg-[#f5f5f7] hover:bg-[#e8e8ed]/70'
-                    : 'border-l-4 border-l-[#0071e3] bg-[#f5f5f7] hover:bg-[#e8e8ed]/70',
+                    ? 'bg-canvas hover:bg-line/70'
+                    : 'border-l-4 border-l-brand bg-canvas hover:bg-line/70',
             )}
         >
             <span
@@ -119,33 +119,33 @@ export function NotificationItem({
             <Link
                 href={safeHref}
                 onClick={handleClick}
-                className="min-w-0 flex-1 rounded-[8px] pr-10 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                className="min-w-0 flex-1 rounded-[8px] pr-10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
                 <div className="flex flex-wrap items-center gap-2">
                     <span
                         className={cn(
                             'text-sm leading-snug break-words sm:text-base',
                             notification.is_read
-                                ? 'font-medium text-[#1d1d1f]'
-                                : 'font-semibold text-[#1d1d1f]',
+                                ? 'font-medium text-ink'
+                                : 'font-semibold text-ink',
                         )}
                     >
                         {notification.title}
                     </span>
                     {!notification.is_read && (
-                        <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">
                             Baru
                         </span>
                     )}
                 </div>
 
                 {notification.description && (
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#6e6e73]">
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-subtle">
                         {notification.description}
                     </p>
                 )}
 
-                <div className="mt-2 flex items-center gap-2 text-xs text-[#6e6e73]">
+                <div className="mt-2 flex items-center gap-2 text-xs text-subtle">
                     <span className="font-medium">{config.label}</span>
                     <span aria-hidden="true">·</span>
                     <time dateTime={notification.created_at}>
@@ -158,7 +158,7 @@ export function NotificationItem({
                 <button
                     type="button"
                     onClick={handleDismissClick}
-                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-[8px] text-[#6e6e73] transition-colors hover:bg-white hover:text-[#c92a22] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                    className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-[8px] text-subtle transition-colors hover:bg-white hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                     aria-label={`Hapus notifikasi: ${notification.title}`}
                     title="Hapus notifikasi"
                 >

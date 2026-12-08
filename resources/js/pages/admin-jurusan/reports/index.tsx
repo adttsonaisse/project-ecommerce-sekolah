@@ -191,8 +191,8 @@ export default function AdminJurusanReports({
                 title="Daftar Laporan Masuk"
                 description="Dikirim petugas piket setelah tutup transaksi harian. Klik Detail untuk rincian transaksi."
                 headerAction={
-                    <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1 text-xs font-medium text-[#1d1d1f]">
-                        <CalendarDays className="size-3.5 text-[#6e6e73]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1 text-xs font-medium text-ink">
+                        <CalendarDays className="size-3.5 text-subtle" />
                         {filters.date}
                     </span>
                 }
@@ -233,21 +233,21 @@ export default function AdminJurusanReports({
                                 <TableBody>
                                     {reports.data.map((report) => (
                                         <TableRow key={report.id}>
-                                            <TableCell className="px-5 font-semibold text-[#1d1d1f]">
+                                            <TableCell className="px-5 font-semibold text-ink">
                                                 {report.picket_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-[#6e6e73]">
+                                            <TableCell className="px-5 text-subtle">
                                                 {report.up_jurusan_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-[#6e6e73]">
+                                            <TableCell className="px-5 text-subtle">
                                                 {formatDateTime(
                                                     report.submitted_at,
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right text-ink tabular-nums">
                                                 {report.total_sold} item
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-ink tabular-nums">
                                                 {formatRupiah(
                                                     report.total_revenue,
                                                 )}
@@ -271,15 +271,15 @@ export default function AdminJurusanReports({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {reports.data.map((report) => (
                                 <div key={report.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-[#1d1d1f]">
+                                            <p className="truncate font-semibold text-ink">
                                                 {report.picket_name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {report.up_jurusan_name} /{' '}
                                                 {formatDateTime(
                                                     report.submitted_at,
@@ -300,10 +300,10 @@ export default function AdminJurusanReports({
                                         </Button>
                                     </div>
                                     <div className="flex items-center justify-between text-sm">
-                                        <span className="text-[#6e6e73] tabular-nums">
+                                        <span className="text-subtle tabular-nums">
                                             {report.total_sold} item
                                         </span>
-                                        <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                        <span className="font-semibold text-ink tabular-nums">
                                             {formatRupiah(report.total_revenue)}
                                         </span>
                                     </div>

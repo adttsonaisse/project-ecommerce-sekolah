@@ -5,24 +5,24 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[8px] border border-transparent bg-clip-padding text-sm font-medium tracking-[-0.014em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out outline-none select-none focus-visible:border-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3]/35 active:not-aria-[haspopup]:scale-[0.99] disabled:pointer-events-none disabled:opacity-45 aria-invalid:border-[#ff3b30] aria-invalid:ring-2 aria-invalid:ring-[#ff3b30]/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:transition-none motion-reduce:transform-none",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-out outline-none select-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/35 active:not-aria-[haspopup]:scale-[0.99] disabled:pointer-events-none disabled:opacity-45 aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:transition-none motion-reduce:transform-none",
   {
     variants: {
       variant: {
-        default: "bg-[#0071e3] text-white hover:opacity-88 active:opacity-80",
+        default: "bg-brand text-white hover:bg-brand-strong active:bg-brand-strong",
         outline:
-          "border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] aria-expanded:bg-[#f5f5f7]",
+          "border-line bg-white text-ink hover:bg-canvas hover:text-ink aria-expanded:bg-canvas",
         secondary:
-          "bg-[#1d1d1f] text-white hover:opacity-88 active:opacity-80 aria-expanded:bg-[#1d1d1f]",
+          "bg-ink text-white hover:opacity-88 active:opacity-80 aria-expanded:bg-ink",
         subtle:
-          "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed] aria-expanded:bg-[#e8e8ed]",
+          "bg-canvas text-ink hover:bg-line aria-expanded:bg-line",
         pill:
-          "rounded-[980px] border-[#0071e3] bg-transparent text-[#0071e3] hover:bg-[#0071e3] hover:text-white",
+          "border-brand bg-transparent text-brand hover:bg-brand hover:text-white",
         ghost:
-          "text-[#1d1d1f] hover:bg-[#f5f5f7] aria-expanded:bg-[#f5f5f7]",
+          "text-ink hover:bg-canvas aria-expanded:bg-canvas",
         destructive:
-          "bg-[#ff3b30] text-white hover:opacity-88 focus-visible:border-[#ff3b30] focus-visible:ring-[#ff3b30]/25",
-        link: "text-[#0066cc] underline-offset-4 hover:underline",
+          "bg-danger text-white hover:opacity-88 focus-visible:border-danger focus-visible:ring-danger/25",
+        link: "text-brand-strong underline-offset-4 hover:underline",
       },
       size: {
         default:

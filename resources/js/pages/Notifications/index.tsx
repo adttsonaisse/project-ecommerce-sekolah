@@ -115,12 +115,12 @@ export default function NotificationsPage() {
             <Head title="Notifikasi" />
 
             <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
-                <header className="flex flex-col gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
+                <header className="flex flex-col gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.022em] text-[#1d1d1f] sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.022em] text-ink sm:text-3xl">
                             Notifikasi
                         </h1>
-                        <p className="text-sm text-[#6e6e73]">
+                        <p className="text-sm text-subtle">
                             Pembaruan pesanan, ulasan, dan info penting akunmu.
                         </p>
                     </div>

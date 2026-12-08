@@ -82,7 +82,7 @@ const toneMap: Record<BackendTone, WorkspaceStatTone> = {
 };
 
 const orderTrendConfig = {
-    orders: { label: 'Order online', color: '#0071e3' },
+    orders: { label: 'Order online', color: '#4F46E5' },
 } satisfies ChartConfig;
 
 const formatNumber = (value: number) =>
@@ -157,7 +157,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                         </div>
                     ) : (
                         <>
-                            <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-white md:hidden">
                                 {data.adminQueue.map((item) => (
                                     <div
                                         key={item.key}
@@ -165,13 +165,13 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
+                                                <p className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
                                                     {item.type}
                                                 </p>
-                                                <p className="mt-0.5 font-heading font-semibold text-[#1d1d1f]">
+                                                <p className="mt-0.5 font-heading font-semibold text-ink">
                                                     {item.title}
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                                <p className="mt-0.5 text-xs text-subtle">
                                                     Pemilik: {item.owner} ·{' '}
                                                     {item.age}
                                                 </p>
@@ -215,13 +215,13 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                     <TableBody>
                                         {data.adminQueue.map((item) => (
                                             <TableRow key={item.key}>
-                                                <TableCell className="font-semibold text-[#1d1d1f]">
+                                                <TableCell className="font-semibold text-ink">
                                                     {item.type}
                                                 </TableCell>
                                                 <TableCell>
                                                     {item.title}
                                                 </TableCell>
-                                                <TableCell className="text-[#6e6e73]">
+                                                <TableCell className="text-subtle">
                                                     {item.owner}
                                                 </TableCell>
                                                 <TableCell>
@@ -230,7 +230,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                                                         label={item.status}
                                                     />
                                                 </TableCell>
-                                                <TableCell className="text-[#6e6e73]">
+                                                <TableCell className="text-subtle">
                                                     {item.age}
                                                 </TableCell>
                                                 <TableCell className="text-right">
@@ -263,7 +263,7 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                         description="Memantau volume order online yang tercatat untuk pengawasan pembayaran dan pemenuhan."
                     >
                         {!hasOrderActivity ? (
-                            <div className="grid h-72 place-items-center text-center text-sm text-[#6e6e73]">
+                            <div className="grid h-72 place-items-center text-center text-sm text-subtle">
                                 Belum ada aktivitas pesanan pada periode ini.
                             </div>
                         ) : (
@@ -342,28 +342,28 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
 
                     <WorkspaceSection
                         title="Pengguna Baru Terdaftar"
-                        description="Pendaftaran akun terbaru di portal EduCart."
+                        description="Pendaftaran akun terbaru di portal SmeCart."
                     >
                         {data.activities.length === 0 ? (
-                            <p className="text-sm text-[#6e6e73]">
+                            <p className="text-sm text-subtle">
                                 Belum ada pengguna baru terdaftar.
                             </p>
                         ) : (
-                            <ul className="divide-y divide-[#d2d2d7]/60">
+                            <ul className="divide-y divide-line/60">
                                 {data.activities.map((activity, index) => (
                                     <li
                                         key={`${activity.detail}-${index}`}
                                         className="py-3.5 first:pt-0 last:pb-0"
                                     >
                                         <div className="flex items-start justify-between gap-3">
-                                            <p className="text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="text-sm font-semibold text-ink">
                                                 {activity.title}
                                             </p>
-                                            <span className="shrink-0 text-xs font-medium text-[#6e6e73]">
+                                            <span className="shrink-0 text-xs font-medium text-subtle">
                                                 {activity.time}
                                             </span>
                                         </div>
-                                        <p className="mt-1 text-sm text-[#6e6e73]">
+                                        <p className="mt-1 text-sm text-subtle">
                                             {activity.detail}
                                         </p>
                                     </li>

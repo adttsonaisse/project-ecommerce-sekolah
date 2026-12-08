@@ -58,24 +58,22 @@ export function UpJurusanSummary({ up }: { up: UpJurusanLike }) {
                             key={item.label}
                             className="rounded-[8px] bg-white p-3"
                         >
-                            <p className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
+                            <p className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 {item.label}
                             </p>
-                            <p className="mt-1 text-base font-semibold text-[#1d1d1f] tabular-nums">
+                            <p className="mt-1 text-base font-semibold text-ink tabular-nums">
                                 {item.value}
                             </p>
-                            <p className="text-xs text-[#6e6e73]">
-                                {item.hint}
-                            </p>
+                            <p className="text-xs text-subtle">{item.hint}</p>
                         </div>
                     ))}
                 </div>
-                <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white p-3">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
-                        <ClipboardList className="size-4 text-[#0071e3]" />
+                <div className="rounded-[8px] border-l-4 border-l-brand bg-white p-3">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                        <ClipboardList className="size-4 text-brand" />
                         Petugas Piket Bertugas
                     </p>
-                    <p className="mt-1.5 text-sm leading-6 text-[#6e6e73]">
+                    <p className="mt-1.5 text-sm leading-6 text-subtle">
                         {up.summary.picket_names.length > 0
                             ? up.summary.picket_names.join(', ')
                             : 'Belum ada petugas piket.'}

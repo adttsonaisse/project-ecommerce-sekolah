@@ -12,19 +12,19 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <div className="flex min-h-svh flex-col bg-white text-[#1d1d1f]">
+        <div className="flex min-h-svh flex-col bg-white text-ink">
             <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
                 <Link
                     href={home()}
-                    className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-1 focus-visible:ring-2 focus-visible:ring-[#0071e3]/40 focus-visible:outline-none"
-                    aria-label="Kembali ke beranda EduCart"
+                    className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-1 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                    aria-label="Kembali ke beranda SmeCart"
                 >
-                    <AppLogoIcon className="size-7 rounded-[8px]" />
-                    <span className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
-                        EduCart
+                    <AppLogoIcon size={32} />
+                    <span className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
+                        SmeCart
                     </span>
                 </Link>
-                <p className="hidden text-xs font-medium text-[#6e6e73] sm:block">
+                <p className="hidden text-xs font-medium text-subtle sm:block">
                     Jual beli aman di lingkungan sekolah
                 </p>
             </header>
@@ -38,12 +38,12 @@ export default function AuthSimpleLayout({
                         <div className="space-y-1.5 text-center">
                             <h1
                                 id="auth-title"
-                                className="font-heading text-2xl leading-tight font-semibold tracking-[-0.025em] text-[#1d1d1f]"
+                                className="font-heading text-2xl leading-tight font-semibold tracking-[-0.025em] text-ink"
                             >
                                 {title}
                             </h1>
                             {description ? (
-                                <p className="mx-auto max-w-sm text-sm leading-6 text-balance text-[#6e6e73]">
+                                <p className="mx-auto max-w-sm text-sm leading-6 text-balance text-subtle">
                                     {description}
                                 </p>
                             ) : null}
@@ -55,7 +55,7 @@ export default function AuthSimpleLayout({
                     <div className="mt-5 flex flex-col items-center gap-2 text-center">
                         <Link
                             href={home()}
-                            className="inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f] hover:underline hover:underline-offset-4"
+                            className="inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium text-subtle transition-colors hover:text-ink hover:underline hover:underline-offset-4"
                         >
                             <ArrowLeft
                                 className="size-3.5"

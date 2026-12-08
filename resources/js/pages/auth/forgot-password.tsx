@@ -79,7 +79,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     )}
                 </Form>
 
-                <div className="border-t border-[#d2d2d7]/60 pt-4 text-center text-sm leading-6 text-[#6e6e73]">
+                <div className="border-t border-line/60 pt-4 text-center text-sm leading-6 text-subtle">
                     Ingat kata sandinya?{' '}
                     <Link href={login()} className={authMutedLinkClassName}>
                         <ArrowLeft className="mr-1 inline size-4" />

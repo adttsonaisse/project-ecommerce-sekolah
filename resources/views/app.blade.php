@@ -5,10 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        {{-- Inline style to set the HTML background color matching Apple Design System surface --}}
+        {{-- Inline style to set the HTML background color matching SmeCart canvas ($bg) --}}
         <style>
             html {
-                background-color: #ffffff;
+                background-color: #eef0f3;
             }
         </style>
 
@@ -20,7 +20,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'EduCart') }}</title>
+            <title>{{ config('app.name', 'SmeCart') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

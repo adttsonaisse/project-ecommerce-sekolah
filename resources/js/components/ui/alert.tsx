@@ -4,13 +4,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-[8px] border-0 border-l-4 px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-[16px] border-0 border-l-4 px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "border-l-[#0071e3] bg-[#f5f5f7] text-[#1d1d1f]",
+        default: "border-l-brand bg-canvas text-ink",
         destructive:
-          "border-l-[#ff3b30] bg-[#ff3b30]/8 text-[#c92a22] *:data-[slot=alert-description]:text-[#c92a22]/90 *:[svg]:text-current",
+          "border-l-danger bg-danger/8 text-[#B91C1C] *:data-[slot=alert-description]:text-[#B91C1C]/90 *:[svg]:text-current",
       },
     },
     defaultVariants: {

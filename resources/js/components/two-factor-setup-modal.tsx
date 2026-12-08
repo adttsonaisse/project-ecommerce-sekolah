@@ -24,13 +24,13 @@ import { confirm } from '@/routes/two-factor';
 
 function GridScanIcon() {
     return (
-        <div className="mb-3 rounded-full border border-[#d2d2d7]/60 bg-white p-0.5 shadow-sm">
-            <div className="relative overflow-hidden rounded-full border border-[#d2d2d7]/60 bg-[#f5f5f7] p-2.5">
+        <div className="mb-3 rounded-full border border-line/60 bg-white p-0.5 shadow-sm">
+            <div className="relative overflow-hidden rounded-full border border-line/60 bg-canvas p-2.5">
                 <div className="absolute inset-0 grid grid-cols-5 opacity-30">
                     {Array.from({ length: 5 }, (_, i) => (
                         <div
                             key={`col-${i + 1}`}
-                            className="border-r border-[#d2d2d7] last:border-r-0"
+                            className="border-r border-line last:border-r-0"
                         />
                     ))}
                 </div>
@@ -38,11 +38,11 @@ function GridScanIcon() {
                     {Array.from({ length: 5 }, (_, i) => (
                         <div
                             key={`row-${i + 1}`}
-                            className="border-b border-[#d2d2d7] last:border-b-0"
+                            className="border-b border-line last:border-b-0"
                         />
                     ))}
                 </div>
-                <ScanLine className="relative z-20 size-6 text-[#1d1d1f]" />
+                <ScanLine className="relative z-20 size-6 text-ink" />
             </div>
         </div>
     );
@@ -71,7 +71,7 @@ function TwoFactorSetupStep({
             ) : (
                 <>
                     <div className="mx-auto flex max-w-md overflow-hidden">
-                        <div className="mx-auto aspect-square w-64 rounded-[12px] border border-[#d2d2d7]/60 bg-white">
+                        <div className="mx-auto aspect-square w-64 rounded-[12px] border border-line/60 bg-white">
                             <div className="z-10 flex h-full w-full items-center justify-center p-5">
                                 {qrCodeSvg ? (
                                     <div className="aspect-square w-full rounded-[8px] bg-white p-2">
@@ -98,16 +98,16 @@ function TwoFactorSetupStep({
                     </div>
 
                     <div className="relative flex w-full items-center justify-center">
-                        <div className="absolute inset-0 top-1/2 h-px w-full bg-[#d2d2d7]/60" />
-                        <span className="relative bg-white px-2 py-1 text-xs text-[#6e6e73]">
+                        <div className="absolute inset-0 top-1/2 h-px w-full bg-line/60" />
+                        <span className="relative bg-white px-2 py-1 text-xs text-subtle">
                             atau masukkan kode manual
                         </span>
                     </div>
 
                     <div className="flex w-full space-x-2">
-                        <div className="flex w-full items-stretch overflow-hidden rounded-[8px] border border-[#d2d2d7]/60 bg-white">
+                        <div className="flex w-full items-stretch overflow-hidden rounded-[8px] border border-line/60 bg-white">
                             {!manualSetupKey ? (
-                                <div className="flex h-full w-full items-center justify-center bg-[#f5f5f7] p-3">
+                                <div className="flex h-full w-full items-center justify-center bg-canvas p-3">
                                     <Spinner />
                                 </div>
                             ) : (
@@ -116,13 +116,13 @@ function TwoFactorSetupStep({
                                         type="text"
                                         readOnly
                                         value={manualSetupKey}
-                                        className="h-full w-full bg-white p-3 font-mono text-sm text-[#1d1d1f] outline-none"
+                                        className="h-full w-full bg-white p-3 font-mono text-sm text-ink outline-none"
                                         aria-label="Kunci pengaturan manual"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-[#d2d2d7]/60 px-3 text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                        className="border-l border-line/60 px-3 text-subtle hover:bg-canvas hover:text-ink"
                                         aria-label="Salin kunci"
                                     >
                                         <IconComponent className="w-4" />

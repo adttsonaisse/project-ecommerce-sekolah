@@ -99,7 +99,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="up_name"
-                                        className="text-xs font-medium text-[#1d1d1f]"
+                                        className="text-xs font-medium text-ink"
                                     >
                                         Nama UP *
                                     </Label>
@@ -115,7 +115,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="up_description"
-                                        className="text-xs font-medium text-[#1d1d1f]"
+                                        className="text-xs font-medium text-ink"
                                     >
                                         Deskripsi singkat
                                     </Label>
@@ -156,7 +156,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                         description="Buat UP pertama di formulir atas untuk mulai mengelola produk dan petugas piket."
                     />
                 ) : (
-                    <div className="divide-y divide-[#d2d2d7]/60 bg-white">
+                    <div className="divide-y divide-line/60 bg-white">
                         {upJurusans.map((up) => {
                             const hasPicket = up.picket_officers.length > 0;
 
@@ -164,12 +164,12 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                 <Link
                                     key={up.id}
                                     href={`/admin-jurusan/up-jurusan/${up.id}`}
-                                    className="group block p-4 transition-colors hover:bg-[#f5f5f7] focus-visible:bg-[#f5f5f7] focus-visible:outline-none sm:p-5"
+                                    className="group block p-4 transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none sm:p-5"
                                 >
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="truncate text-base font-semibold text-[#1d1d1f] group-hover:text-[#0071e3]">
+                                                <h3 className="truncate text-base font-semibold text-ink group-hover:text-brand">
                                                     {up.name}
                                                 </h3>
                                                 <WorkspaceStatusBadge
@@ -178,7 +178,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                 />
                                                 <Badge
                                                     variant="outline"
-                                                    className="gap-1 text-[#1d1d1f]"
+                                                    className="gap-1 text-ink"
                                                 >
                                                     <Package className="size-3.5" />
                                                     {up.products.length} produk
@@ -198,23 +198,23 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                     }
                                                 />
                                             </div>
-                                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#6e6e73]">
+                                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-subtle">
                                                 {up.description ||
                                                     'Tidak ada deskripsi'}
                                             </p>
-                                            <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#1d1d1f]">
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1 font-medium">
+                                            <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink">
+                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
                                                     Omzet 7h:{' '}
                                                     {formatRupiah(
                                                         up.summary
                                                             .revenue_7_days,
                                                     )}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1 font-medium">
+                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
                                                     Stok:{' '}
                                                     {up.summary.available_stock}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1 font-medium">
+                                                <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
                                                     Titipan:{' '}
                                                     {
                                                         up.summary
@@ -222,7 +222,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                     }
                                                 </span>
                                                 {hasPicket && (
-                                                    <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1 font-medium">
+                                                    <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1 font-medium">
                                                         <Users className="size-3.5" />
                                                         {
                                                             up.picket_officers
@@ -233,7 +233,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                                 )}
                                             </div>
                                         </div>
-                                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#0071e3] group-hover:gap-1.5">
+                                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand group-hover:gap-1.5">
                                             Kelola UP
                                             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                                         </span>

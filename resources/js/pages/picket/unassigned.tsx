@@ -27,11 +27,11 @@ export default function PicketUnassigned() {
                 title="Hubungi Admin Jurusan"
                 description="Admin jurusan perlu menghubungkan akun petugas piket ini ke UP Jurusan yang dikelola. Setelah terhubung, akses terbuka otomatis."
             >
-                <div className="space-y-4 text-sm leading-6 text-[#6e6e73]">
-                    <div className="flex flex-wrap items-center gap-2 rounded-[8px] border-l-4 border-l-[#ff9500] bg-white px-4 py-3">
-                        <ClipboardList className="size-4 shrink-0 text-[#9a5500]" />
+                <div className="space-y-4 text-sm leading-6 text-subtle">
+                    <div className="flex flex-wrap items-center gap-2 rounded-[8px] border-l-4 border-l-[#D97706] bg-white px-4 py-3">
+                        <ClipboardList className="size-4 shrink-0 text-[#92400E]" />
                         <span>Status akun:</span>
-                        <span className="font-semibold text-[#1d1d1f]">
+                        <span className="font-semibold text-ink">
                             Menunggu penugasan UP Jurusan
                         </span>
                     </div>
@@ -64,7 +64,7 @@ export default function PicketUnassigned() {
             </WorkspaceSection>
 
             <WorkspaceSection title="Mengapa Halaman Ini Tampil?">
-                <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#6e6e73]">
+                <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-subtle">
                     <li>
                         Akun petugas piket sudah dibuat tetapi belum terhubung
                         ke UP Jurusan tertentu.

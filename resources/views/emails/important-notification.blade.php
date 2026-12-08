@@ -12,7 +12,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden;">
                     <tr>
                         <td style="padding: 28px 28px 0 28px;">
-                            <p style="margin: 0; font-size: 17px; font-weight: 700; color: #0f172a;">EduCart</p>
+                            <p style="margin: 0; font-size: 17px; font-weight: 700; color: #0f172a;">SmeCart</p>
                             <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Jual beli aman di lingkungan sekolah</p>
                         </td>
                     </tr>
@@ -32,7 +32,7 @@
                     @endif
                     <tr>
                         <td style="padding: 20px 28px 28px 28px;">
-                            <p style="margin: 0; padding-top: 16px; border-top: 1px solid #f1f5f9; font-size: 12px; line-height: 1.6; color: #94a3b8;">Email ini dikirim otomatis oleh EduCart. Kamu bisa mengatur notifikasi email di Pengaturan &gt; Notifikasi. Jangan membalas email ini.</p>
+                            <p style="margin: 0; padding-top: 16px; border-top: 1px solid #f1f5f9; font-size: 12px; line-height: 1.6; color: #94a3b8;">Email ini dikirim otomatis oleh SmeCart. Kamu bisa mengatur notifikasi email di Pengaturan &gt; Notifikasi. Jangan membalas email ini.</p>
                         </td>
                     </tr>
                 </table>

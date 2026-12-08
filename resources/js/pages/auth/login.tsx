@@ -68,7 +68,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         <div
                             role="tablist"
                             aria-label="Metode masuk"
-                            className="grid grid-cols-2 gap-1.5 rounded-[12px] bg-[#f5f5f7] p-1"
+                            className="grid grid-cols-2 gap-1.5 rounded-[12px] bg-canvas p-1"
                         >
                             <button
                                 type="button"
@@ -78,8 +78,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                 className={cn(
                                     'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors',
                                     !isIdentityMode
-                                        ? 'bg-white text-[#0071e3] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
-                                        : 'text-[#6e6e73] hover:text-[#1d1d1f]',
+                                        ? 'bg-white text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                                        : 'text-subtle hover:text-ink',
                                 )}
                             >
                                 <Mail className="size-4" aria-hidden="true" />
@@ -93,8 +93,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                 className={cn(
                                     'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors',
                                     isIdentityMode
-                                        ? 'bg-white text-[#0071e3] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
-                                        : 'text-[#6e6e73] hover:text-[#1d1d1f]',
+                                        ? 'bg-white text-brand shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                                        : 'text-subtle hover:text-ink',
                                 )}
                             >
                                 <IdCard className="size-4" aria-hidden="true" />
@@ -184,16 +184,16 @@ export default function Login({ status, canResetPassword }: Props) {
                                 />
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 rounded-[8px] bg-[#f5f5f7] px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-[8px] bg-canvas px-3 py-2.5">
                                 <div className="flex items-center gap-2.5">
                                     <Checkbox
                                         id="remember"
                                         name="remember"
-                                        className="size-[18px] border-[#d2d2d7] bg-white data-checked:border-[#0071e3] data-checked:bg-[#0071e3] data-checked:text-white"
+                                        className="size-[18px] border-line bg-white data-checked:border-brand data-checked:bg-brand data-checked:text-white"
                                     />
                                     <Label
                                         htmlFor="remember"
-                                        className="cursor-pointer text-sm font-medium text-[#1d1d1f]"
+                                        className="cursor-pointer text-sm font-medium text-ink"
                                     >
                                         Ingat saya di perangkat ini
                                     </Label>
@@ -215,7 +215,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="border-t border-[#d2d2d7]/60 pt-4 text-center text-sm leading-6 text-[#6e6e73]">
+                        <div className="border-t border-line/60 pt-4 text-center text-sm leading-6 text-subtle">
                             Belum punya akun?{' '}
                             <Link
                                 href={register()}
@@ -232,7 +232,7 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Masuk ke EduCart',
+    title: 'Masuk ke SmeCart',
     description:
         'Masuk dengan email, NIS, atau NIP untuk mulai jual beli di lingkungan sekolah.',
 };

@@ -70,7 +70,7 @@ export function WorkspacePagination({
         return (
             <div
                 className={cn(
-                    'flex items-center justify-between text-sm text-[#6e6e73] tabular-nums',
+                    'flex items-center justify-between text-sm text-subtle tabular-nums',
                     className,
                 )}
             >
@@ -83,12 +83,12 @@ export function WorkspacePagination({
         <nav
             aria-label="Navigasi halaman"
             className={cn(
-                'flex flex-col gap-3 border-t border-[#d2d2d7]/60 pt-4 sm:flex-row sm:items-center sm:justify-between',
+                'flex flex-col gap-3 border-t border-line/60 pt-4 sm:flex-row sm:items-center sm:justify-between',
                 className,
             )}
         >
             {summaryText && (
-                <p className="text-sm text-[#6e6e73] tabular-nums">
+                <p className="text-sm text-subtle tabular-nums">
                     {summaryText}
                 </p>
             )}

@@ -119,17 +119,17 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                         <>
                                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                                    <p className="truncate text-sm font-semibold text-ink">
                                                         {
                                                             consignment.product_name
                                                         }
                                                     </p>
-                                                    <p className="mt-1 truncate text-sm text-[#6e6e73]">
+                                                    <p className="mt-1 truncate text-sm text-subtle">
                                                         {
                                                             consignment.seller_name
                                                         }{' '}
                                                         - diterima{' '}
-                                                        <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                                        <span className="font-semibold text-ink tabular-nums">
                                                             {
                                                                 consignment.received_quantity
                                                             }
@@ -140,15 +140,15 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                         }{' '}
                                                         item
                                                     </p>
-                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-[#f5f5f7]">
+                                                    <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-canvas">
                                                         <div
-                                                            className="h-full rounded-full bg-[#0071e3] transition-all duration-300"
+                                                            className="h-full rounded-full bg-brand transition-all duration-300"
                                                             style={{
                                                                 width: `${progressPct}%`,
                                                             }}
                                                         />
                                                     </div>
-                                                    <p className="mt-1 text-xs text-[#6e6e73]">
+                                                    <p className="mt-1 text-xs text-subtle">
                                                         {progressPct}% diterima
                                                         - Sisa {remaining} item
                                                     </p>
@@ -158,7 +158,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                     <div className="flex-1 space-y-1.5 lg:w-44">
                                                         <Label
                                                             htmlFor={`qty-${consignment.id}`}
-                                                            className="text-xs font-medium text-[#1d1d1f]"
+                                                            className="text-xs font-medium text-ink"
                                                         >
                                                             Jumlah diterima
                                                         </Label>
@@ -179,7 +179,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                             )}
                                                         />
                                                         {errors.quantity && (
-                                                            <p className="text-xs text-[#c92a22]">
+                                                            <p className="text-xs text-[#B91C1C]">
                                                                 {
                                                                     errors.quantity
                                                                 }
@@ -202,7 +202,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                                     </Button>
                                                 </div>
                                             </div>
-                                            <p className="mt-3 text-xs leading-5 text-[#6e6e73]">
+                                            <p className="mt-3 text-xs leading-5 text-subtle">
                                                 Pastikan jumlah fisik sesuai
                                                 sebelum simpan. Setelah
                                                 diterima, stok otomatis tersedia
@@ -228,14 +228,14 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                 key={`h-${item.id}`}
                                 className="rounded-[8px] bg-white px-4 py-3"
                             >
-                                <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                <p className="truncate text-sm font-semibold text-ink">
                                     {item.product_name}
                                 </p>
-                                <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+                                <p className="mt-0.5 truncate text-xs text-subtle">
                                     {item.seller_name}
                                 </p>
                                 <div className="mt-2 flex items-center justify-between gap-2">
-                                    <span className="text-xs font-medium text-[#1d1d1f] tabular-nums">
+                                    <span className="text-xs font-medium text-ink tabular-nums">
                                         {item.received_quantity}/
                                         {item.requested_quantity} item
                                     </span>

@@ -110,7 +110,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                 Cari pesanan
                             </Label>
                             <Search
-                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                 aria-hidden="true"
                             />
                             <Input
@@ -160,7 +160,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-[#d2d2d7]/60 bg-white xl:hidden">
+                            <div className="divide-y divide-line/60 bg-white xl:hidden">
                                 {orders.data.map((order) => (
                                     <div
                                         key={order.id}
@@ -168,10 +168,10 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                     >
                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                             <div>
-                                                <p className="font-heading font-semibold text-[#1d1d1f]">
+                                                <p className="font-heading font-semibold text-ink">
                                                     {order.code}
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                                <p className="mt-0.5 text-xs text-subtle">
                                                     {order.buyer.name} ·{' '}
                                                     {formatDate(
                                                         order.created_at,
@@ -196,7 +196,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1 rounded-[8px] bg-[#f5f5f7] p-3 text-xs text-[#1d1d1f]">
+                                        <div className="space-y-1 rounded-[8px] bg-canvas p-3 text-xs text-ink">
                                             {order.items.map((item) => (
                                                 <div
                                                     key={item.id}
@@ -221,7 +221,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                             ))}
                                             {order.items_count >
                                                 order.items.length && (
-                                                <p className="text-[#6e6e73]">
+                                                <p className="text-subtle">
                                                     +
                                                     {order.items_count -
                                                         order.items.length}{' '}
@@ -231,11 +231,11 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                         </div>
 
                                         <div className="flex items-center justify-between text-sm">
-                                            <span className="text-[#6e6e73]">
+                                            <span className="text-subtle">
                                                 Total (
                                                 {order.payment.method.label})
                                             </span>
-                                            <span className="font-heading font-semibold text-[#1d1d1f] tabular-nums">
+                                            <span className="font-heading font-semibold text-ink tabular-nums">
                                                 {formatRupiah(
                                                     order.total_price,
                                                 )}
@@ -262,14 +262,14 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                     <TableBody>
                                         {orders.data.map((order) => (
                                             <TableRow key={order.id}>
-                                                <TableCell className="font-semibold text-[#1d1d1f]">
+                                                <TableCell className="font-semibold text-ink">
                                                     {order.code}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <p className="font-medium text-[#1d1d1f]">
+                                                    <p className="font-medium text-ink">
                                                         {order.buyer.name}
                                                     </p>
-                                                    <p className="text-xs text-[#6e6e73]">
+                                                    <p className="text-xs text-subtle">
                                                         {order.buyer.email}
                                                     </p>
                                                 </TableCell>
@@ -283,7 +283,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                                     }
                                                                     className="flex items-center gap-2 text-xs"
                                                                 >
-                                                                    <span className="font-medium text-[#1d1d1f]">
+                                                                    <span className="font-medium text-ink">
                                                                         {
                                                                             item.product_name
                                                                         }{' '}
@@ -292,7 +292,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                                             item.quantity
                                                                         }
                                                                     </span>
-                                                                    <span className="text-[#6e6e73]">
+                                                                    <span className="text-subtle">
                                                                         (
                                                                         {
                                                                             item
@@ -321,7 +321,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                         {order.items_count >
                                                             order.items
                                                                 .length && (
-                                                            <p className="text-xs text-[#6e6e73]">
+                                                            <p className="text-xs text-subtle">
                                                                 +
                                                                 {order.items_count -
                                                                     order.items
@@ -331,7 +331,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                         )}
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="font-semibold text-[#1d1d1f] tabular-nums">
+                                                <TableCell className="font-semibold text-ink tabular-nums">
                                                     {formatRupiah(
                                                         order.total_price,
                                                     )}
@@ -349,7 +349,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                                     .label
                                                             }
                                                         />
-                                                        <p className="text-xs text-[#6e6e73]">
+                                                        <p className="text-xs text-subtle">
                                                             {
                                                                 order.payment
                                                                     .method
@@ -368,7 +368,7 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                                         }
                                                     />
                                                 </TableCell>
-                                                <TableCell className="text-[#6e6e73]">
+                                                <TableCell className="text-subtle">
                                                     {formatDate(
                                                         order.created_at,
                                                     )}

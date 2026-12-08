@@ -104,11 +104,11 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                 title="Permintaan Titip Barang"
                 description="Setujui barang yang layak masuk UP Jurusan atau tolak sebelum stok tercatat."
                 actions={
-                    <div className="rounded-[12px] bg-[#f5f5f7] px-4 py-2 text-right">
-                        <span className="block text-[11px] font-medium tracking-wide text-[#6e6e73] uppercase">
+                    <div className="rounded-[12px] bg-canvas px-4 py-2 text-right">
+                        <span className="block text-[11px] font-medium tracking-wide text-subtle uppercase">
                             Total Request
                         </span>
-                        <span className="text-lg font-semibold text-[#1d1d1f] tabular-nums">
+                        <span className="text-lg font-semibold text-ink tabular-nums">
                             {consignments.total}
                         </span>
                     </div>
@@ -131,8 +131,8 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                                     className={cn(
                                         'inline-flex min-h-11 items-center gap-1.5 rounded-[980px] px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
                                         active
-                                            ? 'bg-[#0071e3] text-white'
-                                            : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                            ? 'bg-brand text-white'
+                                            : 'bg-white text-ink hover:bg-line',
                                     )}
                                 >
                                     <span>{f.label}</span>
@@ -142,7 +142,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                                             'rounded-full px-1.5 py-0 text-[11px] tabular-nums',
                                             active
                                                 ? 'bg-white/20 text-white'
-                                                : 'bg-[#f5f5f7] text-[#6e6e73]',
+                                                : 'bg-canvas text-subtle',
                                         )}
                                     >
                                         {counts[f.value] ?? 0}
@@ -153,7 +153,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                     </div>
 
                     <div className="relative w-full lg:max-w-xs">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
                         <Input
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
@@ -165,7 +165,7 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setQ('')}
-                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
                                 aria-label="Hapus pencarian"
                             >
                                 <X className="size-4" />
@@ -219,16 +219,16 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                                     {filtered.map((item) => (
                                         <TableRow key={item.id}>
                                             <TableCell className="max-w-xs px-5">
-                                                <p className="truncate font-medium text-[#1d1d1f]">
+                                                <p className="truncate font-medium text-ink">
                                                     {item.product_name}
                                                 </p>
-                                                <p className="truncate text-xs text-[#6e6e73]">
+                                                <p className="truncate text-xs text-subtle">
                                                     {item.seller_name} /{' '}
                                                     {item.requested_quantity}{' '}
                                                     item
                                                 </p>
                                             </TableCell>
-                                            <TableCell className="px-5 text-[#6e6e73]">
+                                            <TableCell className="px-5 text-subtle">
                                                 {item.up_jurusan_name}
                                             </TableCell>
                                             <TableCell className="px-5">
@@ -307,19 +307,19 @@ export default function AdminJurusanConsignments({ consignments }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {filtered.map((item) => (
                                 <div key={item.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-[#1d1d1f]">
+                                            <p className="truncate font-semibold text-ink">
                                                 {item.product_name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {item.seller_name} /{' '}
                                                 {item.up_jurusan_name}
                                             </p>
-                                            <p className="mt-1 text-xs font-medium text-[#1d1d1f] tabular-nums">
+                                            <p className="mt-1 text-xs font-medium text-ink tabular-nums">
                                                 {item.requested_quantity} item
                                             </p>
                                         </div>
@@ -431,7 +431,7 @@ function RejectConsignmentDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Tolak permintaan titip?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        <span className="font-medium text-[#1d1d1f]">
+                        <span className="font-medium text-ink">
                             {item.product_name}
                         </span>{' '}
                         dari {item.seller_name} akan ditolak dan status produk
@@ -460,15 +460,15 @@ function RejectConsignmentDialog({
                                     className="min-h-28"
                                 />
                                 <div className="flex items-center justify-between">
-                                    <p className="text-xs text-[#c92a22]">
+                                    <p className="text-xs text-[#B91C1C]">
                                         {errors.rejection_reason}
                                     </p>
                                     <span
                                         className={cn(
                                             'text-xs tabular-nums',
                                             reason.length > 900
-                                                ? 'text-[#9a5500]'
-                                                : 'text-[#6e6e73]',
+                                                ? 'text-[#92400E]'
+                                                : 'text-subtle',
                                         )}
                                     >
                                         {reason.length}/1000

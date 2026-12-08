@@ -430,7 +430,7 @@ export default function AdminUsersIndex({
             <WorkspacePage>
                 <WorkspaceHeader
                     title="Daftar Pengguna"
-                    description="Kelola data siswa dan guru dari Excel serta akun pengelola EduCart."
+                    description="Kelola data siswa dan guru dari Excel serta akun pengelola SmeCart."
                     actions={
                         isStaffTab ? (
                             <WorkspaceHeaderLinkButton
@@ -514,16 +514,16 @@ export default function AdminUsersIndex({
                 {importSummary && (
                     <div
                         role="status"
-                        className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-[#f5f5f7] p-4 text-sm text-[#1d1d1f]"
+                        className="rounded-[8px] border-l-4 border-l-brand bg-canvas p-4 text-sm text-ink"
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <FileSpreadsheet
-                                        className="size-4 text-[#0071e3]"
+                                        className="size-4 text-brand"
                                         aria-hidden="true"
                                     />
-                                    <span className="font-heading font-semibold text-[#1d1d1f]">
+                                    <span className="font-heading font-semibold text-ink">
                                         Ringkasan Import{' '}
                                         {importSummary.position_code ===
                                         'teacher'
@@ -546,11 +546,11 @@ export default function AdminUsersIndex({
                                     )}
                                 </div>
                                 {importSummary.errors.length > 0 && (
-                                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-[8px] bg-white p-3 text-xs text-[#6e6e73]">
+                                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-[8px] bg-white p-3 text-xs text-subtle">
                                         {importSummary.errors.map(
                                             (err, idx) => (
                                                 <li key={`${err.row}-${idx}`}>
-                                                    <span className="font-semibold text-[#1d1d1f]">
+                                                    <span className="font-semibold text-ink">
                                                         Baris {err.row}:
                                                     </span>{' '}
                                                     {err.message}
@@ -564,7 +564,7 @@ export default function AdminUsersIndex({
                                 type="button"
                                 onClick={() => setSummaryDismissed(true)}
                                 aria-label="Tutup ringkasan import"
-                                className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-[#6e6e73] transition-colors hover:bg-white hover:text-[#1d1d1f]"
+                                className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-subtle transition-colors hover:bg-white hover:text-ink"
                             >
                                 <X className="size-4" aria-hidden="true" />
                             </button>
@@ -576,7 +576,7 @@ export default function AdminUsersIndex({
                 <div
                     role="tablist"
                     aria-label="Kategori pengguna"
-                    className="flex flex-wrap gap-2 border-b border-[#d2d2d7]/60 pb-3"
+                    className="flex flex-wrap gap-2 border-b border-line/60 pb-3"
                 >
                     <button
                         type="button"
@@ -586,8 +586,8 @@ export default function AdminUsersIndex({
                         className={cn(
                             'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isStudentTab
-                                ? 'bg-[#0071e3] text-white'
-                                : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                ? 'bg-brand text-white'
+                                : 'bg-canvas text-ink hover:bg-line',
                         )}
                     >
                         <GraduationCap className="size-4" aria-hidden="true" />
@@ -597,7 +597,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isStudentTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-[#6e6e73]',
+                                    : 'bg-white text-subtle',
                             )}
                         >
                             {counts.student}
@@ -611,8 +611,8 @@ export default function AdminUsersIndex({
                         className={cn(
                             'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isTeacherTab
-                                ? 'bg-[#0071e3] text-white'
-                                : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                ? 'bg-brand text-white'
+                                : 'bg-canvas text-ink hover:bg-line',
                         )}
                     >
                         <Users className="size-4" aria-hidden="true" />
@@ -622,7 +622,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isTeacherTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-[#6e6e73]',
+                                    : 'bg-white text-subtle',
                             )}
                         >
                             {counts.teacher}
@@ -636,8 +636,8 @@ export default function AdminUsersIndex({
                         className={cn(
                             'inline-flex h-9 items-center gap-2 rounded-[980px] px-4 text-sm font-medium tracking-[-0.011em] transition-colors',
                             isStaffTab
-                                ? 'bg-[#0071e3] text-white'
-                                : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                ? 'bg-brand text-white'
+                                : 'bg-canvas text-ink hover:bg-line',
                         )}
                     >
                         <Shield className="size-4" aria-hidden="true" />
@@ -647,7 +647,7 @@ export default function AdminUsersIndex({
                                 'rounded-full px-2 py-0.5 text-xs tabular-nums',
                                 isStaffTab
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-white text-[#6e6e73]',
+                                    : 'bg-white text-subtle',
                             )}
                         >
                             {counts.staff}
@@ -670,7 +670,7 @@ export default function AdminUsersIndex({
                                 Cari pengguna
                             </Label>
                             <Search
-                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                 aria-hidden="true"
                             />
                             <Input
@@ -805,7 +805,7 @@ export default function AdminUsersIndex({
                             </div>
                         ) : (
                             <>
-                                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                                <div className="divide-y divide-line/60 bg-white md:hidden">
                                     {users.data.map((user) => (
                                         <div
                                             key={user.id}
@@ -813,10 +813,10 @@ export default function AdminUsersIndex({
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <p className="font-heading font-semibold text-[#1d1d1f]">
+                                                    <p className="font-heading font-semibold text-ink">
                                                         {user.name}
                                                     </p>
-                                                    <p className="truncate text-xs text-[#6e6e73]">
+                                                    <p className="truncate text-xs text-subtle">
                                                         {user.email}
                                                     </p>
                                                 </div>
@@ -829,28 +829,28 @@ export default function AdminUsersIndex({
                                                     label={user.role.label}
                                                 />
                                             </div>
-                                            <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-[#f5f5f7] p-3 text-xs">
+                                            <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
                                                 <div>
-                                                    <p className="text-[#6e6e73]">
+                                                    <p className="text-subtle">
                                                         Produk
                                                     </p>
-                                                    <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                    <p className="mt-0.5 font-semibold text-ink tabular-nums">
                                                         {user.products_count}
                                                     </p>
                                                 </div>
                                                 <div>
-                                                    <p className="text-[#6e6e73]">
+                                                    <p className="text-subtle">
                                                         Pesanan
                                                     </p>
-                                                    <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                    <p className="mt-0.5 font-semibold text-ink tabular-nums">
                                                         {user.orders_count}
                                                     </p>
                                                 </div>
                                                 <div className="text-right">
-                                                    <p className="text-[#6e6e73]">
+                                                    <p className="text-subtle">
                                                         Terdaftar
                                                     </p>
-                                                    <p className="mt-0.5 font-semibold text-[#1d1d1f]">
+                                                    <p className="mt-0.5 font-semibold text-ink">
                                                         {formatDate(
                                                             user.created_at,
                                                         )}
@@ -876,10 +876,10 @@ export default function AdminUsersIndex({
                                             {users.data.map((user) => (
                                                 <TableRow key={user.id}>
                                                     <TableCell>
-                                                        <p className="font-semibold text-[#1d1d1f]">
+                                                        <p className="font-semibold text-ink">
                                                             {user.name}
                                                         </p>
-                                                        <p className="text-xs text-[#6e6e73]">
+                                                        <p className="text-xs text-subtle">
                                                             {user.email}
                                                         </p>
                                                     </TableCell>
@@ -902,7 +902,7 @@ export default function AdminUsersIndex({
                                                     <TableCell className="tabular-nums">
                                                         {user.orders_count}
                                                     </TableCell>
-                                                    <TableCell className="text-[#6e6e73]">
+                                                    <TableCell className="text-subtle">
                                                         {formatDate(
                                                             user.created_at,
                                                         )}
@@ -942,7 +942,7 @@ export default function AdminUsersIndex({
                         ) : (
                             <>
                                 {/* Mobile Cards */}
-                                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                                <div className="divide-y divide-line/60 bg-white md:hidden">
                                     {members.data.map((member) => (
                                         <div
                                             key={member.id}
@@ -950,21 +950,21 @@ export default function AdminUsersIndex({
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-semibold text-[#0071e3] tabular-nums">
+                                                    <p className="text-xs font-semibold text-brand tabular-nums">
                                                         {identityLabel}:{' '}
                                                         {member.identity_number}
                                                     </p>
-                                                    <p className="font-heading font-semibold text-[#1d1d1f]">
+                                                    <p className="font-heading font-semibold text-ink">
                                                         {member.name}
                                                     </p>
                                                     {member.user ? (
-                                                        <p className="truncate text-xs text-[#6e6e73]">
+                                                        <p className="truncate text-xs text-subtle">
                                                             {member.user.email}
                                                         </p>
                                                     ) : (
-                                                        <p className="text-xs text-[#6e6e73]">
+                                                        <p className="text-xs text-subtle">
                                                             Belum mendaftar di
-                                                            EduCart
+                                                            SmeCart
                                                         </p>
                                                     )}
                                                 </div>
@@ -988,34 +988,34 @@ export default function AdminUsersIndex({
                                                 />
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-2 rounded-[8px] bg-[#f5f5f7] p-3 text-xs">
+                                            <div className="grid grid-cols-2 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
                                                 {isStudentTab && (
                                                     <div>
-                                                        <p className="text-[#6e6e73]">
+                                                        <p className="text-subtle">
                                                             Kelas / Jurusan
                                                         </p>
-                                                        <p className="mt-0.5 font-semibold text-[#1d1d1f]">
+                                                        <p className="mt-0.5 font-semibold text-ink">
                                                             {member.school_class
                                                                 ?.name ?? '-'}
                                                         </p>
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <p className="text-[#6e6e73]">
+                                                    <p className="text-subtle">
                                                         Peran & Aktivitas
                                                     </p>
-                                                    <p className="mt-0.5 font-semibold text-[#1d1d1f]">
+                                                    <p className="mt-0.5 font-semibold text-ink">
                                                         {member.user
                                                             ? `${member.user.role.label} · ${member.user.products_count} prd · ${member.user.orders_count} psn`
                                                             : '-'}
                                                     </p>
                                                 </div>
                                                 {isStudentTab && (
-                                                    <div className="col-span-2 border-t border-[#d2d2d7]/60 pt-2">
-                                                        <p className="text-[#6e6e73]">
+                                                    <div className="col-span-2 border-t border-line/60 pt-2">
+                                                        <p className="text-subtle">
                                                             Masa Berlaku Akun
                                                         </p>
-                                                        <p className="mt-0.5 font-semibold text-[#1d1d1f]">
+                                                        <p className="mt-0.5 font-semibold text-ink">
                                                             {member.graduated_at
                                                                 ? `Lulus ${formatDate(member.graduated_at)}`
                                                                 : member.expires_at
@@ -1118,22 +1118,22 @@ export default function AdminUsersIndex({
                                         <TableBody>
                                             {members.data.map((member) => (
                                                 <TableRow key={member.id}>
-                                                    <TableCell className="font-mono text-xs font-semibold text-[#1d1d1f]">
+                                                    <TableCell className="font-mono text-xs font-semibold text-ink">
                                                         {member.identity_number}
                                                     </TableCell>
                                                     <TableCell>
-                                                        <p className="font-semibold text-[#1d1d1f]">
+                                                        <p className="font-semibold text-ink">
                                                             {member.name}
                                                         </p>
                                                         {member.user ? (
-                                                            <p className="text-xs text-[#6e6e73]">
+                                                            <p className="text-xs text-subtle">
                                                                 {
                                                                     member.user
                                                                         .email
                                                                 }
                                                             </p>
                                                         ) : (
-                                                            <p className="text-xs text-[#6e6e73]">
+                                                            <p className="text-xs text-subtle">
                                                                 Belum aktivasi
                                                             </p>
                                                         )}
@@ -1142,14 +1142,14 @@ export default function AdminUsersIndex({
                                                         <TableCell>
                                                             {member.school_class ? (
                                                                 <div>
-                                                                    <p className="font-medium text-[#1d1d1f]">
+                                                                    <p className="font-medium text-ink">
                                                                         {
                                                                             member
                                                                                 .school_class
                                                                                 .name
                                                                         }
                                                                     </p>
-                                                                    <p className="text-xs text-[#6e6e73]">
+                                                                    <p className="text-xs text-subtle">
                                                                         {
                                                                             member
                                                                                 .school_class
@@ -1158,7 +1158,7 @@ export default function AdminUsersIndex({
                                                                     </p>
                                                                 </div>
                                                             ) : (
-                                                                <span className="text-[#6e6e73]">
+                                                                <span className="text-subtle">
                                                                     -
                                                                 </span>
                                                             )}
@@ -1185,9 +1185,9 @@ export default function AdminUsersIndex({
                                                         />
                                                     </TableCell>
                                                     {isStudentTab && (
-                                                        <TableCell className="text-xs text-[#1d1d1f]">
+                                                        <TableCell className="text-xs text-ink">
                                                             {member.graduated_at ? (
-                                                                <span className="font-medium text-[#c92a22]">
+                                                                <span className="font-medium text-[#B91C1C]">
                                                                     Lulus{' '}
                                                                     {formatDate(
                                                                         member.graduated_at,
@@ -1201,7 +1201,7 @@ export default function AdminUsersIndex({
                                                                     )}
                                                                 </span>
                                                             ) : (
-                                                                <span className="text-[#6e6e73]">
+                                                                <span className="text-subtle">
                                                                     Tanpa batas
                                                                 </span>
                                                             )}
@@ -1226,12 +1226,12 @@ export default function AdminUsersIndex({
                                                                 }
                                                             />
                                                         ) : (
-                                                            <span className="text-[#6e6e73]">
+                                                            <span className="text-subtle">
                                                                 -
                                                             </span>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-xs text-[#1d1d1f] tabular-nums">
+                                                    <TableCell className="text-xs text-ink tabular-nums">
                                                         {member.user
                                                             ? `${member.user.products_count} produk · ${member.user.orders_count} pesanan`
                                                             : '-'}
@@ -1248,7 +1248,7 @@ export default function AdminUsersIndex({
                                                                             member,
                                                                         )
                                                                     }
-                                                                    className="text-[#1d1d1f] hover:bg-[#f5f5f7]"
+                                                                    className="text-ink hover:bg-canvas"
                                                                 >
                                                                     <CalendarClock
                                                                         className="size-3.5"
@@ -1297,7 +1297,7 @@ export default function AdminUsersIndex({
                                                             )}
                                                             {!isStudentTab &&
                                                                 member.is_activated && (
-                                                                    <span className="text-xs text-[#6e6e73]">
+                                                                    <span className="text-xs text-subtle">
                                                                         -
                                                                     </span>
                                                                 )}
@@ -1345,7 +1345,7 @@ export default function AdminUsersIndex({
                         </DialogTitle>
                         <DialogDescription>
                             Data yang ditambahkan dapat langsung digunakan untuk
-                            registrasi akun di EduCart.
+                            registrasi akun di SmeCart.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitAddMember} className="space-y-4">
@@ -1481,7 +1481,7 @@ export default function AdminUsersIndex({
                                             )
                                         }
                                     />
-                                    <p className="text-xs text-[#6e6e73]">
+                                    <p className="text-xs text-subtle">
                                         Kosongkan untuk otomatis berlaku selama
                                         3 tahun (setelah 3 tahun akun otomatis
                                         non-aktif).
@@ -1521,16 +1521,16 @@ export default function AdminUsersIndex({
                         </DialogTitle>
                         <DialogDescription>
                             Unggah file Excel (.xlsx atau .xls) sesuai template
-                            EduCart. Data dengan {identityLabel} yang sama akan
+                            SmeCart. Data dengan {identityLabel} yang sama akan
                             diperbarui otomatis.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitImport} className="space-y-4">
-                        <div className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-[#f5f5f7] p-3.5 text-xs text-[#6e6e73]">
-                            <p className="font-semibold text-[#1d1d1f]">
+                        <div className="rounded-[8px] border-l-4 border-l-brand bg-canvas p-3.5 text-xs text-subtle">
+                            <p className="font-semibold text-ink">
                                 Kolom wajib pada sheet pertama:
                             </p>
-                            <p className="mt-1 font-mono text-[11px] text-[#1d1d1f]">
+                            <p className="mt-1 font-mono text-[11px] text-ink">
                                 {isStudentTab
                                     ? 'nis, nama_lengkap, kelas, jurusan (opsional: tanggal_expired)'
                                     : 'nip, nama_lengkap'}
@@ -1538,7 +1538,7 @@ export default function AdminUsersIndex({
                             <a
                                 href={`/admin/users/members/template/${tab}`}
                                 download
-                                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#0071e3] hover:underline"
+                                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
                             >
                                 <Download
                                     className="size-3.5"
@@ -1606,7 +1606,7 @@ export default function AdminUsersIndex({
                         <div className="space-y-2">
                             <Label>Target Kelulusan</Label>
                             <div className="grid gap-2">
-                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-[#d2d2d7]/60 p-3 transition-colors hover:bg-[#f5f5f7] has-checked:border-[#0071e3] has-checked:bg-[#f5f5f7]">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-line/60 p-3 transition-colors hover:bg-canvas has-checked:border-brand has-checked:bg-canvas">
                                     <input
                                         type="radio"
                                         name="graduate-scope"
@@ -1622,10 +1622,10 @@ export default function AdminUsersIndex({
                                         }
                                     />
                                     <div className="text-sm">
-                                        <p className="font-semibold text-[#1d1d1f]">
+                                        <p className="font-semibold text-ink">
                                             Semua Siswa Kelas XII
                                         </p>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             {
                                                 graduationStats.grade12_active_count
                                             }{' '}
@@ -1635,7 +1635,7 @@ export default function AdminUsersIndex({
                                     </div>
                                 </label>
 
-                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-[#d2d2d7]/60 p-3 transition-colors hover:bg-[#f5f5f7] has-checked:border-[#0071e3] has-checked:bg-[#f5f5f7]">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-[8px] border border-line/60 p-3 transition-colors hover:bg-canvas has-checked:border-brand has-checked:bg-canvas">
                                     <input
                                         type="radio"
                                         name="graduate-scope"
@@ -1651,10 +1651,10 @@ export default function AdminUsersIndex({
                                         }
                                     />
                                     <div className="text-sm">
-                                        <p className="font-semibold text-[#1d1d1f]">
+                                        <p className="font-semibold text-ink">
                                             Pilih Kelas Tertentu
                                         </p>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Luluskan seluruh siswa aktif dalam
                                             satu kelas spesifik
                                         </p>
@@ -1885,7 +1885,7 @@ function DeleteMemberButton({
                     variant="ghost"
                     size="xs"
                     disabled={busy}
-                    className="text-[#c92a22] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
+                    className="text-[#B91C1C] hover:bg-danger/10 hover:text-[#B91C1C]"
                 >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     Hapus
@@ -1905,7 +1905,7 @@ function DeleteMemberButton({
                     <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onConfirm}
-                        className="bg-[#ff3b30] text-white hover:bg-[#ff3b30]/90"
+                        className="bg-danger text-white hover:bg-danger/90"
                     >
                         Ya, Hapus
                     </AlertDialogAction>

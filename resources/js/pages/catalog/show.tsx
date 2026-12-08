@@ -217,11 +217,11 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                 {/* Accessible Breadcrumb */}
                 <nav
                     aria-label="Breadcrumb"
-                    className="flex flex-wrap items-center gap-1 text-sm text-[#6e6e73]"
+                    className="flex flex-wrap items-center gap-1 text-sm text-subtle"
                 >
                     <Link
                         href={home()}
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         Beranda
                     </Link>
@@ -233,7 +233,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                         href={home({
                             query: { category: product.category.slug },
                         })}
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         {product.category.name}
                     </Link>
@@ -242,7 +242,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                         aria-hidden="true"
                     />
                     <span
-                        className="truncate px-1.5 font-semibold text-[#1d1d1f]"
+                        className="truncate px-1.5 font-semibold text-ink"
                         aria-current="page"
                     >
                         {product.name}
@@ -257,7 +257,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                 {/* Main Product Grid */}
                 <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start">
                     {/* Product Media */}
-                    <div className="overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7]">
+                    <div className="overflow-hidden rounded-[12px] border-0 bg-canvas">
                         <div className="aspect-square bg-white">
                             {src && !imgError ? (
                                 <img
@@ -270,7 +270,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                     className="size-full object-cover"
                                 />
                             ) : (
-                                <div className="flex size-full items-center justify-center bg-[#f5f5f7] text-[#6e6e73]">
+                                <div className="flex size-full items-center justify-center bg-canvas text-subtle">
                                     <Package
                                         className="size-16"
                                         aria-hidden="true"
@@ -281,7 +281,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                     </div>
 
                     {/* Purchase & Info Column */}
-                    <div className="space-y-5 rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-7 lg:sticky lg:top-24">
+                    <div className="space-y-5 rounded-[12px] border-0 bg-canvas p-5 sm:p-7 lg:sticky lg:top-24">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 <Badge variant="default">
@@ -328,16 +328,16 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                     }
                                     aria-pressed={wishlisted}
                                     className={cn(
-                                        'rounded-full border-[#d2d2d7] bg-white',
+                                        'rounded-full border-line bg-white',
                                         wishlisted &&
-                                            'border-[#ff3b30]/30 bg-[#ff3b30]/10 text-[#c92a22]',
+                                            'border-danger/30 bg-danger/10 text-[#B91C1C]',
                                     )}
                                 >
                                     <Heart
                                         className={cn(
                                             'size-4',
                                             wishlisted &&
-                                                'fill-[#ff3b30] text-[#ff3b30]',
+                                                'fill-danger text-danger',
                                         )}
                                         aria-hidden="true"
                                     />
@@ -352,8 +352,8 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                     className={cn(
                                         'rounded-[8px] border-0 border-l-4 bg-white px-4 py-3 text-sm',
                                         isPreOrderClosed
-                                            ? 'border-l-[#ff3b30] text-[#c92a22]'
-                                            : 'border-l-[#ff9500] text-[#1d1d1f]',
+                                            ? 'border-l-danger text-[#B91C1C]'
+                                            : 'border-l-[#D97706] text-ink',
                                     )}
                                 >
                                     <p className="font-medium">
@@ -362,13 +362,13 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                             : `Produk pre-order. Estimasi siap dalam ${product.pre_order_estimate_days} hari setelah pesanan dibuat.`}
                                     </p>
                                     {product.pre_order_note && (
-                                        <p className="mt-1 text-xs text-[#6e6e73]">
+                                        <p className="mt-1 text-xs text-subtle">
                                             {product.pre_order_note}
                                         </p>
                                     )}
                                     {(deadlineSummary ||
                                         product.pre_order_min_quantity) && (
-                                        <p className="mt-1.5 text-xs font-medium text-[#6e6e73]">
+                                        <p className="mt-1.5 text-xs font-medium text-subtle">
                                             {deadlineSummary &&
                                                 `Batas PO: ${deadlineSummary}`}
                                             {deadlineSummary &&
@@ -382,21 +382,21 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                             )}
 
                         <div>
-                            <h1 className="font-heading text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
+                            <h1 className="font-heading text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
                                 {product.name}
                             </h1>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#6e6e73]">
-                                <span className="inline-flex items-center gap-1.5 font-medium text-[#1d1d1f]">
+                            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-subtle">
+                                <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                                     <Store
-                                        className="size-4 text-[#6e6e73]"
+                                        className="size-4 text-subtle"
                                         aria-hidden="true"
                                     />
                                     {product.owner.name}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
                                     <MapPin
-                                        className="size-4 text-[#6e6e73]"
+                                        className="size-4 text-subtle"
                                         aria-hidden="true"
                                     />
                                     Ambil di{' '}
@@ -406,11 +406,11 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                             </div>
                         </div>
 
-                        <div className="border-y border-[#d2d2d7]/60 py-4">
+                        <div className="border-y border-line/60 py-4">
                             {discountPercent !== null &&
                                 product.original_price !== null && (
                                     <div className="mb-1 flex items-center gap-2">
-                                        <span className="text-sm text-[#6e6e73] tabular-nums line-through">
+                                        <span className="text-sm text-subtle tabular-nums line-through">
                                             {formatRupiah(
                                                 product.original_price,
                                             )}
@@ -421,23 +421,23 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                     </div>
                                 )}
 
-                            <p className="font-heading text-3xl font-semibold tracking-[-0.025em] text-[#1d1d1f] tabular-nums">
+                            <p className="font-heading text-3xl font-semibold tracking-[-0.025em] text-ink tabular-nums">
                                 {formatRupiah(product.price)}
                             </p>
 
                             {(product.review_summary ||
                                 (product.sold_count ?? 0) > 0) && (
-                                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6e6e73]">
+                                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-subtle">
                                     {product.review_summary && (
-                                        <span className="inline-flex items-center gap-1 font-semibold text-[#1d1d1f]">
+                                        <span className="inline-flex items-center gap-1 font-semibold text-ink">
                                             <Star
-                                                className="size-4 fill-[#ff9500] text-[#ff9500]"
+                                                className="size-4 fill-[#D97706] text-[#D97706]"
                                                 aria-hidden="true"
                                             />
                                             <span className="tabular-nums">
                                                 {product.review_summary.average}
                                             </span>
-                                            <span className="font-normal text-[#6e6e73] tabular-nums">
+                                            <span className="font-normal text-subtle tabular-nums">
                                                 ({product.review_summary.count}{' '}
                                                 ulasan)
                                             </span>
@@ -458,11 +458,11 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                 {!notPurchasable && (
                                     <div className="flex items-center justify-between gap-4">
                                         <div>
-                                            <p className="text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="text-sm font-semibold text-ink">
                                                 Jumlah Pesanan
                                             </p>
                                             {minQuantity > 1 && (
-                                                <p className="text-xs text-[#6e6e73]">
+                                                <p className="text-xs text-subtle">
                                                     Minimal {minQuantity} item
                                                 </p>
                                             )}
@@ -485,7 +485,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                     )
                                                 }
                                                 aria-label="Kurangi jumlah"
-                                                className="border-[#d2d2d7] bg-white"
+                                                className="border-line bg-white"
                                             >
                                                 <Minus
                                                     className="size-4"
@@ -494,7 +494,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                             </Button>
                                             <span
                                                 aria-live="polite"
-                                                className="min-w-10 text-center text-base font-semibold text-[#1d1d1f] tabular-nums"
+                                                className="min-w-10 text-center text-base font-semibold text-ink tabular-nums"
                                             >
                                                 {quantity}
                                             </span>
@@ -514,7 +514,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                     )
                                                 }
                                                 aria-label="Tambah jumlah"
-                                                className="border-[#d2d2d7] bg-white"
+                                                className="border-line bg-white"
                                             >
                                                 <Plus
                                                     className="size-4"
@@ -559,7 +559,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                                 processing
                                                             }
                                                             variant="outline"
-                                                            className="w-full rounded-[980px] border-[#d2d2d7] bg-white hover:bg-[#e8e8ed]"
+                                                            className="w-full rounded-[980px] border-line bg-white hover:bg-line"
                                                         >
                                                             {processing ? (
                                                                 <Spinner />
@@ -625,39 +625,39 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                 </section>
 
                 {/* Description & Product Details */}
-                <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-7">
-                    <h2 className="font-heading text-[21px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-7">
+                    <h2 className="font-heading text-[21px] font-semibold tracking-[-0.021em] text-ink">
                         Tentang Produk
                     </h2>
-                    <p className="mt-2.5 text-sm leading-7 whitespace-pre-line text-[#1d1d1f]/85 sm:text-base">
+                    <p className="mt-2.5 text-sm leading-7 whitespace-pre-line text-ink/85 sm:text-base">
                         {product.description}
                     </p>
-                    <dl className="mt-5 grid gap-3 border-t border-[#d2d2d7]/50 pt-5 text-sm sm:grid-cols-3">
+                    <dl className="mt-5 grid gap-3 border-t border-line/50 pt-5 text-sm sm:grid-cols-3">
                         <div className="rounded-[8px] bg-white p-4">
-                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
+                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
                                 Jenis Pemenuhan
                             </dt>
-                            <dd className="mt-1.5 flex items-center gap-1.5 font-semibold text-[#1d1d1f]">
+                            <dd className="mt-1.5 flex items-center gap-1.5 font-semibold text-ink">
                                 <Clock3
-                                    className="size-4 text-[#0071e3]"
+                                    className="size-4 text-brand"
                                     aria-hidden="true"
                                 />
                                 {product.fulfillment_type.label}
                             </dd>
                         </div>
                         <div className="rounded-[8px] bg-white p-4">
-                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
+                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
                                 Penjual / Pengelola
                             </dt>
-                            <dd className="mt-1.5 font-semibold text-[#1d1d1f]">
+                            <dd className="mt-1.5 font-semibold text-ink">
                                 {product.owner.name}
                             </dd>
                         </div>
                         <div className="rounded-[8px] bg-white p-4">
-                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
+                            <dt className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
                                 Lokasi Pengambilan
                             </dt>
-                            <dd className="mt-1.5 font-semibold text-[#1d1d1f]">
+                            <dd className="mt-1.5 font-semibold text-ink">
                                 {product.pickup_place?.name ??
                                     'Titik Pickup Sekolah'}
                             </dd>
@@ -666,21 +666,21 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                 </section>
 
                 {/* Reviews Section */}
-                <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-7">
+                <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-heading text-[21px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                        <h2 className="font-heading text-[21px] font-semibold tracking-[-0.021em] text-ink">
                             Ulasan Pembeli
                         </h2>
                         {product.review_summary && (
-                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d1d1f]">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
                                 <Star
-                                    className="size-4 fill-[#ff9500] text-[#ff9500]"
+                                    className="size-4 fill-[#D97706] text-[#D97706]"
                                     aria-hidden="true"
                                 />
                                 <span className="tabular-nums">
                                     {product.review_summary.average.toFixed(1)}
                                 </span>
-                                <span className="font-normal text-[#6e6e73] tabular-nums">
+                                <span className="font-normal text-subtle tabular-nums">
                                     ({product.review_summary.count} ulasan)
                                 </span>
                             </span>
@@ -690,7 +690,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                     {isBuyer && product.can_review ? (
                         <div className="mt-4 rounded-[12px] border-0 bg-white p-4 sm:p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h3 className="font-heading text-sm font-semibold text-[#1d1d1f]">
+                                <h3 className="font-heading text-sm font-semibold text-ink">
                                     {product.my_review
                                         ? 'Ulasan Kamu'
                                         : 'Tulis Ulasan Kamu'}
@@ -709,14 +709,14 @@ export default function CatalogShow({ product }: CatalogShowProps) {
 
                             {product.my_review?.status.code === 'rejected' &&
                                 product.my_review.rejection_reason && (
-                                    <p className="mt-2 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-[#ff3b30]/8 px-3 py-2 text-xs text-[#c92a22]">
+                                    <p className="mt-2 rounded-[8px] border-l-4 border-l-danger bg-danger/8 px-3 py-2 text-xs text-[#B91C1C]">
                                         Alasan penolakan:{' '}
                                         {product.my_review.rejection_reason}
                                     </p>
                                 )}
 
                             {product.my_review && (
-                                <p className="mt-1 text-xs text-[#6e6e73]">
+                                <p className="mt-1 text-xs text-subtle">
                                     Perubahan ulasan akan dimoderasi ulang
                                     sebelum tampil ke pembeli lain.
                                 </p>
@@ -760,14 +760,14 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                     onMouseLeave={() =>
                                                         setHoveredRating(0)
                                                     }
-                                                    className="grid size-11 place-items-center rounded-[8px] transition-colors hover:bg-[#ff9500]/12 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                                                    className="grid size-11 place-items-center rounded-[8px] transition-colors hover:bg-[#D97706]/12 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                                                 >
                                                     <Star
                                                         className={cn(
                                                             'size-6',
                                                             activeRating >= star
-                                                                ? 'fill-[#ff9500] text-[#ff9500]'
-                                                                : 'text-[#d2d2d7]',
+                                                                ? 'fill-[#D97706] text-[#D97706]'
+                                                                : 'text-line',
                                                         )}
                                                         aria-hidden="true"
                                                     />
@@ -820,13 +820,13 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                             </Form>
                         </div>
                     ) : isBuyer && !product.has_purchased ? (
-                        <div className="mt-4 rounded-[8px] border-0 border-l-4 border-l-[#0071e3] bg-white px-4 py-3 text-sm font-medium text-[#1d1d1f]">
+                        <div className="mt-4 rounded-[8px] border-0 border-l-4 border-l-brand bg-white px-4 py-3 text-sm font-medium text-ink">
                             Selesaikan pesanan produk ini terlebih dahulu untuk
                             memberikan ulasan.
                         </div>
                     ) : !auth.user ? (
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-white px-4 py-3">
-                            <p className="text-sm text-[#6e6e73]">
+                            <p className="text-sm text-subtle">
                                 Masuk terlebih dahulu untuk menulis ulasan.
                             </p>
                             <Button asChild variant="pill" size="sm">
@@ -837,21 +837,21 @@ export default function CatalogShow({ product }: CatalogShowProps) {
 
                     <div className="mt-6 space-y-4">
                         {product.reviews.length === 0 ? (
-                            <p className="text-sm text-[#6e6e73]">
+                            <p className="text-sm text-subtle">
                                 Belum ada ulasan untuk produk ini.
                             </p>
                         ) : (
                             product.reviews.map((review) => (
                                 <article
                                     key={`${review.user_name}-${review.created_at}`}
-                                    className="flex gap-3 border-b border-[#d2d2d7]/50 pb-4 last:border-b-0 last:pb-0"
+                                    className="flex gap-3 border-b border-line/50 pb-4 last:border-b-0 last:pb-0"
                                 >
-                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
+                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-brand">
                                         {review.user_name.charAt(0)}
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                                            <p className="text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="text-sm font-semibold text-ink">
                                                 {review.user_name}
                                             </p>
                                             <span className="flex items-center gap-0.5">
@@ -862,19 +862,19 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                             'size-3.5',
                                                             review.rating >=
                                                                 star
-                                                                ? 'fill-[#ff9500] text-[#ff9500]'
-                                                                : 'text-[#d2d2d7]',
+                                                                ? 'fill-[#D97706] text-[#D97706]'
+                                                                : 'text-line',
                                                         )}
                                                         aria-hidden="true"
                                                     />
                                                 ))}
                                             </span>
-                                            <span className="text-xs text-[#6e6e73]">
+                                            <span className="text-xs text-subtle">
                                                 {formatDate(review.created_at)}
                                             </span>
                                         </div>
                                         {review.comment && (
-                                            <p className="mt-1.5 text-sm leading-6 text-[#1d1d1f]/80">
+                                            <p className="mt-1.5 text-sm leading-6 text-ink/80">
                                                 {review.comment}
                                             </p>
                                         )}
@@ -888,7 +888,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
 
             {/* Unobstructed Mobile Sticky Purchase Bar (BottomNav auto-hidden on /catalog/*) */}
             {isBuyer && (
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
                     <div className="mx-auto flex max-w-lg items-center gap-2.5">
                         {notPurchasable ? (
                             <Button
@@ -919,7 +919,7 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                                 type="submit"
                                                 disabled={processing}
                                                 variant="outline"
-                                                className="w-full rounded-[980px] border-[#d2d2d7] bg-white"
+                                                className="w-full rounded-[980px] border-line bg-white"
                                             >
                                                 {processing ? (
                                                     <Spinner />

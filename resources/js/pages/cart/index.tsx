@@ -180,17 +180,17 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
                 {/* Editorial Page Header */}
-                <header className="flex flex-col justify-between gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end">
+                <header className="flex flex-col justify-between gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end">
                     <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
+                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
                                 Keranjang Belanja
                             </h1>
                             <Badge variant="default">
                                 {summary.total_items} item
                             </Badge>
                         </div>
-                        <p className="text-sm text-[#6e6e73]">
+                        <p className="text-sm text-subtle">
                             Pilih produk dan sesuaikan jumlah sebelum
                             melanjutkan ke pembayaran.
                         </p>
@@ -199,7 +199,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                     <Button
                         asChild
                         variant="outline"
-                        className="w-fit rounded-[980px] border-[#d2d2d7]"
+                        className="w-fit rounded-[980px] border-line"
                     >
                         <Link href={home()}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -227,10 +227,10 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                     <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
                         {/* Item List */}
                         <div className="space-y-3">
-                            <div className="flex items-center justify-between rounded-[12px] border-0 bg-[#f5f5f7] px-4 py-3">
+                            <div className="flex items-center justify-between rounded-[12px] border-0 bg-canvas px-4 py-3">
                                 <label
                                     htmlFor="select-all-cart"
-                                    className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-[#1d1d1f]"
+                                    className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-ink"
                                 >
                                     <Checkbox
                                         id="select-all-cart"
@@ -244,7 +244,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                     </span>
                                 </label>
 
-                                <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                                <span className="text-xs font-medium text-subtle tabular-nums">
                                     {selectedIds.length} dipilih
                                 </span>
                             </div>
@@ -264,7 +264,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                 return (
                                     <article
                                         key={item.id}
-                                        className="rounded-[12px] border-0 bg-[#f5f5f7] p-4 sm:p-5"
+                                        className="rounded-[12px] border-0 bg-canvas p-4 sm:p-5"
                                     >
                                         <div className="flex items-start gap-3 sm:gap-4">
                                             <label
@@ -302,7 +302,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                         className="size-full object-cover"
                                                     />
                                                 ) : (
-                                                    <div className="flex size-full items-center justify-center bg-[#f5f5f7] text-[#6e6e73]">
+                                                    <div className="flex size-full items-center justify-center bg-canvas text-subtle">
                                                         <Package
                                                             className="size-6"
                                                             aria-hidden="true"
@@ -319,11 +319,11 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                                 item.product
                                                                     .slug,
                                                             )}
-                                                            className="line-clamp-2 font-heading text-base font-semibold tracking-[-0.018em] text-[#1d1d1f] hover:text-[#0071e3]"
+                                                            className="line-clamp-2 font-heading text-base font-semibold tracking-[-0.018em] text-ink hover:text-brand"
                                                         >
                                                             {item.product.name}
                                                         </Link>
-                                                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6e6e73]">
+                                                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-subtle">
                                                             <Store
                                                                 className="size-3.5 shrink-0"
                                                                 aria-hidden="true"
@@ -353,7 +353,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                                     processing
                                                                 }
                                                                 aria-label={`Hapus ${item.product.name} dari keranjang`}
-                                                                className="text-[#c92a22] hover:bg-[#ff3b30]/10 hover:text-[#c92a22]"
+                                                                className="text-[#B91C1C] hover:bg-danger/10 hover:text-[#B91C1C]"
                                                             >
                                                                 {processing ? (
                                                                     <Spinner />
@@ -373,7 +373,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                         product={item.product}
                                                         closed={isClosed}
                                                     />
-                                                    <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                                                    <span className="text-xs font-medium text-subtle tabular-nums">
                                                         {formatRupiah(
                                                             item.product.price,
                                                         )}{' '}
@@ -382,7 +382,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                 </div>
 
                                                 {(stockIssue || poIssue) && (
-                                                    <p className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-3 py-2 text-xs font-medium text-[#c92a22]">
+                                                    <p className="rounded-[8px] border-l-4 border-l-danger bg-white px-3 py-2 text-xs font-medium text-[#B91C1C]">
                                                         {poIssue ??
                                                             (item.product
                                                                 .stock <= 0
@@ -396,10 +396,10 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                         item={item}
                                                     />
                                                     <div className="text-right">
-                                                        <p className="text-xs text-[#6e6e73]">
+                                                        <p className="text-xs text-subtle">
                                                             Subtotal
                                                         </p>
-                                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
+                                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink tabular-nums">
                                                             {formatRupiah(
                                                                 item.subtotal,
                                                             )}
@@ -414,26 +414,26 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                         </div>
 
                         {/* Desktop Sticky Summary */}
-                        <aside className="hidden rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6 lg:sticky lg:top-24 lg:block">
-                            <h2 className="font-heading text-[19px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                        <aside className="hidden rounded-[12px] border-0 bg-canvas p-5 sm:p-6 lg:sticky lg:top-24 lg:block">
+                            <h2 className="font-heading text-[19px] font-semibold tracking-[-0.021em] text-ink">
                                 Ringkasan Belanja
                             </h2>
-                            <p className="mt-0.5 text-sm text-[#6e6e73]">
+                            <p className="mt-0.5 text-sm text-subtle">
                                 Total untuk item yang kamu pilih.
                             </p>
 
-                            <dl className="mt-5 space-y-3 border-t border-[#d2d2d7]/60 pt-4 text-sm">
-                                <div className="flex items-center justify-between text-[#6e6e73]">
+                            <dl className="mt-5 space-y-3 border-t border-line/60 pt-4 text-sm">
+                                <div className="flex items-center justify-between text-subtle">
                                     <dt>Total item dipilih</dt>
-                                    <dd className="font-semibold text-[#1d1d1f] tabular-nums">
+                                    <dd className="font-semibold text-ink tabular-nums">
                                         {selectedSummary.total_items} item
                                     </dd>
                                 </div>
-                                <div className="flex items-center justify-between border-t border-[#d2d2d7]/60 pt-3">
-                                    <dt className="font-semibold text-[#1d1d1f]">
+                                <div className="flex items-center justify-between border-t border-line/60 pt-3">
+                                    <dt className="font-semibold text-ink">
                                         Total harga
                                     </dt>
-                                    <dd className="font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
+                                    <dd className="font-heading text-xl font-semibold tracking-[-0.021em] text-ink tabular-nums">
                                         {formatRupiah(
                                             selectedSummary.total_price,
                                         )}
@@ -463,19 +463,19 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                 )}
 
                                 {selectedIds.length === 0 && (
-                                    <p className="rounded-[8px] border-l-4 border-l-[#ff9500] bg-white px-3 py-2 text-xs font-medium text-[#9a5500]">
+                                    <p className="rounded-[8px] border-l-4 border-l-[#D97706] bg-white px-3 py-2 text-xs font-medium text-[#92400E]">
                                         Pilih minimal satu item untuk checkout.
                                     </p>
                                 )}
                                 {hasInvalidStock && (
-                                    <p className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-3 py-2 text-xs font-medium text-[#c92a22]">
+                                    <p className="rounded-[8px] border-l-4 border-l-danger bg-white px-3 py-2 text-xs font-medium text-[#B91C1C]">
                                         Ada item dengan stok tidak cukup.
                                         Perbarui jumlah atau hapus item
                                         tersebut.
                                     </p>
                                 )}
                                 {hasInvalidPreOrder && (
-                                    <p className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white px-3 py-2 text-xs font-medium text-[#c92a22]">
+                                    <p className="rounded-[8px] border-l-4 border-l-danger bg-white px-3 py-2 text-xs font-medium text-[#B91C1C]">
                                         Ada item pre-order yang melewati batas
                                         waktu atau di bawah jumlah minimal.
                                     </p>
@@ -488,13 +488,13 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
 
             {/* Mobile Sticky Checkout Bar (BottomNav auto-hidden on /cart) */}
             {items.length > 0 && (
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
                     <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="text-xs font-medium text-[#6e6e73]">
+                            <p className="text-xs font-medium text-subtle">
                                 Total ({selectedSummary.total_items} item)
                             </p>
-                            <p className="truncate font-heading text-lg font-semibold text-[#1d1d1f] tabular-nums">
+                            <p className="truncate font-heading text-lg font-semibold text-ink tabular-nums">
                                 {formatRupiah(selectedSummary.total_price)}
                             </p>
                         </div>
@@ -538,7 +538,7 @@ function QuantityStepper({ item }: { item: CartItem }) {
                             value={item.quantity - 1}
                             variant="outline"
                             size="icon"
-                            className="border-[#d2d2d7] bg-white"
+                            className="border-line bg-white"
                             disabled={processing || item.quantity <= 1}
                             aria-label="Kurangi jumlah"
                         >
@@ -548,7 +548,7 @@ function QuantityStepper({ item }: { item: CartItem }) {
                                 <Minus className="size-4" aria-hidden="true" />
                             )}
                         </Button>
-                        <span className="min-w-8 text-center text-sm font-semibold text-[#1d1d1f] tabular-nums">
+                        <span className="min-w-8 text-center text-sm font-semibold text-ink tabular-nums">
                             {item.quantity}
                         </span>
                         <Button
@@ -557,7 +557,7 @@ function QuantityStepper({ item }: { item: CartItem }) {
                             value={item.quantity + 1}
                             variant="outline"
                             size="icon"
-                            className="border-[#d2d2d7] bg-white"
+                            className="border-line bg-white"
                             disabled={
                                 processing ||
                                 (!item.product.is_pre_order &&

@@ -93,7 +93,7 @@ export default function PicketReceipt({ sale }: Props) {
                                 <Copy className="size-4" />
                             </Button>
                             {copied && (
-                                <span className="font-sans text-xs font-medium text-[#1b7432]">
+                                <span className="font-sans text-xs font-medium text-[#15803D]">
                                     Tersalin
                                 </span>
                             )}
@@ -117,24 +117,24 @@ export default function PicketReceipt({ sale }: Props) {
             </div>
 
             <WorkspaceSection className="print:border-0 print:bg-white print:shadow-none">
-                <header className="border-b border-[#d2d2d7]/60 pb-6">
+                <header className="border-b border-line/60 pb-6">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                         <div>
-                            <p className="text-xs font-semibold tracking-wider text-[#6e6e73] uppercase">
-                                EduCart POS
+                            <p className="text-xs font-semibold tracking-wider text-subtle uppercase">
+                                SmeCart POS
                             </p>
-                            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink">
                                 {sale.up_jurusan.name}
                             </h2>
-                            <p className="mt-1 text-sm text-[#6e6e73]">
+                            <p className="mt-1 text-sm text-subtle">
                                 Transaksi tunai oleh {sale.picket.name}
                             </p>
                         </div>
                         <div className="rounded-[8px] bg-white px-4 py-3 text-left sm:text-right">
-                            <p className="font-mono text-sm font-semibold text-[#1d1d1f]">
+                            <p className="font-mono text-sm font-semibold text-ink">
                                 {sale.code}
                             </p>
-                            <p className="mt-1 text-xs text-[#6e6e73]">
+                            <p className="mt-1 text-xs text-subtle">
                                 {formatDateTime(sale.sold_at)}
                             </p>
                         </div>
@@ -142,33 +142,31 @@ export default function PicketReceipt({ sale }: Props) {
 
                     <div className="mt-5 grid gap-4 rounded-[8px] bg-white p-4 text-sm sm:grid-cols-3">
                         <div>
-                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
+                            <span className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 Petugas Piket
                             </span>
-                            <p className="mt-1 font-semibold text-[#1d1d1f]">
+                            <p className="mt-1 font-semibold text-ink">
                                 {sale.picket.name}
                             </p>
                         </div>
                         <div>
-                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
+                            <span className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 Metode Bayar
                             </span>
-                            <p className="mt-1 font-semibold text-[#1d1d1f]">
-                                Tunai
-                            </p>
+                            <p className="mt-1 font-semibold text-ink">Tunai</p>
                         </div>
                         <div className="sm:text-right">
-                            <span className="text-xs font-medium tracking-wide text-[#6e6e73] uppercase">
+                            <span className="text-xs font-medium tracking-wide text-subtle uppercase">
                                 Total Item
                             </span>
-                            <p className="mt-1 font-semibold text-[#1d1d1f]">
+                            <p className="mt-1 font-semibold text-ink">
                                 {sale.total_quantity} item
                             </p>
                         </div>
                     </div>
                 </header>
 
-                <div className="mt-6 hidden overflow-hidden rounded-[8px] bg-white md:block print:block print:border print:border-[#d2d2d7]">
+                <div className="mt-6 hidden overflow-hidden rounded-[8px] bg-white md:block print:block print:border print:border-line">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -188,7 +186,7 @@ export default function PicketReceipt({ sale }: Props) {
                             {sale.items.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell className="px-4 whitespace-normal">
-                                        <p className="font-semibold text-[#1d1d1f]">
+                                        <p className="font-semibold text-ink">
                                             {item.product_name}
                                         </p>
                                         <Badge
@@ -198,13 +196,13 @@ export default function PicketReceipt({ sale }: Props) {
                                             {item.source}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="px-4 text-right text-sm text-[#1d1d1f] tabular-nums">
+                                    <TableCell className="px-4 text-right text-sm text-ink tabular-nums">
                                         {item.quantity}
                                     </TableCell>
-                                    <TableCell className="px-4 text-right text-sm text-[#6e6e73] tabular-nums">
+                                    <TableCell className="px-4 text-right text-sm text-subtle tabular-nums">
                                         {formatRupiah(item.unit_price)}
                                     </TableCell>
-                                    <TableCell className="px-4 text-right font-semibold text-[#1d1d1f] tabular-nums">
+                                    <TableCell className="px-4 text-right font-semibold text-ink tabular-nums">
                                         {formatRupiah(item.subtotal)}
                                     </TableCell>
                                 </TableRow>
@@ -213,11 +211,11 @@ export default function PicketReceipt({ sale }: Props) {
                     </Table>
                 </div>
 
-                <div className="mt-6 divide-y divide-[#d2d2d7]/60 rounded-[8px] bg-white md:hidden print:hidden">
+                <div className="mt-6 divide-y divide-line/60 rounded-[8px] bg-white md:hidden print:hidden">
                     {sale.items.map((item) => (
                         <div key={item.id} className="space-y-1.5 p-3.5">
                             <div className="flex items-start justify-between gap-2">
-                                <p className="font-semibold text-[#1d1d1f]">
+                                <p className="font-semibold text-ink">
                                     {item.product_name}
                                 </p>
                                 <Badge
@@ -227,12 +225,12 @@ export default function PicketReceipt({ sale }: Props) {
                                     {item.source}
                                 </Badge>
                             </div>
-                            <div className="flex items-center justify-between text-xs text-[#6e6e73] tabular-nums">
+                            <div className="flex items-center justify-between text-xs text-subtle tabular-nums">
                                 <span>
                                     {item.quantity} x{' '}
                                     {formatRupiah(item.unit_price)}
                                 </span>
-                                <span className="text-sm font-semibold text-[#1d1d1f]">
+                                <span className="text-sm font-semibold text-ink">
                                     {formatRupiah(item.subtotal)}
                                 </span>
                             </div>
@@ -240,21 +238,21 @@ export default function PicketReceipt({ sale }: Props) {
                     ))}
                 </div>
 
-                <footer className="mt-6 rounded-[8px] bg-[#1d1d1f] p-5 text-white print:border print:border-[#d2d2d7] print:bg-white print:text-[#1d1d1f]">
+                <footer className="mt-6 rounded-[8px] bg-ink p-5 text-white print:border print:border-line print:bg-white print:text-ink">
                     <div className="flex items-center justify-between gap-4">
-                        <span className="text-sm font-medium tracking-wide text-white/70 uppercase print:text-[#6e6e73]">
+                        <span className="text-sm font-medium tracking-wide text-white/70 uppercase print:text-subtle">
                             Total Bayar
                         </span>
                         <span className="text-xl font-semibold tabular-nums">
                             {formatRupiah(sale.total_amount)}
                         </span>
                     </div>
-                    <p className="mt-1 text-xs text-white/70 print:text-[#6e6e73]">
+                    <p className="mt-1 text-xs text-white/70 print:text-subtle">
                         {sale.total_quantity} item / Tunai
                     </p>
                 </footer>
 
-                <p className="mt-5 text-center text-xs leading-5 text-[#6e6e73]">
+                <p className="mt-5 text-center text-xs leading-5 text-subtle">
                     Simpan nota ini sebagai bukti transaksi POS UP Jurusan.
                 </p>
 

@@ -7,12 +7,12 @@ import { Toggle as TogglePrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-[8px] text-sm font-medium whitespace-nowrap transition-colors outline-none hover:bg-[#f5f5f7] hover:text-[#1d1d1f] focus-visible:border-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3]/25 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[#ff3b30] aria-invalid:ring-[#ff3b30]/20 aria-pressed:bg-[#f5f5f7] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-full text-sm font-semibold whitespace-nowrap transition-colors outline-none hover:bg-canvas hover:text-ink focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/20 aria-pressed:bg-canvas [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border border-[#d2d2d7] bg-transparent hover:bg-[#f5f5f7]",
+        outline: "border border-line bg-transparent hover:bg-canvas",
       },
       size: {
         default:

@@ -166,7 +166,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                                 Cari kategori
                             </Label>
                             <Search
-                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                 aria-hidden="true"
                             />
                             <Input
@@ -216,13 +216,13 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                     ) : (
                         <>
                             {/* Mobile Cards */}
-                            <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-white md:hidden">
                                 {categories.data.map((category) => (
                                     <div
                                         key={category.id}
                                         className="space-y-3 p-4"
                                     >
-                                        <div className="flex items-center justify-between gap-2 text-xs text-[#6e6e73]">
+                                        <div className="flex items-center justify-between gap-2 text-xs text-subtle">
                                             <span>Slug: {category.slug}</span>
                                             <span className="font-semibold tabular-nums">
                                                 {category.products_count} produk
@@ -314,7 +314,7 @@ export default function AdminCategoriesIndex({ categories, filters }: Props) {
                                                         className="max-w-sm"
                                                     />
                                                 </TableCell>
-                                                <TableCell className="text-[#6e6e73]">
+                                                <TableCell className="text-subtle">
                                                     {category.slug}
                                                 </TableCell>
                                                 <TableCell className="tabular-nums">
@@ -397,7 +397,7 @@ function DeleteCategoryDialog({
                     size="icon"
                     variant="outline"
                     disabled={busy}
-                    className="border-[#ff3b30]/35 bg-white text-[#c92a22] hover:bg-[#ff3b30]/10"
+                    className="border-danger/35 bg-white text-[#B91C1C] hover:bg-danger/10"
                     aria-label={`Hapus ${category.name}`}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />

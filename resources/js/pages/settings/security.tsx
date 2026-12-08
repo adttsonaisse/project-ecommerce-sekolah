@@ -33,10 +33,10 @@ export default function Security(props: Props) {
 
             <Card>
                 <CardHeader className="pb-4">
-                    <CardTitle className="text-base font-semibold text-[#1d1d1f]">
+                    <CardTitle className="text-base font-semibold text-ink">
                         Ubah Password
                     </CardTitle>
-                    <CardDescription className="text-sm leading-5 text-[#6e6e73]">
+                    <CardDescription className="text-sm leading-5 text-subtle">
                         Gunakan password yang kuat untuk menjaga akun tetap aman
                         dan jangan bagikan ke siapa pun.
                     </CardDescription>
@@ -69,7 +69,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="current_password"
-                                        className="text-sm font-medium text-[#1d1d1f]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Password saat ini
                                     </Label>
@@ -91,7 +91,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password"
-                                        className="text-sm font-medium text-[#1d1d1f]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Password baru
                                     </Label>
@@ -106,7 +106,7 @@ export default function Security(props: Props) {
                                         passwordrules={props.passwordRules}
                                     />
 
-                                    <p className="text-xs leading-4 text-[#6e6e73]">
+                                    <p className="text-xs leading-4 text-subtle">
                                         Minimal 8 karakter dengan kombinasi
                                         huruf besar, huruf kecil, angka, dan
                                         simbol.
@@ -117,7 +117,7 @@ export default function Security(props: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password_confirmation"
-                                        className="text-sm font-medium text-[#1d1d1f]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Konfirmasi password baru
                                     </Label>
@@ -136,7 +136,7 @@ export default function Security(props: Props) {
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 border-t border-[#d2d2d7]/60 pt-5">
+                                <div className="flex flex-wrap items-center gap-3 border-t border-line/60 pt-5">
                                     <Button
                                         disabled={processing}
                                         data-test="update-password-button"
@@ -149,7 +149,7 @@ export default function Security(props: Props) {
                                             ? 'Menyimpan...'
                                             : 'Simpan Password'}
                                     </Button>
-                                    <span className="text-xs text-[#6e6e73]">
+                                    <span className="text-xs text-subtle">
                                         Password akan langsung berlaku untuk
                                         login berikutnya.
                                     </span>

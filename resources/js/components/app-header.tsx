@@ -33,7 +33,7 @@ import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
 const userMenuClassName =
-    'w-60 rounded-[12px] border-0 bg-white/95 text-[#1d1d1f] shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-[#1d1d1f] [&_[data-slot=dropdown-menu-item]]:focus:bg-[#f5f5f7] [&_[data-slot=dropdown-menu-item]]:focus:text-[#0071e3] [&_[data-slot=dropdown-menu-label]]:text-[#6e6e73] [&_[data-slot=dropdown-menu-separator]]:bg-[#d2d2d7]/60';
+    'w-60 rounded-[12px] border-0 bg-white/95 text-ink shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
 
 export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =
@@ -50,16 +50,16 @@ export function AppHeader() {
     const navItems = getBuyerNavItems(canShop);
 
     return (
-        <header className="sticky top-0 z-30 border-b border-[#d2d2d7]/60 bg-white/85 text-[#1d1d1f] backdrop-blur-[20px]">
+        <header className="sticky top-0 z-30 border-b border-line/60 bg-white/85 text-ink backdrop-blur-[20px]">
             <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
                 <div className="flex min-w-0 items-center gap-2 lg:shrink-0">
                     <Link
                         href={home()}
                         prefetch
-                        className="inline-flex min-h-11 shrink-0 items-center rounded-[8px] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
                         <AppLogo
-                            title="EduCart"
+                            title="SmeCart"
                             subtitle={null}
                             variant="light"
                         />
@@ -90,7 +90,7 @@ export function AppHeader() {
                         asChild
                         variant="ghost"
                         size="icon"
-                        className="rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] md:hidden"
+                        className="rounded-full text-subtle hover:bg-canvas hover:text-ink md:hidden"
                     >
                         <Link
                             href={searchInput({
@@ -110,7 +110,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                className="rounded-full text-subtle hover:bg-canvas hover:text-ink"
                             >
                                 <Link
                                     href={wishlistIndex()}
@@ -127,7 +127,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative hidden rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f] lg:inline-flex"
+                                className="relative hidden rounded-full text-subtle hover:bg-canvas hover:text-ink lg:inline-flex"
                             >
                                 <Link href={cartIndex()} aria-label="Keranjang">
                                     <ShoppingCart
@@ -135,7 +135,7 @@ export function AppHeader() {
                                         aria-hidden="true"
                                     />
                                     {Boolean(buyerHeader?.cartItemsCount) && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0071e3] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
                                             {buyerHeader?.cartItemsCount}
                                         </span>
                                     )}
@@ -146,7 +146,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="relative rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                className="relative rounded-full text-subtle hover:bg-canvas hover:text-ink"
                             >
                                 <Link
                                     href={chatsIndex()}
@@ -157,7 +157,7 @@ export function AppHeader() {
                                         aria-hidden="true"
                                     />
                                     {chatUnreadCount > 0 && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-[#0071e3] px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
+                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
                                             {chatUnreadCount}
                                         </span>
                                     )}
@@ -185,7 +185,7 @@ export function AppHeader() {
                             <Button
                                 asChild
                                 variant="ghost"
-                                className="text-[#1d1d1f] hover:bg-[#f5f5f7] hover:text-[#0071e3]"
+                                className="text-ink hover:bg-canvas hover:text-brand"
                             >
                                 <Link href={login()}>Masuk</Link>
                             </Button>
@@ -201,22 +201,22 @@ export function AppHeader() {
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="h-11 gap-2 rounded-[8px] px-1.5 text-[#1d1d1f] hover:bg-[#f5f5f7] md:px-2"
+                                    className="h-11 gap-2 rounded-[8px] px-1.5 text-ink hover:bg-canvas md:px-2"
                                 >
-                                    <Avatar className="size-8 overflow-hidden rounded-full border border-[#d2d2d7]">
+                                    <Avatar className="size-8 overflow-hidden rounded-full border border-line">
                                         <AvatarImage
                                             src={auth.user.avatar}
                                             alt={auth.user.name}
                                         />
-                                        <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-xs font-semibold text-[#0071e3]">
+                                        <AvatarFallback className="rounded-full bg-brand/10 text-xs font-semibold text-brand">
                                             {getInitials(auth.user.name)}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <span className="hidden max-w-36 truncate text-sm font-medium text-[#1d1d1f] md:block">
+                                    <span className="hidden max-w-36 truncate text-sm font-medium text-ink md:block">
                                         {auth.user.name}
                                     </span>
                                     <ChevronDown
-                                        className="hidden size-4 text-[#6e6e73] md:block"
+                                        className="hidden size-4 text-subtle md:block"
                                         aria-hidden="true"
                                     />
                                 </Button>
@@ -260,13 +260,13 @@ function BuyerNavLink({
             prefetch
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-                'flex h-10 items-center gap-2 rounded-[8px] px-3.5 text-sm font-medium text-[#6e6e73] transition-colors hover:bg-[#f5f5f7] hover:text-[#1d1d1f] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
-                isActive && 'bg-[#f5f5f7] font-semibold text-[#1d1d1f]',
+                'flex h-10 items-center gap-2 rounded-[8px] px-3.5 text-sm font-medium text-subtle transition-colors hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                isActive && 'bg-canvas font-semibold text-ink',
             )}
         >
             {Icon && (
                 <Icon
-                    className={cn('size-4', isActive && 'text-[#0071e3]')}
+                    className={cn('size-4', isActive && 'text-brand')}
                     aria-hidden="true"
                 />
             )}

@@ -103,8 +103,8 @@ export function HeaderNotificationItem({
     return (
         <div
             className={cn(
-                'group relative flex min-h-[72px] items-start gap-3 border-b border-[#d2d2d7]/40 px-4 py-3.5 transition duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-[#f5f5f7]',
-                !notification.is_read && 'bg-[#0071e3]/5',
+                'group relative flex min-h-[72px] items-start gap-3 border-b border-line/40 px-4 py-3.5 transition duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-canvas',
+                !notification.is_read && 'bg-brand/5',
             )}
         >
             {/* Left accent bar (unread only) */}
@@ -121,8 +121,8 @@ export function HeaderNotificationItem({
                 className={cn(
                     'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full',
                     !notification.is_read
-                        ? 'bg-[#0071e3]/10 text-[#0071e3]'
-                        : 'bg-[#f5f5f7] text-[#6e6e73]',
+                        ? 'bg-brand/10 text-brand'
+                        : 'bg-canvas text-subtle',
                 )}
                 style={
                     !notification.is_read
@@ -152,7 +152,7 @@ export function HeaderNotificationItem({
             <button
                 type="button"
                 onClick={dismiss}
-                className="absolute top-1.5 right-1.5 z-10 flex size-10 items-center justify-center rounded-full text-[#6e6e73] opacity-100 transition duration-200 hover:bg-white hover:text-[#c92a22] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                className="absolute top-1.5 right-1.5 z-10 flex size-10 items-center justify-center rounded-full text-subtle opacity-100 transition duration-200 hover:bg-white hover:text-[#B91C1C] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:size-9 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                 aria-label={`Hapus notifikasi ${notification.title}`}
                 title="Hapus"
             >
@@ -162,26 +162,26 @@ export function HeaderNotificationItem({
             <Link
                 href={safeHref}
                 onClick={handleClick}
-                className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[8px] pr-10 outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
+                className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[8px] pr-10 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
                 <span className="line-clamp-2 w-full text-sm leading-5">
                     <span
                         className={cn(
                             notification.is_read
-                                ? 'font-normal text-[#1d1d1f]'
-                                : 'font-semibold text-[#1d1d1f]',
+                                ? 'font-normal text-ink'
+                                : 'font-semibold text-ink',
                         )}
                     >
                         {notification.title}
                     </span>
                     {!notification.is_read && (
-                        <span className="ml-1.5 inline-flex items-center rounded-full bg-[#0071e3] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white">
+                        <span className="ml-1.5 inline-flex items-center rounded-full bg-brand px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white">
                             Baru
                         </span>
                     )}
                 </span>
                 {notification.description && (
-                    <span className="line-clamp-2 w-full text-sm leading-5 text-[#6e6e73]">
+                    <span className="line-clamp-2 w-full text-sm leading-5 text-subtle">
                         {notification.description}
                     </span>
                 )}
@@ -190,18 +190,18 @@ export function HeaderNotificationItem({
                         className={cn(
                             'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] leading-none font-medium',
                             !notification.is_read
-                                ? 'bg-[#0071e3]/10 text-[#0071e3]'
-                                : 'bg-[#f5f5f7] text-[#6e6e73]',
+                                ? 'bg-brand/10 text-brand'
+                                : 'bg-canvas text-subtle',
                         )}
                     >
                         {label}
                     </span>
                     {!notification.is_read && (
-                        <span className="text-[11px] font-semibold text-[#0071e3]">
+                        <span className="text-[11px] font-semibold text-brand">
                             · belum dibaca
                         </span>
                     )}
-                    <span className="ml-auto shrink-0 text-xs text-[#6e6e73]">
+                    <span className="ml-auto shrink-0 text-xs text-subtle">
                         {formatNotificationTimestamp(
                             notification.created_at ?? '',
                             { compact: true },

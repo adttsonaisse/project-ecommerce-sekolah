@@ -321,7 +321,7 @@ export default function SellerOrdersIndex({
                 <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                             aria-hidden="true"
                         />
                         <Input
@@ -399,15 +399,15 @@ export default function SellerOrdersIndex({
                                     <button
                                         type="button"
                                         onClick={() => handleSort('amount')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
                                     >
                                         Subtotal
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'amount'
-                                                    ? 'text-[#0071e3]'
-                                                    : 'text-[#6e6e73]',
+                                                    ? 'text-brand'
+                                                    : 'text-subtle',
                                             )}
                                         />
                                     </button>
@@ -419,15 +419,15 @@ export default function SellerOrdersIndex({
                                     <button
                                         type="button"
                                         onClick={() => handleSort('status')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
                                     >
                                         Status
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'status'
-                                                    ? 'text-[#0071e3]'
-                                                    : 'text-[#6e6e73]',
+                                                    ? 'text-brand'
+                                                    : 'text-subtle',
                                             )}
                                         />
                                     </button>
@@ -436,15 +436,15 @@ export default function SellerOrdersIndex({
                                     <button
                                         type="button"
                                         onClick={() => handleSort('time')}
-                                        className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
+                                        className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
                                     >
                                         Waktu
                                         <ArrowUpDown
                                             className={cn(
                                                 'size-3.5 shrink-0',
                                                 sortKey === 'time'
-                                                    ? 'text-[#0071e3]'
-                                                    : 'text-[#6e6e73]',
+                                                    ? 'text-brand'
+                                                    : 'text-subtle',
                                             )}
                                         />
                                     </button>
@@ -482,7 +482,7 @@ export default function SellerOrdersIndex({
                             ) : (
                                 sortedData.map((item) => (
                                     <TableRow key={item.id}>
-                                        <TableCell className="px-5 font-semibold text-[#1d1d1f]">
+                                        <TableCell className="px-5 font-semibold text-ink">
                                             <div className="space-y-1">
                                                 <p className="font-mono text-sm">
                                                     {item.code ??
@@ -496,15 +496,15 @@ export default function SellerOrdersIndex({
                                                 )}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-5 text-[#1d1d1f]">
+                                        <TableCell className="px-5 text-ink">
                                             {item.buyer.name}
                                         </TableCell>
                                         <TableCell className="min-w-48 px-5">
-                                            <p className="font-medium text-[#1d1d1f]">
+                                            <p className="font-medium text-ink">
                                                 {item.product_name}
                                             </p>
                                             {item.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
+                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                     PO{' '}
                                                     {
                                                         item.pre_order_estimate_days
@@ -515,10 +515,10 @@ export default function SellerOrdersIndex({
                                                 </p>
                                             )}
                                         </TableCell>
-                                        <TableCell className="px-5 text-[#1d1d1f] tabular-nums">
+                                        <TableCell className="px-5 text-ink tabular-nums">
                                             {item.quantity}
                                         </TableCell>
-                                        <TableCell className="px-5 font-semibold text-[#1d1d1f] tabular-nums">
+                                        <TableCell className="px-5 font-semibold text-ink tabular-nums">
                                             {formatRupiah(item.subtotal)}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -532,7 +532,7 @@ export default function SellerOrdersIndex({
                                                             .label
                                                     }
                                                 />
-                                                <p className="text-xs text-[#6e6e73]">
+                                                <p className="text-xs text-subtle">
                                                     {item.payment.method.label}
                                                 </p>
                                             </div>
@@ -543,7 +543,7 @@ export default function SellerOrdersIndex({
                                                 label={item.status.label}
                                             />
                                         </TableCell>
-                                        <TableCell className="min-w-36 px-5 text-xs text-[#6e6e73]">
+                                        <TableCell className="min-w-36 px-5 text-xs text-subtle">
                                             <time dateTime={item.created_at}>
                                                 {formatDate(item.created_at)}
                                             </time>
@@ -584,7 +584,7 @@ export default function SellerOrdersIndex({
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
-                                                            className="min-h-11 border-[#34c759]/30 text-[#1b7432] hover:bg-[#34c759]/10 sm:min-h-9"
+                                                            className="min-h-11 border-[#16A34A]/30 text-[#15803D] hover:bg-[#16A34A]/10 sm:min-h-9"
                                                             disabled={
                                                                 paymentProcessingId ===
                                                                 item.id
@@ -648,7 +648,7 @@ export default function SellerOrdersIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
@@ -676,13 +676,13 @@ export default function SellerOrdersIndex({
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate font-mono text-xs font-semibold text-[#6e6e73]">
+                                        <p className="truncate font-mono text-xs font-semibold text-subtle">
                                             {item.code ?? `#${item.order_id}`}
                                         </p>
-                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                        <p className="truncate text-sm font-semibold text-ink">
                                             {item.product_name}
                                         </p>
-                                        <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+                                        <p className="mt-0.5 truncate text-xs text-subtle">
                                             {item.buyer.name}
                                         </p>
                                     </div>
@@ -693,10 +693,10 @@ export default function SellerOrdersIndex({
                                 </div>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                    <span className="text-xs text-[#6e6e73]">
+                                    <span className="text-xs text-subtle">
                                         Qty {item.quantity}
                                     </span>
-                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                    <span className="font-semibold text-ink tabular-nums">
                                         {formatRupiah(item.subtotal)}
                                     </span>
                                 </div>
@@ -706,7 +706,7 @@ export default function SellerOrdersIndex({
                                         status={item.payment.status.code}
                                         label={item.payment.status.label}
                                     />
-                                    <span className="text-xs text-[#6e6e73]">
+                                    <span className="text-xs text-subtle">
                                         {item.payment.method.label} /{' '}
                                         {formatDate(item.created_at)}
                                     </span>
@@ -741,7 +741,7 @@ export default function SellerOrdersIndex({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    className="min-h-11 flex-1 border-[#34c759]/30 text-[#1b7432] hover:bg-[#34c759]/10"
+                                                    className="min-h-11 flex-1 border-[#16A34A]/30 text-[#15803D] hover:bg-[#16A34A]/10"
                                                     disabled={
                                                         paymentProcessingId ===
                                                         item.id

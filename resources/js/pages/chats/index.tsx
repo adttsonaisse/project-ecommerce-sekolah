@@ -181,26 +181,26 @@ function ChatsWorkspace({
             />
 
             <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-                <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] overflow-hidden rounded-[12px] border-0 bg-[#f5f5f7] shadow-[3px_5px_30px_rgba(0,0,0,0.08)] lg:grid-cols-[21rem_1fr]">
+                <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] overflow-hidden rounded-[12px] border-0 bg-canvas shadow-[3px_5px_30px_rgba(0,0,0,0.08)] lg:grid-cols-[21rem_1fr]">
                     {/* Conversation Sidebar */}
                     <aside
                         className={cn(
-                            'flex flex-col border-r border-[#d2d2d7]/60 bg-[#f5f5f7]',
+                            'flex flex-col border-r border-line/60 bg-canvas',
                             activeConversation ? 'hidden lg:flex' : 'flex',
                         )}
                     >
-                        <div className="border-b border-[#d2d2d7]/60 p-4">
+                        <div className="border-b border-line/60 p-4">
                             <div className="flex items-center justify-between gap-2">
-                                <h1 className="font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                <h1 className="font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
                                     Chat Pesanan
                                 </h1>
-                                <span className="rounded-full bg-[#0071e3]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0071e3] tabular-nums">
+                                <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
                                     {conversations.length}
                                 </span>
                             </div>
                             <div className="relative mt-3">
                                 <Search
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                                     aria-hidden="true"
                                 />
                                 <Input
@@ -210,26 +210,26 @@ function ChatsWorkspace({
                                     }
                                     placeholder="Cari nama atau nomor TRX..."
                                     aria-label="Cari percakapan"
-                                    className="border-[#d2d2d7] bg-white pl-9 text-sm"
+                                    className="border-line bg-white pl-9 text-sm"
                                 />
                             </div>
                         </div>
 
-                        <div className="flex-1 divide-y divide-[#d2d2d7]/40 overflow-y-auto">
+                        <div className="flex-1 divide-y divide-line/40 overflow-y-auto">
                             {filteredConversations.length === 0 ? (
                                 <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
-                                    <div className="grid size-12 place-items-center rounded-[12px] bg-white text-[#0071e3]">
+                                    <div className="grid size-12 place-items-center rounded-[12px] bg-white text-brand">
                                         <MessageCircle
                                             className="size-6"
                                             aria-hidden="true"
                                         />
                                     </div>
-                                    <p className="mt-3 text-sm font-semibold text-[#1d1d1f]">
+                                    <p className="mt-3 text-sm font-semibold text-ink">
                                         {searchQuery.trim()
                                             ? 'Percakapan tidak ditemukan'
                                             : 'Belum ada percakapan'}
                                     </p>
-                                    <p className="mt-1 text-xs text-[#6e6e73]">
+                                    <p className="mt-1 text-xs text-subtle">
                                         {searchQuery.trim()
                                             ? 'Coba kata kunci atau nomor pesanan lain.'
                                             : 'Buka detail pesanan lalu klik tombol Chat untuk menghubungi penjual atau pembeli.'}
@@ -264,10 +264,10 @@ function ChatsWorkspace({
                                             className={cn(
                                                 'flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white/70',
                                                 isActive &&
-                                                    'border-l-4 border-l-[#0071e3] bg-white',
+                                                    'border-l-4 border-l-brand bg-white',
                                             )}
                                         >
-                                            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-[#0071e3]/10 text-xs font-semibold text-[#0071e3]">
+                                            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
                                                 {getInitials(
                                                     conv.counterpart.name,
                                                 )}
@@ -275,10 +275,10 @@ function ChatsWorkspace({
 
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                                    <p className="truncate text-sm font-semibold text-ink">
                                                         {conv.counterpart.name}
                                                     </p>
-                                                    <span className="shrink-0 text-[11px] text-[#6e6e73]">
+                                                    <span className="shrink-0 text-[11px] text-subtle">
                                                         {formatRelativeTime(
                                                             conv.last_message_at ??
                                                                 conv.created_at,
@@ -287,23 +287,23 @@ function ChatsWorkspace({
                                                 </div>
 
                                                 <div className="mt-0.5 flex items-center gap-1.5">
-                                                    <span className="rounded-full bg-[#e8e8ed] px-2 py-0.5 text-[10px] font-semibold tracking-[0.03em] text-[#1d1d1f]">
+                                                    <span className="rounded-full bg-line px-2 py-0.5 text-[10px] font-semibold tracking-[0.03em] text-ink">
                                                         {conv.order_code}
                                                     </span>
-                                                    <span className="text-[11px] text-[#6e6e73]">
+                                                    <span className="text-[11px] text-subtle">
                                                         {conv.counterpart.role}
                                                     </span>
                                                 </div>
 
                                                 <div className="mt-1 flex items-center justify-between gap-2">
-                                                    <p className="truncate text-xs text-[#6e6e73]">
+                                                    <p className="truncate text-xs text-subtle">
                                                         {conv.last_message
                                                             ? `${conv.last_message.sender_id === currentUserId ? 'Anda: ' : ''}${conv.last_message.body}`
                                                             : conv.items_summary ||
                                                               'Belum ada pesan'}
                                                     </p>
                                                     {conv.unread_count > 0 && (
-                                                        <span className="min-w-5 shrink-0 rounded-full bg-[#0071e3] px-1.5 py-0.5 text-center text-[11px] leading-none font-semibold text-white tabular-nums">
+                                                        <span className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-center text-[11px] leading-none font-semibold text-white tabular-nums">
                                                             {conv.unread_count}
                                                         </span>
                                                     )}
@@ -325,12 +325,12 @@ function ChatsWorkspace({
                     >
                         {activeConversation ? (
                             <>
-                                <div className="flex items-center justify-between gap-2 border-b border-[#d2d2d7]/60 bg-white/85 px-3 py-2 backdrop-blur-[20px] lg:hidden">
+                                <div className="flex items-center justify-between gap-2 border-b border-line/60 bg-white/85 px-3 py-2 backdrop-blur-[20px] lg:hidden">
                                     <Button
                                         asChild
                                         variant="ghost"
                                         size="sm"
-                                        className="h-9 gap-1.5 px-2 text-xs text-[#0071e3]"
+                                        className="h-9 gap-1.5 px-2 text-xs text-brand"
                                     >
                                         <Link href={chatsIndex()}>
                                             <ArrowLeft
@@ -364,16 +364,16 @@ function ChatsWorkspace({
                             </>
                         ) : (
                             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                                <div className="grid size-14 place-items-center rounded-[12px] bg-[#f5f5f7] text-[#0071e3]">
+                                <div className="grid size-14 place-items-center rounded-[12px] bg-canvas text-brand">
                                     <MessageCircle
                                         className="size-7"
                                         aria-hidden="true"
                                     />
                                 </div>
-                                <h2 className="mt-4 font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                <h2 className="mt-4 font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
                                     Pilih Percakapan
                                 </h2>
-                                <p className="mt-1 max-w-sm text-sm text-[#6e6e73]">
+                                <p className="mt-1 max-w-sm text-sm text-subtle">
                                     Pilih salah satu chat pesanan di sebelah
                                     kiri untuk melihat riwayat pesan dan
                                     membalas secara real-time.

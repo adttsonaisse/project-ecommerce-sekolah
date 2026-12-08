@@ -227,8 +227,8 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                     className={cn(
                                         'inline-flex min-h-11 items-center gap-1.5 rounded-[980px] px-3.5 text-xs font-semibold transition-colors sm:min-h-9',
                                         active
-                                            ? 'bg-[#0071e3] text-white'
-                                            : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                            ? 'bg-brand text-white'
+                                            : 'bg-white text-ink hover:bg-line',
                                     )}
                                     aria-pressed={active}
                                 >
@@ -239,7 +239,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                             'rounded-full px-1.5 py-0 text-[11px] tabular-nums',
                                             active
                                                 ? 'bg-white/20 text-white'
-                                                : 'bg-[#f5f5f7] text-[#6e6e73]',
+                                                : 'bg-canvas text-subtle',
                                         )}
                                     >
                                         {counts[f.value] ?? 0}
@@ -250,7 +250,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                     </div>
 
                     <div className="relative w-full lg:max-w-xs">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
                         <Input
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
@@ -262,7 +262,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setQ('')}
-                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
                                 aria-label="Hapus pencarian"
                             >
                                 <X className="size-4" />
@@ -331,24 +331,24 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                 <TableBody>
                                     {filtered.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="px-5 font-mono font-semibold text-[#1d1d1f]">
+                                            <TableCell className="px-5 font-mono font-semibold text-ink">
                                                 {item.code}
                                             </TableCell>
                                             <TableCell className="min-w-52 px-5 whitespace-normal">
-                                                <p className="font-semibold text-[#1d1d1f]">
+                                                <p className="font-semibold text-ink">
                                                     {item.product_name}
                                                 </p>
-                                                <p className="text-xs text-[#6e6e73]">
+                                                <p className="text-xs text-subtle">
                                                     Seller {item.seller_name}
                                                 </p>
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm text-[#1d1d1f]">
+                                            <TableCell className="px-5 text-sm text-ink">
                                                 {item.buyer_name}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right text-sm text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right text-sm text-ink tabular-nums">
                                                 {item.quantity} item
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-ink tabular-nums">
                                                 {formatRupiah(item.subtotal)}
                                             </TableCell>
                                             <TableCell className="px-5">
@@ -369,7 +369,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                                                 .label
                                                         }
                                                     />
-                                                    <p className="text-xs text-[#6e6e73]">
+                                                    <p className="text-xs text-subtle">
                                                         {
                                                             item.payment.method
                                                                 .label
@@ -398,7 +398,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                                                         item,
                                                                     )
                                                                 }
-                                                                className="border-[#34c759]/30 bg-white text-[#1b7432] hover:bg-[#34c759]/10"
+                                                                className="border-[#16A34A]/30 bg-white text-[#15803D] hover:bg-[#16A34A]/10"
                                                             >
                                                                 {paymentProcessingId ===
                                                                 item.id ? (
@@ -469,18 +469,18 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {filtered.map((item) => (
                                 <div key={item.id} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-mono text-xs font-semibold text-[#6e6e73]">
+                                            <p className="truncate font-mono text-xs font-semibold text-subtle">
                                                 {item.code}
                                             </p>
-                                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="truncate text-sm font-semibold text-ink">
                                                 {item.product_name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 Seller {item.seller_name} /{' '}
                                                 {item.buyer_name}
                                             </p>
@@ -490,11 +490,11 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                             label={item.status.label}
                                         />
                                     </div>
-                                    <div className="flex items-center justify-between rounded-[8px] bg-[#f5f5f7] px-3 py-2 text-sm">
-                                        <span className="text-[#6e6e73] tabular-nums">
+                                    <div className="flex items-center justify-between rounded-[8px] bg-canvas px-3 py-2 text-sm">
+                                        <span className="text-subtle tabular-nums">
                                             {item.quantity} item
                                         </span>
-                                        <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                        <span className="font-semibold text-ink tabular-nums">
                                             {formatRupiah(item.subtotal)}
                                         </span>
                                     </div>
@@ -503,7 +503,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                             status={item.payment.status.code}
                                             label={item.payment.status.label}
                                         />
-                                        <span className="text-xs text-[#6e6e73]">
+                                        <span className="text-xs text-subtle">
                                             {item.payment.method.label}
                                         </span>
                                     </div>
@@ -522,7 +522,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                                     onClick={() =>
                                                         approvePayment(item)
                                                     }
-                                                    className="min-h-11 border-[#34c759]/30 text-[#1b7432] hover:bg-[#34c759]/10"
+                                                    className="min-h-11 border-[#16A34A]/30 text-[#15803D] hover:bg-[#16A34A]/10"
                                                 >
                                                     <CheckCircle2 className="size-4" />
                                                     {paymentProcessingId ===
@@ -557,7 +557,7 @@ export default function PicketOrders({ daily_report, order_items }: Props) {
                                                       ].action}
                                             </Button>
                                         ) : (
-                                            <div className="col-span-2 grid min-h-11 place-items-center rounded-[8px] bg-[#f5f5f7] px-3 text-xs font-semibold text-[#1d1d1f]">
+                                            <div className="col-span-2 grid min-h-11 place-items-center rounded-[8px] bg-canvas px-3 text-xs font-semibold text-ink">
                                                 {item.status.code ===
                                                 'completed'
                                                     ? 'Selesai'

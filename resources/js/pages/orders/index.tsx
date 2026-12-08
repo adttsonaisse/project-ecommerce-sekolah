@@ -155,12 +155,12 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
             <Head title="Pesanan Saya" />
 
             <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                <header className="flex flex-col justify-between gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end">
+                <header className="flex flex-col justify-between gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end">
                     <div className="space-y-1">
-                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
                             Pesanan Saya
                         </h1>
-                        <p className="text-sm text-[#6e6e73]">
+                        <p className="text-sm text-subtle">
                             Pantau status pembayaran, pengemasan, dan
                             pengambilan pesananmu.
                         </p>
@@ -168,7 +168,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                     <Button
                         asChild
                         variant="outline"
-                        className="w-fit rounded-[980px] border-[#d2d2d7]"
+                        className="w-fit rounded-[980px] border-line"
                     >
                         <Link href={home()}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -180,14 +180,14 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                 {active_sanction && (
                     <div
                         role="alert"
-                        className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#ff9500] bg-[#ff9500]/10 p-4"
+                        className="flex items-start gap-3 rounded-[8px] border-0 border-l-4 border-l-[#D97706] bg-[#D97706]/10 p-4"
                     >
                         <AlertTriangle
-                            className="mt-0.5 size-5 shrink-0 text-[#9a5500]"
+                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
                             aria-hidden="true"
                         />
-                        <div className="space-y-1 text-sm text-[#1d1d1f]">
-                            <p className="font-semibold text-[#9a5500]">
+                        <div className="space-y-1 text-sm text-ink">
+                            <p className="font-semibold text-[#92400E]">
                                 Sanksi aktif: {active_sanction.type.label}
                                 {active_sanction.ends_at &&
                                     ` (berlaku sampai ${formatDate(active_sanction.ends_at)})`}
@@ -196,7 +196,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                 <p>{active_sanction.reason}</p>
                             )}
                             {active_sanction.type.code !== 'warning' && (
-                                <p className="text-[#6e6e73]">
+                                <p className="text-subtle">
                                     Checkout dan pengiriman ulasan dibatasi
                                     selama masa sanksi berlangsung.
                                 </p>
@@ -222,10 +222,10 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                 aria-selected={active}
                                 onClick={() => setStatusFilter(tab.key)}
                                 className={cn(
-                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
+                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                     active
-                                        ? 'bg-[#0071e3] text-white'
-                                        : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                        ? 'bg-brand text-white'
+                                        : 'bg-canvas text-ink hover:bg-line',
                                 )}
                             >
                                 {tab.label}
@@ -245,7 +245,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                         }
                         description={
                             orders.data.length === 0
-                                ? 'Semua pesanan yang kamu buat di EduCart akan tercatat rapi di sini.'
+                                ? 'Semua pesanan yang kamu buat di SmeCart akan tercatat rapi di sini.'
                                 : 'Coba pilih status lain untuk melihat daftar pesananmu.'
                         }
                         action={
@@ -263,15 +263,15 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                             <Link
                                 key={order.id}
                                 href={orderShow(order.id)}
-                                className="group flex flex-col justify-between gap-4 rounded-[12px] border-0 bg-[#f5f5f7] p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                                className="group flex flex-col justify-between gap-4 rounded-[12px] border-0 bg-canvas p-5 transition-[box-shadow] duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                             >
                                 <div className="space-y-3">
-                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#d2d2d7]/50 pb-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/50 pb-3">
                                         <div>
-                                            <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                            <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink">
                                                 {order.code}
                                             </p>
-                                            <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                            <p className="mt-0.5 text-xs text-subtle">
                                                 {formatDate(order.created_at)}
                                             </p>
                                         </div>
@@ -291,16 +291,16 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                         </div>
                                     </div>
 
-                                    <ul className="space-y-1.5 text-sm text-[#1d1d1f]/80">
+                                    <ul className="space-y-1.5 text-sm text-ink/80">
                                         {order.items.map((item) => (
                                             <li
                                                 key={item.id}
                                                 className="flex items-baseline justify-between gap-3"
                                             >
-                                                <span className="line-clamp-1 font-medium text-[#1d1d1f]">
+                                                <span className="line-clamp-1 font-medium text-ink">
                                                     {item.product_name}
                                                 </span>
-                                                <span className="shrink-0 text-xs text-[#6e6e73] tabular-nums">
+                                                <span className="shrink-0 text-xs text-subtle tabular-nums">
                                                     x{item.quantity}
                                                     {item.is_pre_order &&
                                                         ` · PO ${item.pre_order_estimate_days}h`}
@@ -309,7 +309,7 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                         ))}
                                         {order.items_count >
                                             order.items.length && (
-                                            <li className="text-xs font-medium text-[#6e6e73]">
+                                            <li className="text-xs font-medium text-subtle">
                                                 +
                                                 {order.items_count -
                                                     order.items.length}{' '}
@@ -319,17 +319,17 @@ export default function BuyerOrdersIndex({ orders, active_sanction }: Props) {
                                     </ul>
                                 </div>
 
-                                <div className="flex items-center justify-between border-t border-[#d2d2d7]/50 pt-3">
+                                <div className="flex items-center justify-between border-t border-line/50 pt-3">
                                     <div>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Total Pembayaran (
                                             {order.payment.method.label})
                                         </p>
-                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-[#1d1d1f] tabular-nums">
+                                        <p className="font-heading text-base font-semibold tracking-[-0.021em] text-ink tabular-nums">
                                             {formatRupiah(order.total_price)}
                                         </p>
                                     </div>
-                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#0071e3] group-hover:underline">
+                                    <span className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand group-hover:underline">
                                         Lihat Detail
                                         <ChevronRight
                                             className="size-4"

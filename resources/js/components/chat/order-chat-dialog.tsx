@@ -129,18 +129,18 @@ function OrderChatDialogBody({
 
     return (
         <>
-            <DialogHeader className="border-b border-[#d2d2d7]/60 bg-white px-5 py-3.5 text-left">
+            <DialogHeader className="border-b border-line/60 bg-white px-5 py-3.5 text-left">
                 <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
                     <div>
-                        <DialogTitle className="flex items-center gap-2 text-base text-[#1d1d1f]">
+                        <DialogTitle className="flex items-center gap-2 text-base text-ink">
                             <MessageCircle
-                                className="size-4 text-[#0071e3]"
+                                className="size-4 text-brand"
                                 aria-hidden="true"
                             />
                             Chat {target.counterpartRole}:{' '}
                             {target.counterpartName}
                         </DialogTitle>
-                        <DialogDescription className="mt-0.5 text-xs text-[#6e6e73]">
+                        <DialogDescription className="mt-0.5 text-xs text-subtle">
                             Pesanan {target.orderCode}
                         </DialogDescription>
                     </div>
@@ -149,7 +149,7 @@ function OrderChatDialogBody({
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="h-8 rounded-[980px] text-xs text-[#0071e3] hover:bg-[#f5f5f7] hover:text-[#0071e3]"
+                            className="h-8 rounded-[980px] text-xs text-brand hover:bg-canvas hover:text-brand"
                         >
                             <Link href={chatShow(conversation.id)}>
                                 <ExternalLink
@@ -164,15 +164,15 @@ function OrderChatDialogBody({
             </DialogHeader>
 
             {loading ? (
-                <div className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-[#f5f5f7]">
-                    <Spinner className="size-6 text-[#0071e3]" />
-                    <p className="text-sm text-[#6e6e73]">
+                <div className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-canvas">
+                    <Spinner className="size-6 text-brand" />
+                    <p className="text-sm text-subtle">
                         Membuka ruang chat pesanan...
                     </p>
                 </div>
             ) : error || !conversation ? (
-                <div className="flex h-60 flex-col items-center justify-center gap-2 bg-[#f5f5f7] px-6 text-center">
-                    <p className="text-sm font-medium text-[#c92a22]">
+                <div className="flex h-60 flex-col items-center justify-center gap-2 bg-canvas px-6 text-center">
+                    <p className="text-sm font-medium text-[#B91C1C]">
                         {error ?? 'Ruang chat tidak ditemukan.'}
                     </p>
                 </div>

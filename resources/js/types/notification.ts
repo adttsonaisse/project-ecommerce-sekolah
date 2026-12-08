@@ -26,8 +26,8 @@ export interface NotificationTypeConfig {
 }
 
 /**
- * EduCart Design System semantic mapping:
- * - primary #0080FF → order/payment/promotion (aksi utama, Info)
+ * SmeCart Design System semantic mapping:
+ * - primary #4F46E5 → order/payment/promotion (aksi utama, Info)
  * - warning #EA580C bg #FFF7ED → stock (stok hampir habis)
  * - success #16A34A bg #ECFDF3 → product (moderasi berhasil)
  * - neutral slate → system
@@ -46,53 +46,53 @@ export const NOTIFICATION_TYPE_STYLE: Record<
     NotificationTypeStyle
 > = {
     order: {
-        accent: '#0071e3',
-        bg: '#f5f5f7',
-        border: '#d2d2d7',
+        accent: '#4F46E5',
+        bg: '#EEF0F3',
+        border: '#E2E8F0',
         iconBg: 'rgba(0, 113, 227, 0.1)',
-        iconColor: '#0071e3',
+        iconColor: '#4F46E5',
     },
     payment: {
-        accent: '#0071e3',
-        bg: '#f5f5f7',
-        border: '#d2d2d7',
+        accent: '#4F46E5',
+        bg: '#EEF0F3',
+        border: '#E2E8F0',
         iconBg: 'rgba(0, 113, 227, 0.1)',
-        iconColor: '#0071e3',
+        iconColor: '#4F46E5',
     },
     promotion: {
-        accent: '#0071e3',
-        bg: '#f5f5f7',
-        border: '#d2d2d7',
+        accent: '#4F46E5',
+        bg: '#EEF0F3',
+        border: '#E2E8F0',
         iconBg: 'rgba(0, 113, 227, 0.1)',
-        iconColor: '#0071e3',
+        iconColor: '#4F46E5',
     },
     stock: {
-        accent: '#ff9500',
-        bg: '#fff9f0',
-        border: '#ff9500',
+        accent: '#D97706',
+        bg: '#FEF3C7',
+        border: '#D97706',
         iconBg: 'rgba(255, 149, 0, 0.12)',
-        iconColor: '#9a5500',
+        iconColor: '#92400E',
     },
     product: {
-        accent: '#34c759',
-        bg: '#f2fcf5',
-        border: '#34c759',
+        accent: '#16A34A',
+        bg: '#F0FDF4',
+        border: '#16A34A',
         iconBg: 'rgba(52, 199, 89, 0.12)',
-        iconColor: '#1b7432',
+        iconColor: '#15803D',
     },
     review: {
-        accent: '#0071e3',
-        bg: '#f5f5f7',
-        border: '#d2d2d7',
+        accent: '#4F46E5',
+        bg: '#EEF0F3',
+        border: '#E2E8F0',
         iconBg: 'rgba(0, 113, 227, 0.1)',
-        iconColor: '#0071e3',
+        iconColor: '#4F46E5',
     },
     system: {
-        accent: '#6e6e73',
-        bg: '#f5f5f7',
-        border: '#d2d2d7',
-        iconBg: '#f5f5f7',
-        iconColor: '#6e6e73',
+        accent: '#64748B',
+        bg: '#EEF0F3',
+        border: '#E2E8F0',
+        iconBg: '#EEF0F3',
+        iconColor: '#64748B',
     },
 };
 

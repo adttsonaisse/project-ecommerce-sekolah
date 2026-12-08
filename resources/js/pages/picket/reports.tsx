@@ -140,11 +140,11 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                     </AlertDialogTitle>
                                     <AlertDialogDescription className="leading-6">
                                         Laporan untuk{' '}
-                                        <span className="font-semibold text-[#1d1d1f]">
+                                        <span className="font-semibold text-ink">
                                             {daily_report.date}
                                         </span>{' '}
                                         akan dikunci. Total{' '}
-                                        <span className="font-semibold text-[#1d1d1f]">
+                                        <span className="font-semibold text-ink">
                                             {daily_report.items.length}{' '}
                                             transaksi (
                                             {formatRupiah(
@@ -235,7 +235,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                 description={`${filtered.length} dari ${daily_report.items.length} transaksi${q ? ` untuk "${q}"` : ''}`}
                 headerAction={
                     <div className="relative w-full sm:w-72">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]" />
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
                         <Input
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
@@ -247,7 +247,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setQ('')}
-                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-subtle hover:bg-canvas hover:text-ink"
                                 aria-label="Hapus pencarian"
                             >
                                 <X className="size-4" />
@@ -303,10 +303,10 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                     {filtered.map((item) => (
                                         <TableRow key={item.code}>
                                             <TableCell className="min-w-44 px-5 whitespace-normal">
-                                                <p className="font-mono font-semibold text-[#1d1d1f]">
+                                                <p className="font-mono font-semibold text-ink">
                                                     {item.code}
                                                 </p>
-                                                <p className="text-xs text-[#6e6e73]">
+                                                <p className="text-xs text-subtle">
                                                     {formatDateTime(
                                                         item.sold_at,
                                                     )}
@@ -318,10 +318,10 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                                         (product) => (
                                                             <div
                                                                 key={`${item.code}-${product.product_name}-${product.source}`}
-                                                                className="rounded-[8px] bg-[#f5f5f7] p-2"
+                                                                className="rounded-[8px] bg-canvas p-2"
                                                             >
                                                                 <div className="flex flex-wrap items-center gap-2">
-                                                                    <p className="text-sm font-medium text-[#1d1d1f]">
+                                                                    <p className="text-sm font-medium text-ink">
                                                                         {
                                                                             product.product_name
                                                                         }
@@ -338,7 +338,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                                                         }
                                                                     />
                                                                 </div>
-                                                                <p className="mt-1 text-xs text-[#6e6e73] tabular-nums">
+                                                                <p className="mt-1 text-xs text-subtle tabular-nums">
                                                                     {
                                                                         product.quantity
                                                                     }{' '}
@@ -356,20 +356,20 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="px-5 text-right text-sm text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right text-sm text-ink tabular-nums">
                                                 {item.total_quantity} item
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-[#1d1d1f] tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-ink tabular-nums">
                                                 {formatRupiah(
                                                     item.total_amount,
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-[#0071e3] tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-brand tabular-nums">
                                                 {formatRupiah(
                                                     item.commission_amount,
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-[#1b7432] tabular-nums">
+                                            <TableCell className="px-5 text-right font-semibold text-[#15803D] tabular-nums">
                                                 {formatRupiah(
                                                     item.seller_amount,
                                                 )}
@@ -394,15 +394,15 @@ export default function PicketReports({ errors, daily_report }: Props) {
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {filtered.map((item) => (
                                 <div key={item.code} className="space-y-3 p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <p className="font-mono font-semibold text-[#1d1d1f]">
+                                            <p className="font-mono font-semibold text-ink">
                                                 {item.code}
                                             </p>
-                                            <p className="text-xs text-[#6e6e73]">
+                                            <p className="text-xs text-subtle">
                                                 {formatDateTime(item.sold_at)}
                                             </p>
                                         </div>
@@ -414,10 +414,10 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                         {item.products.map((p) => (
                                             <div
                                                 key={p.product_name + p.source}
-                                                className="rounded-[8px] bg-[#f5f5f7] p-3"
+                                                className="rounded-[8px] bg-canvas p-3"
                                             >
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <p className="truncate text-sm font-medium text-[#1d1d1f]">
+                                                    <p className="truncate text-sm font-medium text-ink">
                                                         {p.product_name}
                                                     </p>
                                                     <WorkspaceStatusBadge
@@ -430,7 +430,7 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                                         label={p.source}
                                                     />
                                                 </div>
-                                                <p className="mt-1 text-xs text-[#6e6e73] tabular-nums">
+                                                <p className="mt-1 text-xs text-subtle tabular-nums">
                                                     {p.quantity} x{' '}
                                                     {formatRupiah(p.unit_price)}{' '}
                                                     = {formatRupiah(p.subtotal)}
@@ -438,32 +438,32 @@ export default function PicketReports({ errors, daily_report }: Props) {
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-[#f5f5f7] p-3 text-center">
+                                    <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-center">
                                         <div>
-                                            <p className="text-xs text-[#6e6e73]">
+                                            <p className="text-xs text-subtle">
                                                 Omzet
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-[#1d1d1f] tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-ink tabular-nums">
                                                 {formatRupiah(
                                                     item.total_amount,
                                                 )}
                                             </p>
                                         </div>
                                         <div>
-                                            <p className="text-xs text-[#6e6e73]">
+                                            <p className="text-xs text-subtle">
                                                 Komisi UP
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-[#0071e3] tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-brand tabular-nums">
                                                 {formatRupiah(
                                                     item.commission_amount,
                                                 )}
                                             </p>
                                         </div>
                                         <div>
-                                            <p className="text-xs text-[#6e6e73]">
+                                            <p className="text-xs text-subtle">
                                                 Seller
                                             </p>
-                                            <p className="mt-0.5 text-xs font-semibold text-[#1b7432] tabular-nums">
+                                            <p className="mt-0.5 text-xs font-semibold text-[#15803D] tabular-nums">
                                                 {formatRupiah(
                                                     item.seller_amount,
                                                 )}

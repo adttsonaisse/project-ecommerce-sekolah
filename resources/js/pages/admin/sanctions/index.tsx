@@ -249,7 +249,7 @@ export default function AdminSanctions({
                 title="Daftar Sanksi"
                 description="Peringatan dibuat otomatis saat ambang tercapai. Ban dapat dicabut kapan saja oleh admin."
                 headerAction={
-                    <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                    <span className="text-xs font-medium text-subtle tabular-nums">
                         {sanctions.from ?? 0}-{sanctions.to ?? 0} dari{' '}
                         {sanctionsTotal}
                     </span>
@@ -295,10 +295,10 @@ export default function AdminSanctions({
                                     {sanctions.data.map((sanction) => (
                                         <TableRow key={sanction.id}>
                                             <TableCell className="px-5">
-                                                <div className="font-medium text-[#1d1d1f]">
+                                                <div className="font-medium text-ink">
                                                     {sanction.user.name}
                                                 </div>
-                                                <div className="text-xs text-[#6e6e73]">
+                                                <div className="text-xs text-subtle">
                                                     {sanction.user.email}
                                                 </div>
                                             </TableCell>
@@ -311,7 +311,7 @@ export default function AdminSanctions({
                                                 />
                                                 {sanction.reason && (
                                                     <p
-                                                        className="mt-1 truncate text-xs text-[#6e6e73]"
+                                                        className="mt-1 truncate text-xs text-subtle"
                                                         title={sanction.reason}
                                                     >
                                                         {sanction.reason}
@@ -345,17 +345,17 @@ export default function AdminSanctions({
                                                     />
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm whitespace-nowrap text-[#6e6e73]">
+                                            <TableCell className="px-5 text-sm whitespace-nowrap text-subtle">
                                                 {formatDate(sanction.starts_at)}
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm whitespace-nowrap text-[#6e6e73]">
+                                            <TableCell className="px-5 text-sm whitespace-nowrap text-subtle">
                                                 {sanction.ends_at
                                                     ? formatDate(
                                                           sanction.ends_at,
                                                       )
                                                     : 'Sebelum dicabut'}
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm text-[#6e6e73]">
+                                            <TableCell className="px-5 text-sm text-subtle">
                                                 {sanction.issued_by}
                                             </TableCell>
                                             <TableCell className="px-5 text-right">
@@ -385,7 +385,7 @@ export default function AdminSanctions({
                                                         )}
                                                     </Form>
                                                 ) : (
-                                                    <span className="text-xs text-[#6e6e73]">
+                                                    <span className="text-xs text-subtle">
                                                         -
                                                     </span>
                                                 )}
@@ -396,7 +396,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {sanctions.data.map((sanction) => (
                                 <div
                                     key={`m-${sanction.id}`}
@@ -404,10 +404,10 @@ export default function AdminSanctions({
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="truncate text-sm font-semibold text-ink">
                                                 {sanction.user.name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {sanction.user.email}
                                             </p>
                                         </div>
@@ -437,26 +437,26 @@ export default function AdminSanctions({
                                             )}
                                             label={sanction.type.label}
                                         />
-                                        <span className="text-xs text-[#6e6e73]">
+                                        <span className="text-xs text-subtle">
                                             Oleh {sanction.issued_by}
                                         </span>
                                     </div>
 
                                     {sanction.reason && (
-                                        <p className="text-xs leading-relaxed text-[#6e6e73]">
+                                        <p className="text-xs leading-relaxed text-subtle">
                                             {sanction.reason}
                                         </p>
                                     )}
 
-                                    <div className="grid grid-cols-2 gap-2 text-xs text-[#6e6e73]">
+                                    <div className="grid grid-cols-2 gap-2 text-xs text-subtle">
                                         <div>
-                                            <span className="block font-medium text-[#1d1d1f]">
+                                            <span className="block font-medium text-ink">
                                                 Mulai
                                             </span>
                                             {formatDate(sanction.starts_at)}
                                         </div>
                                         <div>
-                                            <span className="block font-medium text-[#1d1d1f]">
+                                            <span className="block font-medium text-ink">
                                                 Berakhir
                                             </span>
                                             {sanction.ends_at
@@ -522,12 +522,9 @@ export default function AdminSanctions({
                         {({ processing, errors }) => (
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="role"
-                                        className="text-[#1d1d1f]"
-                                    >
+                                    <Label htmlFor="role" className="text-ink">
                                         Peran{' '}
-                                        <span className="font-normal text-[#c92a22]">
+                                        <span className="font-normal text-[#B91C1C]">
                                             *
                                         </span>
                                     </Label>
@@ -563,10 +560,10 @@ export default function AdminSanctions({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="user-combobox"
-                                        className="text-[#1d1d1f]"
+                                        className="text-ink"
                                     >
                                         {role === 'seller' ? 'Seller' : 'Buyer'}{' '}
-                                        <span className="font-normal text-[#c92a22]">
+                                        <span className="font-normal text-[#B91C1C]">
                                             *
                                         </span>
                                     </Label>
@@ -631,17 +628,17 @@ export default function AdminSanctions({
                                             <ComboboxList>
                                                 {filteredUsers.length === 0 ? (
                                                     <div className="px-3 py-6 text-center">
-                                                        <div className="mx-auto flex size-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#6e6e73]">
+                                                        <div className="mx-auto flex size-8 items-center justify-center rounded-full bg-canvas text-subtle">
                                                             <SearchX className="size-4" />
                                                         </div>
-                                                        <p className="mt-2 text-sm font-medium text-[#1d1d1f]">
+                                                        <p className="mt-2 text-sm font-medium text-ink">
                                                             {role === 'seller'
                                                                 ? 'Seller'
                                                                 : 'Buyer'}{' '}
                                                             tidak ditemukan
                                                         </p>
                                                         {userQuery && (
-                                                            <p className="mt-1 text-xs text-[#6e6e73]">
+                                                            <p className="mt-1 text-xs text-subtle">
                                                                 Tidak ada hasil
                                                                 untuk "
                                                                 {userQuery}"
@@ -658,12 +655,12 @@ export default function AdminSanctions({
                                                                 )}
                                                             >
                                                                 <span className="flex min-w-0 flex-col text-left">
-                                                                    <span className="truncate text-sm font-medium text-[#1d1d1f]">
+                                                                    <span className="truncate text-sm font-medium text-ink">
                                                                         {
                                                                             user.name
                                                                         }
                                                                     </span>
-                                                                    <span className="truncate text-xs text-[#6e6e73]">
+                                                                    <span className="truncate text-xs text-subtle">
                                                                         {
                                                                             user.email
                                                                         }
@@ -674,7 +671,7 @@ export default function AdminSanctions({
                                                     )
                                                 )}
                                             </ComboboxList>
-                                            <ComboboxEmpty className="px-3 py-8 text-center text-sm text-[#6e6e73]">
+                                            <ComboboxEmpty className="px-3 py-8 text-center text-sm text-subtle">
                                                 {role === 'seller'
                                                     ? 'Seller'
                                                     : 'Buyer'}{' '}
@@ -691,13 +688,13 @@ export default function AdminSanctions({
                                         id="buyer-error"
                                         message={errors.user_id}
                                     />
-                                    <p className="text-xs leading-5 text-[#6e6e73]">
+                                    <p className="text-xs leading-5 text-subtle">
                                         {userPool.length} {role} tersedia. Ketik
                                         untuk menyaring, pilih untuk mengisi.
                                     </p>
                                     {selectedUser && (
-                                        <div className="flex items-center gap-2 rounded-[8px] border-l-4 border-l-[#0071e3] bg-white px-3 py-2 text-xs text-[#1d1d1f]">
-                                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0071e3]/10 font-semibold text-[#0071e3]">
+                                        <div className="flex items-center gap-2 rounded-[8px] border-l-4 border-l-brand bg-white px-3 py-2 text-xs text-ink">
+                                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/10 font-semibold text-brand">
                                                 {selectedUser.name
                                                     .charAt(0)
                                                     .toUpperCase()}
@@ -706,7 +703,7 @@ export default function AdminSanctions({
                                                 <span className="font-semibold">
                                                     {selectedUser.name}
                                                 </span>{' '}
-                                                <span className="text-[#6e6e73]">
+                                                <span className="text-subtle">
                                                     ({selectedUser.email})
                                                 </span>{' '}
                                                 terpilih
@@ -716,12 +713,9 @@ export default function AdminSanctions({
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="type"
-                                        className="text-[#1d1d1f]"
-                                    >
+                                    <Label htmlFor="type" className="text-ink">
                                         Jenis Sanksi{' '}
-                                        <span className="font-normal text-[#c92a22]">
+                                        <span className="font-normal text-[#B91C1C]">
                                             *
                                         </span>
                                     </Label>
@@ -775,10 +769,10 @@ export default function AdminSanctions({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="ends_at"
-                                        className="text-[#1d1d1f]"
+                                        className="text-ink"
                                     >
                                         Berakhir Pada{' '}
-                                        <span className="font-normal text-[#6e6e73]">
+                                        <span className="font-normal text-subtle">
                                             (opsional)
                                         </span>
                                     </Label>
@@ -789,7 +783,7 @@ export default function AdminSanctions({
                                         aria-invalid={Boolean(errors.ends_at)}
                                     />
                                     <InputError message={errors.ends_at} />
-                                    <p className="text-xs text-[#6e6e73]">
+                                    <p className="text-xs text-subtle">
                                         Kosongkan untuk sanksi sampai dicabut
                                         manual.
                                     </p>
@@ -798,10 +792,10 @@ export default function AdminSanctions({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="reason"
-                                        className="text-[#1d1d1f]"
+                                        className="text-ink"
                                     >
                                         Alasan{' '}
-                                        <span className="font-normal text-[#6e6e73]">
+                                        <span className="font-normal text-subtle">
                                             (opsional)
                                         </span>
                                     </Label>
@@ -865,7 +859,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="window_days"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Window (hari)
                                             </Label>
@@ -891,7 +885,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="warning_points"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Poin Warning
                                             </Label>
@@ -917,7 +911,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="receipt_force_complete_count"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Force-complete (x)
                                             </Label>
@@ -945,7 +939,7 @@ export default function AdminSanctions({
                                     </div>
 
                                     <div className="rounded-[8px] bg-white p-3">
-                                        <div className="text-xs font-medium text-[#1d1d1f]">
+                                        <div className="text-xs font-medium text-ink">
                                             Bobot poin pelanggaran buyer
                                         </div>
                                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -953,24 +947,24 @@ export default function AdminSanctions({
                                                 <Badge
                                                     key={t.code}
                                                     variant="outline"
-                                                    className="border-[#d2d2d7]/60 bg-[#f5f5f7] px-2 py-1 text-xs font-medium text-[#1d1d1f]"
+                                                    className="border-line/60 bg-canvas px-2 py-1 text-xs font-medium text-ink"
                                                 >
                                                     {t.label}
-                                                    <span className="ml-1.5 rounded bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                                    <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
                                                         +{t.points}
                                                     </span>
                                                 </Badge>
                                             ))}
                                         </div>
-                                        <p className="mt-2 text-xs leading-5 text-[#6e6e73]">
+                                        <p className="mt-2 text-xs leading-5 text-subtle">
                                             Periode window menghitung akumulasi
                                             poin dalam{' '}
-                                            <span className="font-medium text-[#1d1d1f]">
+                                            <span className="font-medium text-ink">
                                                 {settings.window_days} hari
                                             </span>{' '}
                                             terakhir. Warning dipicu saat
                                             mencapai{' '}
-                                            <span className="font-medium text-[#1d1d1f]">
+                                            <span className="font-medium text-ink">
                                                 {settings.warning_points} poin
                                             </span>
                                             .
@@ -1009,7 +1003,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="seller_window_days"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Window (hari)
                                             </Label>
@@ -1035,7 +1029,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="seller_warning_points"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Poin Warning
                                             </Label>
@@ -1061,7 +1055,7 @@ export default function AdminSanctions({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="seller_payment_confirm_sla_hours"
-                                                className="text-[#1d1d1f]"
+                                                className="text-ink"
                                             >
                                                 Konfirmasi Bayar (jam)
                                             </Label>
@@ -1089,7 +1083,7 @@ export default function AdminSanctions({
                                     </div>
 
                                     <div className="rounded-[8px] bg-white p-3">
-                                        <div className="text-xs font-medium text-[#1d1d1f]">
+                                        <div className="text-xs font-medium text-ink">
                                             Bobot poin pelanggaran seller
                                         </div>
                                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1097,25 +1091,25 @@ export default function AdminSanctions({
                                                 <Badge
                                                     key={t.code}
                                                     variant="outline"
-                                                    className="border-[#d2d2d7]/60 bg-[#f5f5f7] px-2 py-1 text-xs font-medium text-[#1d1d1f]"
+                                                    className="border-line/60 bg-canvas px-2 py-1 text-xs font-medium text-ink"
                                                 >
                                                     {t.label}
-                                                    <span className="ml-1.5 rounded bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                                    <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
                                                         +{t.points}
                                                     </span>
                                                 </Badge>
                                             ))}
                                         </div>
-                                        <p className="mt-2 text-xs leading-5 text-[#6e6e73]">
+                                        <p className="mt-2 text-xs leading-5 text-subtle">
                                             Periode window menghitung akumulasi
                                             poin dalam{' '}
-                                            <span className="font-medium text-[#1d1d1f]">
+                                            <span className="font-medium text-ink">
                                                 {seller_settings.window_days}{' '}
                                                 hari
                                             </span>{' '}
                                             terakhir. Warning dipicu saat
                                             mencapai{' '}
-                                            <span className="font-medium text-[#1d1d1f]">
+                                            <span className="font-medium text-ink">
                                                 {seller_settings.warning_points}{' '}
                                                 poin
                                             </span>
@@ -1142,13 +1136,13 @@ export default function AdminSanctions({
                         </Form>
                     </WorkspaceSection>
 
-                    <div className="flex gap-3 rounded-[8px] border-l-4 border-l-[#0071e3] bg-[#f5f5f7] p-4 text-sm">
-                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#0071e3]" />
+                    <div className="flex gap-3 rounded-[8px] border-l-4 border-l-brand bg-canvas p-4 text-sm">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
                         <div className="space-y-1">
-                            <h3 className="font-semibold text-[#1d1d1f]">
+                            <h3 className="font-semibold text-ink">
                                 Catatan Kebijakan
                             </h3>
-                            <p className="text-xs leading-5 text-[#6e6e73]">
+                            <p className="text-xs leading-5 text-subtle">
                                 Gunakan blokir sementara untuk pelanggaran
                                 ringan dan blokir permanen hanya untuk kasus
                                 berat. Selalu sertakan alasan yang jelas agar
@@ -1163,7 +1157,7 @@ export default function AdminSanctions({
                 title="Pelanggaran Buyer Terbaru"
                 description="Catatan pelanggaran yang terekam otomatis dari aktivitas buyer sebagai dasar perhitungan ambang."
                 headerAction={
-                    <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                    <span className="text-xs font-medium text-subtle tabular-nums">
                         {violations.from ?? 0}-{violations.to ?? 0} dari{' '}
                         {violationsTotal}
                     </span>
@@ -1203,20 +1197,20 @@ export default function AdminSanctions({
                                     {violations.data.map((violation) => (
                                         <TableRow key={violation.id}>
                                             <TableCell className="px-5">
-                                                <div className="font-medium text-[#1d1d1f]">
+                                                <div className="font-medium text-ink">
                                                     {violation.buyer.name}
                                                 </div>
-                                                <div className="text-xs text-[#6e6e73]">
+                                                <div className="text-xs text-subtle">
                                                     {violation.buyer.email}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="max-w-md px-5">
-                                                <div className="text-sm font-medium text-[#1d1d1f]">
+                                                <div className="text-sm font-medium text-ink">
                                                     {violation.type.label}
                                                 </div>
                                                 {violation.description && (
                                                     <div
-                                                        className="truncate text-xs leading-5 text-[#6e6e73]"
+                                                        className="truncate text-xs leading-5 text-subtle"
                                                         title={
                                                             violation.description
                                                         }
@@ -1226,11 +1220,11 @@ export default function AdminSanctions({
                                                 )}
                                             </TableCell>
                                             <TableCell className="px-5">
-                                                <Badge className="bg-[#1d1d1f] text-xs font-semibold text-white">
+                                                <Badge className="bg-ink text-xs font-semibold text-white">
                                                     +{violation.points}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm whitespace-nowrap text-[#6e6e73]">
+                                            <TableCell className="px-5 text-sm whitespace-nowrap text-subtle">
                                                 {formatDate(
                                                     violation.occurred_at,
                                                 )}
@@ -1239,12 +1233,12 @@ export default function AdminSanctions({
                                                 {violation.order_code ? (
                                                     <Badge
                                                         variant="outline"
-                                                        className="border-[#d2d2d7]/60 bg-[#f5f5f7] font-mono text-xs font-medium text-[#1d1d1f]"
+                                                        className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
                                                     >
                                                         {violation.order_code}
                                                     </Badge>
                                                 ) : (
-                                                    <span className="text-[#6e6e73]">
+                                                    <span className="text-subtle">
                                                         -
                                                     </span>
                                                 )}
@@ -1255,7 +1249,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {violations.data.map((violation) => (
                                 <div
                                     key={`vm-${violation.id}`}
@@ -1263,28 +1257,28 @@ export default function AdminSanctions({
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="truncate text-sm font-semibold text-ink">
                                                 {violation.buyer.name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {violation.buyer.email}
                                             </p>
                                         </div>
-                                        <Badge className="shrink-0 bg-[#1d1d1f] text-xs font-semibold text-white">
+                                        <Badge className="shrink-0 bg-ink text-xs font-semibold text-white">
                                             +{violation.points}
                                         </Badge>
                                     </div>
                                     <div className="space-y-1">
-                                        <p className="text-sm font-medium text-[#1d1d1f]">
+                                        <p className="text-sm font-medium text-ink">
                                             {violation.type.label}
                                         </p>
                                         {violation.description && (
-                                            <p className="line-clamp-2 text-xs leading-5 text-[#6e6e73]">
+                                            <p className="line-clamp-2 text-xs leading-5 text-subtle">
                                                 {violation.description}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6e73]">
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
                                         <span className="inline-flex items-center gap-1">
                                             <Clock3 className="size-3.5" />
                                             {formatDate(violation.occurred_at)}
@@ -1292,7 +1286,7 @@ export default function AdminSanctions({
                                         {violation.order_code ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-[#d2d2d7]/60 bg-[#f5f5f7] font-mono text-xs font-medium text-[#1d1d1f]"
+                                                className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
                                             >
                                                 {violation.order_code}
                                             </Badge>
@@ -1325,7 +1319,7 @@ export default function AdminSanctions({
                 title="Pelanggaran Seller Terbaru"
                 description="Catatan pelanggaran yang terekam otomatis dari keterlambatan pengiriman, pembatalan, dan moderasi produk."
                 headerAction={
-                    <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                    <span className="text-xs font-medium text-subtle tabular-nums">
                         {seller_violations.from ?? 0}-
                         {seller_violations.to ?? 0} dari {sellerViolationsTotal}
                     </span>
@@ -1365,20 +1359,20 @@ export default function AdminSanctions({
                                     {seller_violations.data.map((violation) => (
                                         <TableRow key={violation.id}>
                                             <TableCell className="px-5">
-                                                <div className="font-medium text-[#1d1d1f]">
+                                                <div className="font-medium text-ink">
                                                     {violation.seller.name}
                                                 </div>
-                                                <div className="text-xs text-[#6e6e73]">
+                                                <div className="text-xs text-subtle">
                                                     {violation.seller.email}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="max-w-md px-5">
-                                                <div className="text-sm font-medium text-[#1d1d1f]">
+                                                <div className="text-sm font-medium text-ink">
                                                     {violation.type.label}
                                                 </div>
                                                 {violation.description && (
                                                     <div
-                                                        className="truncate text-xs leading-5 text-[#6e6e73]"
+                                                        className="truncate text-xs leading-5 text-subtle"
                                                         title={
                                                             violation.description
                                                         }
@@ -1388,11 +1382,11 @@ export default function AdminSanctions({
                                                 )}
                                             </TableCell>
                                             <TableCell className="px-5">
-                                                <Badge className="bg-[#1d1d1f] text-xs font-semibold text-white">
+                                                <Badge className="bg-ink text-xs font-semibold text-white">
                                                     +{violation.points}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="px-5 text-sm whitespace-nowrap text-[#6e6e73]">
+                                            <TableCell className="px-5 text-sm whitespace-nowrap text-subtle">
                                                 {formatDate(
                                                     violation.occurred_at,
                                                 )}
@@ -1401,16 +1395,16 @@ export default function AdminSanctions({
                                                 {violation.order_code ? (
                                                     <Badge
                                                         variant="outline"
-                                                        className="border-[#d2d2d7]/60 bg-[#f5f5f7] font-mono text-xs font-medium text-[#1d1d1f]"
+                                                        className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
                                                     >
                                                         {violation.order_code}
                                                     </Badge>
                                                 ) : violation.product_name ? (
-                                                    <span className="text-xs text-[#1d1d1f]">
+                                                    <span className="text-xs text-ink">
                                                         {violation.product_name}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-[#6e6e73]">
+                                                    <span className="text-subtle">
                                                         -
                                                     </span>
                                                 )}
@@ -1421,7 +1415,7 @@ export default function AdminSanctions({
                             </Table>
                         </div>
 
-                        <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                        <div className="divide-y divide-line/60 bg-white md:hidden">
                             {seller_violations.data.map((violation) => (
                                 <div
                                     key={`svm-${violation.id}`}
@@ -1429,28 +1423,28 @@ export default function AdminSanctions({
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="truncate text-sm font-semibold text-ink">
                                                 {violation.seller.name}
                                             </p>
-                                            <p className="truncate text-xs text-[#6e6e73]">
+                                            <p className="truncate text-xs text-subtle">
                                                 {violation.seller.email}
                                             </p>
                                         </div>
-                                        <Badge className="shrink-0 bg-[#1d1d1f] text-xs font-semibold text-white">
+                                        <Badge className="shrink-0 bg-ink text-xs font-semibold text-white">
                                             +{violation.points}
                                         </Badge>
                                     </div>
                                     <div className="space-y-1">
-                                        <p className="text-sm font-medium text-[#1d1d1f]">
+                                        <p className="text-sm font-medium text-ink">
                                             {violation.type.label}
                                         </p>
                                         {violation.description && (
-                                            <p className="line-clamp-2 text-xs leading-5 text-[#6e6e73]">
+                                            <p className="line-clamp-2 text-xs leading-5 text-subtle">
                                                 {violation.description}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6e73]">
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
                                         <span className="inline-flex items-center gap-1">
                                             <Clock3 className="size-3.5" />
                                             {formatDate(violation.occurred_at)}
@@ -1458,14 +1452,14 @@ export default function AdminSanctions({
                                         {violation.order_code ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-[#d2d2d7]/60 bg-[#f5f5f7] font-mono text-xs font-medium text-[#1d1d1f]"
+                                                className="border-line/60 bg-canvas font-mono text-xs font-medium text-ink"
                                             >
                                                 {violation.order_code}
                                             </Badge>
                                         ) : violation.product_name ? (
                                             <Badge
                                                 variant="outline"
-                                                className="border-[#d2d2d7]/60 bg-[#f5f5f7] text-xs font-medium text-[#1d1d1f]"
+                                                className="border-line/60 bg-canvas text-xs font-medium text-ink"
                                             >
                                                 {violation.product_name}
                                             </Badge>

@@ -20,25 +20,25 @@ export function AccountHeader({
     const getInitials = useInitials();
 
     return (
-        <div className="overflow-hidden rounded-[12px] border border-[#d2d2d7]/60 bg-[#f5f5f7]">
+        <div className="overflow-hidden rounded-[12px] border border-line/60 bg-canvas">
             <button
                 type="button"
                 onClick={onOpen}
                 aria-label="Lihat dan ubah profil"
-                className="flex w-full items-center gap-4 border-b border-[#d2d2d7]/50 bg-white px-5 py-5 text-left transition-colors hover:bg-[#f5f5f7]/60 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="flex w-full items-center gap-4 border-b border-line/50 bg-white px-5 py-5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
             >
-                <Avatar className="size-14 shrink-0 rounded-full border border-[#d2d2d7] bg-[#f5f5f7]">
+                <Avatar className="size-14 shrink-0 rounded-full border border-line bg-canvas">
                     <AvatarImage src={avatar ?? undefined} alt={name} />
-                    <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-base font-semibold text-[#0071e3]">
+                    <AvatarFallback className="rounded-full bg-brand/10 text-base font-semibold text-brand">
                         {getInitials(name)}
                     </AvatarFallback>
                 </Avatar>
 
                 <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate font-heading text-lg font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                    <p className="truncate font-heading text-lg font-semibold tracking-[-0.021em] text-ink">
                         {name}
                     </p>
-                    <p className="flex items-center gap-1.5 truncate text-xs font-medium text-[#6e6e73]">
+                    <p className="flex items-center gap-1.5 truncate text-xs font-medium text-subtle">
                         <Mail
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
@@ -46,7 +46,7 @@ export function AccountHeader({
                         <span className="truncate">{email}</span>
                     </p>
                     {phone && (
-                        <p className="flex items-center gap-1.5 truncate text-xs font-medium text-[#6e6e73]">
+                        <p className="flex items-center gap-1.5 truncate text-xs font-medium text-subtle">
                             <Phone
                                 className="size-3.5 shrink-0"
                                 aria-hidden="true"
@@ -57,12 +57,12 @@ export function AccountHeader({
                 </div>
 
                 <ChevronRight
-                    className="size-5 shrink-0 text-[#6e6e73]"
+                    className="size-5 shrink-0 text-subtle"
                     aria-hidden="true"
                 />
             </button>
 
-            <div className="bg-[#f5f5f7] px-5 py-3.5">
+            <div className="bg-canvas px-5 py-3.5">
                 <Button
                     asChild
                     variant="pill"

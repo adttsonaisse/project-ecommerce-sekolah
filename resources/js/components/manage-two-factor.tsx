@@ -57,27 +57,27 @@ export default function ManageTwoFactor(props: Props) {
                 <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex gap-3">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#0071e3]/10">
-                                <ShieldCheck className="size-5 text-[#0071e3]" />
+                            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/10">
+                                <ShieldCheck className="size-5 text-brand" />
                             </span>
                             <div>
-                                <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#1d1d1f]">
+                                <CardTitle className="flex items-center gap-2 text-base font-semibold text-ink">
                                     Verifikasi 2 langkah (2FA)
                                     {twoFactorEnabled ? (
-                                        <Badge className="h-5 rounded-full bg-[#34c759]/12 px-2 py-0 text-[11px] font-semibold text-[#1b7432]">
+                                        <Badge className="h-5 rounded-full bg-[#16A34A]/12 px-2 py-0 text-[11px] font-semibold text-[#15803D]">
                                             <CheckCircle2 className="size-3" />
                                             Aktif
                                         </Badge>
                                     ) : (
                                         <Badge
                                             variant="secondary"
-                                            className="h-5 rounded-full bg-white px-2 py-0 text-[11px] font-medium text-[#6e6e73]"
+                                            className="h-5 rounded-full bg-white px-2 py-0 text-[11px] font-medium text-subtle"
                                         >
                                             Nonaktif
                                         </Badge>
                                     )}
                                 </CardTitle>
-                                <CardDescription className="mt-1 max-w-[36ch] text-sm leading-5 text-[#6e6e73]">
+                                <CardDescription className="mt-1 max-w-[36ch] text-sm leading-5 text-subtle">
                                     Tambahkan lapisan keamanan. Saat login kamu
                                     akan diminta kode 6 digit dari aplikasi
                                     autentikator.
@@ -89,12 +89,12 @@ export default function ManageTwoFactor(props: Props) {
                 <CardContent className="space-y-4">
                     {twoFactorEnabled ? (
                         <>
-                            <div className="rounded-[8px] border-l-4 border-l-[#34c759] bg-white p-3">
-                                <p className="flex items-center gap-2 text-sm font-medium text-[#1b7432]">
+                            <div className="rounded-[8px] border-l-4 border-l-[#16A34A] bg-white p-3">
+                                <p className="flex items-center gap-2 text-sm font-medium text-[#15803D]">
                                     <CheckCircle2 className="size-4" />
                                     2FA sudah aktif
                                 </p>
-                                <p className="mt-1 text-sm leading-5 text-[#6e6e73]">
+                                <p className="mt-1 text-sm leading-5 text-subtle">
                                     Kamu akan diminta kode dari aplikasi
                                     autentikator di HP setiap kali login. Simpan
                                     kode pemulihan di tempat aman.
@@ -127,7 +127,7 @@ export default function ManageTwoFactor(props: Props) {
                     ) : (
                         <>
                             <div className="rounded-[8px] bg-white p-3">
-                                <p className="text-sm leading-5 text-[#6e6e73]">
+                                <p className="text-sm leading-5 text-subtle">
                                     Saat 2FA aktif, kamu perlu memasukkan kode 6
                                     digit dari aplikasi seperti Google
                                     Authenticator atau Authy setiap login. Ini
@@ -165,7 +165,7 @@ export default function ManageTwoFactor(props: Props) {
                                         )}
                                     </Form>
                                 )}
-                                <p className="mt-2 text-xs text-[#6e6e73]">
+                                <p className="mt-2 text-xs text-subtle">
                                     Proses hanya butuh &lt; 1 menit. Siapkan
                                     aplikasi autentikator di HP.
                                 </p>

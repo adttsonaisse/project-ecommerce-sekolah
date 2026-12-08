@@ -8,32 +8,20 @@ type Props = {
 };
 
 export default function AppLogo({
-    title = 'EduCart',
-    subtitle = 'Portal Sekolah',
+    title = 'SmeCart',
+    subtitle = null,
     variant = 'light',
 }: Props) {
     const isDark = variant === 'dark';
 
     return (
         <span className="inline-flex min-w-0 items-center gap-2.5">
-            <span
-                className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-[8px] p-1',
-                    isDark ? 'bg-white/95' : 'bg-[#f5f5f7]',
-                )}
-            >
-                <AppLogoIcon
-                    width={28}
-                    height={28}
-                    alt=""
-                    className="size-7 object-contain"
-                />
-            </span>
+            <AppLogoIcon size={36} />
             <span className="grid min-w-0 flex-1 text-left">
                 <span
                     className={cn(
-                        'truncate font-heading text-sm leading-tight font-semibold tracking-[-0.021em]',
-                        isDark ? 'text-[#f5f5f7]' : 'text-[#1d1d1f]',
+                        'truncate font-heading text-xl leading-tight font-extrabold tracking-[-0.02em]',
+                        isDark ? 'text-white' : 'text-ink',
                     )}
                 >
                     {title}
@@ -41,8 +29,8 @@ export default function AppLogo({
                 {subtitle && (
                     <span
                         className={cn(
-                            'truncate text-[11px] leading-tight font-normal',
-                            isDark ? 'text-[#98989d]' : 'text-[#6e6e73]',
+                            'truncate text-[11px] leading-tight font-medium',
+                            isDark ? 'text-[#94A3B8]' : 'text-subtle',
                         )}
                     >
                         {subtitle}

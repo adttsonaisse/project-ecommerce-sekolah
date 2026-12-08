@@ -118,7 +118,7 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="name"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Nama Produk
                                         </Label>
@@ -145,7 +145,7 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="category_id"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Kategori
                                         </Label>
@@ -201,7 +201,7 @@ export default function SellerProductCreate({
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="description"
-                                        className="text-sm font-medium text-[#1d1d1f]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Deskripsi
                                     </Label>
@@ -239,7 +239,7 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="sales_method"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Metode Penjualan
                                         </Label>
@@ -287,13 +287,13 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="status-note"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Status Produk
                                             </Label>
                                             <div
                                                 id="status-note"
-                                                className="rounded-[8px] border-l-4 border-l-[#0071e3] bg-white px-3 py-2.5 text-sm text-[#1d1d1f]"
+                                                className="rounded-[8px] border-l-4 border-l-brand bg-white px-3 py-2.5 text-sm text-ink"
                                             >
                                                 Status otomatis diajukan ke
                                                 admin jurusan.
@@ -303,7 +303,7 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="status"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Status Produk
                                             </Label>
@@ -353,7 +353,7 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="fulfillment_type"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Sistem Pemesanan
                                         </Label>
@@ -400,13 +400,13 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="price"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Harga (Rp)
                                         </Label>
                                         <div className="relative">
                                             <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                                                 aria-hidden="true"
                                             />
                                             <Input
@@ -439,13 +439,13 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="original_price"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             Harga Sebelum Diskon (Rp)
                                         </Label>
                                         <div className="relative">
                                             <CircleDollarSign
-                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                                                 aria-hidden="true"
                                             />
                                             <Input
@@ -468,7 +468,7 @@ export default function SellerProductCreate({
                                                 }
                                             />
                                         </div>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             Kosongkan jika produk tidak diskon.
                                         </p>
                                         <InputError
@@ -482,7 +482,7 @@ export default function SellerProductCreate({
                                             <div className="grid gap-1.5">
                                                 <Label
                                                     htmlFor="stock"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Stok Awal
                                                 </Label>
@@ -517,7 +517,7 @@ export default function SellerProductCreate({
                                             <div className="grid gap-1.5">
                                                 <Label
                                                     htmlFor="requested_quantity"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Jumlah Titip
                                                 </Label>
@@ -560,13 +560,13 @@ export default function SellerProductCreate({
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="image"
-                                        className="text-sm font-medium text-[#1d1d1f]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Gambar Produk
                                     </Label>
                                     <div className="relative">
                                         <ImagePlus
-                                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                                             aria-hidden="true"
                                         />
                                         <Input
@@ -582,7 +582,7 @@ export default function SellerProductCreate({
                                             aria-describedby="image-error"
                                         />
                                     </div>
-                                    <p className="text-xs text-[#6e6e73]">
+                                    <p className="text-xs text-subtle">
                                         Maksimal 2 MB. Format JPG, JPEG, PNG,
                                         atau WEBP.
                                     </p>
@@ -590,7 +590,7 @@ export default function SellerProductCreate({
                                         <img
                                             src={imagePreview}
                                             alt="Pratinjau gambar produk"
-                                            className="h-32 w-32 rounded-[8px] border border-[#d2d2d7]/60 object-cover"
+                                            className="h-32 w-32 rounded-[8px] border border-line/60 object-cover"
                                         />
                                     )}
                                     <InputError
@@ -603,7 +603,7 @@ export default function SellerProductCreate({
                                     <div className="grid gap-1.5">
                                         <Label
                                             htmlFor="up_jurusan_id"
-                                            className="text-sm font-medium text-[#1d1d1f]"
+                                            className="text-sm font-medium text-ink"
                                         >
                                             UP Jurusan
                                         </Label>
@@ -657,13 +657,13 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_estimate_days"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Estimasi PO (hari)
                                             </Label>
                                             <div className="relative">
                                                 <Clock3
-                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                                                     aria-hidden="true"
                                                 />
                                                 <Input
@@ -698,7 +698,7 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_note"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Catatan PO
                                             </Label>
@@ -725,7 +725,7 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_deadline"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Deadline PO
                                             </Label>
@@ -753,7 +753,7 @@ export default function SellerProductCreate({
                                         <div className="grid gap-1.5">
                                             <Label
                                                 htmlFor="pre_order_min_quantity"
-                                                className="text-sm font-medium text-[#1d1d1f]"
+                                                className="text-sm font-medium text-ink"
                                             >
                                                 Minimum Kuota
                                             </Label>
@@ -787,7 +787,7 @@ export default function SellerProductCreate({
                             </div>
                         </WorkspaceSection>
 
-                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[12px] border border-[#d2d2d7]/60 bg-white/85 p-4 backdrop-blur-[20px]">
+                        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 rounded-[12px] border border-line/60 bg-white/85 p-4 backdrop-blur-[20px]">
                             <Button
                                 asChild
                                 type="button"

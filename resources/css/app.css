@@ -4,6 +4,7 @@
 
 @import 'shadcn/tailwind.css';
 
+@import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource-variable/inter';
 
 @source '../views';
@@ -11,29 +12,37 @@
 
 @theme {
     --font-heading:
-        'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont,
-        'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif,
+        system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-sans:
-        'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont,
-        'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif,
+        system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
 
-    /* Apple Design System Color Tokens (Design.md) */
-    --color-primary-50: #e8f3fe;
-    --color-primary-100: #cce4fc;
-    --color-primary-200: #99caf9;
-    --color-primary-300: #66b0f5;
-    --color-primary-400: #2997ff;
-    --color-primary-500: #0071e3;
-    --color-primary-600: #0066cc;
-    --color-primary-700: #0051a8;
-    --color-primary-800: #003d80;
-    --color-primary-900: #002957;
+    /* SmeCart design tokens (DESIGN.md §2.1) */
+    --color-canvas: #eef0f3;
+    --color-ink: #0f172a;
+    --color-subtle: #64748b;
+    --color-line: #e2e8f0;
+    --color-brand: #4f46e5;
+    --color-brand-strong: #4338ca;
+    --color-brand-soft: #e0e7ff;
+    --color-danger: #dc2626;
+
+    --color-primary-50: #eef2ff;
+    --color-primary-100: #e0e7ff;
+    --color-primary-200: #c7d2fe;
+    --color-primary-300: #a5b4fc;
+    --color-primary-400: #818cf8;
+    --color-primary-500: #4f46e5;
+    --color-primary-600: #4338ca;
+    --color-primary-700: #3730a3;
+    --color-primary-800: #312e81;
+    --color-primary-900: #1e1b4b;
 
     --shadow-sm: none;
-    --shadow-md: 3px 5px 30px rgba(0, 0, 0, 0.14);
-    --shadow-lg: 3px 5px 30px rgba(0, 0, 0, 0.22);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+    --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -80,54 +89,45 @@
 }
 
 :root {
-    /* Apple Light Surface Hierarchy & Typography */
-    --background: #ffffff;
-    --foreground: #1d1d1f;
-    --card: #f5f5f7;
-    --card-foreground: #1d1d1f;
+    /* SmeCart surfaces: neutrals + one indigo accent */
+    --background: #eef0f3;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
     --popover: #ffffff;
-    --popover-foreground: #1d1d1f;
+    --popover-foreground: #0f172a;
 
-    /* Apple Canvas & Elevated Surface Tokens */
-    --apple-canvas: #ffffff;
-    --apple-surface: #f5f5f7;
-    --apple-dark: #000000;
-    --apple-dark-surface: #1d1d1f;
-    --apple-border: #d2d2d7;
-    --apple-muted: #6e6e73;
-
-    /* Apple Singular Chromatic Accent (#0071e3) & Semantic Tones */
-    --primary: #0071e3;
+    --primary: #4f46e5;
     --primary-foreground: #ffffff;
-    --secondary: #1d1d1f;
+    --secondary: #0f172a;
     --secondary-foreground: #ffffff;
-    --muted: #f5f5f7;
-    --muted-foreground: #6e6e73;
-    --accent: #f5f5f7;
-    --accent-foreground: #0071e3;
-    --destructive: #ff3b30;
+    --muted: #eef0f3;
+    --muted-foreground: #64748b;
+    --accent: #e0e7ff;
+    --accent-foreground: #4338ca;
+    --destructive: #dc2626;
     --destructive-foreground: #ffffff;
-    --border: #d2d2d7;
-    --input: #d2d2d7;
-    --ring: #0071e3;
+    --border: #e2e8f0;
+    --input: #e2e8f0;
+    --ring: #4f46e5;
 
-    --chart-1: #0071e3;
-    --chart-2: #0066cc;
-    --chart-3: #ff9500;
-    --chart-4: #34c759;
-    --chart-5: #86868b;
+    --chart-1: #4f46e5;
+    --chart-2: #0f172a;
+    --chart-3: #a5b4fc;
+    --chart-4: #d97706;
+    --chart-5: #94a3b8;
 
-    --radius: 0.5rem;
+    --radius: 1rem;
 
-    /* Apple macOS Light Sidebar (#f5f5f7) */
-    --sidebar: #f5f5f7;
-    --sidebar-foreground: #1d1d1f;
-    --sidebar-primary: #0071e3;
+    /* Seller/admin dashboard sidebar: dark ink panel */
+    --sidebar: #0f172a;
+    --sidebar-foreground: #cbd5e1;
+    --sidebar-primary: #4f46e5;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e8e8ed;
-    --sidebar-accent-foreground: #1d1d1f;
-    --sidebar-border: #d2d2d7;
-    --sidebar-ring: #0071e3;
+    --sidebar-accent: #ffffff;
+    --sidebar-accent-foreground: #0f172a;
+    --sidebar-border: #1e293b;
+    --sidebar-ring: #4f46e5;
 }
 
 @layer base {
@@ -138,9 +138,8 @@
     html {
         @apply font-sans;
         font-family: var(--font-sans);
-        background-color: #ffffff;
-        color: #1d1d1f;
-        letter-spacing: -0.011em;
+        background-color: #eef0f3;
+        color: #0f172a;
         scroll-behavior: smooth;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -149,7 +148,6 @@
     body {
         @apply bg-background text-foreground antialiased;
         font-family: var(--font-sans);
-        letter-spacing: -0.011em;
     }
 
     h1,
@@ -157,7 +155,7 @@
     h3,
     h4 {
         font-family: var(--font-heading);
-        letter-spacing: -0.025em;
+        letter-spacing: -0.02em;
     }
 
     /* R-39 Interaction affordances: cursor: pointer on all enabled controls */
@@ -210,25 +208,25 @@
     }
 
     .cn-toast {
-        @apply w-[calc(100%-2rem)] rounded-[12px] border-0 border-l-4 border-l-[#0071e3] bg-white/85 p-4 pr-6 text-[#1d1d1f] shadow-[3px_5px_30px_rgba(0,0,0,0.14)] backdrop-blur-[20px] transition-all duration-200;
+        @apply w-[calc(100%-2rem)] rounded-[20px] border-0 border-l-4 border-l-brand bg-white p-4 pr-6 text-ink shadow-[0_8px_24px_rgba(15,23,42,0.1)] transition-all duration-200;
         min-width: 300px;
         max-width: 420px;
     }
 
     .cn-toast[data-type='success'] {
-        @apply border-l-[#34c759];
+        @apply border-l-[#16A34A];
     }
 
     .cn-toast[data-type='error'] {
-        @apply border-l-[#ff3b30];
+        @apply border-l-danger;
     }
 
     .cn-toast[data-type='warning'] {
-        @apply border-l-[#ff9500];
+        @apply border-l-[#D97706];
     }
 
     .cn-toast[data-type='info'] {
-        @apply border-l-[#0066cc];
+        @apply border-l-brand-strong;
     }
 
     @keyframes register-step-in {
@@ -284,9 +282,10 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: 5px;
-    --radius-md: 8px;
-    --radius-lg: 8px;
-    --radius-xl: 12px;
-    --radius-2xl: 12px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-2xl: 28px;
+    --radius-3xl: 32px;
 }

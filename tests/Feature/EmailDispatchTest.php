@@ -92,7 +92,7 @@ test('important email renders the title and recipient name', function () {
         actionUrl: 'http://localhost/orders/1',
     );
 
-    expect($mail->envelope()->subject)->toBe('[EduCart] Pembayaran ORD-1 lunas');
+    expect($mail->envelope()->subject)->toBe('[SmeCart] Pembayaran ORD-1 lunas');
 
     $html = $mail->render();
 

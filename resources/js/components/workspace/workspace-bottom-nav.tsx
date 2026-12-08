@@ -130,7 +130,7 @@ export function WorkspaceBottomNav() {
     return (
         <nav
             aria-label="Navigasi operasional mobile"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] md:hidden"
         >
             <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
                 {tabs.map((tab) => {
@@ -145,16 +145,16 @@ export function WorkspaceBottomNav() {
                             prefetch
                             aria-current={isActive ? 'page' : undefined}
                             className={cn(
-                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
+                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                 isActive
-                                    ? 'text-[#0071e3]'
-                                    : 'text-[#6e6e73] hover:text-[#1d1d1f]',
+                                    ? 'text-brand'
+                                    : 'text-subtle hover:text-ink',
                             )}
                         >
                             {isActive && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-[#0071e3]"
+                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-brand"
                                 />
                             )}
                             <Icon className="size-5" aria-hidden="true" />
@@ -168,7 +168,7 @@ export function WorkspaceBottomNav() {
                 <button
                     type="button"
                     onClick={() => setOpenMobile(true)}
-                    className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                    className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium text-subtle transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                 >
                     <Menu className="size-5" aria-hidden="true" />
                     <span>Menu</span>

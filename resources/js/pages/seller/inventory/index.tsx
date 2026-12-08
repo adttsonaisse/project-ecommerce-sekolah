@@ -264,7 +264,7 @@ export default function SellerInventoryIndex({
                 <div className="grid w-full gap-3 sm:grid-cols-[1fr_12rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                             aria-hidden="true"
                         />
                         <Input
@@ -331,15 +331,15 @@ export default function SellerInventoryIndex({
                                                         col.key as SortKey,
                                                     )
                                                 }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
+                                                className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
                                             >
                                                 {col.label}
                                                 <ArrowUpDown
                                                     className={cn(
                                                         'size-3.5 shrink-0',
                                                         sortKey === col.key
-                                                            ? 'text-[#0071e3]'
-                                                            : 'text-[#6e6e73]',
+                                                            ? 'text-brand'
+                                                            : 'text-subtle',
                                                     )}
                                                 />
                                             </button>
@@ -381,10 +381,10 @@ export default function SellerInventoryIndex({
                             ) : (
                                 sortedData.map((product) => (
                                     <TableRow key={product.id}>
-                                        <TableCell className="min-w-52 px-5 font-semibold text-[#1d1d1f]">
+                                        <TableCell className="min-w-52 px-5 font-semibold text-ink">
                                             {product.name}
                                         </TableCell>
-                                        <TableCell className="px-5 text-[#6e6e73]">
+                                        <TableCell className="px-5 text-subtle">
                                             {product.category.name}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -393,7 +393,7 @@ export default function SellerInventoryIndex({
                                                 label={product.status.label}
                                             />
                                         </TableCell>
-                                        <TableCell className="px-5 text-base font-semibold text-[#1d1d1f] tabular-nums">
+                                        <TableCell className="px-5 text-base font-semibold text-ink tabular-nums">
                                             {product.stock}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -435,7 +435,7 @@ export default function SellerInventoryIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
@@ -467,10 +467,10 @@ export default function SellerInventoryIndex({
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                        <p className="truncate text-sm font-semibold text-ink">
                                             {product.name}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                        <p className="mt-0.5 text-xs text-subtle">
                                             {product.category.name}
                                         </p>
                                     </div>
@@ -480,7 +480,7 @@ export default function SellerInventoryIndex({
                                     />
                                 </div>
                                 <div className="flex items-center justify-between gap-2 text-sm">
-                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                    <span className="font-semibold text-ink tabular-nums">
                                         Stok {product.stock}
                                     </span>
                                     <WorkspaceStatusBadge

@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 export type StatusTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 const toneClasses: Record<StatusTone, string> = {
-    info: 'bg-[#0071e3]/10 text-[#0066cc]',
-    success: 'bg-[#34c759]/15 text-[#1b7432]',
-    warning: 'bg-[#ff9500]/15 text-[#9a5500]',
-    danger: 'bg-[#ff3b30]/12 text-[#c92a22]',
-    neutral: 'bg-[#e8e8ed] text-[#1d1d1f]',
+    info: 'bg-brand/10 text-brand-strong',
+    success: 'bg-[#16A34A]/15 text-[#15803D]',
+    warning: 'bg-[#D97706]/15 text-[#92400E]',
+    danger: 'bg-danger/12 text-[#B91C1C]',
+    neutral: 'bg-line text-ink',
 };
 
 const statusToneMap: Record<string, StatusTone> = {

@@ -84,7 +84,7 @@ const PREFERENCE_META: Record<NotificationPreferenceType, PreferenceMeta> = {
     },
     promotion: {
         label: 'Promosi',
-        description: 'Promo, diskon, dan penawaran menarik dari EduCart.',
+        description: 'Promo, diskon, dan penawaran menarik dari SmeCart.',
         icon: Gift,
     },
 };
@@ -169,11 +169,11 @@ export default function NotificationPreferencesPage() {
             <Head title="Pengaturan Notifikasi" />
 
             <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 pb-28 sm:px-6 lg:pb-10">
-                <header className="space-y-3 border-b border-[#d2d2d7]/60 pb-5">
+                <header className="space-y-3 border-b border-line/60 pb-5">
                     <Button
                         asChild
                         variant="ghost"
-                        className="-ml-2 w-fit text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                        className="-ml-2 w-fit text-subtle hover:bg-canvas hover:text-ink"
                     >
                         <Link href={notificationsIndex().url}>
                             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -181,12 +181,12 @@ export default function NotificationPreferencesPage() {
                         </Link>
                     </Button>
                     <div>
-                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.022em] text-[#1d1d1f]">
+                        <h1 className="font-heading text-2xl font-semibold tracking-[-0.022em] text-ink">
                             Pengaturan Notifikasi
                         </h1>
-                        <p className="mt-1 text-sm text-[#6e6e73]">
+                        <p className="mt-1 text-sm text-subtle">
                             Atur jenis pemberitahuan yang ingin kamu terima di
-                            EduCart.
+                            SmeCart.
                         </p>
                     </div>
                 </header>
@@ -206,7 +206,7 @@ export default function NotificationPreferencesPage() {
                     >
                         <Alert>
                             <Info
-                                className="size-4 text-[#0071e3]"
+                                className="size-4 text-brand"
                                 aria-hidden="true"
                             />
                             <AlertTitle>
@@ -214,7 +214,7 @@ export default function NotificationPreferencesPage() {
                             </AlertTitle>
                             <AlertDescription>
                                 Pengaturan ini mengatur pemberitahuan yang
-                                tampil di lonceng notifikasi EduCart.
+                                tampil di lonceng notifikasi SmeCart.
                             </AlertDescription>
                         </Alert>
 
@@ -234,7 +234,7 @@ export default function NotificationPreferencesPage() {
                                         size="sm"
                                         variant="outline"
                                         disabled={form.processing}
-                                        className="border-[#ff3b30]/30 bg-white text-[#c92a22]"
+                                        className="border-danger/30 bg-white text-[#B91C1C]"
                                     >
                                         {form.processing ? (
                                             <Loader2 className="size-4 animate-spin" />
@@ -246,10 +246,10 @@ export default function NotificationPreferencesPage() {
                         )}
 
                         <div
-                            className="overflow-hidden rounded-[12px] bg-[#f5f5f7]"
+                            className="overflow-hidden rounded-[12px] bg-canvas"
                             aria-busy={form.processing}
                         >
-                            <ul className="divide-y divide-[#d2d2d7]/60">
+                            <ul className="divide-y divide-line/60">
                                 {entries.map((type) => {
                                     const meta = PREFERENCE_META[type];
                                     const MetaIcon = meta.icon;
@@ -283,10 +283,10 @@ export default function NotificationPreferencesPage() {
                                                     <MetaIcon className="size-5" />
                                                 </span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block text-sm font-semibold text-[#1d1d1f]">
+                                                    <span className="block text-sm font-semibold text-ink">
                                                         {meta.label}
                                                     </span>
-                                                    <span className="mt-0.5 block text-sm leading-5 text-[#6e6e73]">
+                                                    <span className="mt-0.5 block text-sm leading-5 text-subtle">
                                                         {meta.description}
                                                     </span>
                                                 </span>
@@ -302,14 +302,14 @@ export default function NotificationPreferencesPage() {
                                                             !enabled,
                                                         )
                                                     }
-                                                    className="flex min-h-11 min-w-12 shrink-0 items-center justify-end rounded-[8px] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none disabled:cursor-not-allowed"
+                                                    className="flex min-h-11 min-w-12 shrink-0 items-center justify-end rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed"
                                                 >
                                                     <span
                                                         className={cn(
                                                             'inline-flex h-7 w-12 items-center rounded-full px-1 transition-colors duration-150',
                                                             enabled
-                                                                ? 'justify-end bg-[#34c759]'
-                                                                : 'justify-start bg-[#d2d2d7]',
+                                                                ? 'justify-end bg-[#16A34A]'
+                                                                : 'justify-start bg-line',
                                                         )}
                                                     >
                                                         <span className="size-5 rounded-full bg-white shadow" />
@@ -320,7 +320,7 @@ export default function NotificationPreferencesPage() {
                                                 error.length > 0 && (
                                                     <p
                                                         role="alert"
-                                                        className="pt-2 pl-14 text-sm text-[#c92a22]"
+                                                        className="pt-2 pl-14 text-sm text-[#B91C1C]"
                                                     >
                                                         {error}
                                                     </p>
@@ -335,7 +335,7 @@ export default function NotificationPreferencesPage() {
                             {form.recentlySuccessful && !form.processing ? (
                                 <p
                                     role="status"
-                                    className="flex items-center gap-1.5 text-sm font-semibold text-[#1b7432]"
+                                    className="flex items-center gap-1.5 text-sm font-semibold text-[#15803D]"
                                 >
                                     <CheckCircle2
                                         className="size-4"
@@ -362,12 +362,12 @@ export default function NotificationPreferencesPage() {
             </div>
 
             {entries.length > 0 && (
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-white/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[20px] lg:hidden">
                     <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                         {form.recentlySuccessful && !form.processing ? (
                             <p
                                 role="status"
-                                className="flex items-center gap-1.5 text-xs font-semibold text-[#1b7432]"
+                                className="flex items-center gap-1.5 text-xs font-semibold text-[#15803D]"
                             >
                                 <CheckCircle2
                                     className="size-4"
@@ -376,7 +376,7 @@ export default function NotificationPreferencesPage() {
                                 Tersimpan
                             </p>
                         ) : (
-                            <span className="text-xs font-medium text-[#6e6e73]">
+                            <span className="text-xs font-medium text-subtle">
                                 Perubahan belum disimpan
                             </span>
                         )}

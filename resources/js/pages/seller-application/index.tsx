@@ -46,22 +46,22 @@ const statusMeta = {
         label: 'Menunggu Verifikasi',
         icon: Clock3,
         badgeVariant: 'warning' as const,
-        cardBorder: 'border-l-4 border-l-[#ff9500]',
-        iconBg: 'bg-[#ff9500]/15 text-[#9a5500]',
+        cardBorder: 'border-l-4 border-l-[#D97706]',
+        iconBg: 'bg-[#D97706]/15 text-[#92400E]',
     },
     approved: {
         label: 'Disetujui',
         icon: CheckCircle2,
         badgeVariant: 'success' as const,
-        cardBorder: 'border-l-4 border-l-[#34c759]',
-        iconBg: 'bg-[#34c759]/15 text-[#1b7432]',
+        cardBorder: 'border-l-4 border-l-[#16A34A]',
+        iconBg: 'bg-[#16A34A]/15 text-[#15803D]',
     },
     rejected: {
         label: 'Ditolak',
         icon: XCircle,
         badgeVariant: 'destructive' as const,
-        cardBorder: 'border-l-4 border-l-[#ff3b30]',
-        iconBg: 'bg-[#ff3b30]/12 text-[#c92a22]',
+        cardBorder: 'border-l-4 border-l-danger',
+        iconBg: 'bg-danger/12 text-[#B91C1C]',
     },
 };
 
@@ -89,8 +89,8 @@ function StepIndicator({
     ];
 
     return (
-        <div className="rounded-[12px] border-0 bg-[#f5f5f7] p-4 sm:p-5">
-            <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6e6e73] uppercase">
+        <div className="rounded-[12px] border-0 bg-canvas p-4 sm:p-5">
+            <p className="text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
                 Alur Pengajuan
             </p>
             <ol className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
@@ -109,10 +109,10 @@ function StepIndicator({
                                 className={[
                                     'flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                                     isDone
-                                        ? 'bg-[#0071e3] text-white'
+                                        ? 'bg-brand text-white'
                                         : isActive
-                                          ? 'bg-[#0071e3]/10 text-[#0071e3]'
-                                          : 'bg-[#f5f5f7] text-[#6e6e73]',
+                                          ? 'bg-brand/10 text-brand'
+                                          : 'bg-canvas text-subtle',
                                 ].join(' ')}
                                 aria-current={isActive ? 'step' : undefined}
                             >
@@ -126,10 +126,10 @@ function StepIndicator({
                                 )}
                             </span>
                             <div className="min-w-0">
-                                <p className="text-sm font-semibold text-[#1d1d1f]">
+                                <p className="text-sm font-semibold text-ink">
                                     {s.title}
                                 </p>
-                                <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                <p className="mt-0.5 text-xs text-subtle">
                                     {s.desc}
                                 </p>
                             </div>
@@ -182,35 +182,35 @@ export default function SellerApplicationIndex({ application }: Props) {
             <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 <nav
                     aria-label="Breadcrumb"
-                    className="flex flex-wrap items-center gap-1 text-sm text-[#6e6e73]"
+                    className="flex flex-wrap items-center gap-1 text-sm text-subtle"
                 >
                     <Link
                         href="/"
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         Beranda
                     </Link>
                     <ChevronRight className="size-4" aria-hidden="true" />
                     <Link
                         href="/settings/profile"
-                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:min-h-9"
+                        className="inline-flex min-h-11 items-center rounded-[6px] px-1.5 font-medium hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                     >
                         Akun Saya
                     </Link>
                     <ChevronRight className="size-4" aria-hidden="true" />
                     <span
-                        className="px-1.5 font-semibold text-[#1d1d1f]"
+                        className="px-1.5 font-semibold text-ink"
                         aria-current="page"
                     >
                         Daftar Jadi Penjual
                     </span>
                 </nav>
 
-                <header className="flex flex-col gap-4 border-b border-[#d2d2d7]/60 pb-5 lg:flex-row lg:items-end lg:justify-between">
+                <header className="flex flex-col gap-4 border-b border-line/60 pb-5 lg:flex-row lg:items-end lg:justify-between">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-3xl">
-                                Daftar Jadi Penjual EduCart
+                            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
+                                Daftar Jadi Penjual SmeCart
                             </h1>
                             {application && meta && (
                                 <Badge variant={meta.badgeVariant}>
@@ -224,7 +224,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </Badge>
                             )}
                         </div>
-                        <p className="max-w-2xl text-sm leading-relaxed text-[#6e6e73]">
+                        <p className="max-w-2xl text-sm leading-relaxed text-subtle">
                             Akun belanjamu tetap bisa dipakai seperti biasa.
                             Setelah disetujui admin, kamu bisa mengelola katalog
                             dan menerima pesanan dari warga sekolah.
@@ -246,7 +246,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                             <Button
                                 asChild
                                 variant="outline"
-                                className="rounded-[980px] border-[#d2d2d7]"
+                                className="rounded-[980px] border-line"
                             >
                                 <Link href="/settings/profile">
                                     <ArrowLeft
@@ -270,20 +270,20 @@ export default function SellerApplicationIndex({ application }: Props) {
                     <div className="space-y-5">
                         <StepIndicator application={application} />
 
-                        <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5">
-                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
-                                Informasi Penjualan di EduCart
+                        <section className="rounded-[12px] border-0 bg-canvas p-5">
+                            <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
+                                Informasi Penjualan di SmeCart
                             </h2>
-                            <ul className="mt-4 space-y-3.5 text-sm leading-6 text-[#6e6e73]">
+                            <ul className="mt-4 space-y-3.5 text-sm leading-6 text-subtle">
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-[#0071e3]">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
                                         <Store
                                             className="size-4"
                                             aria-hidden="true"
                                         />
                                     </span>
                                     <span>
-                                        <strong className="font-semibold text-[#1d1d1f]">
+                                        <strong className="font-semibold text-ink">
                                             Kelola produk mandiri:
                                         </strong>{' '}
                                         unggah produk ready stock, pre-order,
@@ -291,14 +291,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </span>
                                 </li>
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-[#0071e3]">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
                                         <ShieldCheck
                                             className="size-4"
                                             aria-hidden="true"
                                         />
                                     </span>
                                     <span>
-                                        <strong className="font-semibold text-[#1d1d1f]">
+                                        <strong className="font-semibold text-ink">
                                             Pembayaran terverifikasi:
                                         </strong>{' '}
                                         transaksi tunai dicatat jelas oleh
@@ -306,14 +306,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </span>
                                 </li>
                                 <li className="flex gap-3">
-                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-[#0071e3]">
+                                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-white text-brand">
                                         <UserRound
                                             className="size-4"
                                             aria-hidden="true"
                                         />
                                     </span>
                                     <span>
-                                        <strong className="font-semibold text-[#1d1d1f]">
+                                        <strong className="font-semibold text-ink">
                                             Komunitas sekolah:
                                         </strong>{' '}
                                         produkmu dapat dibeli siswa, guru, dan
@@ -322,15 +322,15 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </li>
                             </ul>
 
-                            <div className="mt-4 rounded-[8px] border-0 border-l-4 border-l-[#0071e3] bg-white p-3.5">
-                                <p className="flex items-center gap-2 text-xs font-semibold text-[#0071e3]">
+                            <div className="mt-4 rounded-[8px] border-0 border-l-4 border-l-brand bg-white p-3.5">
+                                <p className="flex items-center gap-2 text-xs font-semibold text-brand">
                                     <Info
                                         className="size-4 shrink-0"
                                         aria-hidden="true"
                                     />
                                     Tips agar cepat disetujui
                                 </p>
-                                <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
+                                <p className="mt-1 text-xs leading-5 text-subtle">
                                     Tuliskan rencana produk secara spesifik
                                     (misalnya: makanan ringan kemasan, alat
                                     tulis, atau sablon kaos kelas) dan pastikan
@@ -341,7 +341,7 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                         {application && meta && StatusIcon && (
                             <section
-                                className={`rounded-[12px] border-0 bg-[#f5f5f7] p-5 ${meta.cardBorder}`}
+                                className={`rounded-[12px] border-0 bg-canvas p-5 ${meta.cardBorder}`}
                             >
                                 <div className="flex items-center gap-3">
                                     <span
@@ -353,10 +353,10 @@ export default function SellerApplicationIndex({ application }: Props) {
                                         />
                                     </span>
                                     <div>
-                                        <h2 className="font-heading text-base font-semibold text-[#1d1d1f]">
+                                        <h2 className="font-heading text-base font-semibold text-ink">
                                             Status Pengajuan Terakhir
                                         </h2>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             {application.store_name} · ID #
                                             {application.id}
                                         </p>
@@ -365,19 +365,19 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                                 <div className="mt-4 space-y-2 rounded-[8px] bg-white p-3.5 text-xs">
                                     <div className="flex justify-between gap-4">
-                                        <span className="text-[#6e6e73]">
+                                        <span className="text-subtle">
                                             Tanggal diajukan
                                         </span>
-                                        <span className="font-semibold text-[#1d1d1f]">
+                                        <span className="font-semibold text-ink">
                                             {formatDate(application.created_at)}
                                         </span>
                                     </div>
                                     <Separator />
                                     <div className="flex justify-between gap-4">
-                                        <span className="text-[#6e6e73]">
+                                        <span className="text-subtle">
                                             Tanggal direview
                                         </span>
-                                        <span className="font-semibold text-[#1d1d1f]">
+                                        <span className="font-semibold text-ink">
                                             {application.reviewed_at
                                                 ? formatDate(
                                                       application.reviewed_at,
@@ -389,15 +389,15 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                                 {application.status === 'rejected' &&
                                     application.rejection_reason && (
-                                        <div className="mt-3 rounded-[8px] border-l-4 border-l-[#ff3b30] bg-white p-3.5">
-                                            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#c92a22]">
+                                        <div className="mt-3 rounded-[8px] border-l-4 border-l-danger bg-white p-3.5">
+                                            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
                                                 <MessageSquare
                                                     className="size-3.5"
                                                     aria-hidden="true"
                                                 />
                                                 Alasan Penolakan
                                             </p>
-                                            <p className="mt-1 text-sm text-[#c92a22]">
+                                            <p className="mt-1 text-sm text-[#B91C1C]">
                                                 {application.rejection_reason}
                                             </p>
                                         </div>
@@ -407,19 +407,19 @@ export default function SellerApplicationIndex({ application }: Props) {
                     </div>
 
                     {/* Application Form / Status Column */}
-                    <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6">
-                        <div className="flex items-center gap-3 border-b border-[#d2d2d7]/60 pb-4">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[#1d1d1f] text-white">
+                    <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-6">
+                        <div className="flex items-center gap-3 border-b border-line/60 pb-4">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-ink text-white">
                                 <FileText
                                     className="size-4.5"
                                     aria-hidden="true"
                                 />
                             </span>
                             <div>
-                                <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+                                <h2 className="font-heading text-[17px] font-semibold tracking-[-0.021em] text-ink">
                                     Formulir Pengajuan Penjual
                                 </h2>
-                                <p className="text-sm text-[#6e6e73]">
+                                <p className="text-sm text-subtle">
                                     {canApply
                                         ? 'Lengkapi data toko dan rencana produkmu di bawah ini.'
                                         : isApproved
@@ -442,16 +442,16 @@ export default function SellerApplicationIndex({ application }: Props) {
                                             <div className="grid gap-2">
                                                 <Label
                                                     htmlFor="store_name"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Nama toko{' '}
-                                                    <span className="text-[#ff3b30]">
+                                                    <span className="text-danger">
                                                         *
                                                     </span>
                                                 </Label>
                                                 <div className="relative">
                                                     <Store
-                                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                                         aria-hidden="true"
                                                     />
                                                     <Input
@@ -486,7 +486,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                                         }
                                                     />
                                                     <span
-                                                        className="ml-auto text-xs text-[#6e6e73] tabular-nums"
+                                                        className="ml-auto text-xs text-subtle tabular-nums"
                                                         aria-live="polite"
                                                     >
                                                         {storeName.length}/100
@@ -497,16 +497,16 @@ export default function SellerApplicationIndex({ application }: Props) {
                                             <div className="grid gap-2">
                                                 <Label
                                                     htmlFor="phone"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Nomor WhatsApp{' '}
-                                                    <span className="text-[#ff3b30]">
+                                                    <span className="text-danger">
                                                         *
                                                     </span>
                                                 </Label>
                                                 <div className="relative">
                                                     <Phone
-                                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                                         aria-hidden="true"
                                                     />
                                                     <Input
@@ -537,10 +537,10 @@ export default function SellerApplicationIndex({ application }: Props) {
                                             <div className="grid gap-2">
                                                 <Label
                                                     htmlFor="product_plan"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Produk yang akan dijual{' '}
-                                                    <span className="text-[#ff3b30]">
+                                                    <span className="text-danger">
                                                         *
                                                     </span>
                                                 </Label>
@@ -567,7 +567,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                                             errors.product_plan
                                                         }
                                                     />
-                                                    <span className="ml-auto text-xs text-[#6e6e73] tabular-nums">
+                                                    <span className="ml-auto text-xs text-subtle tabular-nums">
                                                         {productPlan.length}
                                                         /1000
                                                     </span>
@@ -577,10 +577,10 @@ export default function SellerApplicationIndex({ application }: Props) {
                                             <div className="grid gap-2">
                                                 <Label
                                                     htmlFor="reason"
-                                                    className="text-sm font-medium text-[#1d1d1f]"
+                                                    className="text-sm font-medium text-ink"
                                                 >
                                                     Catatan tambahan{' '}
-                                                    <span className="text-xs font-normal text-[#6e6e73]">
+                                                    <span className="text-xs font-normal text-subtle">
                                                         (opsional)
                                                     </span>
                                                 </Label>
@@ -604,14 +604,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                                                     <InputError
                                                         message={errors.reason}
                                                     />
-                                                    <span className="ml-auto text-xs text-[#6e6e73] tabular-nums">
+                                                    <span className="ml-auto text-xs text-subtle tabular-nums">
                                                         {reason.length}/1000
                                                     </span>
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-col gap-3 border-t border-[#d2d2d7]/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                                                <p className="text-xs leading-5 text-[#6e6e73]">
+                                            <div className="flex flex-col gap-3 border-t border-line/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                                                <p className="text-xs leading-5 text-subtle">
                                                     Pastikan data toko sudah
                                                     benar sebelum dikirim.
                                                 </p>
@@ -631,17 +631,17 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </Form>
                             ) : isApproved ? (
                                 <div className="space-y-4 py-4 text-center">
-                                    <div className="mx-auto flex size-14 items-center justify-center rounded-[12px] bg-[#34c759]/15 text-[#1b7432]">
+                                    <div className="mx-auto flex size-14 items-center justify-center rounded-[12px] bg-[#16A34A]/15 text-[#15803D]">
                                         <CheckCircle2
                                             className="size-7"
                                             aria-hidden="true"
                                         />
                                     </div>
                                     <div>
-                                        <h3 className="font-heading text-lg font-semibold text-[#1d1d1f]">
+                                        <h3 className="font-heading text-lg font-semibold text-ink">
                                             Akun Penjual Sudah Aktif
                                         </h3>
-                                        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-[#6e6e73]">
+                                        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-subtle">
                                             Kamu sudah bisa menambahkan produk,
                                             mengatur stok, dan memproses pesanan
                                             dari dashboard penjual.
@@ -663,7 +663,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                         <Button
                                             asChild
                                             variant="outline"
-                                            className="rounded-[980px] border-[#d2d2d7] bg-white"
+                                            className="rounded-[980px] border-line bg-white"
                                         >
                                             <Link href="/">
                                                 Kembali ke Katalog
@@ -673,16 +673,16 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex gap-3 rounded-[8px] border-0 border-l-4 border-l-[#ff9500] bg-white p-4">
+                                    <div className="flex gap-3 rounded-[8px] border-0 border-l-4 border-l-[#D97706] bg-white p-4">
                                         <Clock3
-                                            className="mt-0.5 size-5 shrink-0 text-[#9a5500]"
+                                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
                                             aria-hidden="true"
                                         />
-                                        <div className="text-sm text-[#1d1d1f]">
-                                            <p className="font-semibold text-[#9a5500]">
+                                        <div className="text-sm text-ink">
+                                            <p className="font-semibold text-[#92400E]">
                                                 Pengajuan sedang diverifikasi
                                             </p>
-                                            <p className="mt-1 leading-6 text-[#6e6e73]">
+                                            <p className="mt-1 leading-6 text-subtle">
                                                 Admin akan meninjau data tokomu
                                                 dalam 1 sampai 2 hari kerja.
                                                 Kamu akan menerima notifikasi
@@ -692,26 +692,26 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     </div>
                                     <dl className="space-y-2.5 rounded-[8px] bg-white p-4 text-sm">
                                         <div className="flex justify-between gap-4">
-                                            <dt className="text-[#6e6e73]">
+                                            <dt className="text-subtle">
                                                 Nama toko
                                             </dt>
-                                            <dd className="font-semibold text-[#1d1d1f]">
+                                            <dd className="font-semibold text-ink">
                                                 {application?.store_name}
                                             </dd>
                                         </div>
                                         <div className="flex justify-between gap-4">
-                                            <dt className="text-[#6e6e73]">
+                                            <dt className="text-subtle">
                                                 WhatsApp
                                             </dt>
-                                            <dd className="font-semibold text-[#1d1d1f]">
+                                            <dd className="font-semibold text-ink">
                                                 {application?.phone}
                                             </dd>
                                         </div>
                                         <div className="flex justify-between gap-4">
-                                            <dt className="text-[#6e6e73]">
+                                            <dt className="text-subtle">
                                                 Diajukan pada
                                             </dt>
-                                            <dd className="text-[#6e6e73]">
+                                            <dd className="text-subtle">
                                                 {formatDate(
                                                     application?.created_at ??
                                                         null,
@@ -722,7 +722,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                     <Button
                                         asChild
                                         variant="outline"
-                                        className="w-full rounded-[980px] border-[#d2d2d7] bg-white"
+                                        className="w-full rounded-[980px] border-line bg-white"
                                     >
                                         <Link href="/settings/profile">
                                             <ArrowLeft

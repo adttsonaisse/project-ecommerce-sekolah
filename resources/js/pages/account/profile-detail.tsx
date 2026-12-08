@@ -32,36 +32,36 @@ export default function ProfileDetail() {
                     type="button"
                     variant="ghost"
                     onClick={() => router.get('/settings/profile')}
-                    className="-ml-2 text-sm font-medium text-[#0066cc] hover:bg-[#f5f5f7] hover:text-[#0071e3]"
+                    className="-ml-2 text-sm font-medium text-brand-strong hover:bg-canvas hover:text-brand"
                 >
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     Kembali ke Akun Saya
                 </Button>
             </div>
 
-            <section className="rounded-[12px] border-0 bg-[#f5f5f7] p-5 sm:p-6">
-                <div className="border-b border-[#d2d2d7]/60 pb-4">
-                    <h1 className="font-heading text-xl font-semibold tracking-[-0.021em] text-[#1d1d1f]">
+            <section className="rounded-[12px] border-0 bg-canvas p-5 sm:p-6">
+                <div className="border-b border-line/60 pb-4">
+                    <h1 className="font-heading text-xl font-semibold tracking-[-0.021em] text-ink">
                         Profil Saya
                     </h1>
-                    <p className="mt-1 text-sm text-[#6e6e73]">
+                    <p className="mt-1 text-sm text-subtle">
                         Perbarui nama lengkap, alamat email, dan nomor WhatsApp
                         aktifmu.
                     </p>
                 </div>
 
                 <div className="mt-5 flex items-center gap-3.5 rounded-[8px] bg-white p-3.5">
-                    <Avatar className="size-12 shrink-0 rounded-full border border-[#d2d2d7]/60 bg-white">
+                    <Avatar className="size-12 shrink-0 rounded-full border border-line/60 bg-white">
                         <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="rounded-full bg-[#0071e3]/10 text-sm font-semibold text-[#0071e3]">
+                        <AvatarFallback className="rounded-full bg-brand/10 text-sm font-semibold text-brand">
                             {getInitials(user.name)}
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                        <p className="truncate text-sm font-semibold text-ink">
                             {user.name}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#6e6e73]">
+                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-subtle">
                             <Mail
                                 className="size-3.5 shrink-0"
                                 aria-hidden="true"
@@ -81,7 +81,7 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-medium text-[#1d1d1f]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Nama lengkap
                                 </Label>
@@ -100,7 +100,7 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-medium text-[#1d1d1f]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Email
                                 </Label>
@@ -120,7 +120,7 @@ export default function ProfileDetail() {
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor="phone"
-                                    className="text-sm font-medium text-[#1d1d1f]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Nomor WhatsApp
                                 </Label>
@@ -136,7 +136,7 @@ export default function ProfileDetail() {
                                 <InputError message={errors.phone} />
                             </div>
 
-                            <div className="border-t border-[#d2d2d7]/60 pt-5">
+                            <div className="border-t border-line/60 pt-5">
                                 <Button
                                     disabled={processing}
                                     className="rounded-[980px]"

@@ -92,35 +92,35 @@ export default function CatalogIndex({
 
     return (
         <>
-            <Head title="EduCart" />
+            <Head title="SmeCart" />
 
             <div className="flex w-full flex-col">
                 {/* Apple Store Light Editorial Hero */}
-                <section className="w-full border-b border-[#d2d2d7]/50 bg-[#f5f5f7] text-[#1d1d1f]">
+                <section className="w-full border-b border-line/50 bg-canvas text-ink">
                     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 sm:py-10 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-12">
                         <div className="max-w-3xl space-y-3">
-                            <p className="text-xs font-semibold tracking-[0.06em] text-[#0066cc] uppercase">
+                            <p className="text-xs font-semibold tracking-[0.06em] text-brand-strong uppercase">
                                 Etalase Komunitas Sekolah
                             </p>
-                            <h1 className="font-heading text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-[#1d1d1f] sm:text-4xl lg:text-[44px]">
+                            <h1 className="font-heading text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-ink sm:text-4xl lg:text-[44px]">
                                 {firstName ? (
                                     <>
                                         Halo, {firstName}.{' '}
-                                        <span className="text-[#6e6e73]">
+                                        <span className="text-subtle">
                                             Cari kebutuhan sekolahmu.
                                         </span>
                                     </>
                                 ) : (
                                     <>
-                                        EduCart.{' '}
-                                        <span className="text-[#6e6e73]">
+                                        SmeCart.{' '}
+                                        <span className="text-subtle">
                                             Belanja karya siswa dan perlengkapan
                                             sekolah.
                                         </span>
                                     </>
                                 )}
                             </h1>
-                            <p className="max-w-2xl text-sm leading-relaxed text-[#6e6e73] sm:text-base">
+                            <p className="max-w-2xl text-sm leading-relaxed text-subtle sm:text-base">
                                 Pilih produk siap ambil atau pesan pre-order
                                 langsung dari unit produksi jurusan dan toko
                                 siswa terverifikasi.
@@ -130,11 +130,11 @@ export default function CatalogIndex({
                         <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
                             <a
                                 href="#katalog-produk"
-                                className="inline-flex h-10.5 items-center justify-center rounded-[980px] bg-[#0071e3] px-6 text-sm font-medium text-white transition hover:opacity-88 focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none"
+                                className="inline-flex h-10.5 items-center justify-center rounded-[980px] bg-brand px-6 text-sm font-medium text-white transition hover:opacity-88 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                             >
                                 Lihat Produk
                             </a>
-                            <span className="inline-flex h-10.5 items-center rounded-[980px] border border-[#d2d2d7]/80 bg-white px-5 text-xs font-medium text-[#1d1d1f] tabular-nums">
+                            <span className="inline-flex h-10.5 items-center rounded-[980px] border border-line/80 bg-white px-5 text-xs font-medium text-ink tabular-nums">
                                 {products.total} produk tersedia
                             </span>
                         </div>
@@ -142,13 +142,13 @@ export default function CatalogIndex({
                 </section>
 
                 {/* White Canvas Category Capsule Rail */}
-                <section className="w-full border-b border-[#d2d2d7]/50 bg-white">
+                <section className="w-full border-b border-line/50 bg-white">
                     <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="font-heading text-sm font-semibold tracking-[-0.018em] text-[#1d1d1f]">
+                            <h2 className="font-heading text-sm font-semibold tracking-[-0.018em] text-ink">
                                 Jelajahi Kategori
                             </h2>
-                            <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                            <span className="text-xs font-medium text-subtle tabular-nums">
                                 {categories.length + 1} pilihan
                             </span>
                         </div>
@@ -168,10 +168,10 @@ export default function CatalogIndex({
                                     filters.category === '' ? 'page' : undefined
                                 }
                                 className={cn(
-                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
+                                    'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                     filters.category === ''
-                                        ? 'bg-[#0071e3] text-white'
-                                        : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                        ? 'bg-brand text-white'
+                                        : 'bg-canvas text-ink hover:bg-line',
                                 )}
                             >
                                 Semua
@@ -196,10 +196,10 @@ export default function CatalogIndex({
                                             active ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
+                                            'inline-flex min-h-10 shrink-0 items-center rounded-[980px] px-4.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                             active
-                                                ? 'bg-[#0071e3] text-white'
-                                                : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]',
+                                                ? 'bg-brand text-white'
+                                                : 'bg-canvas text-ink hover:bg-line',
                                         )}
                                     >
                                         {category.name}
@@ -213,14 +213,14 @@ export default function CatalogIndex({
                 {/* Product Showcase Band on White Canvas */}
                 <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                     {(filters.search || activeCategoryName) && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-[#f5f5f7] px-4 py-3 text-sm">
-                            <p className="text-[#6e6e73]">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-canvas px-4 py-3 text-sm">
+                            <p className="text-subtle">
                                 Menampilkan hasil
                                 {activeCategoryName && (
                                     <>
                                         {' '}
                                         di kategori{' '}
-                                        <strong className="font-semibold text-[#1d1d1f]">
+                                        <strong className="font-semibold text-ink">
                                             {activeCategoryName}
                                         </strong>
                                     </>
@@ -229,7 +229,7 @@ export default function CatalogIndex({
                                     <>
                                         {' '}
                                         untuk{' '}
-                                        <strong className="font-semibold text-[#1d1d1f]">
+                                        <strong className="font-semibold text-ink">
                                             "{filters.search}"
                                         </strong>
                                     </>
@@ -254,10 +254,10 @@ export default function CatalogIndex({
                     >
                         <div className="flex items-end justify-between gap-4">
                             <div>
-                                <h2 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-[36px] sm:leading-[1.12]">
+                                <h2 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[36px] sm:leading-[1.12]">
                                     {activeCategoryName ?? 'Produk Pilihan'}
                                 </h2>
-                                <p className="mt-1.5 text-sm text-[#6e6e73] sm:text-base">
+                                <p className="mt-1.5 text-sm text-subtle sm:text-base">
                                     Harga transparan dan siap diambil di titik
                                     pickup sekolah atau diantar.
                                 </p>

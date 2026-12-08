@@ -315,7 +315,7 @@ export default function SellerProductsIndex({
                 <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-[1fr_11rem_11rem_10rem_auto]">
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e6e73]"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
                             aria-hidden="true"
                         />
                         <Input
@@ -431,15 +431,15 @@ export default function SellerProductsIndex({
                                                         col.key as SortKey,
                                                     )
                                                 }
-                                                className="inline-flex items-center gap-1.5 font-semibold text-[#1d1d1f] hover:text-[#0071e3]"
+                                                className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand"
                                             >
                                                 {col.label}
                                                 <ArrowUpDown
                                                     className={cn(
                                                         'size-3.5 shrink-0',
                                                         sortKey === col.key
-                                                            ? 'text-[#0071e3]'
-                                                            : 'text-[#6e6e73]',
+                                                            ? 'text-brand'
+                                                            : 'text-subtle',
                                                     )}
                                                 />
                                             </button>
@@ -486,11 +486,11 @@ export default function SellerProductsIndex({
                                 sortedData.map((product) => (
                                     <TableRow key={product.id}>
                                         <TableCell className="min-w-48 px-5 font-medium">
-                                            <p className="font-semibold text-[#1d1d1f]">
+                                            <p className="font-semibold text-ink">
                                                 {product.name}
                                             </p>
                                             {product.is_pre_order && (
-                                                <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
+                                                <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                     PO{' '}
                                                     {
                                                         product.pre_order_estimate_days
@@ -501,10 +501,10 @@ export default function SellerProductsIndex({
                                                 </p>
                                             )}
                                         </TableCell>
-                                        <TableCell className="px-5 text-[#6e6e73]">
+                                        <TableCell className="px-5 text-subtle">
                                             {product.category.name}
                                         </TableCell>
-                                        <TableCell className="px-5 font-semibold text-[#1d1d1f] tabular-nums">
+                                        <TableCell className="px-5 font-semibold text-ink tabular-nums">
                                             {formatRupiah(product.price)}
                                         </TableCell>
                                         <TableCell className="px-5">
@@ -514,7 +514,7 @@ export default function SellerProductsIndex({
                                                     label="Pre-Order"
                                                 />
                                             ) : (
-                                                <span className="font-medium text-[#1d1d1f] tabular-nums">
+                                                <span className="font-medium text-ink tabular-nums">
                                                     {product.stock}
                                                 </span>
                                             )}
@@ -553,7 +553,7 @@ export default function SellerProductsIndex({
                                                         );
                                                         setSelected(product);
                                                     }}
-                                                    className="min-h-11 border-[#ff3b30]/30 text-[#c92a22] hover:bg-[#ff3b30]/10 sm:min-h-9"
+                                                    className="min-h-11 border-danger/30 text-[#B91C1C] hover:bg-danger/10 sm:min-h-9"
                                                     aria-label={`Hapus ${product.name}`}
                                                 >
                                                     <Trash2 className="size-3.5" />
@@ -568,7 +568,7 @@ export default function SellerProductsIndex({
                     </Table>
                 </div>
 
-                <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                <div className="divide-y divide-line/60 bg-white md:hidden">
                     {isFiltering ? (
                         <div className="space-y-3 p-4">
                             {Array.from({ length: 3 }).map((_, idx) => (
@@ -600,14 +600,14 @@ export default function SellerProductsIndex({
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                        <p className="truncate text-sm font-semibold text-ink">
                                             {product.name}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                        <p className="mt-0.5 text-xs text-subtle">
                                             {product.category.name}
                                         </p>
                                         {product.is_pre_order && (
-                                            <p className="mt-0.5 text-xs font-medium text-[#9a5500]">
+                                            <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                 PO{' '}
                                                 {
                                                     product.pre_order_estimate_days
@@ -623,7 +623,7 @@ export default function SellerProductsIndex({
                                 </div>
 
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                    <span className="font-semibold text-ink tabular-nums">
                                         {formatRupiah(product.price)}
                                     </span>
                                     {product.is_pre_order ? (
@@ -632,7 +632,7 @@ export default function SellerProductsIndex({
                                             label="Pre-Order"
                                         />
                                     ) : (
-                                        <span className="text-xs font-medium text-[#6e6e73] tabular-nums">
+                                        <span className="text-xs font-medium text-subtle tabular-nums">
                                             Stok {product.stock}
                                         </span>
                                     )}
@@ -661,7 +661,7 @@ export default function SellerProductsIndex({
                                             setDeleteError(undefined);
                                             setSelected(product);
                                         }}
-                                        className="min-h-11 flex-1 border-[#ff3b30]/30 text-[#c92a22] hover:bg-[#ff3b30]/10"
+                                        className="min-h-11 flex-1 border-danger/30 text-[#B91C1C] hover:bg-danger/10"
                                         aria-label={`Hapus ${product.name}`}
                                     >
                                         <Trash2 className="size-4" />
@@ -703,7 +703,7 @@ export default function SellerProductsIndex({
                         {deleteError && (
                             <p
                                 role="alert"
-                                className="rounded-[8px] border-l-4 border-l-[#ff3b30] bg-[#f5f5f7] px-3 py-2 text-sm text-[#c92a22]"
+                                className="rounded-[8px] border-l-4 border-l-danger bg-canvas px-3 py-2 text-sm text-[#B91C1C]"
                             >
                                 {deleteError}
                             </p>

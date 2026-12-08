@@ -52,7 +52,7 @@ export function BuyerBottomNav() {
     return (
         <nav
             aria-label="Navigasi utama mobile"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d2d2d7]/60 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] lg:hidden"
         >
             <div
                 className={cn(
@@ -74,22 +74,22 @@ export function BuyerBottomNav() {
                             prefetch
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none',
+                                'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                                 active
-                                    ? 'text-[#0071e3]'
-                                    : 'text-[#6e6e73] hover:text-[#1d1d1f]',
+                                    ? 'text-brand'
+                                    : 'text-subtle hover:text-ink',
                             )}
                         >
                             {active && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-[#0071e3]"
+                                    className="absolute top-0 h-0.5 w-8 rounded-full bg-brand"
                                 />
                             )}
                             <span className="relative">
                                 <Icon className="size-5" aria-hidden="true" />
                                 {Boolean(tab.badgeCount) && (
-                                    <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-[#0071e3] px-1 text-center text-[10px] leading-4 font-semibold text-white tabular-nums ring-2 ring-white">
+                                    <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-brand px-1 text-center text-[10px] leading-4 font-semibold text-white tabular-nums ring-2 ring-white">
                                         {tab.badgeCount! > 99
                                             ? '99+'
                                             : tab.badgeCount}

@@ -63,8 +63,8 @@ export default function TwoFactorChallenge() {
             <Head title="Verifikasi dua langkah" />
 
             <div className="flex flex-col gap-4">
-                <div className="mx-auto grid size-11 place-items-center rounded-[12px] bg-[#0071e3]/10">
-                    <ShieldCheck className="size-5 text-[#0071e3]" />
+                <div className="mx-auto grid size-11 place-items-center rounded-[12px] bg-brand/10">
+                    <ShieldCheck className="size-5 text-brand" />
                 </div>
 
                 <Form
@@ -91,7 +91,7 @@ export default function TwoFactorChallenge() {
                                         autoFocus={showRecoveryInput}
                                         required
                                         autoComplete="one-time-code"
-                                        className="h-11 rounded-[8px] border-[#d2d2d7] bg-white px-4 text-[15px] shadow-none placeholder:text-[#6e6e73]/75 focus-visible:border-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3]/25"
+                                        className="h-11 rounded-[8px] border-line bg-white px-4 text-[15px] shadow-none placeholder:text-subtle/75 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -148,7 +148,7 @@ export default function TwoFactorChallenge() {
                                 Lanjut verifikasi
                             </Button>
 
-                            <div className="border-t border-[#d2d2d7]/60 pt-4 text-center text-sm text-[#6e6e73]">
+                            <div className="border-t border-line/60 pt-4 text-center text-sm text-subtle">
                                 <span>atau kamu bisa </span>
                                 <button
                                     type="button"

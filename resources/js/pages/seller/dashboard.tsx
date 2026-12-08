@@ -129,10 +129,10 @@ const workspaceToneMap: Record<
 };
 
 const iconToneStyles: Record<StatTone, string> = {
-    blue: 'bg-[#0071e3]/10 text-[#0071e3]',
-    emerald: 'bg-[#34c759]/12 text-[#1b7432]',
-    amber: 'bg-[#ff9500]/12 text-[#9a5500]',
-    rose: 'bg-[#ff3b30]/12 text-[#c92a22]',
+    blue: 'bg-brand/10 text-brand',
+    emerald: 'bg-[#16A34A]/12 text-[#15803D]',
+    amber: 'bg-[#D97706]/12 text-[#92400E]',
+    rose: 'bg-danger/12 text-[#B91C1C]',
 };
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -145,7 +145,7 @@ const statusLabels: Record<OrderStatus, string> = {
 };
 
 const salesConfig = {
-    sales: { label: 'Pendapatan seller', color: '#0071e3' },
+    sales: { label: 'Pendapatan seller', color: '#4F46E5' },
 } satisfies ChartConfig;
 
 const formatRupiah = (value: number) =>
@@ -198,7 +198,7 @@ export default function SellerDashboard({
             </WorkspaceStatGrid>
 
             <section className="space-y-3">
-                <h2 className="font-heading text-base font-semibold tracking-[-0.014em] text-[#1d1d1f]">
+                <h2 className="font-heading text-base font-semibold tracking-[-0.014em] text-ink">
                     Status Pesanan Aktif
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -207,15 +207,15 @@ export default function SellerDashboard({
                             key={item.key}
                             href={sellerOrdersIndex()}
                             aria-label={`Lihat pesanan ${item.label}`}
-                            className="rounded-[12px] bg-[#f5f5f7] p-4 transition-all duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]"
+                            className="rounded-[12px] bg-canvas p-4 transition-all duration-200 hover:shadow-[3px_5px_30px_rgba(0,0,0,0.08)]"
                         >
-                            <p className="text-sm font-medium text-[#6e6e73]">
+                            <p className="text-sm font-medium text-subtle">
                                 {item.label}
                             </p>
-                            <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f] tabular-nums">
+                            <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-ink tabular-nums">
                                 {item.value}
                             </p>
-                            <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#0071e3]">
+                            <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">
                                 Lihat pesanan
                                 <ChevronRight className="size-3.5" />
                             </span>
@@ -260,10 +260,10 @@ export default function SellerDashboard({
                                                 <Icon className="size-4" />
                                             </span>
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-semibold text-[#1d1d1f]">
+                                                <p className="text-sm font-semibold text-ink">
                                                     {task.title}
                                                 </p>
-                                                <p className="text-xs text-[#6e6e73]">
+                                                <p className="text-xs text-subtle">
                                                     {task.detail}
                                                 </p>
                                             </div>
@@ -306,8 +306,8 @@ export default function SellerDashboard({
                                     className={cn(
                                         'flex items-center justify-between gap-3 rounded-[8px] border-l-4 bg-white p-3.5',
                                         item.tone === 'danger'
-                                            ? 'border-l-[#ff3b30]'
-                                            : 'border-l-[#ff9500]',
+                                            ? 'border-l-danger'
+                                            : 'border-l-[#D97706]',
                                     )}
                                 >
                                     <div className="flex min-w-0 items-center gap-3">
@@ -315,16 +315,16 @@ export default function SellerDashboard({
                                             className={cn(
                                                 'size-4 shrink-0',
                                                 item.tone === 'danger'
-                                                    ? 'text-[#c92a22]'
-                                                    : 'text-[#9a5500]',
+                                                    ? 'text-[#B91C1C]'
+                                                    : 'text-[#92400E]',
                                             )}
                                             aria-hidden="true"
                                         />
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                            <p className="truncate text-sm font-semibold text-ink">
                                                 {item.product}
                                             </p>
-                                            <p className="text-xs text-[#6e6e73]">
+                                            <p className="text-xs text-subtle">
                                                 Stok {item.stock}
                                             </p>
                                         </div>
@@ -501,7 +501,7 @@ export default function SellerDashboard({
                                             >
                                                 <TableCell className="px-5 font-medium">
                                                     <div className="space-y-1">
-                                                        <p className="font-mono text-sm font-semibold text-[#1d1d1f]">
+                                                        <p className="font-mono text-sm font-semibold text-ink">
                                                             {order.code ??
                                                                 `#${order.order_id}`}
                                                         </p>
@@ -521,10 +521,10 @@ export default function SellerDashboard({
                                                         />
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="px-5 text-[#1d1d1f]">
+                                                <TableCell className="px-5 text-ink">
                                                     {order.product}
                                                 </TableCell>
-                                                <TableCell className="px-5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                <TableCell className="px-5 font-semibold text-ink tabular-nums">
                                                     {order.amount}
                                                 </TableCell>
                                                 <TableCell className="px-5">
@@ -537,7 +537,7 @@ export default function SellerDashboard({
                                                         }
                                                     />
                                                 </TableCell>
-                                                <TableCell className="px-5 text-right text-[#6e6e73]">
+                                                <TableCell className="px-5 text-right text-subtle">
                                                     <time
                                                         dateTime={order.time}
                                                         className="tabular-nums"
@@ -551,7 +551,7 @@ export default function SellerDashboard({
                                 </Table>
                             </div>
 
-                            <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-white md:hidden">
                                 {data.orders.map((order) => (
                                     <div
                                         key={`m-${order.source}-${order.id}`}
@@ -559,11 +559,11 @@ export default function SellerDashboard({
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-mono text-xs font-semibold text-[#6e6e73]">
+                                                <p className="font-mono text-xs font-semibold text-subtle">
                                                     {order.code ??
                                                         `#${order.order_id}`}
                                                 </p>
-                                                <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                                <p className="truncate text-sm font-semibold text-ink">
                                                     {order.product}
                                                 </p>
                                             </div>
@@ -575,7 +575,7 @@ export default function SellerDashboard({
                                             />
                                         </div>
                                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                            <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                                            <span className="font-semibold text-ink tabular-nums">
                                                 {order.amount}
                                             </span>
                                             <div className="flex items-center gap-2">
@@ -593,7 +593,7 @@ export default function SellerDashboard({
                                                             : 'Online'
                                                     }
                                                 />
-                                                <span className="text-[#6e6e73] tabular-nums">
+                                                <span className="text-subtle tabular-nums">
                                                     {order.time}
                                                 </span>
                                             </div>
@@ -620,25 +620,25 @@ export default function SellerDashboard({
                             }}
                         />
                     ) : (
-                        <ul className="divide-y divide-[#d2d2d7]/60">
+                        <ul className="divide-y divide-line/60">
                             {data.topProducts.map((product, index) => (
                                 <li
                                     key={product.name}
                                     className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                                 >
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-[#1d1d1f]">
+                                        <p className="truncate text-sm font-semibold text-ink">
                                             {index + 1}. {product.name}
                                         </p>
-                                        <p className="text-xs text-[#6e6e73]">
+                                        <p className="text-xs text-subtle">
                                             {product.category}
                                         </p>
                                     </div>
                                     <div className="shrink-0 text-right">
-                                        <p className="text-sm font-semibold text-[#1d1d1f]">
+                                        <p className="text-sm font-semibold text-ink">
                                             {product.sold}
                                         </p>
-                                        <p className="text-xs font-medium text-[#1b7432]">
+                                        <p className="text-xs font-medium text-[#15803D]">
                                             {product.revenue}
                                         </p>
                                     </div>

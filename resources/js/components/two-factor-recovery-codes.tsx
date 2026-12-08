@@ -49,14 +49,14 @@ export default function TwoFactorRecoveryCodes({
     return (
         <Card className="bg-white">
             <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <LockKeyhole
-                        className="size-4 text-[#6e6e73]"
+                        className="size-4 text-subtle"
                         aria-hidden="true"
                     />
                     Kode pemulihan 2FA
                 </CardTitle>
-                <CardDescription className="text-sm leading-5 text-[#6e6e73]">
+                <CardDescription className="text-sm leading-5 text-subtle">
                     Simpan kode ini di pengelola password yang aman. Kode
                     dipakai sekali jika kamu kehilangan perangkat 2FA.
                 </CardDescription>
@@ -110,7 +110,7 @@ export default function TwoFactorRecoveryCodes({
                                 <>
                                     <div
                                         ref={codesSectionRef}
-                                        className="grid gap-1 rounded-[8px] bg-[#f5f5f7] p-4 font-mono text-sm text-[#1d1d1f]"
+                                        className="grid gap-1 rounded-[8px] bg-canvas p-4 font-mono text-sm text-ink"
                                         role="list"
                                         aria-label="Kode pemulihan"
                                     >
@@ -136,7 +136,7 @@ export default function TwoFactorRecoveryCodes({
                                                     (_, index) => (
                                                         <div
                                                             key={index}
-                                                            className="h-4 animate-pulse rounded bg-[#d2d2d7]"
+                                                            className="h-4 animate-pulse rounded bg-line"
                                                             aria-hidden="true"
                                                         />
                                                     ),
@@ -145,12 +145,12 @@ export default function TwoFactorRecoveryCodes({
                                         )}
                                     </div>
 
-                                    <div className="text-xs leading-4 text-[#6e6e73] select-none">
+                                    <div className="text-xs leading-4 text-subtle select-none">
                                         <p id="regenerate-warning">
                                             Tiap kode hanya bisa dipakai sekali
                                             dan akan terhapus setelah dipakai.
                                             Butuh kode baru? Klik{' '}
-                                            <span className="font-semibold text-[#1d1d1f]">
+                                            <span className="font-semibold text-ink">
                                                 Buat ulang kode
                                             </span>{' '}
                                             di atas.

@@ -27,7 +27,7 @@ export function WorkspaceHeader({
     return (
         <header
             className={cn(
-                'flex flex-col gap-4 border-b border-[#d2d2d7]/60 pb-5 sm:flex-row sm:items-end sm:justify-between',
+                'flex flex-col gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-end sm:justify-between',
                 className,
             )}
         >
@@ -36,7 +36,7 @@ export function WorkspaceHeader({
                     <div className="pb-1">
                         <Link
                             href={backHref}
-                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-[#0066cc] transition-colors hover:bg-[#f5f5f7] hover:text-[#0071e3] focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:outline-none sm:min-h-9"
+                            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-brand-strong transition-colors hover:bg-canvas hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:min-h-9"
                         >
                             <ArrowLeft className="size-4" aria-hidden="true" />
                             <span>{backLabel}</span>
@@ -45,14 +45,14 @@ export function WorkspaceHeader({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f] sm:text-[1.75rem]">
+                    <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[1.75rem]">
                         {title}
                     </h1>
                     {badge}
                 </div>
 
                 {description && (
-                    <p className="max-w-2xl text-sm leading-relaxed text-[#6e6e73]">
+                    <p className="max-w-2xl text-sm leading-relaxed text-subtle">
                         {description}
                     </p>
                 )}

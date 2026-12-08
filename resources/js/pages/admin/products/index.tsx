@@ -131,7 +131,7 @@ export default function AdminProductsIndex({
                                 Cari produk
                             </Label>
                             <Search
-                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6e6e73]"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle"
                                 aria-hidden="true"
                             />
                             <Input
@@ -236,7 +236,7 @@ export default function AdminProductsIndex({
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-[#d2d2d7]/60 bg-white md:hidden">
+                            <div className="divide-y divide-line/60 bg-white md:hidden">
                                 {products.data.map((product) => (
                                     <div
                                         key={product.id}
@@ -244,10 +244,10 @@ export default function AdminProductsIndex({
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-heading font-semibold text-[#1d1d1f]">
+                                                <p className="font-heading font-semibold text-ink">
                                                     {product.name}
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-[#6e6e73]">
+                                                <p className="mt-0.5 text-xs text-subtle">
                                                     {product.seller.name} ·{' '}
                                                     {product.category.name}
                                                 </p>
@@ -258,30 +258,30 @@ export default function AdminProductsIndex({
                                             />
                                         </div>
 
-                                        <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-[#f5f5f7] p-3 text-xs">
+                                        <div className="grid grid-cols-3 gap-2 rounded-[8px] bg-canvas p-3 text-xs">
                                             <div>
-                                                <p className="text-[#6e6e73]">
+                                                <p className="text-subtle">
                                                     Harga
                                                 </p>
-                                                <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                <p className="mt-0.5 font-semibold text-ink tabular-nums">
                                                     {formatRupiah(
                                                         product.price,
                                                     )}
                                                 </p>
                                             </div>
                                             <div>
-                                                <p className="text-[#6e6e73]">
+                                                <p className="text-subtle">
                                                     Stok
                                                 </p>
-                                                <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                <p className="mt-0.5 font-semibold text-ink tabular-nums">
                                                     {product.stock}
                                                 </p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-[#6e6e73]">
+                                                <p className="text-subtle">
                                                     Terjual
                                                 </p>
-                                                <p className="mt-0.5 font-semibold text-[#1d1d1f] tabular-nums">
+                                                <p className="mt-0.5 font-semibold text-ink tabular-nums">
                                                     {product.order_items_count}
                                                 </p>
                                             </div>
@@ -308,25 +308,25 @@ export default function AdminProductsIndex({
                                         {products.data.map((product) => (
                                             <TableRow key={product.id}>
                                                 <TableCell>
-                                                    <p className="font-semibold text-[#1d1d1f]">
+                                                    <p className="font-semibold text-ink">
                                                         {product.name}
                                                     </p>
-                                                    <p className="text-xs text-[#6e6e73]">
+                                                    <p className="text-xs text-subtle">
                                                         {product.slug}
                                                     </p>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <p className="font-medium text-[#1d1d1f]">
+                                                    <p className="font-medium text-ink">
                                                         {product.seller.name}
                                                     </p>
-                                                    <p className="text-xs text-[#6e6e73]">
+                                                    <p className="text-xs text-subtle">
                                                         {product.seller.email}
                                                     </p>
                                                 </TableCell>
                                                 <TableCell>
                                                     {product.category.name}
                                                 </TableCell>
-                                                <TableCell className="font-semibold text-[#1d1d1f] tabular-nums">
+                                                <TableCell className="font-semibold text-ink tabular-nums">
                                                     {formatRupiah(
                                                         product.price,
                                                     )}

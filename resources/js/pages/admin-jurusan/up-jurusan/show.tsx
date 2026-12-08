@@ -224,7 +224,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-3 rounded-[16px] border-l-4 border-l-brand bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-[16px] bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm leading-6 text-ink">
                             Belum ada petugas piket yang ditugaskan. Akun baru
                             otomatis terhubung ke{' '}

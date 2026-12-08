@@ -514,7 +514,7 @@ export default function AdminUsersIndex({
                 {importSummary && (
                     <div
                         role="status"
-                        className="rounded-[16px] border-l-4 border-l-brand bg-white p-4 text-sm text-ink"
+                        className="rounded-[16px] bg-brand-soft p-4 text-sm text-ink"
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-2">
@@ -1526,7 +1526,7 @@ export default function AdminUsersIndex({
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitImport} className="space-y-4">
-                        <div className="rounded-[16px] border-l-4 border-l-brand bg-white p-3.5 text-xs text-subtle">
+                        <div className="rounded-[16px] bg-brand-soft p-3.5 text-xs text-subtle">
                             <p className="font-semibold text-ink">
                                 Kolom wajib pada sheet pertama:
                             </p>

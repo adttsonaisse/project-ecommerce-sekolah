@@ -38,7 +38,7 @@ export default function DeleteUser() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-3 rounded-[16px] border-l-4 border-l-danger bg-canvas p-4">
+                <div className="flex gap-3 rounded-[16px] bg-[#FEE2E2] p-4">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" />
                     <div className="space-y-1">
                         <p className="text-sm font-semibold text-[#B91C1C]">

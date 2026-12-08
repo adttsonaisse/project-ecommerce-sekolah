@@ -305,10 +305,10 @@ export default function SellerDashboard({
                                 <div
                                     key={item.sku}
                                     className={cn(
-                                        'flex items-center justify-between gap-3 rounded-[16px] border-l-4 bg-canvas p-3.5',
+                                        'flex items-center justify-between gap-3 rounded-[20px] p-3.5',
                                         item.tone === 'danger'
-                                            ? 'border-l-danger'
-                                            : 'border-l-[#D97706]',
+                                            ? 'bg-[#FEE2E2]'
+                                            : 'bg-[#FEF3C7]',
                                     )}
                                 >
                                     <div className="flex min-w-0 items-center gap-3">

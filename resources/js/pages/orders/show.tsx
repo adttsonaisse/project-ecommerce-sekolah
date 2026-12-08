@@ -259,7 +259,7 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 </a>
                             )}
                             {order.payment.rejection_reason && (
-                                <p className="mt-2 rounded-[16px] border-l-4 border-l-danger bg-danger/8 px-2.5 py-1.5 text-xs text-[#B91C1C]">
+                                <p className="mt-2 rounded-[16px] bg-[#FEE2E2] px-2.5 py-1.5 text-xs text-[#B91C1C]">
                                     {order.payment.rejection_reason}
                                 </p>
                             )}
@@ -677,7 +677,7 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                     {order.cancelled_at && (
                         <div className="border-t border-line/60 p-5 sm:p-6">
-                            <div className="flex items-start gap-3 rounded-[16px] border-0 border-l-4 border-l-danger bg-canvas p-4">
+                            <div className="flex items-start gap-3 rounded-[16px] bg-[#FEE2E2] p-4">
                                 <XCircle
                                     className="mt-0.5 size-5 shrink-0 text-[#B91C1C]"
                                     aria-hidden="true"

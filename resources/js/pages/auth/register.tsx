@@ -643,7 +643,7 @@ export default function Register({ passwordRules, positions }: Props) {
                                                 }
                                             />
 
-                                            <div className="rounded-[16px] border-l-4 border-l-brand bg-white p-3.5 text-sm text-ink">
+                                            <div className="rounded-[16px] bg-brand-soft p-3.5 text-sm text-ink">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="space-y-0.5">
                                                         <p className="text-xs font-semibold text-brand">

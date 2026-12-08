@@ -693,7 +693,7 @@ export default function AdminSanctions({
                                         untuk menyaring, pilih untuk mengisi.
                                     </p>
                                     {selectedUser && (
-                                        <div className="flex items-center gap-2 rounded-[16px] border-l-4 border-l-brand bg-canvas px-3 py-2 text-xs text-ink">
+                                        <div className="flex items-center gap-2 rounded-[16px] bg-brand-soft px-3 py-2 text-xs text-ink">
                                             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/10 font-semibold text-brand">
                                                 {selectedUser.name
                                                     .charAt(0)
@@ -1136,7 +1136,7 @@ export default function AdminSanctions({
                         </Form>
                     </WorkspaceSection>
 
-                    <div className="flex gap-3 rounded-[16px] border-l-4 border-l-brand bg-white p-4 text-sm">
+                    <div className="flex gap-3 rounded-[16px] bg-brand-soft p-4 text-sm">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
                         <div className="space-y-1">
                             <h3 className="font-semibold text-ink">

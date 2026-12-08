@@ -293,7 +293,7 @@ export default function SellerProductCreate({
                                             </Label>
                                             <div
                                                 id="status-note"
-                                                className="rounded-[16px] border-l-4 border-l-brand bg-canvas px-3 py-2.5 text-sm text-ink"
+                                                className="rounded-[16px] bg-brand-soft px-3 py-2.5 text-sm text-ink"
                                             >
                                                 Status otomatis diajukan ke
                                                 admin jurusan.

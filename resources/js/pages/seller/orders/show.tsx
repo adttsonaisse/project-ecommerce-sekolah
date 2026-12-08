@@ -353,7 +353,7 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             Seller menerima hak penjualan setelah komisi UP.
                         </p>
                     ) : orderItem.cancelled_at ? (
-                        <div className="rounded-[16px] border-l-4 border-l-danger bg-canvas p-4 text-ink">
+                        <div className="rounded-[16px] bg-[#FEE2E2] p-4 text-ink">
                             <p className="flex items-center gap-2 text-sm font-semibold text-[#B91C1C]">
                                 <XCircle className="size-4 shrink-0 text-[#B91C1C]" />
                                 Pesanan telah dibatalkan

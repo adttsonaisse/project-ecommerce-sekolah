@@ -548,7 +548,7 @@ export function ProductBulkImportWorkspace({
             {importSummary && (
                 <div
                     role="status"
-                    className="rounded-[16px] border-l-4 border-l-brand bg-white p-4 text-sm text-ink"
+                    className="rounded-[16px] bg-brand-soft p-4 text-sm text-ink"
                 >
                     <div className="flex flex-wrap items-center gap-2">
                         <FileSpreadsheet
@@ -591,7 +591,7 @@ export function ProductBulkImportWorkspace({
                     description="Semua produk hasil import akan tersimpan sebagai Draft dulu agar tidak tampil tanpa foto di katalog."
                 >
                     <div className="space-y-5">
-                        <div className="flex flex-col gap-3 rounded-[16px] border-l-4 border-l-brand bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-3 rounded-[16px] bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1 text-xs text-subtle">
                                 <p className="font-semibold text-ink">
                                     Format Kolom Template (Sheet Pertama):
@@ -777,7 +777,7 @@ export function ProductBulkImportWorkspace({
                                 {(fileAlerts.length > 0 || photoError) && (
                                     <div
                                         role="alert"
-                                        className="mt-4 rounded-[16px] border-l-4 border-l-danger bg-canvas p-3.5 text-xs text-[#B91C1C]"
+                                        className="mt-4 rounded-[16px] bg-[#FEE2E2] p-3.5 text-xs text-[#B91C1C]"
                                     >
                                         <div className="flex items-start gap-2">
                                             <AlertCircle
@@ -798,7 +798,7 @@ export function ProductBulkImportWorkspace({
 
                                 {/* Unmatched Photos Tray */}
                                 {unmatchedPhotos.length > 0 && (
-                                    <div className="mt-4 space-y-2.5 rounded-[24px] border-l-4 border-l-[#D97706] bg-canvas p-4">
+                                    <div className="mt-4 space-y-2.5 rounded-[24px] bg-[#FEF3C7] p-4">
                                         <p className="text-xs font-semibold text-[#92400E]">
                                             {unmatchedPhotos.length} foto belum
                                             cocok otomatis — pasangkan ke produk

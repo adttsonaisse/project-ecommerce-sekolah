@@ -89,7 +89,7 @@ export default function ManageTwoFactor(props: Props) {
                 <CardContent className="space-y-4">
                     {twoFactorEnabled ? (
                         <>
-                            <div className="rounded-[16px] border-l-4 border-l-[#16A34A] bg-canvas p-3">
+                            <div className="rounded-[16px] bg-[#DCFCE7] p-3">
                                 <p className="flex items-center gap-2 text-sm font-medium text-[#15803D]">
                                     <CheckCircle2 className="size-4" />
                                     2FA sudah aktif

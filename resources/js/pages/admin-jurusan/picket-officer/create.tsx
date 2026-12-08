@@ -70,7 +70,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                         </p>
                     </div>
                 ) : (
-                    <div className="rounded-[16px] border-l-4 border-l-[#D97706] bg-canvas p-4">
+                    <div className="rounded-[16px] bg-[#FEF3C7] p-4">
                         <p className="text-sm font-semibold text-[#92400E]">
                             UP Jurusan belum tersedia
                         </p>
@@ -119,7 +119,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                 />
                             </div>
                         ))}
-                        <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3 text-sm leading-6 text-ink">
+                        <div className="rounded-[16px] bg-brand-soft p-3 text-sm leading-6 text-ink">
                             Untuk mengganti petugas piket, lepas penugasan dari
                             halaman detail UP Jurusan lalu buat akun baru.
                         </div>

@@ -509,7 +509,7 @@ export function OrderChatPanel({
                 {sendError && (
                     <p
                         role="alert"
-                        className="mb-2 rounded-[16px] border-l-4 border-l-danger bg-danger/8 px-3 py-1.5 text-xs font-medium text-[#B91C1C]"
+                        className="mb-2 rounded-[16px] bg-[#FEE2E2] px-3 py-1.5 text-xs font-medium text-[#B91C1C]"
                     >
                         {sendError}
                     </p>

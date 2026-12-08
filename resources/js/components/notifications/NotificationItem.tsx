@@ -102,7 +102,7 @@ export function NotificationItem({
                 'group relative flex items-start gap-3 rounded-[24px] p-4 transition-colors',
                 notification.is_read
                     ? 'bg-white hover:bg-line/70'
-                    : 'border-l-4 border-l-brand bg-white hover:bg-line/70',
+                    : 'bg-brand-soft hover:bg-line/70',
             )}
         >
             <span

@@ -359,7 +359,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 {item.is_valid === false &&
                                                     !!item.invalid_reasons
                                                         ?.length && (
-                                                        <p className="mt-2 rounded-[16px] border-l-4 border-l-danger bg-canvas px-2.5 py-1.5 text-xs font-medium text-[#B91C1C]">
+                                                        <p className="mt-2 rounded-[16px] bg-[#FEE2E2] px-2.5 py-1.5 text-xs font-medium text-[#B91C1C]">
                                                             {
                                                                 item
                                                                     .invalid_reasons[0]
@@ -565,7 +565,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             value="cash"
                                             readOnly
                                         />
-                                        <div className="flex items-start gap-3 rounded-[16px] border-0 border-l-4 border-l-brand bg-canvas p-3.5">
+                                        <div className="flex items-start gap-3 rounded-[16px] bg-brand-soft p-3.5">
                                             <CreditCard
                                                 className="mt-0.5 size-4 shrink-0 text-brand"
                                                 aria-hidden="true"
@@ -589,14 +589,14 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </div>
 
                                     {hasInvalidStock && (
-                                        <p className="rounded-[16px] border-l-4 border-l-danger bg-canvas px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                        <p className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
                                             Ada item dengan stok tidak cukup.
                                             Perbarui jumlah di keranjang
                                             terlebih dahulu.
                                         </p>
                                     )}
                                     {hasInvalidPreOrder && (
-                                        <p className="rounded-[16px] border-l-4 border-l-danger bg-canvas px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                        <p className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
                                             Ada item pre-order yang melewati
                                             batas waktu atau di bawah minimal.
                                             Perbarui item di keranjang terlebih

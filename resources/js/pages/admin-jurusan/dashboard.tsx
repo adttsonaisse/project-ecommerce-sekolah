@@ -146,12 +146,12 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
 
             <div
                 className={cn(
-                    'flex flex-col gap-4 rounded-[24px] border-l-4 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+                    'flex flex-col gap-4 rounded-[28px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
                     dashboard.report_status.code === 'submitted'
-                        ? 'border-l-[#16A34A]'
+                        ? 'bg-[#DCFCE7]'
                         : dashboard.report_status.code === 'not_submitted'
-                          ? 'border-l-[#D97706]'
-                          : 'border-l-brand',
+                          ? 'bg-[#FEF3C7]'
+                          : 'bg-brand-soft',
                 )}
             >
                 <div className="flex items-start gap-3">

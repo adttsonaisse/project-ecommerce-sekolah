@@ -252,7 +252,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                             </div>
                         </div>
 
-                        <div className="rounded-[16px] border-l-4 border-l-brand bg-canvas p-3.5 text-sm leading-6 text-ink">
+                        <div className="rounded-[16px] bg-brand-soft p-3.5 text-sm leading-6 text-ink">
                             <p className="flex items-center gap-2 font-semibold">
                                 <Info className="size-4 text-brand" />
                                 Catatan Operasional

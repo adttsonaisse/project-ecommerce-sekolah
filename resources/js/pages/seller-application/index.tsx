@@ -46,21 +46,21 @@ const statusMeta = {
         label: 'Menunggu Verifikasi',
         icon: Clock3,
         badgeVariant: 'warning' as const,
-        cardBorder: 'border-l-4 border-l-[#D97706]',
+        cardBorder: 'ring-2 ring-[#FDE68A]',
         iconBg: 'bg-[#D97706]/15 text-[#92400E]',
     },
     approved: {
         label: 'Disetujui',
         icon: CheckCircle2,
         badgeVariant: 'success' as const,
-        cardBorder: 'border-l-4 border-l-[#16A34A]',
+        cardBorder: 'ring-2 ring-[#BBF7D0]',
         iconBg: 'bg-[#16A34A]/15 text-[#15803D]',
     },
     rejected: {
         label: 'Ditolak',
         icon: XCircle,
         badgeVariant: 'destructive' as const,
-        cardBorder: 'border-l-4 border-l-danger',
+        cardBorder: 'ring-2 ring-[#FECACA]',
         iconBg: 'bg-danger/12 text-[#B91C1C]',
     },
 };
@@ -322,7 +322,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </li>
                             </ul>
 
-                            <div className="mt-4 rounded-[16px] border-0 border-l-4 border-l-brand bg-canvas p-3.5">
+                            <div className="mt-4 rounded-[16px] bg-brand-soft p-3.5">
                                 <p className="flex items-center gap-2 text-xs font-semibold text-brand">
                                     <Info
                                         className="size-4 shrink-0"
@@ -341,7 +341,7 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                         {application && meta && StatusIcon && (
                             <section
-                                className={`rounded-[24px] border-0 bg-white p-5 ${meta.cardBorder}`}
+                                className={`rounded-[28px] bg-white p-5 ${meta.cardBorder}`}
                             >
                                 <div className="flex items-center gap-3">
                                     <span
@@ -389,7 +389,7 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                                 {application.status === 'rejected' &&
                                     application.rejection_reason && (
-                                        <div className="mt-3 rounded-[16px] border-l-4 border-l-danger bg-canvas p-3.5">
+                                        <div className="mt-3 rounded-[16px] bg-[#FEE2E2] p-3.5">
                                             <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
                                                 <MessageSquare
                                                     className="size-3.5"
@@ -673,7 +673,7 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex gap-3 rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-canvas p-4">
+                                    <div className="flex gap-3 rounded-[16px] bg-[#FEF3C7] p-4">
                                         <Clock3
                                             className="mt-0.5 size-5 shrink-0 text-[#92400E]"
                                             aria-hidden="true"

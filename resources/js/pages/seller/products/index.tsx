@@ -703,7 +703,7 @@ export default function SellerProductsIndex({
                         {deleteError && (
                             <p
                                 role="alert"
-                                className="rounded-[16px] border-l-4 border-l-danger bg-white px-3 py-2 text-sm text-[#B91C1C]"
+                                className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-sm text-[#B91C1C]"
                             >
                                 {deleteError}
                             </p>

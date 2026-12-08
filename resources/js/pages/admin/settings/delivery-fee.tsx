@@ -181,7 +181,7 @@ export default function AdminDeliveryFeeSettings({
                                 {(formErrors.tiers ?? errors.tiers) && (
                                     <div
                                         role="alert"
-                                        className="rounded-[16px] border-0 border-l-4 border-l-danger bg-canvas px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
+                                        className="rounded-[16px] bg-[#FEE2E2] px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
                                     >
                                         {errors.tiers ?? formErrors.tiers}
                                     </div>
@@ -190,7 +190,7 @@ export default function AdminDeliveryFeeSettings({
                                 {duplicateWarning && (
                                     <div
                                         role="alert"
-                                        className="rounded-[16px] border-0 border-l-4 border-l-[#D97706] bg-canvas px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
+                                        className="rounded-[16px] bg-[#FEF3C7] px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
                                     >
                                         Nominal minimal belanja tidak boleh sama
                                         pada dua aturan.
@@ -397,7 +397,7 @@ export default function AdminDeliveryFeeSettings({
                                     )}
                                 </div>
 
-                                <div className="flex items-start gap-2.5 rounded-[16px] border-0 border-l-4 border-l-brand bg-canvas p-3.5">
+                                <div className="flex items-start gap-2.5 rounded-[16px] bg-brand-soft p-3.5">
                                     <Info
                                         className="mt-0.5 size-4 shrink-0 text-brand"
                                         aria-hidden="true"

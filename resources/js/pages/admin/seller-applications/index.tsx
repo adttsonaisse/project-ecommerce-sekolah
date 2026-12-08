@@ -149,7 +149,7 @@ export default function AdminSellerApplicationsIndex({
                                         </div>
 
                                         {application.approval_blocker && (
-                                            <div className="flex items-start gap-2 rounded-[16px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-3 py-2 text-xs text-[#92400E]">
+                                            <div className="flex items-start gap-2 rounded-[16px] bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
                                                 <AlertTriangle
                                                     className="mt-0.5 size-3.5 shrink-0"
                                                     aria-hidden="true"
@@ -236,7 +236,7 @@ export default function AdminSellerApplicationsIndex({
                                                             </p>
                                                         )}
                                                         {application.approval_blocker && (
-                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[16px] border-l-4 border-l-[#D97706] bg-[#D97706]/10 px-2.5 py-1 text-xs font-medium text-[#92400E]">
+                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[16px] bg-[#FEF3C7] px-2.5 py-1 text-xs font-medium text-[#92400E]">
                                                                 <AlertTriangle
                                                                     className="mt-0.5 size-3.5 shrink-0"
                                                                     aria-hidden="true"

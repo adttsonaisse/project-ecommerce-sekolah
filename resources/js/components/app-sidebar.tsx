@@ -429,7 +429,7 @@ function getMainNavItems(
             },
             {
                 group: 'Operasional Piket',
-                title: 'POS Terminal',
+                title: 'Kasir POS',
                 href: '/picket/pos',
                 icon: ShoppingCart,
             },

@@ -518,7 +518,7 @@ export function AppSidebarHeader({
                                         Panduan Petugas Piket
                                     </DialogTitle>
                                     <DialogDescription>
-                                        Gunakan POS Terminal untuk penjualan
+                                        Gunakan Kasir POS untuk penjualan
                                         langsung, Terima Barang untuk mencatat
                                         barang masuk, Pesanan untuk memproses
                                         order titipan, dan Laporan untuk tutup

@@ -1,35 +1,35 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
-    CreditCard,
+    Check,
+    CircleCheck,
+    ImageOff,
     Loader2,
-    Minus,
-    Package,
-    Plus,
+    MousePointerClick,
     ReceiptText,
+    RefreshCw,
     Search,
     ShoppingCart,
-    Trash2,
-    Wallet,
+    Store,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
-    WorkspaceEmptyState,
-    WorkspaceFilterBar,
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspacePage,
-    WorkspaceSection,
-    WorkspaceStatCard,
-    WorkspaceStatGrid,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { productImageUrl } from '@/lib/product-image';
 import { safeInternalHref } from '@/lib/url';
 import { cn } from '@/lib/utils';
+import { pos as picketPos, reports as picketReports } from '@/routes/picket';
+import { store as storeSale } from '@/routes/picket/up-jurusan/sales';
 
 type PosProduct = {
     /** Unique per POS line: a UP product with variants has one line per variant. */
@@ -41,617 +41,616 @@ type PosProduct = {
     product_name: string;
     price: number;
     available_quantity: number;
+    image: string | null;
+    category: string | null;
 };
 
-type DailyReportItem = {
-    product_name: string;
-    quantity: number;
-    subtotal: number;
-};
-
-type CartItem = PosProduct & {
-    quantity: number;
-};
+type CartItem = PosProduct & { quantity: number };
 
 type Props = {
     up_jurusan: { id: number; name: string } | null;
     pos_products: PosProduct[];
     daily_report: {
         date: string;
+        status: { code: 'open' | 'submitted'; label: string };
         total_sold: number;
         total_revenue: number;
-        items: DailyReportItem[];
+    };
+    today_sales: {
+        count: number;
+        total: number;
+        last_code: string | null;
+        last_at: string | null;
     };
 };
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+const LOW_STOCK = 3;
+const QUICK_CASH = [20_000, 50_000, 100_000];
 
-export default function PicketUpJurusanConsignments({
+const rupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
+
+const clock = (iso: string | null) =>
+    iso
+        ? new Date(iso).toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+          })
+        : '';
+
+const shortK = (value: number) => `${value / 1000}rb`;
+
+export default function PicketPos({
     up_jurusan,
     pos_products,
     daily_report,
+    today_sales,
 }: Props) {
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string; receipt_url?: string };
     };
     const [query, setQuery] = useState('');
+    const [category, setCategory] = useState('all');
     const [cart, setCart] = useState<CartItem[]>([]);
-    const [filter, setFilter] = useState<'all' | 'low' | 'cart'>('all');
-    const [mobileCartOpen, setMobileCartOpen] = useState(false);
+    const [cash, setCash] = useState('');
+    const [ticketOpen, setTicketOpen] = useState(false);
 
-    const lowStockCount = pos_products.filter(
-        (p) => p.available_quantity <= 3,
-    ).length;
+    const categories = useMemo(
+        () =>
+            [...new Set(pos_products.map((p) => p.category).filter(Boolean))]
+                .map(String)
+                .sort((a, b) => a.localeCompare(b, 'id')),
+        [pos_products],
+    );
 
-    const filteredProducts = useMemo(() => {
-        let base = pos_products;
-
-        if (filter === 'low') {
-            base = base.filter((p) => p.available_quantity <= 3);
-        }
-
-        if (filter === 'cart') {
-            base = base.filter((p) => cart.some((c) => c.key === p.key));
-        }
-
+    const products = useMemo(() => {
         const keyword = query.trim().toLowerCase();
 
-        if (!keyword) {
-            return base;
-        }
-
-        return base.filter((product) =>
-            `${product.product_name} ${product.seller_name}`
-                .toLowerCase()
-                .includes(keyword),
+        return pos_products.filter(
+            (product) =>
+                (category === 'all' || product.category === category) &&
+                (!keyword ||
+                    `${product.product_name} ${product.seller_name}`
+                        .toLowerCase()
+                        .includes(keyword)),
         );
-    }, [pos_products, query, filter, cart]);
+    }, [pos_products, query, category]);
 
-    const cartSubtotal = cart.reduce(
-        (total, item) => total + item.price * item.quantity,
-        0,
-    );
-    const cartQuantity = cart.reduce((total, item) => total + item.quantity, 0);
+    const quantityOf = (key: string) =>
+        cart.find((item) => item.key === key)?.quantity ?? 0;
 
     const setQuantity = (product: PosProduct, quantity: number) => {
-        const nextQuantity = Math.max(
+        const next = Math.max(
             0,
             Math.min(quantity, product.available_quantity),
         );
-        setCart((items) => {
-            const exists = items.some((item) => item.key === product.key);
 
-            if (nextQuantity === 0) {
+        setCart((items) => {
+            if (next === 0) {
                 return items.filter((item) => item.key !== product.key);
             }
 
-            if (exists) {
-                return items.map((item) =>
-                    item.key === product.key
-                        ? { ...item, quantity: nextQuantity }
-                        : item,
-                );
-            }
-
-            return [...items, { ...product, quantity: nextQuantity }];
+            return items.some((item) => item.key === product.key)
+                ? items.map((item) =>
+                      item.key === product.key
+                          ? { ...item, quantity: next }
+                          : item,
+                  )
+                : [...items, { ...product, quantity: next }];
         });
     };
 
-    const quantityFor = (product: PosProduct) =>
-        cart.find((item) => item.key === product.key)?.quantity ?? 0;
+    const clear = () => {
+        setCart([]);
+        setCash('');
+    };
+
+    const ticket = (
+        <SaleTicket
+            cart={cart}
+            cash={cash}
+            setCash={setCash}
+            saleNumber={today_sales.count + 1}
+            setQuantity={setQuantity}
+            onClear={clear}
+        />
+    );
+    const cartQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const cartTotal = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+    );
+    const reportOpen = daily_report.status.code === 'open';
 
     return (
-        <WorkspacePage className="pb-28 xl:pb-6">
-            <Head title="POS UP Jurusan" />
+        <WorkspacePage className="pb-28 md:space-y-[18px] xl:pb-5">
+            <Head title="Kasir POS" />
 
             <WorkspaceHeader
-                title="POS Petugas Piket"
-                description="Pilih produk yang keluar lalu catat penjualan tunai. Stok otomatis berkurang dan masuk ke laporan harian."
-                badge={
-                    <WorkspaceStatusBadge
-                        tone="info"
-                        label={up_jurusan?.name ?? 'UP Jurusan'}
-                    />
+                title="Kasir POS"
+                description="Catat pembelian langsung · stok dan laporan harian ikut terbarui otomatis"
+                actions={
+                    <>
+                        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink">
+                            <Store className="size-4" aria-hidden />
+                            {up_jurusan?.name ?? 'UP Jurusan'}
+                        </span>
+                        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-semibold text-ink">
+                            <span
+                                className={cn(
+                                    'size-2 rounded-full',
+                                    reportOpen
+                                        ? 'bg-[#16A34A]'
+                                        : 'bg-[#94A3B8]',
+                                )}
+                                aria-hidden
+                            />
+                            {reportOpen
+                                ? 'Laporan hari ini terbuka'
+                                : 'Laporan hari ini terkirim'}
+                        </span>
+                    </>
                 }
             />
-
-            <WorkspaceStatGrid columns={3}>
-                <WorkspaceStatCard
-                    label="Produk Aktif"
-                    value={pos_products.length}
-                    hint="Siap dijual di kasir POS"
-                    icon={<Package className="size-4" />}
-                    tone="primary"
-                />
-                <WorkspaceStatCard
-                    label="Terjual Hari Ini"
-                    value={daily_report.total_sold}
-                    hint={`Tanggal ${daily_report.date}`}
-                    icon={<ShoppingCart className="size-4" />}
-                    tone="default"
-                />
-                <WorkspaceStatCard
-                    label="Omzet Hari Ini"
-                    value={formatRupiah(daily_report.total_revenue)}
-                    hint="Total penjualan tunai"
-                    icon={<Wallet className="size-4" />}
-                    tone="success"
-                />
-            </WorkspaceStatGrid>
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {flash.success && flash.receipt_url && (
-                <Alert className="border-l-[#16A34A] bg-[#16A34A]/10 text-[#15803D] *:data-[slot=alert-description]:text-[#15803D] *:[svg]:text-[#15803D]">
-                    <ReceiptText className="size-4" />
-                    <AlertTitle>Penjualan Tercatat</AlertTitle>
-                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                        <span>
-                            Nota berhasil dibuat. Simpan sebagai bukti
-                            transaksi.
-                        </span>
-                        <Button
-                            asChild
-                            size="sm"
-                            className="min-h-11 bg-[#15803D] text-white hover:bg-[#15803D]/90 sm:min-h-9"
-                        >
-                            <Link
-                                href={safeInternalHref(
-                                    flash.receipt_url,
-                                    '/picket/pos',
-                                )}
-                            >
-                                <ReceiptText className="size-4" />
-                                Lihat Nota
-                            </Link>
-                        </Button>
-                    </AlertDescription>
-                </Alert>
+                <div className="flex flex-wrap items-center gap-3 rounded-[24px] bg-[#DCFCE7] py-2.5 pr-2.5 pl-5 text-sm font-semibold text-[#15803D]">
+                    <ReceiptText className="size-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                        Penjualan tercatat · nota siap disimpan sebagai bukti.
+                    </span>
+                    <Link
+                        href={safeInternalHref(
+                            flash.receipt_url,
+                            picketPos().url,
+                        )}
+                        className="inline-flex h-9 items-center rounded-full bg-[#15803D] px-4 text-xs font-bold text-white"
+                    >
+                        Lihat nota
+                    </Link>
+                </div>
             )}
 
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-                <div className="space-y-6">
-                    <WorkspaceFilterBar>
-                        <div className="flex w-full flex-col gap-3">
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                                <div className="flex gap-2 overflow-x-auto pb-1">
-                                    {(
-                                        [
-                                            {
-                                                key: 'all',
-                                                label: `Semua (${pos_products.length})`,
-                                            },
-                                            {
-                                                key: 'low',
-                                                label: `Stok rendah (${lowStockCount})`,
-                                            },
-                                            {
-                                                key: 'cart',
-                                                label: `Di keranjang (${cart.length})`,
-                                            },
-                                        ] as const
-                                    ).map((pill) => {
-                                        const active = filter === pill.key;
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+                <div className="min-w-0 space-y-3.5">
+                    <div className="flex flex-wrap items-center gap-x-[18px] gap-y-3 rounded-[28px] bg-ink py-3 pr-3 pl-[22px]">
+                        <Stat
+                            value={String(today_sales.count)}
+                            label="Penjualan langsung hari ini"
+                        />
+                        <Stat
+                            value={rupiah(today_sales.total)}
+                            label="Uang tunai terkumpul"
+                        />
+                        <span className="hidden flex-1 sm:block" />
+                        {today_sales.last_code && (
+                            <span className="inline-flex items-center gap-2 rounded-full bg-[#1E293B] px-3.5 py-[9px] text-xs font-semibold text-[#E2E8F0]">
+                                <CircleCheck
+                                    className="size-3.5 text-[#4ADE80]"
+                                    aria-hidden
+                                />
+                                #{today_sales.last_code.split('-').pop()}{' '}
+                                dicatat {clock(today_sales.last_at)}
+                            </span>
+                        )}
+                        <Link
+                            href={picketReports()}
+                            className="inline-flex items-center rounded-full bg-white px-3.5 py-[9px] text-xs font-bold text-ink transition-colors hover:bg-white/90"
+                        >
+                            Laporan harian
+                        </Link>
+                    </div>
 
-                                        return (
-                                            <button
-                                                key={pill.key}
-                                                type="button"
-                                                onClick={() =>
-                                                    setFilter(
-                                                        pill.key as typeof filter,
-                                                    )
-                                                }
-                                                className={cn(
-                                                    'min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors sm:min-h-9',
-                                                    active
-                                                        ? 'bg-brand text-white'
-                                                        : 'bg-canvas text-ink hover:bg-line',
-                                                )}
-                                                aria-pressed={active}
-                                            >
-                                                {pill.label}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className="relative w-full lg:w-72">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
-                                    <Input
-                                        value={query}
-                                        onChange={(event) =>
-                                            setQuery(event.target.value)
-                                        }
-                                        placeholder="Cari produk atau seller..."
-                                        className="pr-10 pl-9"
-                                        aria-label="Cari produk POS"
-                                    />
-                                    {query && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setQuery('')}
-                                            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-[12px] text-subtle hover:bg-white hover:text-ink"
-                                            aria-label="Hapus pencarian"
-                                        >
-                                            <X className="size-4" />
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </WorkspaceFilterBar>
-
-                    {filteredProducts.length === 0 ? (
-                        <WorkspaceSection noPadding>
-                            <WorkspaceEmptyState
-                                icon={<Package className="size-5" />}
-                                title={
-                                    query || filter !== 'all'
-                                        ? 'Tidak ada produk ditemukan'
-                                        : 'Belum ada stok aktif'
-                                }
-                                description={
-                                    query || filter !== 'all'
-                                        ? 'Coba kata kunci lain atau ubah filter yang aktif.'
-                                        : 'Terima barang titipan terlebih dahulu di halaman Penerimaan.'
-                                }
-                                action={
-                                    query || filter !== 'all'
-                                        ? {
-                                              label: 'Reset Filter',
-                                              onClick: () => {
-                                                  setQuery('');
-                                                  setFilter('all');
-                                              },
-                                          }
-                                        : undefined
-                                }
-                            />
-                        </WorkspaceSection>
-                    ) : (
-                        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-                            {filteredProducts.map((product) => {
-                                const quantity = quantityFor(product);
-                                const isLow = product.available_quantity <= 3;
-                                const isInCart = quantity > 0;
+                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+                        <div
+                            className="-mx-1 flex flex-1 [scrollbar-width:none] gap-2 overflow-x-auto px-1"
+                            role="tablist"
+                            aria-label="Kategori produk"
+                        >
+                            {['all', ...categories].map((key) => {
+                                const active = category === key;
 
                                 return (
-                                    <article
-                                        key={product.key}
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={active}
+                                        onClick={() => setCategory(key)}
                                         className={cn(
-                                            'flex flex-col overflow-hidden rounded-[24px] bg-white transition-all duration-200',
-                                            isInCart
-                                                ? 'ring-2 ring-brand'
-                                                : 'hover:bg-white/70',
+                                            'shrink-0 rounded-full px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                            active
+                                                ? 'bg-ink text-white'
+                                                : 'bg-white text-ink hover:bg-white/70',
                                         )}
                                     >
-                                        <div className="flex flex-1 flex-col gap-3 p-4">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-ink">
-                                                        {product.product_name}
-                                                    </p>
-                                                    <p className="mt-1 truncate text-xs text-subtle">
-                                                        {product.seller_name}
-                                                    </p>
-                                                    <div className="mt-2">
-                                                        <WorkspaceStatusBadge
-                                                            tone={
-                                                                product.source ===
-                                                                'product'
-                                                                    ? 'info'
-                                                                    : 'success'
-                                                            }
-                                                            label={
-                                                                product.source ===
-                                                                'product'
-                                                                    ? 'Produk UP'
-                                                                    : 'Titipan Seller'
-                                                            }
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <WorkspaceStatusBadge
-                                                    tone={
-                                                        isLow
-                                                            ? 'warning'
-                                                            : 'success'
-                                                    }
-                                                    label={`Stok ${product.available_quantity}`}
-                                                    className="shrink-0"
-                                                />
-                                            </div>
-
-                                            <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-                                                <p className="text-sm font-semibold text-ink tabular-nums">
-                                                    {formatRupiah(
-                                                        product.price,
-                                                    )}
-                                                </p>
-                                                <Stepper
-                                                    value={quantity}
-                                                    onMinus={() =>
-                                                        setQuantity(
-                                                            product,
-                                                            quantity - 1,
-                                                        )
-                                                    }
-                                                    onPlus={() =>
-                                                        setQuantity(
-                                                            product,
-                                                            quantity + 1,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            onClick={() =>
-                                                setQuantity(
-                                                    product,
-                                                    quantity || 1,
-                                                )
-                                            }
-                                            variant={
-                                                isInCart
-                                                    ? 'secondary'
-                                                    : 'default'
-                                            }
-                                            className="min-h-11 w-full rounded-none border-t border-line/60 font-semibold"
-                                        >
-                                            <ShoppingCart className="size-4" />
-                                            {isInCart
-                                                ? 'Perbarui Jumlah'
-                                                : 'Tambah ke Keranjang'}
-                                        </Button>
-                                    </article>
+                                        {key === 'all' ? 'Semua' : key}
+                                    </button>
                                 );
                             })}
+                        </div>
+                        <label className="flex h-10 w-full shrink-0 items-center gap-2 rounded-full bg-white py-[9px] pr-2.5 pl-4 focus-within:ring-2 focus-within:ring-brand lg:w-60">
+                            <Search
+                                className="size-[15px] shrink-0 text-subtle"
+                                aria-hidden
+                            />
+                            <input
+                                value={query}
+                                onChange={(event) =>
+                                    setQuery(event.target.value)
+                                }
+                                placeholder="Cari produk atau seller"
+                                aria-label="Cari produk POS"
+                                className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink outline-none placeholder:text-[#94A3B8]"
+                            />
+                            {query && (
+                                <button
+                                    type="button"
+                                    onClick={() => setQuery('')}
+                                    className="grid size-6 place-items-center rounded-full bg-canvas text-subtle"
+                                    aria-label="Hapus pencarian"
+                                >
+                                    <X className="size-3.5" />
+                                </button>
+                            )}
+                        </label>
+                    </div>
+
+                    {products.length === 0 ? (
+                        <div className="rounded-[28px] bg-white px-6 py-14 text-center">
+                            <p className="text-sm font-bold text-ink">
+                                {query || category !== 'all'
+                                    ? 'Tidak ada produk yang cocok'
+                                    : 'Belum ada stok untuk dijual'}
+                            </p>
+                            <p className="mt-1 text-xs font-medium text-subtle">
+                                {query || category !== 'all'
+                                    ? 'Coba kata kunci atau kategori lain.'
+                                    : 'Terima barang titipan dulu di halaman Terima Barang.'}
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
+                            {products.map((product) => (
+                                <ProductTile
+                                    key={product.key}
+                                    product={product}
+                                    quantity={quantityOf(product.key)}
+                                    onAdd={() =>
+                                        setQuantity(
+                                            product,
+                                            quantityOf(product.key) + 1,
+                                        )
+                                    }
+                                />
+                            ))}
                         </div>
                     )}
                 </div>
 
-                <aside className="hidden xl:sticky xl:top-6 xl:block xl:h-fit">
-                    <CartPanel
-                        cart={cart}
-                        cartQuantity={cartQuantity}
-                        cartSubtotal={cartSubtotal}
-                        setQuantity={setQuantity}
-                        setCart={setCart}
-                    />
+                <aside className="hidden xl:sticky xl:top-5 xl:block xl:h-[calc(100dvh-7.5rem)]">
+                    {ticket}
                 </aside>
             </div>
 
-            <div className="xl:hidden">
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-white/85 backdrop-blur-[20px]">
-                    <div className="mx-auto max-w-7xl px-4 py-3">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-white">
-                                        <ShoppingCart className="size-4" />
-                                    </span>
-                                    {cart.length === 0
-                                        ? 'Keranjang kosong'
-                                        : `${cartQuantity} item (${formatRupiah(cartSubtotal)})`}
-                                </p>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                                {cart.length > 0 && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setCart([])}
-                                        className="hidden min-h-11 text-[#B91C1C] hover:bg-danger/10 sm:inline-flex"
-                                    >
-                                        Kosongkan
-                                    </Button>
-                                )}
-                                <Button
-                                    type="button"
-                                    variant={
-                                        cart.length > 0 ? 'default' : 'outline'
-                                    }
-                                    onClick={() => setMobileCartOpen((o) => !o)}
-                                    className="min-h-11"
-                                    aria-expanded={mobileCartOpen}
-                                    aria-controls="mobile-cart-sheet"
-                                >
-                                    {mobileCartOpen
-                                        ? 'Tutup'
-                                        : `Keranjang (${cart.length})`}
-                                </Button>
-                            </div>
-                        </div>
-
-                        {mobileCartOpen && (
-                            <div
-                                id="mobile-cart-sheet"
-                                className="mt-3 max-h-[60vh] overflow-auto rounded-[24px] border border-line/60 bg-canvas"
-                            >
-                                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-canvas px-4 py-3">
-                                    <h2 className="font-semibold text-ink">
-                                        Detail Keranjang POS
-                                    </h2>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        onClick={() => setMobileCartOpen(false)}
-                                        aria-label="Tutup keranjang"
-                                        className="size-10"
-                                    >
-                                        <X className="size-4" />
-                                    </Button>
-                                </div>
-                                <div className="p-4">
-                                    <CartPanel
-                                        cart={cart}
-                                        cartQuantity={cartQuantity}
-                                        cartSubtotal={cartSubtotal}
-                                        setQuantity={setQuantity}
-                                        setCart={setCart}
-                                        compact
-                                    />
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+            <div className="fixed inset-x-0 bottom-0 z-40 p-3 xl:hidden">
+                <button
+                    type="button"
+                    onClick={() => setTicketOpen(true)}
+                    className="flex w-full items-center gap-3 rounded-full bg-ink py-3 pr-3 pl-5 text-left text-white shadow-[0_18px_48px_rgba(15,23,42,0.28)]"
+                >
+                    <ShoppingCart className="size-5 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 text-sm font-bold">
+                        {cartQuantity === 0
+                            ? 'Belum ada barang'
+                            : `${cartQuantity} barang · ${rupiah(cartTotal)}`}
+                    </span>
+                    <span className="rounded-full bg-white px-4 py-2 text-xs font-bold text-ink">
+                        Lihat tiket
+                    </span>
+                </button>
             </div>
+
+            <Sheet open={ticketOpen} onOpenChange={setTicketOpen}>
+                <SheetContent
+                    side="bottom"
+                    className="h-[88vh] rounded-t-[32px] border-0 bg-canvas px-3 pt-14 pb-3 xl:hidden"
+                >
+                    <SheetTitle className="sr-only">Tiket penjualan</SheetTitle>
+                    <SheetDescription className="sr-only">
+                        Barang yang akan dicatat di kasir POS
+                    </SheetDescription>
+                    {ticket}
+                </SheetContent>
+            </Sheet>
         </WorkspacePage>
     );
 }
 
-function CartPanel({
+function Stat({ value, label }: { value: string; label: string }) {
+    return (
+        <div className="space-y-0.5">
+            <p className="text-base font-extrabold text-white tabular-nums">
+                {value}
+            </p>
+            <p className="text-[11px] font-medium text-[#94A3B8]">{label}</p>
+        </div>
+    );
+}
+
+function ProductTile({
+    product,
+    quantity,
+    onAdd,
+}: {
+    product: PosProduct;
+    quantity: number;
+    onAdd: () => void;
+}) {
+    const image = productImageUrl(product.image);
+    const left = product.available_quantity - quantity;
+    const low = product.available_quantity <= LOW_STOCK;
+
+    return (
+        <button
+            type="button"
+            onClick={onAdd}
+            disabled={left <= 0}
+            title={`${product.product_name} · ${product.seller_name}`}
+            aria-label={`Tambah ${product.product_name}, ${product.price.toLocaleString('id-ID')} rupiah${quantity > 0 ? `, ${quantity} di tiket` : ''}`}
+            className={cn(
+                'group flex flex-col gap-2.5 rounded-[28px] bg-white p-2 text-left transition focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                quantity > 0
+                    ? 'ring-2 ring-brand'
+                    : 'ring-1 ring-transparent hover:ring-line',
+                left <= 0 && 'cursor-not-allowed',
+            )}
+        >
+            <span className="relative block h-[140px] overflow-hidden rounded-[22px] bg-canvas">
+                {image ? (
+                    <img
+                        src={image}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                ) : (
+                    <span className="grid size-full place-items-center text-[#94A3B8]">
+                        <ImageOff className="size-6" aria-hidden />
+                    </span>
+                )}
+                {quantity > 0 && (
+                    <span className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-white">
+                        ×{quantity}
+                    </span>
+                )}
+                {left <= 0 && (
+                    <span className="absolute top-2 left-2 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white">
+                        Stok habis
+                    </span>
+                )}
+            </span>
+            <span className="block space-y-1 px-2 pb-1.5">
+                <span className="block truncate text-sm font-bold text-ink">
+                    {product.product_name}
+                </span>
+                <span className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-ink tabular-nums">
+                        {rupiah(product.price)}
+                    </span>
+                    <span
+                        className={cn(
+                            'shrink-0 text-[11px] font-semibold',
+                            low ? 'text-[#B45309]' : 'text-subtle',
+                        )}
+                    >
+                        {low
+                            ? `sisa ${product.available_quantity}`
+                            : `${product.available_quantity} stok`}
+                    </span>
+                </span>
+            </span>
+        </button>
+    );
+}
+
+function SaleTicket({
     cart,
-    cartQuantity,
-    cartSubtotal,
+    cash,
+    setCash,
+    saleNumber,
     setQuantity,
-    setCart,
-    compact = false,
+    onClear,
 }: {
     cart: CartItem[];
-    cartQuantity: number;
-    cartSubtotal: number;
-    setQuantity: (p: PosProduct, q: number) => void;
-    setCart: (v: CartItem[]) => void;
-    compact?: boolean;
+    cash: string;
+    setCash: (value: string) => void;
+    saleNumber: number;
+    setQuantity: (product: PosProduct, quantity: number) => void;
+    onClear: () => void;
 }) {
-    const inner = (
-        <>
-            {!compact && (
-                <div className="mb-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-base font-semibold tracking-tight text-ink">
-                            Detail Keranjang POS
-                        </h2>
-                        <p className="text-xs text-subtle">
-                            {cartQuantity} item dipilih
-                        </p>
-                    </div>
-                    {cart.length > 0 && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setCart([])}
-                            className="text-[#B91C1C] hover:bg-danger/10"
-                        >
-                            <Trash2 className="size-4" />
-                            Kosongkan
-                        </Button>
-                    )}
-                </div>
-            )}
+    const total = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+    );
+    const items = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const cashId = useId();
+    const received = Number(cash.replace(/\D/g, '')) || 0;
+    const short = received > 0 && received < total;
+    const change = received - total;
+    const now = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 
-            <div className="space-y-2.5">
-                {cart.length === 0 ? (
-                    <div className="rounded-[16px] border border-dashed border-line bg-canvas p-6 text-center">
-                        <div className="mx-auto grid size-10 place-items-center rounded-[16px] bg-white text-subtle">
-                            <ShoppingCart className="size-5" />
-                        </div>
-                        <p className="mt-3 text-sm font-semibold text-ink">
-                            Keranjang masih kosong
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-subtle">
-                            Pilih produk dari daftar di sebelah kiri.
-                        </p>
-                    </div>
-                ) : (
-                    cart.map((item) => (
-                        <div
-                            key={item.key}
-                            className="rounded-[16px] bg-canvas p-3"
-                        >
-                            <div className="flex justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="line-clamp-2 text-sm leading-5 font-semibold text-ink">
-                                        {item.product_name}
-                                    </p>
-                                    <p className="mt-0.5 truncate text-xs text-subtle">
-                                        {item.seller_name}
-                                    </p>
-                                    <div className="mt-1.5">
-                                        <WorkspaceStatusBadge
-                                            tone={
-                                                item.source === 'product'
-                                                    ? 'info'
-                                                    : 'success'
-                                            }
-                                            label={
-                                                item.source === 'product'
-                                                    ? 'Produk UP'
-                                                    : 'Titipan'
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => setQuantity(item, 0)}
-                                    className="size-10 shrink-0 text-subtle hover:bg-danger/10 hover:text-[#B91C1C]"
-                                    aria-label={`Hapus ${item.product_name} dari keranjang`}
-                                >
-                                    <Trash2 className="size-4" />
-                                </Button>
-                            </div>
-                            <div className="mt-3 flex items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-ink tabular-nums">
-                                    {formatRupiah(item.price * item.quantity)}
-                                </p>
-                                <Stepper
-                                    value={item.quantity}
-                                    onMinus={() =>
-                                        setQuantity(item, item.quantity - 1)
-                                    }
-                                    onPlus={() =>
-                                        setQuantity(item, item.quantity + 1)
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ))
+    return (
+        <section
+            aria-label="Tiket penjualan"
+            className="flex h-full flex-col gap-3.5 rounded-[32px] bg-white p-6"
+        >
+            <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 space-y-[3px]">
+                    <h2 className="text-2xl font-extrabold text-ink">
+                        Penjualan baru
+                    </h2>
+                    <p className="text-xs font-medium text-subtle">
+                        Nota ke-{saleNumber} hari ini · pembeli langsung · {now}
+                    </p>
+                </div>
+                {cart.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={onClear}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-[7px] text-xs font-bold text-ink hover:bg-line/70"
+                    >
+                        Kosongkan
+                        <X className="size-3" aria-hidden />
+                    </button>
                 )}
             </div>
 
-            <div className="mt-4 rounded-[16px] bg-canvas p-4">
-                <div className="flex justify-between text-sm">
-                    <span className="text-subtle">Subtotal</span>
-                    <span className="font-semibold text-ink tabular-nums">
-                        {formatRupiah(cartSubtotal)}
-                    </span>
-                </div>
-                <div className="mt-2 flex justify-between border-t border-line/60 pt-2.5 text-base">
-                    <span className="font-semibold text-ink">Total</span>
-                    <span className="text-lg font-semibold text-ink tabular-nums">
-                        {formatRupiah(cartSubtotal)}
-                    </span>
-                </div>
-                <p className="mt-2 text-xs leading-5 text-subtle">
-                    Tunai. Stok otomatis tercatat ke laporan harian.
+            <div className="h-px bg-line" />
+
+            <div className="-mr-2 flex min-h-[120px] flex-1 flex-col gap-3.5 overflow-y-auto pr-2">
+                {cart.map((item) => (
+                    <div key={item.key} className="flex items-center gap-3">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="truncate text-sm font-bold text-ink">
+                                {item.product_name}
+                            </p>
+                            <p className="truncate text-xs font-medium text-subtle">
+                                {rupiah(item.price)} / pcs ·{' '}
+                                {item.source === 'product'
+                                    ? 'Produk UP'
+                                    : item.seller_name}
+                            </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1 rounded-full bg-canvas p-1">
+                            <StepButton
+                                label={`Kurangi ${item.product_name}`}
+                                onClick={() =>
+                                    setQuantity(item, item.quantity - 1)
+                                }
+                            >
+                                −
+                            </StepButton>
+                            <span className="w-6 text-center text-[13px] font-extrabold text-ink tabular-nums">
+                                {item.quantity}
+                            </span>
+                            <StepButton
+                                label={`Tambah ${item.product_name}`}
+                                disabled={
+                                    item.quantity >= item.available_quantity
+                                }
+                                onClick={() =>
+                                    setQuantity(item, item.quantity + 1)
+                                }
+                            >
+                                +
+                            </StepButton>
+                        </div>
+                        <span className="w-[78px] shrink-0 text-right text-[13px] font-extrabold text-ink tabular-nums">
+                            {rupiah(item.price * item.quantity)}
+                        </span>
+                    </div>
+                ))}
+                <span className="flex-1" />
+                <p className="flex items-center justify-center gap-2 text-xs font-medium text-[#94A3B8]">
+                    <MousePointerClick className="size-3.5" aria-hidden />
+                    {cart.length === 0
+                        ? 'Ketuk produk untuk mulai mencatat'
+                        : 'Ketuk produk lain untuk menambah'}
                 </p>
             </div>
 
+            <div className="space-y-3 border-t border-line pt-4">
+                <div className="flex items-center text-[13px]">
+                    <span className="flex-1 font-medium text-subtle">
+                        Barang
+                    </span>
+                    <span className="font-extrabold text-ink">{items}</span>
+                </div>
+                <div className="flex items-center">
+                    <span className="flex-1 text-sm font-bold text-ink">
+                        Total bayar
+                    </span>
+                    <span className="text-2xl font-extrabold text-ink tabular-nums">
+                        {rupiah(total)}
+                    </span>
+                </div>
+            </div>
+
+            <div className="space-y-2.5">
+                <label
+                    htmlFor={cashId}
+                    className="block text-xs font-bold text-ink"
+                >
+                    Uang diterima
+                </label>
+                <div className="flex items-center gap-2 rounded-full border border-line bg-[#F8FAFC] px-[18px] py-2.5 focus-within:ring-2 focus-within:ring-brand">
+                    <span className="text-[15px] font-bold text-subtle">
+                        Rp
+                    </span>
+                    <input
+                        id={cashId}
+                        inputMode="numeric"
+                        value={received ? received.toLocaleString('id-ID') : ''}
+                        onChange={(event) => setCash(event.target.value)}
+                        placeholder="0"
+                        className="min-w-0 flex-1 bg-transparent text-lg font-extrabold text-ink outline-none placeholder:text-[#CBD5E1]"
+                    />
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                    {[total, ...QUICK_CASH].map((amount, index) => {
+                        const active = received > 0 && received === amount;
+
+                        return (
+                            <button
+                                key={index}
+                                type="button"
+                                disabled={amount === 0}
+                                onClick={() => setCash(String(amount))}
+                                className={cn(
+                                    'rounded-full py-2 text-xs font-bold transition-colors disabled:opacity-50',
+                                    active
+                                        ? 'bg-ink text-white'
+                                        : 'bg-canvas text-ink hover:bg-line/70',
+                                )}
+                            >
+                                {index === 0 ? 'Uang pas' : shortK(amount)}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div
+                className={cn(
+                    'flex items-center rounded-[20px] px-[18px] py-3.5',
+                    short
+                        ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                        : 'bg-brand-soft text-[#4338CA]',
+                )}
+                aria-live="polite"
+            >
+                <span className="flex-1 text-[13px] font-bold">
+                    {short ? 'Uang kurang' : 'Kembalian'}
+                </span>
+                <span className="text-[22px] font-extrabold tabular-nums">
+                    {rupiah(received > 0 ? Math.abs(change) : 0)}
+                </span>
+            </div>
+
             <Form
-                action="/picket/up-jurusan/sales"
-                method="post"
-                className="mt-4"
-                onSuccess={() => setCart([])}
+                {...storeSale.form()}
+                onSuccess={onClear}
+                className="space-y-2"
             >
                 {({ processing, errors }) => (
                     <>
                         {cart.map((item, index) => (
-                            <div key={item.key}>
+                            <div key={item.key} hidden>
                                 <input
                                     type="hidden"
                                     name={`items[${index}][id]`}
@@ -676,18 +675,36 @@ function CartPanel({
                                 />
                             </div>
                         ))}
-                        <Button
-                            type="submit"
-                            disabled={processing || cart.length === 0}
-                            className="min-h-11 w-full bg-[#16A34A] font-semibold text-white hover:opacity-90 disabled:opacity-60"
-                        >
-                            {processing ? (
-                                <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                                <CreditCard className="size-4" />
-                            )}
-                            {processing ? 'Memproses...' : 'Catat Penjualan'}
-                        </Button>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={onClear}
+                                disabled={cart.length === 0}
+                                className="grid shrink-0 place-items-center rounded-full bg-canvas px-[18px] py-3.5 text-ink transition-colors hover:bg-line/70 disabled:opacity-50"
+                                aria-label="Batalkan penjualan"
+                            >
+                                <X className="size-4" aria-hidden />
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={
+                                    processing || cart.length === 0 || short
+                                }
+                                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-ink px-[18px] py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                            >
+                                {processing ? (
+                                    <Loader2
+                                        className="size-4 animate-spin"
+                                        aria-hidden
+                                    />
+                                ) : (
+                                    <Check className="size-4" aria-hidden />
+                                )}
+                                {processing
+                                    ? 'Mencatat...'
+                                    : `Catat penjualan · ${rupiah(total)}`}
+                            </button>
+                        </div>
                         <InputError
                             message={
                                 errors.report ??
@@ -696,64 +713,45 @@ function CartPanel({
                                 errors['items.0.quantity']
                             }
                         />
-                        {cart.length === 0 && (
-                            <p className="mt-2 text-center text-xs text-subtle">
-                                Tambah minimal 1 produk untuk melanjutkan.
-                            </p>
-                        )}
                     </>
                 )}
             </Form>
-        </>
+
+            <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-subtle">
+                <RefreshCw className="size-3" aria-hidden />
+                Stok & laporan hari ini terbarui otomatis
+            </p>
+        </section>
     );
-
-    if (compact) {
-        return inner;
-    }
-
-    return <WorkspaceSection>{inner}</WorkspaceSection>;
 }
 
-function Stepper({
-    value,
-    onMinus,
-    onPlus,
+function StepButton({
+    label,
+    disabled,
+    onClick,
+    children,
 }: {
-    value: number;
-    onMinus: () => void;
-    onPlus: () => void;
+    label: string;
+    disabled?: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
 }) {
     return (
-        <div className="flex items-center rounded-[16px] border border-line/60 bg-canvas p-0.5">
-            <Button
-                type="button"
-                variant="ghost"
-                onClick={onMinus}
-                disabled={value === 0}
-                className="size-10 rounded-[12px] text-ink hover:bg-white disabled:opacity-40 sm:size-8"
-                aria-label="Kurangi jumlah"
-            >
-                <Minus className="size-4" />
-            </Button>
-            <span className="w-8 text-center text-sm font-semibold text-ink tabular-nums">
-                {value}
-            </span>
-            <Button
-                type="button"
-                variant="default"
-                onClick={onPlus}
-                className="size-10 rounded-[12px] sm:size-8"
-                aria-label="Tambah jumlah"
-            >
-                <Plus className="size-4" />
-            </Button>
-        </div>
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={label}
+            className="grid size-[26px] place-items-center rounded-full bg-white text-sm leading-none font-bold text-ink transition-colors hover:bg-brand-soft disabled:opacity-40"
+        >
+            {children}
+        </button>
     );
 }
 
-PicketUpJurusanConsignments.layout = {
+PicketPos.layout = {
     breadcrumbs: [
         { title: 'Terima Barang', href: '/picket/receiving' },
-        { title: 'POS Terminal', href: '/picket/pos' },
+        { title: 'Kasir POS', href: '/picket/pos' },
     ],
 };

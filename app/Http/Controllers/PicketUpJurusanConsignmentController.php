@@ -56,7 +56,24 @@ class PicketUpJurusanConsignmentController extends Controller
 
     public function pos(Request $request): Response
     {
-        return Inertia::render('picket/up-jurusan/consignments/index', $this->pageData($request));
+        /** @var User $picket */
+        $picket = $request->user();
+        $todaySales = UpJurusanPosSale::query()
+            ->where('up_jurusan_id', $picket->up_jurusan_id)
+            ->whereDate('created_at', now()->toDateString())
+            ->latest('id')
+            ->get(['id', 'code', 'total_amount', 'created_at']);
+        $lastSale = $todaySales->first();
+
+        return Inertia::render('picket/up-jurusan/consignments/index', [
+            ...$this->pageData($request),
+            'today_sales' => [
+                'count' => $todaySales->count(),
+                'total' => (int) $todaySales->sum('total_amount'),
+                'last_code' => $lastSale?->code,
+                'last_at' => $lastSale?->created_at?->toIso8601String(),
+            ],
+        ]);
     }
 
     public function receiving(Request $request): Response
@@ -138,18 +155,18 @@ class PicketUpJurusanConsignmentController extends Controller
         $picket->load('upJurusan:id,name');
         $today = now()->toDateString();
         $consignments = UpJurusanConsignment::query()
-            ->with(['seller:id,name', 'product:id,name,price', 'variant:id,name,price', 'upJurusan:id,name'])
+            ->with(['seller:id,name', 'product:id,name,price,image,category_id', 'product.category:id,name', 'variant:id,name,price', 'upJurusan:id,name'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
             ->latest()
             ->get();
         $upProducts = Product::query()
-            ->with(['upJurusan:id,name', 'variants'])
+            ->with(['upJurusan:id,name', 'variants', 'category:id,name'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
             ->whereNull('seller_id')
             ->where('status', ProductStatus::Approved)
             ->where('stock', '>', 0)
             ->latest()
-            ->get(['id', 'up_jurusan_id', 'name', 'price', 'stock', 'variant_label']);
+            ->get(['id', 'up_jurusan_id', 'category_id', 'name', 'price', 'stock', 'variant_label', 'image']);
         $dailyReport = UpJurusanDailyReport::query()
             ->with(['transactions.items'])
             ->where('up_jurusan_id', $picket->up_jurusan_id)
@@ -256,6 +273,8 @@ class PicketUpJurusanConsignmentController extends Controller
                     'product_name' => $consignment->displayName(),
                     'price' => $consignment->unitPrice(),
                     'available_quantity' => $consignment->received_quantity - $consignment->sold_quantity,
+                    'image' => $consignment->product->image,
+                    'category' => $consignment->product->category->name,
                 ])
                 ->concat($upProducts->flatMap(fn (Product $product) => $this->posProductEntries($product)))
                 ->values()
@@ -866,6 +885,8 @@ class PicketUpJurusanConsignmentController extends Controller
                 'product_name' => $product->name,
                 'price' => $product->price,
                 'available_quantity' => $product->stock,
+                'image' => $product->image,
+                'category' => $product->category->name,
             ]];
         }
 
@@ -880,6 +901,8 @@ class PicketUpJurusanConsignmentController extends Controller
                 'product_name' => "{$product->name} · {$variant->name}",
                 'price' => $variant->price,
                 'available_quantity' => $variant->stock,
+                'image' => $product->image,
+                'category' => $product->category->name,
             ])
             ->values()
             ->all();

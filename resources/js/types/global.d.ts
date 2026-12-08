@@ -31,6 +31,7 @@ declare module '@inertiajs/core' {
         picketOfficerHeader: HeaderNotificationData | null;
         buyerHeader: {
             cartItemsCount: number;
+            activeOrdersCount?: number;
             notifications: HeaderNotificationData['notifications'];
         } | null;
         shoppingMode: string | null;

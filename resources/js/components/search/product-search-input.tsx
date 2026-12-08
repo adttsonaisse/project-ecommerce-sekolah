@@ -107,6 +107,34 @@ export function ProductSearchInput({
         setQuery(initialQuery);
     }
 
+    // "/" focuses the navbar search, as hinted by the kbd badge.
+    useEffect(() => {
+        if (variant !== 'header') {
+            return;
+        }
+
+        const handleSlash = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            const isTyping =
+                target?.isContentEditable ||
+                ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
+
+            if (
+                event.key === '/' &&
+                !isTyping &&
+                !event.metaKey &&
+                !event.ctrlKey
+            ) {
+                event.preventDefault();
+                inputRef.current?.focus();
+            }
+        };
+
+        window.addEventListener('keydown', handleSlash);
+
+        return () => window.removeEventListener('keydown', handleSlash);
+    }, [variant]);
+
     useEffect(() => {
         const handleOutside = (event: PointerEvent) => {
             if (
@@ -336,13 +364,14 @@ export function ProductSearchInput({
     let optionCursor = 0;
 
     const isDarkGlass = variant === 'dark-glass';
+    const isHeader = variant === 'header';
 
     return (
         <div ref={containerRef} className={cn('relative w-full', className)}>
             <form onSubmit={handleSubmit} className="relative flex w-full">
                 <Search
                     className={cn(
-                        'pointer-events-none absolute top-1/2 left-3.5 z-10 size-[17px] -translate-y-1/2',
+                        'pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2',
                         isDarkGlass ? 'text-[#94A3B8]' : 'text-subtle',
                     )}
                     aria-hidden="true"
@@ -369,10 +398,14 @@ export function ProductSearchInput({
                     placeholder={placeholder}
                     className={cn(
                         variant === 'dark-glass'
-                            ? 'h-10 rounded-[8px] border-white/15 bg-white/10 pr-20 pl-10 text-sm text-canvas placeholder:text-[#94A3B8] focus-visible:border-[#6366F1] focus-visible:bg-white/15 focus-visible:ring-[#6366F1]/25'
+                            ? 'h-10 rounded-full border-white/15 bg-white/10 pr-20 pl-10 text-sm text-canvas placeholder:text-[#94A3B8] focus-visible:border-[#6366F1] focus-visible:bg-white/15 focus-visible:ring-[#6366F1]/25'
                             : variant === 'header'
-                              ? 'h-10 rounded-[8px] border-line/80 bg-canvas pr-20 pl-10 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white'
-                              : 'h-11 rounded-[8px] border-line bg-canvas pr-20 pl-10 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white',
+                              ? cn(
+                                    'h-11 rounded-full border-transparent bg-canvas pl-11 text-[13px] text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white',
+                                    query ? 'pr-12' : 'pr-11',
+                                    query && 'border-brand bg-white',
+                                )
+                              : 'h-11 rounded-full border-transparent bg-canvas pr-20 pl-11 text-sm text-ink placeholder:text-subtle focus-visible:border-brand focus-visible:bg-white',
                         inputClassName,
                     )}
                 />
@@ -387,7 +420,7 @@ export function ProductSearchInput({
                             }}
                             aria-label="Hapus kata kunci"
                             className={cn(
-                                'flex size-8 items-center justify-center rounded-[6px] transition',
+                                'flex size-8 items-center justify-center rounded-full transition',
                                 isDarkGlass
                                     ? 'text-[#94A3B8] hover:bg-white/15 hover:text-white'
                                     : 'text-subtle hover:bg-canvas hover:text-ink',
@@ -396,13 +429,24 @@ export function ProductSearchInput({
                             <X className="size-4" aria-hidden="true" />
                         </button>
                     )}
-                    <button
-                        type="submit"
-                        aria-label="Cari"
-                        className="inline-flex h-7.5 items-center justify-center rounded-[6px] bg-brand px-3 text-xs font-medium text-white transition hover:opacity-88"
-                    >
-                        Cari
-                    </button>
+                    {isHeader ? (
+                        !query && (
+                            <kbd
+                                aria-hidden="true"
+                                className="mr-2 rounded-[8px] bg-white px-[7px] py-[3px] font-sans text-[11px] font-bold text-subtle"
+                            >
+                                /
+                            </kbd>
+                        )
+                    ) : (
+                        <button
+                            type="submit"
+                            aria-label="Cari"
+                            className="inline-flex h-8 items-center justify-center rounded-full bg-brand px-3.5 text-xs font-bold text-white transition hover:bg-brand-strong"
+                        >
+                            Cari
+                        </button>
+                    )}
                 </div>
             </form>
 
@@ -411,7 +455,7 @@ export function ProductSearchInput({
                     id="educart-search-suggestions"
                     role="listbox"
                     aria-label="Saran pencarian"
-                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-[12px] border-0 bg-white/95 p-2 text-ink shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px]"
+                    className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-[75vh] overflow-y-auto rounded-[22px] border border-line bg-white p-2 text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)]"
                 >
                     {loading && (
                         <div className="flex items-center gap-2 px-3 py-2 text-xs text-subtle">

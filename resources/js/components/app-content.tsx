@@ -16,7 +16,7 @@ export function AppContent({
     if (variant === 'sidebar') {
         return (
             <SidebarInset
-                className={cn('min-h-svh bg-white', className)}
+                className={cn('min-h-svh bg-canvas', className)}
                 {...props}
             >
                 {children}
@@ -26,7 +26,7 @@ export function AppContent({
 
     return (
         <main
-            className={cn('flex flex-1 flex-col bg-white', className)}
+            className={cn('flex flex-1 flex-col bg-canvas', className)}
             {...props}
         >
             {children}

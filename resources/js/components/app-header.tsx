@@ -1,13 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ChevronDown,
-    Heart,
-    Home as HomeIcon,
-    MessageCircle,
-    PackageCheck,
-    Search,
-    ShoppingCart,
-} from 'lucide-react';
+import { ChevronDown, Heart, Search, ShoppingBag } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
@@ -33,13 +25,13 @@ import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
 const userMenuClassName =
-    'w-60 rounded-[12px] border-0 bg-white/95 text-ink shadow-[3px_5px_30px_rgba(0,0,0,0.22)] backdrop-blur-[20px] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
+    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
 
 export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =
         usePage().props;
     const { url } = usePage();
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentOrParentUrl } = useCurrentUrl();
 
     const getInitials = useInitials();
     const chatUnreadCount = useChatUnreadCount();
@@ -47,30 +39,25 @@ export function AppHeader() {
         auth.user?.role === 'buyer' ||
         (auth.user?.role === 'seller' && shoppingMode === 'buyer');
     const currentSearchQuery = getSearchParam(url);
-    const navItems = getBuyerNavItems(canShop);
+    const cartCount = Number(buyerHeader?.cartItemsCount ?? 0);
+    const navItems = getBuyerNavItems(canShop, {
+        orders: Number(buyerHeader?.activeOrdersCount ?? 0),
+        chat: chatUnreadCount,
+    });
+    const isCartPage = url.startsWith('/cart') || url.startsWith('/checkout');
+    const isAccountPage =
+        url.startsWith('/settings') || url.startsWith('/account');
 
     return (
-        <header className="sticky top-0 z-30 border-b border-line/60 bg-white/85 text-ink backdrop-blur-[20px]">
-            <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 items-center gap-2 lg:shrink-0">
-                    <Link
-                        href={home()}
-                        prefetch
-                        className="inline-flex min-h-11 shrink-0 items-center rounded-[8px] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                    >
-                        <AppLogo
-                            title="SmeCart"
-                            subtitle={null}
-                            variant="light"
-                        />
-                    </Link>
-                </div>
-
-                <ProductSearchInput
-                    initialQuery={currentSearchQuery}
-                    variant="header"
-                    className="hidden max-w-xl md:block"
-                />
+        <header className="sticky top-0 z-30 bg-canvas/90 px-3 pt-3 pb-2 text-ink backdrop-blur-sm sm:px-5 sm:pt-5">
+            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-2 rounded-full bg-white py-2 pr-2 pl-4 sm:h-16 sm:gap-3 lg:gap-5 lg:pl-[22px]">
+                <Link
+                    href={home()}
+                    prefetch
+                    className="inline-flex shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                >
+                    <AppLogo title="SmeCart" subtitle={null} />
+                </Link>
 
                 <nav
                     aria-label="Navigasi utama pembeli"
@@ -80,12 +67,19 @@ export function AppHeader() {
                         <BuyerNavLink
                             key={item.title}
                             item={item}
-                            isActive={isCurrentUrl(item.href)}
+                            isActive={isCurrentOrParentUrl(item.href)}
                         />
                     ))}
                 </nav>
 
-                <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+                <ProductSearchInput
+                    initialQuery={currentSearchQuery}
+                    variant="header"
+                    placeholder="Cari jajanan, merchandise, outlet…"
+                    className="hidden min-w-0 flex-1 md:block"
+                />
+
+                <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2 md:ml-0">
                     <Button
                         asChild
                         variant="ghost"
@@ -110,7 +104,7 @@ export function AppHeader() {
                                 asChild
                                 variant="ghost"
                                 size="icon"
-                                className="rounded-full text-subtle hover:bg-canvas hover:text-ink"
+                                className="hidden rounded-full text-subtle hover:bg-canvas hover:text-ink sm:inline-flex"
                             >
                                 <Link
                                     href={wishlistIndex()}
@@ -120,47 +114,6 @@ export function AppHeader() {
                                         className="size-5"
                                         aria-hidden="true"
                                     />
-                                </Link>
-                            </Button>
-
-                            <Button
-                                asChild
-                                variant="ghost"
-                                size="icon"
-                                className="relative hidden rounded-full text-subtle hover:bg-canvas hover:text-ink lg:inline-flex"
-                            >
-                                <Link href={cartIndex()} aria-label="Keranjang">
-                                    <ShoppingCart
-                                        className="size-5"
-                                        aria-hidden="true"
-                                    />
-                                    {Boolean(buyerHeader?.cartItemsCount) && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
-                                            {buyerHeader?.cartItemsCount}
-                                        </span>
-                                    )}
-                                </Link>
-                            </Button>
-
-                            <Button
-                                asChild
-                                variant="ghost"
-                                size="icon"
-                                className="relative rounded-full text-subtle hover:bg-canvas hover:text-ink"
-                            >
-                                <Link
-                                    href={chatsIndex()}
-                                    aria-label="Chat Pesanan"
-                                >
-                                    <MessageCircle
-                                        className="size-5"
-                                        aria-hidden="true"
-                                    />
-                                    {chatUnreadCount > 0 && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-semibold text-white tabular-nums ring-2 ring-white">
-                                            {chatUnreadCount}
-                                        </span>
-                                    )}
                                 </Link>
                             </Button>
 
@@ -177,19 +130,52 @@ export function AppHeader() {
                                     tone="light"
                                 />
                             </NotificationDropdown>
+
+                            <Link
+                                href={cartIndex()}
+                                prefetch
+                                aria-label={`Keranjang (${cartCount} barang)`}
+                                aria-current={isCartPage ? 'page' : undefined}
+                                className={cn(
+                                    'inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-bold text-white transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none sm:px-4',
+                                    isCartPage
+                                        ? 'bg-brand hover:bg-brand-strong'
+                                        : 'bg-ink hover:bg-[#1E293B]',
+                                )}
+                            >
+                                <ShoppingBag
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                <span className="hidden sm:inline">
+                                    Keranjang
+                                </span>
+                                {cartCount > 0 && (
+                                    <span
+                                        className={cn(
+                                            'flex size-5 items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums',
+                                            isCartPage
+                                                ? 'bg-white text-brand'
+                                                : 'bg-brand text-white',
+                                        )}
+                                    >
+                                        {cartCount > 99 ? '99' : cartCount}
+                                    </span>
+                                )}
+                            </Link>
                         </>
                     )}
 
                     {!auth.user && (
-                        <div className="hidden items-center gap-2 sm:flex">
+                        <div className="flex items-center gap-1.5">
                             <Button
                                 asChild
                                 variant="ghost"
-                                className="text-ink hover:bg-canvas hover:text-brand"
+                                className="hidden text-ink hover:bg-canvas sm:inline-flex"
                             >
                                 <Link href={login()}>Masuk</Link>
                             </Button>
-                            <Button asChild className="rounded-[980px] px-4">
+                            <Button asChild className="px-5">
                                 <Link href={register()}>Daftar</Link>
                             </Button>
                         </div>
@@ -198,28 +184,29 @@ export function AppHeader() {
                     {auth.user && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button
+                                <button
                                     type="button"
-                                    variant="ghost"
-                                    className="h-11 gap-2 rounded-[8px] px-1.5 text-ink hover:bg-canvas md:px-2"
+                                    aria-label="Menu akun"
+                                    className={cn(
+                                        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line py-1 pr-1 pl-1 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:pr-3',
+                                        isAccountPage &&
+                                            'border-brand ring-2 ring-brand/20',
+                                    )}
                                 >
-                                    <Avatar className="size-8 overflow-hidden rounded-full border border-line">
+                                    <Avatar className="size-9 overflow-hidden rounded-full">
                                         <AvatarImage
                                             src={auth.user.avatar}
                                             alt={auth.user.name}
                                         />
-                                        <AvatarFallback className="rounded-full bg-brand/10 text-xs font-semibold text-brand">
+                                        <AvatarFallback className="rounded-full bg-[#FDE68A] text-xs font-extrabold text-[#92400E]">
                                             {getInitials(auth.user.name)}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <span className="hidden max-w-36 truncate text-sm font-medium text-ink md:block">
-                                        {auth.user.name}
-                                    </span>
                                     <ChevronDown
-                                        className="hidden size-4 text-subtle md:block"
+                                        className="hidden size-3.5 text-subtle sm:block"
                                         aria-hidden="true"
                                     />
-                                </Button>
+                                </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                                 className={userMenuClassName}
@@ -245,41 +232,56 @@ function getSearchParam(pageUrl: string): string {
     }
 }
 
+type BuyerNavItem = NavItem & { badgeCount?: number };
+
 function BuyerNavLink({
     item,
     isActive,
 }: {
-    item: NavItem;
+    item: BuyerNavItem;
     isActive: boolean;
 }) {
-    const Icon = item.icon;
-
     return (
         <Link
             href={item.href}
             prefetch
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-                'flex h-10 items-center gap-2 rounded-[8px] px-3.5 text-sm font-medium text-subtle transition-colors hover:bg-canvas hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
-                isActive && 'bg-canvas font-semibold text-ink',
+                'flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                isActive
+                    ? 'bg-ink text-white'
+                    : 'text-subtle hover:bg-canvas hover:text-ink',
             )}
         >
-            {Icon && (
-                <Icon
-                    className={cn('size-4', isActive && 'text-brand')}
-                    aria-hidden="true"
-                />
-            )}
             <span>{item.title}</span>
+            {Boolean(item.badgeCount) && (
+                <span className="flex size-[18px] items-center justify-center rounded-full bg-brand text-[10px] font-extrabold text-white tabular-nums">
+                    {item.badgeCount! > 9 ? '9+' : item.badgeCount}
+                </span>
+            )}
         </Link>
     );
 }
 
-function getBuyerNavItems(isBuyer: boolean): NavItem[] {
+function getBuyerNavItems(
+    canShop: boolean,
+    counts: { orders: number; chat: number },
+): BuyerNavItem[] {
     return [
-        { title: 'Beranda', href: home(), icon: HomeIcon },
-        ...(isBuyer
-            ? [{ title: 'Pesanan', href: ordersIndex(), icon: PackageCheck }]
+        { title: 'Beranda', href: home() },
+        ...(canShop
+            ? [
+                  {
+                      title: 'Pesanan saya',
+                      href: ordersIndex(),
+                      badgeCount: counts.orders,
+                  },
+                  {
+                      title: 'Chat',
+                      href: chatsIndex(),
+                      badgeCount: counts.chat,
+                  },
+              ]
             : []),
     ];
 }

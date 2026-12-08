@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Models\CartItem;
 use App\Models\Notification;
 use App\Models\NotificationDismissal;
+use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderChatService;
 use Illuminate\Http\Request;
@@ -287,7 +289,7 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
-     * @return array{id: int, cartItemsCount: int, notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>}|null
+     * @return array{id: int, cartItemsCount: int, activeOrdersCount: int, notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>}|null
      */
     private function buyerHeader(Request $request, \Closure $notificationsFor): ?array
     {
@@ -304,6 +306,10 @@ class HandleInertiaRequests extends Middleware
             'id' => $buyer->id,
             'cartItemsCount' => (int) CartItem::query()
                 ->where('user_id', $buyer->id)
+                ->count(),
+            'activeOrdersCount' => (int) Order::query()
+                ->where('user_id', $buyer->id)
+                ->whereNotIn('status', [OrderStatus::Completed, OrderStatus::Cancelled])
                 ->count(),
             'notifications' => $notificationsFor($buyer),
         ];

@@ -1,15 +1,15 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    MessageCircle,
-    Package,
-    Search,
-    SquarePen,
-} from 'lucide-react';
+import { MessageCircle, Package, Search, SquarePen, Store } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { OrderChatPanel } from '@/components/chat/order-chat-panel';
+import {
+    conversationCounterLabel,
+    OrderChatPanel,
+    resolveConversationStage,
+} from '@/components/chat/order-chat-panel';
 import { Button } from '@/components/ui/button';
 import { avatarTone, initialsOf } from '@/lib/avatar-tone';
+import { formatRupiah } from '@/lib/format';
+import { ORDER_STAGE_LABEL } from '@/lib/order-stage';
 import { cn } from '@/lib/utils';
 import { index as chatsIndex, show as chatShow } from '@/routes/chats';
 import { index as ordersIndex } from '@/routes/orders';
@@ -28,27 +28,32 @@ type ChatsPageProps = {
     profile?: ChatCounterpartProfile | null;
 };
 
+const BUYER_THREAD_TINTS = [
+    'bg-[#FEF3C7]',
+    'bg-[#FBCFE8]',
+    'bg-[#F1F5F9]',
+    'bg-[#E0E7FF]',
+];
+
 function formatRelativeTime(value: string | null): string {
     if (!value) {
         return '';
     }
 
     const date = new Date(value);
-    const diffMs = Date.now() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
 
-    if (diffMins < 1) {
-        return 'Baru saja';
+    if (date.toDateString() === today.toDateString()) {
+        return new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(date);
     }
 
-    if (diffMins < 60) {
-        return `${diffMins} mnt`;
-    }
-
-    const diffHours = Math.floor(diffMins / 60);
-
-    if (diffHours < 24) {
-        return `${diffHours} jam`;
+    if (date.toDateString() === yesterday.toDateString()) {
+        return 'Kemarin';
     }
 
     return new Intl.DateTimeFormat('id-ID', {
@@ -71,9 +76,10 @@ function ChatsWorkspace({
     messages,
     profile = null,
 }: ChatsPageProps) {
-    const { auth } = usePage().props;
+    const { auth, shoppingMode } = usePage().props;
     const currentUserId = auth.user?.id ?? 0;
     const role = auth.user?.role;
+    const isBuyerLayout = role !== 'seller' || shoppingMode === 'buyer';
 
     const [conversations, setConversations] =
         useState<ChatConversation[]>(initialConversations);
@@ -170,12 +176,18 @@ function ChatsWorkspace({
     }, [conversations, searchQuery]);
 
     const fallbackOrdersHref =
-        role === 'seller' ? sellerOrdersIndex() : ordersIndex();
+        role === 'seller' && shoppingMode !== 'buyer'
+            ? sellerOrdersIndex()
+            : ordersIndex();
     const unreadThreads = conversations.filter(
         (conversation) => conversation.unread_count > 0,
     ).length;
     const visibleConversations = filteredConversations.filter(
         (conversation) => {
+            if (isBuyerLayout) {
+                return true;
+            }
+
             if (inboxTab === 'unread') {
                 return conversation.unread_count > 0;
             }
@@ -189,7 +201,10 @@ function ChatsWorkspace({
             return true;
         },
     );
-    const inboxTitle = role === 'seller' ? 'Chat pembeli' : 'Chat penjual';
+
+    const isBuyerActiveThread =
+        activeConversation !== null &&
+        activeConversation.buyer_id === currentUserId;
 
     return (
         <>
@@ -201,42 +216,88 @@ function ChatsWorkspace({
                 }
             />
 
-            <div className="w-full px-4 pt-1 pb-4 sm:px-5 md:py-5">
+            <div
+                className={cn(
+                    'w-full',
+                    isBuyerLayout
+                        ? activeConversation
+                            ? 'mx-auto max-w-[1440px] lg:px-20 lg:py-4'
+                            : 'mx-auto max-w-[1440px] px-4 pt-2 pb-4 sm:px-5 lg:px-20 lg:py-4'
+                        : 'px-4 pt-1 pb-4 sm:px-5 md:py-5',
+                )}
+            >
                 <div
                     className={cn(
-                        'grid h-[calc(100dvh-12rem)] min-h-[30rem] gap-5 sm:h-[calc(100dvh-13rem)] md:h-[calc(100dvh-2.5rem)] lg:grid-cols-[330px_minmax(0,1fr)]',
-                        activeConversation &&
-                            'xl:grid-cols-[330px_minmax(0,1fr)_280px]',
+                        'grid gap-5',
+                        isBuyerLayout
+                            ? cn(
+                                  activeConversation
+                                      ? 'h-[calc(100dvh-4.75rem)] lg:h-[calc(100dvh-7.75rem)]'
+                                      : 'h-[calc(100dvh-11rem)] min-h-[28rem] lg:h-[calc(100dvh-7.75rem)]',
+                                  'lg:grid-cols-[320px_minmax(0,1fr)]',
+                                  activeConversation &&
+                                      'xl:grid-cols-[320px_minmax(0,1fr)_280px]',
+                              )
+                            : cn(
+                                  'h-[calc(100dvh-12rem)] min-h-[30rem] sm:h-[calc(100dvh-13rem)] md:h-[calc(100dvh-2.5rem)] lg:grid-cols-[330px_minmax(0,1fr)]',
+                                  activeConversation &&
+                                      'xl:grid-cols-[330px_minmax(0,1fr)_280px]',
+                              ),
                     )}
                 >
                     {/* Inbox */}
                     <aside
                         aria-label="Daftar percakapan"
                         className={cn(
-                            'min-h-0 flex-col gap-2 overflow-hidden rounded-[32px] bg-white p-4',
+                            'min-h-0 flex-col overflow-hidden rounded-[32px] bg-white',
+                            isBuyerLayout ? 'gap-3 p-5' : 'gap-2 p-4',
                             activeConversation ? 'hidden lg:flex' : 'flex',
                         )}
                     >
-                        <div className="flex items-center gap-2 px-1.5 pt-1 pb-1.5">
-                            <h1 className="min-w-0 flex-1 text-[22px] font-extrabold text-ink">
-                                {inboxTitle}
-                            </h1>
-                            <Link
-                                href={fallbackOrdersHref}
-                                aria-label="Mulai chat dari pesanan"
-                                title="Mulai chat dari pesanan"
-                                className="grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                            >
-                                <SquarePen
-                                    className="size-[18px]"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </div>
+                        {isBuyerLayout ? (
+                            <div className="flex items-center justify-between gap-2">
+                                <h1 className="min-w-0 flex-1 text-[22px] font-extrabold text-ink">
+                                    Pesan
+                                </h1>
+                                <Link
+                                    href={fallbackOrdersHref}
+                                    aria-label="Mulai chat dari pesanan"
+                                    title="Mulai chat dari pesanan"
+                                    className="grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                >
+                                    <SquarePen
+                                        className="size-[18px]"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2 px-1.5 pt-1 pb-1.5">
+                                <h1 className="min-w-0 flex-1 text-[22px] font-extrabold text-ink">
+                                    Chat pembeli
+                                </h1>
+                                <Link
+                                    href={fallbackOrdersHref}
+                                    aria-label="Mulai chat dari pesanan"
+                                    title="Mulai chat dari pesanan"
+                                    className="grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                >
+                                    <SquarePen
+                                        className="size-[18px]"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            </div>
+                        )}
 
-                        <label className="flex items-center gap-2.5 rounded-full bg-canvas px-4 py-[11px] focus-within:ring-2 focus-within:ring-brand">
+                        <label
+                            className={cn(
+                                'flex items-center gap-2 rounded-full bg-canvas px-4 focus-within:ring-2 focus-within:ring-brand',
+                                isBuyerLayout ? 'py-2.5' : 'py-[11px]',
+                            )}
+                        >
                             <Search
-                                className="size-[15px] shrink-0 text-subtle"
+                                className="size-3.5 shrink-0 text-subtle"
                                 aria-hidden="true"
                             />
                             <input
@@ -244,50 +305,52 @@ function ChatsWorkspace({
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 type="search"
                                 placeholder={
-                                    role === 'seller'
-                                        ? 'Cari pembeli atau no. pesanan'
-                                        : 'Cari toko atau no. pesanan'
+                                    isBuyerLayout
+                                        ? 'Cari toko…'
+                                        : 'Cari pembeli atau no. pesanan'
                                 }
                                 aria-label="Cari percakapan"
-                                className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink outline-none placeholder:text-[#94A3B8]"
+                                className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink outline-none placeholder:text-subtle"
                             />
                         </label>
 
-                        <div
-                            className="flex gap-1.5 py-1"
-                            role="group"
-                            aria-label="Saring percakapan"
-                        >
-                            {(
-                                [
-                                    ['all', 'Semua'],
+                        {!isBuyerLayout && (
+                            <div
+                                className="flex gap-1.5 py-1"
+                                role="group"
+                                aria-label="Saring percakapan"
+                            >
+                                {(
                                     [
-                                        'unread',
-                                        unreadThreads > 0
-                                            ? `Belum dibaca ${unreadThreads}`
-                                            : 'Belum dibaca',
-                                    ],
-                                    ['active', 'Pesanan aktif'],
-                                ] as const
-                            ).map(([value, label]) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={inboxTab === value}
-                                    onClick={() => setInboxTab(value)}
-                                    className={cn(
-                                        'rounded-full px-3 py-[7px] text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
-                                        inboxTab === value
-                                            ? 'bg-ink text-white'
-                                            : 'bg-canvas text-subtle hover:text-ink',
-                                    )}
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                                        ['all', 'Semua'],
+                                        [
+                                            'unread',
+                                            unreadThreads > 0
+                                                ? `Belum dibaca ${unreadThreads}`
+                                                : 'Belum dibaca',
+                                        ],
+                                        ['active', 'Pesanan aktif'],
+                                    ] as const
+                                ).map(([value, label]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        aria-pressed={inboxTab === value}
+                                        onClick={() => setInboxTab(value)}
+                                        className={cn(
+                                            'rounded-full px-3 py-[7px] text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                            inboxTab === value
+                                                ? 'bg-ink text-white'
+                                                : 'bg-canvas text-subtle hover:text-ink',
+                                        )}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
-                        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
+                        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1">
                             {visibleConversations.length === 0 ? (
                                 <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
                                     <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
@@ -298,18 +361,19 @@ function ChatsWorkspace({
                                     </div>
                                     <p className="mt-3 text-sm font-semibold text-ink">
                                         {searchQuery.trim() ||
-                                        inboxTab !== 'all'
+                                        (!isBuyerLayout && inboxTab !== 'all')
                                             ? 'Percakapan tidak ditemukan'
                                             : 'Belum ada percakapan'}
                                     </p>
                                     <p className="mt-1 text-xs text-subtle">
                                         {searchQuery.trim() ||
-                                        inboxTab !== 'all'
+                                        (!isBuyerLayout && inboxTab !== 'all')
                                             ? 'Coba kata kunci atau filter lain.'
-                                            : 'Buka detail pesanan lalu klik tombol Chat untuk menghubungi penjual atau pembeli.'}
+                                            : 'Buka detail pesanan lalu klik tombol Chat untuk menghubungi penjual.'}
                                     </p>
                                     {!searchQuery.trim() &&
-                                        inboxTab === 'all' && (
+                                        (isBuyerLayout ||
+                                            inboxTab === 'all') && (
                                             <Button
                                                 asChild
                                                 variant="pill"
@@ -326,9 +390,21 @@ function ChatsWorkspace({
                                             </Button>
                                         )}
                                 </div>
+                            ) : isBuyerLayout ? (
+                                visibleConversations.map((conv, index) => (
+                                    <BuyerThreadRow
+                                        key={conv.id}
+                                        conversation={conv}
+                                        active={
+                                            activeConversation?.id === conv.id
+                                        }
+                                        currentUserId={currentUserId}
+                                        index={index}
+                                    />
+                                ))
                             ) : (
                                 visibleConversations.map((conv) => (
-                                    <ThreadRow
+                                    <SellerThreadRow
                                         key={conv.id}
                                         conversation={conv}
                                         active={
@@ -344,42 +420,30 @@ function ChatsWorkspace({
                     {/* Active Chat Panel */}
                     <main
                         className={cn(
-                            'min-h-0 flex-col overflow-hidden rounded-[32px] bg-white',
-                            activeConversation ? 'flex' : 'hidden lg:flex',
+                            'min-h-0 flex-col overflow-hidden bg-white',
+                            isBuyerLayout && activeConversation
+                                ? 'flex rounded-none lg:rounded-[32px]'
+                                : cn(
+                                      'rounded-[32px]',
+                                      activeConversation
+                                          ? 'flex'
+                                          : 'hidden lg:flex',
+                                  ),
                         )}
                     >
                         {activeConversation ? (
-                            <>
-                                <div className="flex items-center justify-between gap-2 bg-white px-3 pt-2 lg:hidden">
-                                    <Button
-                                        asChild
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-9 gap-1.5 rounded-full px-3 text-xs text-brand"
-                                    >
-                                        <Link href={chatsIndex()}>
-                                            <ArrowLeft
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            Daftar chat
-                                        </Link>
-                                    </Button>
-                                </div>
-                                <div className="min-h-0 flex-1">
-                                    <OrderChatPanel
-                                        key={activeConversation.id}
-                                        conversation={activeConversation}
-                                        initialMessages={messages}
-                                        currentUserId={currentUserId}
-                                        onConversationActivity={
-                                            handlePanelActivity
-                                        }
-                                    />
-                                </div>
-                            </>
+                            <div className="min-h-0 flex-1">
+                                <OrderChatPanel
+                                    key={activeConversation.id}
+                                    conversation={activeConversation}
+                                    initialMessages={messages}
+                                    currentUserId={currentUserId}
+                                    onConversationActivity={handlePanelActivity}
+                                    backHref={chatsIndex()}
+                                />
+                            </div>
                         ) : (
-                            <div className="flex h-full flex-col items-center justify-center bg-[#FAFBFC] px-6 text-center">
+                            <div className="flex h-full flex-col items-center justify-center bg-white px-6 text-center">
                                 <div className="grid size-14 place-items-center rounded-full bg-brand-soft text-brand">
                                     <MessageCircle
                                         className="size-7"
@@ -398,19 +462,171 @@ function ChatsWorkspace({
                         )}
                     </main>
 
-                    {activeConversation && (
-                        <CounterpartAside
-                            conversation={activeConversation}
-                            profile={profile}
-                        />
-                    )}
+                    {activeConversation &&
+                        (isBuyerActiveThread ? (
+                            <BuyerOrderAside
+                                conversation={activeConversation}
+                            />
+                        ) : (
+                            <CounterpartAside
+                                conversation={activeConversation}
+                                profile={profile}
+                            />
+                        ))}
                 </div>
             </div>
         </>
     );
 }
 
-function ThreadRow({
+function BuyerThreadRow({
+    conversation,
+    active,
+    currentUserId,
+    index,
+}: {
+    conversation: ChatConversation;
+    active: boolean;
+    currentUserId: number;
+    index: number;
+}) {
+    const unread = conversation.unread_count > 0;
+    const preview = conversation.last_message
+        ? `${conversation.last_message.sender_id === currentUserId ? 'Anda: ' : ''}${conversation.last_message.body}`
+        : conversation.items_summary || 'Belum ada pesan';
+    const tint = BUYER_THREAD_TINTS[index % BUYER_THREAD_TINTS.length];
+
+    return (
+        <Link
+            href={chatShow(conversation.id)}
+            preserveScroll
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+                'flex items-center gap-3 rounded-[22px] p-3 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                active ? 'bg-brand-soft' : 'hover:bg-canvas',
+            )}
+        >
+            <span
+                className={cn(
+                    'grid size-[42px] shrink-0 place-items-center rounded-full text-ink',
+                    active ? 'bg-white' : tint,
+                )}
+                aria-hidden="true"
+            >
+                <Store className="size-4" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[13px] font-bold text-ink">
+                        {conversation.counterpart.name}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-medium text-subtle">
+                        {formatRelativeTime(
+                            conversation.last_message_at ??
+                                conversation.created_at,
+                        )}
+                    </span>
+                </span>
+                <span className="flex items-center gap-2">
+                    <span
+                        className={cn(
+                            'min-w-0 flex-1 truncate text-xs',
+                            active || unread
+                                ? 'font-medium text-ink'
+                                : 'font-medium text-subtle',
+                        )}
+                    >
+                        {preview}
+                    </span>
+                    {unread && (
+                        <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-white tabular-nums">
+                            {conversation.unread_count}
+                            <span className="sr-only"> pesan belum dibaca</span>
+                        </span>
+                    )}
+                </span>
+            </span>
+        </Link>
+    );
+}
+
+function BuyerOrderAside({ conversation }: { conversation: ChatConversation }) {
+    const stage = resolveConversationStage(conversation);
+    const counter = conversationCounterLabel(conversation);
+    const readyLabel =
+        stage === 'ready'
+            ? 'Siap diambil'
+            : stage === 'collected'
+              ? 'Sudah diambil'
+              : stage === 'cancelled'
+                ? 'Dibatalkan'
+                : '±10 menit';
+    const paymentLabel = conversation.order_payment
+        ? `${conversation.order_payment.method} · ${formatRupiah(conversation.order_total ?? 0)}`
+        : formatRupiah(conversation.order_total ?? 0);
+
+    const rows = [
+        { label: 'Status', value: ORDER_STAGE_LABEL[stage] },
+        { label: 'Siap', value: readyLabel },
+        { label: 'Ambil di', value: counter },
+        { label: 'Pembayaran', value: paymentLabel },
+    ];
+
+    return (
+        <aside
+            aria-label="Tentang pesanan ini"
+            className="hidden min-h-0 flex-col gap-3.5 overflow-y-auto rounded-[32px] bg-white p-[22px] xl:flex"
+        >
+            <h2 className="text-[15px] font-extrabold text-ink">
+                Tentang pesanan ini
+            </h2>
+
+            <div className="flex flex-col items-center gap-0.5 rounded-[22px] bg-brand p-4 text-center">
+                <p className="text-[10px] font-bold tracking-[1px] text-[#C7D2FE] uppercase">
+                    Kode pengambilan
+                </p>
+                <p className="text-2xl leading-tight font-extrabold tracking-[1.5px] break-all text-white">
+                    {conversation.order_code}
+                </p>
+            </div>
+
+            <dl className="flex flex-col gap-2.5">
+                {rows.map((row) => (
+                    <div
+                        key={row.label}
+                        className="flex items-center justify-between gap-2 rounded-full bg-canvas px-3.5 py-2.5 text-xs"
+                    >
+                        <dt className="shrink-0 font-medium text-subtle">
+                            {row.label}
+                        </dt>
+                        <dd className="min-w-0 truncate text-right font-bold text-ink tabular-nums">
+                            {row.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+
+            <div className="flex-1" />
+
+            <div className="flex flex-col gap-3">
+                <Link
+                    href={conversation.order_url}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-full border border-line bg-white text-[13px] font-bold text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                >
+                    Lihat detail pesanan
+                </Link>
+                <Link
+                    href={conversation.order_url}
+                    className="text-center text-xs font-semibold text-[#B91C1C] transition-opacity hover:opacity-80"
+                >
+                    Laporkan masalah
+                </Link>
+            </div>
+        </aside>
+    );
+}
+
+function SellerThreadRow({
     conversation,
     active,
     currentUserId,

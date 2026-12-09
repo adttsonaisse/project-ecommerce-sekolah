@@ -1,12 +1,17 @@
 import { Link } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import {
+    ArrowLeft,
     Check,
     CheckCheck,
     MessageCircle,
+    Package,
     Receipt,
     SendHorizontal,
+    Store,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { StatusPill } from '@/components/buyer/status-pill';
 import { Spinner } from '@/components/ui/spinner';
 import {
     setActiveChatConversationId,
@@ -15,6 +20,10 @@ import {
 import { avatarTone, initialsOf } from '@/lib/avatar-tone';
 import { getCsrfHeaders } from '@/lib/csrf';
 import { getEcho } from '@/lib/echo';
+import { formatRupiah } from '@/lib/format';
+import { stageFromItemStatuses } from '@/lib/order-stage';
+import type { OrderStage } from '@/lib/order-stage';
+import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import { read as markChatRead } from '@/routes/chats';
 import { store as storeChatMessage } from '@/routes/chats/messages';
@@ -36,6 +45,7 @@ type OrderChatPanelProps = {
     compact?: boolean;
     className?: string;
     quickReplies?: string[];
+    backHref?: NonNullable<InertiaLinkProps['href']>;
 };
 
 function formatMessageTime(value: string | null): string {
@@ -74,10 +84,42 @@ function formatDayLabel(value: string | null): string {
     }).format(date);
 }
 
+export function resolveConversationStage(
+    conversation: ChatConversation,
+): OrderStage {
+    if (conversation.order_status.code === 'completed') {
+        return 'collected';
+    }
+
+    if (conversation.order_status.code === 'cancelled') {
+        return 'cancelled';
+    }
+
+    if (conversation.item_status_codes?.length) {
+        const stage = stageFromItemStatuses(conversation.item_status_codes);
+
+        return stage === 'collected' || stage === 'cancelled'
+            ? 'preparing'
+            : stage;
+    }
+
+    return 'preparing';
+}
+
+export function conversationCounterLabel(
+    conversation: ChatConversation,
+): string {
+    if (conversation.order_pickup_location) {
+        return conversation.order_pickup_location;
+    }
+
+    return `Counter ${conversation.counterpart.name}`;
+}
+
 const DEFAULT_BUYER_REPLIES = [
-    'Pesanan sudah diproses, kak?',
-    'Kapan bisa diambil?',
-    'Terima kasih, kak!',
+    'Sudah siap belum, kak?',
+    'Bisa ambil pulang sekolah?',
+    'Terima kasih!',
 ];
 
 const DEFAULT_SELLER_REPLIES = [
@@ -94,6 +136,7 @@ export function OrderChatPanel({
     compact = false,
     className,
     quickReplies,
+    backHref,
 }: OrderChatPanelProps) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [draft, setDraft] = useState('');
@@ -104,6 +147,8 @@ export function OrderChatPanel({
     );
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const activityCallbackRef = useRef(onConversationActivity);
+
+    const isBuyerView = currentUserId === conversation.buyer_id;
 
     useEffect(() => {
         activityCallbackRef.current = onConversationActivity;
@@ -237,9 +282,7 @@ export function OrderChatPanel({
 
     const suggestedReplies =
         quickReplies ??
-        (currentUserId === conversation.buyer_id
-            ? DEFAULT_BUYER_REPLIES
-            : DEFAULT_SELLER_REPLIES);
+        (isBuyerView ? DEFAULT_BUYER_REPLIES : DEFAULT_SELLER_REPLIES);
 
     const submitMessage = async (text?: string) => {
         const content = (text ?? draft).trim();
@@ -305,13 +348,309 @@ export function OrderChatPanel({
     };
 
     const tone = avatarTone(conversation.counterpart.id);
-    const subtitle = [
+    const stage = resolveConversationStage(conversation);
+    const sellerSubtitle = [
         conversation.counterpart.class,
         `Pesanan ${conversation.order_code}`,
         conversation.order_status.label,
     ]
         .filter(Boolean)
         .join(' · ');
+
+    if (isBuyerView) {
+        return (
+            <div
+                className={cn(
+                    'flex min-w-0 flex-col overflow-hidden bg-white',
+                    compact ? 'h-[28rem]' : 'h-full',
+                    className,
+                )}
+            >
+                {/* Buyer Conversation Header (matches Buyer Chat & Mobile Buyer Chat in SmeCart.pen) */}
+                <div className="flex items-center gap-3 border-b border-line bg-white px-4 py-3 lg:px-6 lg:py-[18px]">
+                    {backHref && !compact && (
+                        <Link
+                            href={backHref}
+                            aria-label="Kembali ke daftar chat"
+                            className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:hidden"
+                        >
+                            <ArrowLeft
+                                className="size-[18px]"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    )}
+
+                    <span
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-ink lg:size-[42px]"
+                        aria-hidden="true"
+                    >
+                        <Store className="size-4" />
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-extrabold text-ink">
+                            {conversation.counterpart.name}
+                        </p>
+                        <p className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-subtle lg:text-xs">
+                            <span
+                                className={cn(
+                                    'size-1.5 shrink-0 rounded-full lg:size-[7px]',
+                                    isRealtimeConnected
+                                        ? 'bg-brand'
+                                        : 'bg-line',
+                                )}
+                                title={
+                                    isRealtimeConnected
+                                        ? 'Terhubung real-time'
+                                        : 'Mode fallback, pesan baru muncul saat dimuat ulang'
+                                }
+                            />
+                            <span className="sr-only">
+                                {isRealtimeConnected
+                                    ? 'Terhubung real-time. '
+                                    : 'Tidak terhubung real-time. '}
+                            </span>
+                            <span className="truncate lg:hidden">
+                                {isRealtimeConnected
+                                    ? 'Outlet online'
+                                    : `Pesanan ${conversation.order_code}`}
+                            </span>
+                            <span className="hidden truncate lg:inline">
+                                {isRealtimeConnected
+                                    ? 'Online · biasanya balas dalam 2 menit'
+                                    : `Pesanan ${conversation.order_code}`}
+                            </span>
+                        </p>
+                    </div>
+
+                    {compact && (
+                        <Link
+                            href={conversation.order_url}
+                            aria-label="Lihat pesanan"
+                            title="Lihat pesanan"
+                            className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Receipt className="size-4" aria-hidden="true" />
+                        </Link>
+                    )}
+                </div>
+
+                {/* Mobile Pinned Order Banner (matches Mobile Buyer Chat in SmeCart.pen) */}
+                {!compact && (
+                    <div className="bg-canvas px-4 py-2.5 lg:hidden">
+                        <MobileOrderBanner
+                            conversation={conversation}
+                            stage={stage}
+                        />
+                    </div>
+                )}
+
+                {/* Buyer Messages Area */}
+                <div
+                    ref={scrollContainerRef}
+                    className={cn(
+                        'flex flex-1 flex-col overflow-y-auto px-4 py-4 lg:px-6 lg:py-6',
+                        compact ? 'bg-white' : 'bg-canvas lg:bg-white',
+                    )}
+                >
+                    <div className="mt-auto flex flex-col gap-2.5 lg:gap-3">
+                        <div
+                            className={cn(
+                                'justify-end',
+                                compact ? 'flex' : 'hidden lg:flex',
+                            )}
+                        >
+                            <BuyerOrderRefCard conversation={conversation} />
+                        </div>
+
+                        {messages.length === 0 ? (
+                            <div className="flex flex-col items-center py-6 text-center">
+                                <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
+                                    <MessageCircle
+                                        className="size-6"
+                                        aria-hidden="true"
+                                    />
+                                </div>
+                                <p className="mt-3 text-sm font-semibold text-ink">
+                                    Mulai percakapan dengan{' '}
+                                    {conversation.counterpart.name}
+                                </p>
+                                <p className="mt-1 max-w-sm text-xs text-subtle">
+                                    Tanyakan ketersediaan, estimasi siap, atau
+                                    koordinasi pengambilan untuk pesanan ini.
+                                </p>
+                            </div>
+                        ) : (
+                            groupedMessages.map((group) => (
+                                <div
+                                    key={group.day}
+                                    className="flex flex-col gap-2.5 lg:gap-3"
+                                >
+                                    <div className="flex justify-center">
+                                        <span
+                                            className={cn(
+                                                'rounded-full px-3 py-1 text-[11px] font-bold text-subtle',
+                                                compact
+                                                    ? 'bg-canvas'
+                                                    : 'bg-white lg:bg-canvas',
+                                            )}
+                                        >
+                                            {group.day}
+                                        </span>
+                                    </div>
+
+                                    {group.items.map((message) => {
+                                        const isMine =
+                                            message.sender_id === currentUserId;
+
+                                        return (
+                                            <div
+                                                key={message.id}
+                                                className={cn(
+                                                    'flex',
+                                                    isMine
+                                                        ? 'justify-end'
+                                                        : 'justify-start',
+                                                )}
+                                            >
+                                                <div
+                                                    className={cn(
+                                                        'flex max-w-[min(22.5rem,82%)] flex-col gap-1 px-3.5 py-2.5 lg:px-4 lg:py-3',
+                                                        isMine
+                                                            ? 'rounded-[20px_20px_6px_20px] bg-brand text-white lg:rounded-[22px_22px_6px_22px]'
+                                                            : cn(
+                                                                  'rounded-[20px_20px_20px_6px] text-ink lg:rounded-[22px_22px_22px_6px]',
+                                                                  compact
+                                                                      ? 'bg-canvas'
+                                                                      : 'bg-white lg:bg-canvas',
+                                                              ),
+                                                    )}
+                                                >
+                                                    <p className="text-[13px] leading-relaxed font-medium break-words whitespace-pre-wrap">
+                                                        {message.body}
+                                                    </p>
+                                                    <div
+                                                        className={cn(
+                                                            'flex items-center gap-1 text-[10px] font-semibold',
+                                                            isMine
+                                                                ? 'justify-end text-[#C7D2FE]'
+                                                                : 'text-subtle',
+                                                        )}
+                                                    >
+                                                        <span>
+                                                            {formatMessageTime(
+                                                                message.created_at,
+                                                            )}
+                                                        </span>
+                                                        {isMine &&
+                                                            (message.read_at ? (
+                                                                <CheckCheck
+                                                                    className="size-3.5 text-white"
+                                                                    aria-label="Dibaca"
+                                                                />
+                                                            ) : (
+                                                                <Check
+                                                                    className="size-3.5"
+                                                                    aria-label="Terkirim"
+                                                                />
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+
+                {/* Buyer Quick Replies & Composer */}
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        void submitMessage();
+                    }}
+                    className="flex flex-col gap-2.5 bg-white pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:gap-3.5 lg:pt-0 lg:pb-5"
+                >
+                    {sendError && (
+                        <p
+                            role="alert"
+                            className="mx-4 rounded-full bg-[#FEE2E2] px-4 py-2 text-xs font-semibold text-[#B91C1C] lg:mx-6"
+                        >
+                            {sendError}
+                        </p>
+                    )}
+
+                    <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:flex-wrap lg:px-6">
+                        {suggestedReplies.map((reply) => (
+                            <button
+                                key={reply}
+                                type="button"
+                                disabled={sending}
+                                onClick={() => void submitMessage(reply)}
+                                className="shrink-0 rounded-full border border-line bg-white px-3 py-[7px] text-xs font-semibold text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+                            >
+                                {reply}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="px-4 lg:px-6">
+                        <div className="flex items-end gap-2.5 rounded-full bg-canvas py-1.5 pr-1.5 pl-4 focus-within:ring-2 focus-within:ring-brand lg:pl-[18px]">
+                            <textarea
+                                value={draft}
+                                onChange={(event) =>
+                                    setDraft(event.target.value)
+                                }
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key === 'Enter' &&
+                                        !event.shiftKey
+                                    ) {
+                                        event.preventDefault();
+                                        void submitMessage();
+                                    }
+                                }}
+                                placeholder="Tulis pesan…"
+                                aria-label="Tulis pesan chat"
+                                aria-describedby={`chat-composer-hint-${conversation.id}`}
+                                rows={1}
+                                maxLength={2000}
+                                className="max-h-24 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-[13px] font-medium text-ink outline-none placeholder:text-subtle"
+                            />
+                            <button
+                                type="submit"
+                                disabled={sending || draft.trim().length === 0}
+                                className="grid size-[38px] shrink-0 place-items-center rounded-full bg-brand text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+                                aria-label="Kirim pesan"
+                            >
+                                {sending ? (
+                                    <Spinner
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <SendHorizontal
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                    <p
+                        id={`chat-composer-hint-${conversation.id}`}
+                        className="sr-only"
+                    >
+                        Tekan Enter untuk mengirim, Shift + Enter untuk baris
+                        baru.
+                    </p>
+                </form>
+            </div>
+        );
+    }
 
     return (
         <div
@@ -321,8 +660,17 @@ export function OrderChatPanel({
                 className,
             )}
         >
-            {/* Conversation Header */}
+            {/* Seller Conversation Header */}
             <div className="flex items-center gap-3 px-5 py-4">
+                {backHref && !compact && (
+                    <Link
+                        href={backHref}
+                        aria-label="Kembali ke daftar chat"
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:hidden"
+                    >
+                        <ArrowLeft className="size-[18px]" aria-hidden="true" />
+                    </Link>
+                )}
                 <div
                     className="grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-extrabold"
                     style={{
@@ -354,7 +702,7 @@ export function OrderChatPanel({
                                 ? 'Terhubung real-time. '
                                 : 'Tidak terhubung real-time. '}
                         </span>
-                        <span className="truncate">{subtitle}</span>
+                        <span className="truncate">{sellerSubtitle}</span>
                     </p>
                 </div>
                 <Link
@@ -367,7 +715,7 @@ export function OrderChatPanel({
                 </Link>
             </div>
 
-            {/* Messages List */}
+            {/* Seller Messages List */}
             <div
                 ref={scrollContainerRef}
                 className="flex flex-1 flex-col overflow-y-auto bg-[#FAFBFC] px-4 py-5 sm:px-6"
@@ -465,7 +813,7 @@ export function OrderChatPanel({
                 </div>
             </div>
 
-            {/* Message Composer */}
+            {/* Seller Message Composer */}
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -537,6 +885,109 @@ export function OrderChatPanel({
                 </p>
             </form>
         </div>
+    );
+}
+
+function BuyerOrderThumb({
+    image,
+    alt,
+    size,
+}: {
+    image: string | null | undefined;
+    alt: string;
+    size: 'sm' | 'md';
+}) {
+    const src = productImageUrl(image ?? null);
+
+    return (
+        <span
+            className={cn(
+                'flex shrink-0 items-center justify-center overflow-hidden bg-canvas',
+                size === 'md'
+                    ? 'size-11 rounded-[14px]'
+                    : 'size-10 rounded-[12px]',
+            )}
+        >
+            {src ? (
+                <img
+                    src={src}
+                    alt={alt}
+                    className="size-full object-cover"
+                    loading="lazy"
+                />
+            ) : (
+                <Package className="size-4 text-subtle" aria-hidden="true" />
+            )}
+        </span>
+    );
+}
+
+function BuyerOrderRefCard({
+    conversation,
+}: {
+    conversation: ChatConversation;
+}) {
+    const counter = conversationCounterLabel(conversation);
+    const itemsCount = conversation.items_count ?? 1;
+
+    return (
+        <Link
+            href={conversation.order_url}
+            className="flex w-full max-w-[360px] items-center gap-3 rounded-[22px] border border-line bg-white p-3 transition-colors hover:bg-canvas/50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <BuyerOrderThumb
+                image={conversation.first_item_image}
+                alt={conversation.order_code}
+                size="md"
+            />
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-bold text-ink">
+                    {conversation.order_code}
+                    {typeof conversation.order_total === 'number' &&
+                        ` · ${formatRupiah(conversation.order_total)}`}
+                </span>
+                <span className="block truncate text-[11px] font-medium text-subtle">
+                    {itemsCount} item · ambil di {counter}
+                </span>
+            </span>
+        </Link>
+    );
+}
+
+function MobileOrderBanner({
+    conversation,
+    stage,
+}: {
+    conversation: ChatConversation;
+    stage: OrderStage;
+}) {
+    const counter = conversationCounterLabel(conversation);
+    const paymentText = conversation.order_payment
+        ? conversation.order_payment.paid
+            ? `${conversation.order_payment.method} · lunas`
+            : `bayar ${conversation.order_payment.method.toLowerCase()} ${formatRupiah(conversation.order_total ?? 0)}`
+        : formatRupiah(conversation.order_total ?? 0);
+
+    return (
+        <Link
+            href={conversation.order_url}
+            className="flex min-w-0 items-center gap-2.5 rounded-[18px] bg-white px-3 py-2.5 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <BuyerOrderThumb
+                image={conversation.first_item_image}
+                alt={conversation.order_code}
+                size="sm"
+            />
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-bold text-ink">
+                    {conversation.order_code}
+                </span>
+                <span className="block truncate text-[11px] font-medium text-subtle">
+                    {counter} · {paymentText}
+                </span>
+            </span>
+            <StatusPill stage={stage} />
+        </Link>
     );
 }
 

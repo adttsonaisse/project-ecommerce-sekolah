@@ -108,9 +108,9 @@ class OrderChatService
         ?int $unreadCount = null,
     ): array {
         $conversation->loadMissing([
-            'order:id,code,status,payment_method,payment_status,pickup_method',
+            'order:id,code,status,payment_method,payment_status,pickup_method,pickup_location',
             'order.items:id,order_id,product_id,product_name,variant_name,quantity,subtotal,status',
-            'order.items.product:id,seller_id',
+            'order.items.product:id,seller_id,image',
             'buyer:id,name,class_id',
             'buyer.schoolClass:id,name',
             'seller:id,name',
@@ -155,6 +155,12 @@ class OrderChatService
                 'class' => $isBuyerViewer ? null : $conversation->buyer->schoolClass?->name,
             ],
             'items_summary' => $itemsSummary,
+            'items_count' => $sellerOrderItems->count(),
+            'first_item_image' => $sellerOrderItems->first()?->product?->image,
+            'item_status_codes' => $sellerOrderItems
+                ->map(fn (OrderItem $item): string => $item->status->value)
+                ->values()
+                ->all(),
             'order_total' => (int) $sellerOrderItems
                 ->reject(fn (OrderItem $item): bool => $item->status === OrderItemStatus::Cancelled)
                 ->sum('subtotal'),
@@ -164,6 +170,7 @@ class OrderChatService
                 'paid' => $conversation->order->payment_status === PaymentStatus::Paid,
             ],
             'order_pickup' => $conversation->order->pickup_method,
+            'order_pickup_location' => $conversation->order->pickup_location,
             'unread_count' => $resolvedUnread,
             'last_message' => $latest !== null ? $this->serializeMessage($latest) : null,
             'last_message_at' => $conversation->last_message_at?->toIso8601String(),

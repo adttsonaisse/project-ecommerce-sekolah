@@ -26,6 +26,9 @@ export type ChatConversation = {
         class?: string | null;
     };
     items_summary: string;
+    items_count?: number;
+    first_item_image?: string | null;
+    item_status_codes?: string[];
     order_total?: number;
     order_payment?: {
         method: string;
@@ -33,6 +36,7 @@ export type ChatConversation = {
         paid: boolean;
     };
     order_pickup?: string;
+    order_pickup_location?: string | null;
     unread_count: number;
     last_message: ChatMessage | null;
     last_message_at: string | null;

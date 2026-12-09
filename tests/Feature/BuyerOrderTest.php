@@ -4,6 +4,7 @@ use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
+use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -200,4 +201,93 @@ test('buyer complete touches item status changed timestamp', function () {
 
     expect($orderItem->fresh()->status)->toBe(OrderItemStatus::Completed)
         ->and($orderItem->fresh()->status_changed_at->greaterThan($old))->toBeTrue();
+});
+
+test('buyer orders index includes semester summary, product image, and chat seller targets', function () {
+    $buyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $seller = User::factory()->create(['role' => UserRole::Seller, 'name' => 'Kantin Store']);
+    $product = Product::factory()->for($seller, 'seller')->approved()->create([
+        'name' => 'Kopi Susu',
+        'image' => 'products/kopi.jpg',
+    ]);
+
+    $completed = Order::factory()->for($buyer)->create([
+        'status' => OrderStatus::Completed,
+        'total_price' => 28_000,
+    ]);
+    OrderItem::factory()->for($completed)->for($product)->create([
+        'product_name' => 'Kopi Susu',
+        'quantity' => 2,
+        'subtotal' => 28_000,
+        'status' => OrderItemStatus::Completed,
+    ]);
+
+    $active = Order::factory()->for($buyer)->create([
+        'status' => OrderStatus::Open,
+        'total_price' => 14_000,
+    ]);
+    OrderItem::factory()->for($active)->for($product)->create([
+        'product_name' => 'Kopi Susu',
+        'quantity' => 1,
+        'subtotal' => 14_000,
+        'status' => OrderItemStatus::Pending,
+    ]);
+
+    $this->actingAs($buyer)
+        ->get(route('orders.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('orders/index')
+            ->where('summary.active_count', 1)
+            ->where('summary.completed_count', 1)
+            ->where('summary.history_count', 1)
+            ->where('summary.completed_this_semester', 1)
+            ->where('summary.spent_this_semester', 28_000)
+            ->where('summary.favourite_store', 'Kantin Store')
+            ->where('summary.estimated_minutes_saved', 15)
+            ->where('orders.data.0.items.0.product_image', 'products/kopi.jpg')
+            ->where('orders.data.0.chat_sellers.0.seller_id', $seller->id),
+        );
+});
+
+test('buyer can reorder available items from a previous order into their cart', function () {
+    $buyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $product = Product::factory()->for($seller, 'seller')->approved()->create([
+        'name' => 'Roti Bakar',
+        'stock' => 10,
+    ]);
+    $order = Order::factory()->for($buyer)->create([
+        'status' => OrderStatus::Completed,
+        'total_price' => 20_000,
+    ]);
+    OrderItem::factory()->for($order)->for($product)->create([
+        'product_name' => 'Roti Bakar',
+        'quantity' => 2,
+        'subtotal' => 20_000,
+        'status' => OrderItemStatus::Completed,
+    ]);
+
+    $this->actingAs($buyer)
+        ->post(route('orders.reorder', $order))
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('success');
+
+    $cartItem = CartItem::query()
+        ->where('user_id', $buyer->id)
+        ->where('product_id', $product->id)
+        ->first();
+
+    expect($cartItem)->not->toBeNull()
+        ->and($cartItem->quantity)->toBe(2);
+});
+
+test('buyer cannot reorder another buyers order', function () {
+    $buyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $otherBuyer = User::factory()->create(['role' => UserRole::Buyer]);
+    $order = Order::factory()->for($otherBuyer)->create();
+
+    $this->actingAs($buyer)
+        ->post(route('orders.reorder', $order))
+        ->assertNotFound();
 });

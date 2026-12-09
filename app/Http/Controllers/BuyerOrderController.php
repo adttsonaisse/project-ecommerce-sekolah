@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\BuyerViolationType;
 use App\Enums\OrderItemStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\ProductStatus;
+use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderConversation;
 use App\Models\OrderItem;
@@ -13,9 +16,13 @@ use App\Support\BuyerSanctionService;
 use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
+use App\Support\PreOrderRules;
+use App\Support\ProductVariantSelection;
+use App\Support\SellerSanctionService;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -40,9 +47,30 @@ class BuyerOrderController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $orderIds = $orders->getCollection()->pluck('id');
+        $conversationsByOrder = OrderConversation::query()
+            ->whereIn('order_id', $orderIds)
+            ->where('buyer_id', $buyer->id)
+            ->withCount([
+                'messages as unread_count' => fn ($query) => $query
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $buyer->id),
+            ])
+            ->get()
+            ->groupBy('order_id');
+
         return Inertia::render('orders/index', [
-            'orders' => $orders->through(fn (Order $order) => $this->orderPayload($order, 3)),
+            'orders' => $orders->through(function (Order $order) use ($conversationsByOrder) {
+                $payload = $this->orderPayload($order, 3);
+                $payload['chat_sellers'] = $this->chatSellersFromConversations(
+                    $order,
+                    $conversationsByOrder->get($order->id, collect())->keyBy('seller_id'),
+                );
+
+                return $payload;
+            }),
             'active_sanction' => $this->activeSanctionPayload($buyer),
+            'summary' => $this->orderSummaryPayload($buyer),
         ]);
     }
 
@@ -148,6 +176,109 @@ class BuyerOrderController extends Controller
             ->with('success', 'Pesanan berhasil dibatalkan.');
     }
 
+    public function reorder(Request $request, Order $order): RedirectResponse
+    {
+        /** @var User $buyer */
+        $buyer = $request->user();
+
+        abort_unless($order->user_id === $buyer->id, 404);
+
+        $order->load([
+            'items.product.seller:id,expires_at',
+            'items.product.variants:id,product_id',
+            'items.product.upJurusanConsignments:id,product_id,status,received_quantity,sold_quantity',
+            'items.variant.upJurusanConsignments:id,product_variant_id,status,received_quantity,sold_quantity',
+        ]);
+
+        $added = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($buyer, $order, &$added, &$skipped): void {
+            User::query()->whereKey($buyer->id)->lockForUpdate()->first();
+
+            foreach ($order->items as $item) {
+                $product = $item->product;
+                $variant = $item->variant;
+
+                if ($product === null || $product->status !== ProductStatus::Approved) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($product->seller_id !== null && SellerSanctionService::isSellerSuspended((int) $product->seller_id)) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($product->seller !== null && $product->seller->isExpired()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if (ProductVariantSelection::invalidReasons($product, $variant) !== []) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $existing = CartItem::query()
+                    ->where('user_id', $buyer->id)
+                    ->where('product_id', $product->id)
+                    ->where('product_variant_id', $variant?->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $existingQty = $existing->quantity ?? 0;
+                $desiredQty = min(1000, $existingQty + max(1, (int) $item->quantity));
+
+                if (! $product->isPreOrder()) {
+                    $availableStock = $product->sellableStock($variant);
+
+                    if ($availableStock <= 0 || $existingQty >= $availableStock) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $desiredQty = min($desiredQty, $availableStock);
+                }
+
+                if (PreOrderRules::invalidReasons($product, $desiredQty) !== []) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($existing !== null) {
+                    $existing->update(['quantity' => $desiredQty]);
+                } else {
+                    CartItem::query()->create([
+                        'user_id' => $buyer->id,
+                        'product_id' => $product->id,
+                        'product_variant_id' => $variant?->id,
+                        'quantity' => $desiredQty,
+                    ]);
+                }
+
+                $added++;
+            }
+        });
+
+        if ($added === 0) {
+            return back()->with('error', 'Produk dari pesanan ini sudah tidak tersedia untuk dipesan ulang.');
+        }
+
+        $code = $order->code ?? "TRX-{$order->id}";
+        $message = $skipped > 0
+            ? "{$added} produk dari {$code} ditambahkan ke keranjang ({$skipped} produk tidak tersedia)."
+            : "{$added} produk dari {$code} ditambahkan ke keranjang.";
+
+        return to_route('cart.index')->with('success', $message);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -158,6 +289,7 @@ class BuyerOrderController extends Controller
         return [
             'id' => $order->id,
             'code' => $order->code ?? "TRX-{$order->id}",
+            'pickup_location' => $order->pickup_location,
             'status' => OrderSettlementService::statusPayload($order),
             'can_complete' => $order->items->contains(
                 fn (OrderItem $item) => $item->status === OrderItemStatus::Sent
@@ -205,6 +337,7 @@ class BuyerOrderController extends Controller
                 ->map(fn (OrderItem $item) => [
                     'id' => $item->id,
                     'product_name' => $item->product_name,
+                    'product_image' => $item->product?->image,
                     'variant_name' => $item->variant_name,
                     'price' => $item->price,
                     'quantity' => $item->quantity,
@@ -269,6 +402,75 @@ class BuyerOrderController extends Controller
     }
 
     /**
+     * @return array{
+     *     active_count: int,
+     *     completed_count: int,
+     *     history_count: int,
+     *     spent_this_semester: int,
+     *     completed_this_semester: int,
+     *     favourite_store: string|null,
+     *     estimated_minutes_saved: int,
+     * }
+     */
+    private function orderSummaryPayload(User $buyer): array
+    {
+        $semesterStart = now()->subMonths(6);
+
+        $allOrders = Order::query()
+            ->where('user_id', $buyer->id)
+            ->get(['id', 'status', 'total_price', 'created_at']);
+
+        $activeCount = $allOrders->filter(fn (Order $order) => $order->status === OrderStatus::Open)->count();
+        $completedOrders = $allOrders->filter(fn (Order $order) => $order->status === OrderStatus::Completed);
+        $cancelledCount = $allOrders->filter(fn (Order $order) => $order->status === OrderStatus::Cancelled)->count();
+
+        $semesterCompleted = $completedOrders->filter(
+            fn (Order $order) => $order->created_at !== null && $order->created_at->greaterThanOrEqualTo($semesterStart),
+        );
+
+        $storeCounts = [];
+
+        $nonCancelledIds = $allOrders
+            ->filter(fn (Order $order) => $order->status !== OrderStatus::Cancelled)
+            ->pluck('id');
+
+        if ($nonCancelledIds->isNotEmpty()) {
+            $storeItems = OrderItem::query()
+                ->with(['product.seller:id,name', 'product.upJurusan:id,name'])
+                ->whereIn('order_id', $nonCancelledIds)
+                ->get(['id', 'order_id', 'product_id']);
+
+            foreach ($storeItems->groupBy('order_id') as $orderItems) {
+                $seenStores = [];
+
+                foreach ($orderItems as $item) {
+                    $owner = $this->buyerItemOwnerPayload($item);
+                    $name = $owner['name'];
+
+                    if ($name !== null && ! isset($seenStores[$name])) {
+                        $seenStores[$name] = true;
+                        $storeCounts[$name] = ($storeCounts[$name] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+
+        arsort($storeCounts);
+        $favouriteStore = $storeCounts !== [] ? (string) array_key_first($storeCounts) : null;
+        $completedThisSemester = $semesterCompleted->count();
+
+        return [
+            'active_count' => $activeCount,
+            'completed_count' => $completedOrders->count(),
+            'history_count' => $completedOrders->count() + $cancelledCount,
+            'spent_this_semester' => (int) $semesterCompleted->sum('total_price'),
+            'completed_this_semester' => $completedThisSemester,
+            'favourite_store' => $favouriteStore,
+            'estimated_minutes_saved' => $completedThisSemester * 15,
+        ];
+    }
+
+    /**
      * @return list<array{seller_id: int, seller_name: string, conversation_id: int|null, unread_count: int, items_summary: string}>
      */
     private function chatSellersPayload(Order $order, User $buyer): array
@@ -284,11 +486,20 @@ class BuyerOrderController extends Controller
             ->get()
             ->keyBy('seller_id');
 
+        return $this->chatSellersFromConversations($order, $conversationsBySeller);
+    }
+
+    /**
+     * @param  Collection<int, OrderConversation>  $conversationsBySeller
+     * @return list<array{seller_id: int, seller_name: string, conversation_id: int|null, unread_count: int, items_summary: string}>
+     */
+    private function chatSellersFromConversations(Order $order, Collection $conversationsBySeller): array
+    {
         /** @var array<int, array{seller_id: int, seller_name: string, conversation_id: int|null, unread_count: int, items: list<string>}> $grouped */
         $grouped = [];
 
         foreach ($order->items as $item) {
-            $seller = $item->product->seller;
+            $seller = $item->product?->seller;
 
             if ($seller === null) {
                 continue;

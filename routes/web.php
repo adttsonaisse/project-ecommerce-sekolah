@@ -122,6 +122,7 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::get('orders/{order}', [BuyerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/complete', [BuyerOrderController::class, 'complete'])->name('orders.complete');
     Route::post('orders/{order}/cancel', [BuyerOrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('orders/{order}/reorder', [BuyerOrderController::class, 'reorder'])->name('orders.reorder');
     Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::get('seller-application', [SellerApplicationController::class, 'index'])->name('seller-application.index');

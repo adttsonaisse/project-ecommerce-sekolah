@@ -20,7 +20,7 @@ export default function AppLogo({
     const isDark = variant === 'dark';
 
     return (
-        <span className="inline-flex min-w-0 items-center gap-2.5">
+        <span className="inline-flex min-w-0 items-center gap-2 sm:gap-2.5">
             <AppLogoIcon size={size} />
             <span
                 className={cn(
@@ -30,7 +30,7 @@ export default function AppLogo({
             >
                 <span
                     className={cn(
-                        'truncate font-heading text-xl leading-tight font-extrabold tracking-[-0.03em]',
+                        'truncate font-heading text-[17px] leading-tight font-extrabold tracking-[-0.03em] sm:text-xl',
                         isDark ? 'text-white' : 'text-ink',
                     )}
                 >

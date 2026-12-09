@@ -50,13 +50,13 @@ export function AppHeader() {
 
     return (
         <header className="sticky top-0 z-30 bg-canvas/90 px-3 pt-3 pb-2 text-ink backdrop-blur-sm sm:px-5 sm:pt-5">
-            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-2 rounded-full bg-white py-2 pr-2 pl-4 sm:h-16 sm:gap-3 lg:gap-5 lg:pl-[22px]">
+            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-2 rounded-full bg-white py-2 pr-1.5 pl-3 sm:h-16 sm:gap-3 sm:pr-2 sm:pl-4 lg:gap-5 lg:pl-[22px]">
                 <Link
                     href={home()}
                     prefetch
-                    className="inline-flex shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                    className="inline-flex min-w-0 shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                 >
-                    <AppLogo title="SmeCart" subtitle={null} compactOnMobile />
+                    <AppLogo title="SmeCart" subtitle={null} />
                 </Link>
 
                 <nav
@@ -88,7 +88,7 @@ export function AppHeader() {
                         asChild
                         variant="ghost"
                         size="icon"
-                        className="rounded-full text-subtle hover:bg-canvas hover:text-ink md:hidden"
+                        className="size-9 rounded-full text-subtle hover:bg-canvas hover:text-ink sm:size-10 md:hidden"
                     >
                         <Link
                             href={searchInput({
@@ -132,6 +132,7 @@ export function AppHeader() {
                                     count={notificationBadge?.count ?? 0}
                                     ariaLabel="Notifikasi"
                                     tone="light"
+                                    className="size-9 sm:size-11"
                                 />
                             </NotificationDropdown>
 
@@ -141,7 +142,7 @@ export function AppHeader() {
                                 aria-label={`Keranjang (${cartCount} barang)`}
                                 aria-current={isCartPage ? 'page' : undefined}
                                 className={cn(
-                                    'inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-bold text-white transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none sm:px-4',
+                                    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold text-white transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none sm:h-11 sm:gap-2 sm:px-4',
                                     isCartPage
                                         ? 'bg-brand hover:bg-brand-strong'
                                         : 'bg-ink hover:bg-[#1E293B]',
@@ -192,12 +193,12 @@ export function AppHeader() {
                                     type="button"
                                     aria-label="Menu akun"
                                     className={cn(
-                                        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line py-1 pr-1 pl-1 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:pr-3',
+                                        'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line p-0.5 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:h-11 sm:py-1 sm:pr-3 sm:pl-1',
                                         isAccountPage &&
                                             'border-brand ring-2 ring-brand/20',
                                     )}
                                 >
-                                    <Avatar className="size-9 overflow-hidden rounded-full">
+                                    <Avatar className="size-8 overflow-hidden rounded-full sm:size-9">
                                         <AvatarImage
                                             src={auth.user.avatar}
                                             alt={auth.user.name}

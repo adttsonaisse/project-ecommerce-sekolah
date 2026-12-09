@@ -1590,14 +1590,21 @@ test('admin jurusan can view, filter, and export activity log for their own UP J
         'price' => 3_000,
     ]);
 
-    UpJurusanConsignment::query()->create([
+    $consignment = UpJurusanConsignment::query()->create([
         'seller_id' => $seller->id,
         'product_id' => $product->id,
         'up_jurusan_id' => $up->id,
         'requested_quantity' => 30,
-        'received_quantity' => 0,
+        'received_quantity' => 15,
         'sold_quantity' => 0,
-        'status' => UpJurusanConsignmentStatus::PendingApproval,
+        'status' => UpJurusanConsignmentStatus::Received,
+    ]);
+
+    UpJurusanStockMovement::query()->create([
+        'up_jurusan_consignment_id' => $consignment->id,
+        'user_id' => $picket->id,
+        'type' => 'in',
+        'quantity' => 15,
     ]);
 
     UpJurusanConsignment::query()->create([
@@ -1617,7 +1624,8 @@ test('admin jurusan can view, filter, and export activity log for their own UP J
             ->component('admin-jurusan/activity-log/index')
             ->where('upJurusanName', 'Kantin AKL')
             ->where('counts.consignment', 1)
-            ->has('entries', 1),
+            ->where('counts.stock', 1)
+            ->has('entries', 2),
         );
 
     $this->actingAs($adminJurusan)

@@ -171,7 +171,7 @@ class AdminJurusanActivityLogController extends Controller
 
         foreach ($consignments as $consignment) {
             $product = $consignment->displayName();
-            $seller = $consignment->seller->name;
+            $seller = $consignment->seller?->name ?? 'Seller';
             $statusCode = $consignment->status->value;
             $timestamp = $consignment->updated_at ?? $consignment->created_at ?? now();
 
@@ -235,7 +235,7 @@ class AdminJurusanActivityLogController extends Controller
 
             $items->push([
                 'id' => "report-{$report->id}",
-                'occurred_at' => $report->submitted_at->toIso8601String(),
+                'occurred_at' => ($report->submitted_at ?? $report->created_at ?? now())->toIso8601String(),
                 'category' => 'report',
                 'category_label' => 'Laporan',
                 'icon' => 'file-text',
@@ -253,6 +253,7 @@ class AdminJurusanActivityLogController extends Controller
                     ->orWhereHas('product', fn ($q) => $q->where('up_jurusan_id', $upJurusan->id));
             })
             ->whereIn('type', ['in', 'return'])
+            ->where('quantity', '>', 0)
             ->when($since !== null, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
             ->limit(30)
@@ -261,11 +262,12 @@ class AdminJurusanActivityLogController extends Controller
         foreach ($stockMovements as $movement) {
             $actorName = $movement->user?->name ?? 'Sistem';
             $itemName = $movement->displayName();
-            $actionText = $movement->type === 'return'
-                ? "mengembalikan stok {$itemName} ×{$movement->quantity}"
-                : ($movement->source === StockMovementSource::ConsignmentReceive
-                    ? "menerima stok titipan {$itemName} ×{$movement->quantity}"
-                    : "menambahkan stok {$itemName} ×{$movement->quantity}");
+            $actionText = match (true) {
+                $movement->type === 'return' => "mengembalikan stok {$itemName} ×{$movement->quantity}",
+                $movement->source === StockMovementSource::Reverse => "restock pembatalan {$itemName} ×{$movement->quantity}",
+                $movement->up_jurusan_consignment_id !== null => "menerima stok titipan {$itemName} ×{$movement->quantity}",
+                default => "menambahkan stok {$itemName} ×{$movement->quantity}",
+            };
 
             $items->push([
                 'id' => "stock-{$movement->id}",

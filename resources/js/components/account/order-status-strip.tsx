@@ -29,12 +29,12 @@ export function OrderStatusStrip({ summary }: { summary: AccountSummary }) {
                     <Link
                         key={s.key}
                         href={ordersIndex({ query: { status: s.key } })}
-                        className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[16px] bg-canvas px-1 py-2 text-center transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] bg-canvas px-1 py-2 text-center transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
                         <span className="text-lg font-extrabold text-ink tabular-nums">
                             {s.count > 99 ? '99+' : s.count}
                         </span>
-                        <span className="text-[11px] font-medium text-subtle">
+                        <span className="text-[11px] leading-tight font-medium text-subtle">
                             {s.label}
                         </span>
                     </Link>

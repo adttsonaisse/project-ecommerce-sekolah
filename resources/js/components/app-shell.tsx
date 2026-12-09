@@ -15,7 +15,12 @@ export function AppShell({ children, variant = 'sidebar', className }: Props) {
 
     if (variant === 'header') {
         return (
-            <div className={cn('flex min-h-screen w-full flex-col', className)}>
+            <div
+                className={cn(
+                    'flex min-h-screen w-full flex-col overflow-x-clip',
+                    className,
+                )}
+            >
                 {children}
             </div>
         );

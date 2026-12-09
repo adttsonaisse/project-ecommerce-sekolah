@@ -56,12 +56,12 @@ export default function ManageTwoFactor(props: Props) {
             <Card className="rounded-[32px]">
                 <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-3">
-                        <div className="flex gap-3">
+                        <div className="flex min-w-0 gap-3">
                             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft">
                                 <ShieldCheck className="size-5 text-brand" />
                             </span>
-                            <div>
-                                <CardTitle className="flex items-center gap-2 text-base font-extrabold text-ink">
+                            <div className="min-w-0 flex-1">
+                                <CardTitle className="flex flex-wrap items-center gap-2 text-base font-extrabold text-ink">
                                     Verifikasi 2 langkah (2FA)
                                     {twoFactorEnabled ? (
                                         <Badge className="h-5 rounded-full bg-[#16A34A]/12 px-2 py-0 text-[11px] font-semibold text-[#15803D]">

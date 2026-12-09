@@ -26,7 +26,7 @@ export function AppContent({
 
     return (
         <main
-            className={cn('flex flex-1 flex-col bg-canvas', className)}
+            className={cn('flex min-w-0 flex-1 flex-col bg-canvas', className)}
             {...props}
         >
             {children}

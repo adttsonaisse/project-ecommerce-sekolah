@@ -75,8 +75,8 @@ export default function AccountIndex({
                     subtitle="Profil, pesanan, dan pengaturan akunmu"
                 />
 
-                <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
-                    <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+                    <div className="flex min-w-0 flex-col gap-4">
                         <AccountHeader
                             name={user.name}
                             email={user.email}
@@ -90,7 +90,7 @@ export default function AccountIndex({
                         <OrderStatusStrip summary={accountSummary} />
                     </div>
 
-                    <div className="flex flex-col gap-4">
+                    <div className="flex min-w-0 flex-col gap-4">
                         <MenuGroup
                             title="Profil"
                             items={[

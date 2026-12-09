@@ -21,7 +21,7 @@ export function ShopShortcuts({ summary }: { summary: AccountSummary }) {
                     <Link
                         key={item.key}
                         href={item.href}
-                        className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-[24px] bg-white px-2 py-3 text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-1 rounded-[24px] bg-white px-2 py-3 text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
                         <span className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
                             <Icon className="size-4.5" aria-hidden="true" />

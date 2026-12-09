@@ -1,5 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Package, Pencil, Receipt } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,9 @@ import {
     WorkspaceHeader,
     WorkspacePage,
     WorkspaceSection,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { formatRupiah } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 type UpJurusan = {
     id: number;
@@ -20,19 +21,450 @@ type UpJurusan = {
     picket_officers: { id: number; name: string; email: string }[];
 };
 
-type Props = { upJurusan: UpJurusan | null };
+type PicketStats = {
+    class_name: string | null;
+    identity_number: string | null;
+    active_since: string | null;
+    reports_count: number;
+    sales_total: number;
+    transactions_count: number;
+    items_sold: number;
+    week_schedule: {
+        day: string;
+        date_label: string;
+        status: 'today' | 'done' | 'missed' | 'planned';
+    }[];
+    recent_activities: {
+        id: number;
+        time: string;
+        label: string;
+        source: string;
+        amount: number;
+    }[];
+};
 
-export default function CreatePicketOfficer({ upJurusan }: Props) {
+type Props = {
+    upJurusan: UpJurusan | null;
+    picketStats?: PicketStats | null;
+};
+
+function initialsOf(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+        return 'PO';
+    }
+
+    if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase();
+    }
+
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatCompactRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toFixed(1).replace('.', ',')} jt`;
+    }
+
+    return formatRupiah(value);
+}
+
+function formatDate(value: string | null): string {
+    if (!value) {
+        return '-';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(value));
+}
+
+function formatActivityTime(value: string): string {
+    const date = new Date(value);
+    const today = new Date();
+
+    if (date.toDateString() === today.toDateString()) {
+        return `Hari ini ${new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(date)}`;
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(date);
+}
+
+const ACCESS_PERMISSIONS = [
+    {
+        title: 'Kasir POS',
+        desc: 'Catat penjualan langsung & cetak struk',
+        enabled: true,
+    },
+    {
+        title: 'Terima barang titipan',
+        desc: 'Catat stok masuk dari seller yang disetujui',
+        enabled: true,
+    },
+    {
+        title: 'Proses pesanan online',
+        desc: 'Konfirmasi pembayaran & status pesanan UP',
+        enabled: true,
+    },
+    {
+        title: 'Kirim laporan harian',
+        desc: 'Tutup shift harian dan rekap transaksi',
+        enabled: true,
+    },
+    {
+        title: 'Hapus produk / ubah aturan UP',
+        desc: 'Khusus kewenangan Admin Jurusan',
+        enabled: false,
+    },
+];
+
+export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
     };
-    const hasPicket = Boolean(upJurusan?.picket_officers.length);
+    const picket = upJurusan?.picket_officers[0] ?? null;
     const [showPw, setShowPw] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
 
+    /* Assigned Picket Officer Dashboard (matches Dept Picket Officer in SmeCart.pen) */
+    if (upJurusan && picket) {
+        const stats: PicketStats = picketStats ?? {
+            class_name: null,
+            identity_number: null,
+            active_since: null,
+            reports_count: 0,
+            sales_total: 0,
+            transactions_count: 0,
+            items_sold: 0,
+            week_schedule: [],
+            recent_activities: [],
+        };
+
+        return (
+            <WorkspacePage className="md:space-y-[18px]">
+                <Head title="Petugas Piket" />
+
+                <WorkspaceHeader
+                    title="Petugas piket"
+                    description={`Satu akun operasional yang menjalankan ${upJurusan.name} — tugas, akses, dan performa`}
+                    actions={
+                        <>
+                            <Link
+                                href={`/admin-jurusan/up-jurusan/${upJurusan.id}`}
+                                className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
+                            >
+                                <KeyRound
+                                    className="size-[15px]"
+                                    aria-hidden="true"
+                                />
+                                Kelola penugasan
+                            </Link>
+                            <Link
+                                href="/admin-jurusan/reports"
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+                            >
+                                <Pencil
+                                    className="size-[15px]"
+                                    aria-hidden="true"
+                                />
+                                Lihat laporan
+                            </Link>
+                        </>
+                    }
+                />
+
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+                    {/* Left Column: Account Card + Access Card */}
+                    <div className="flex flex-col gap-4">
+                        <section className="flex flex-col gap-4 rounded-[32px] bg-white p-6">
+                            <div className="flex flex-col items-center gap-2 py-1.5 text-center">
+                                <span className="grid size-[72px] place-items-center rounded-full bg-brand text-2xl font-extrabold text-white">
+                                    {initialsOf(picket.name)}
+                                </span>
+                                <h2 className="text-xl font-extrabold text-ink">
+                                    {picket.name}
+                                </h2>
+                                <p className="text-[13px] font-bold text-brand">
+                                    {picket.email}
+                                </p>
+                                <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-[11px] font-bold text-[#15803D]">
+                                    Aktif bertugas
+                                </span>
+                            </div>
+
+                            <div className="space-y-2.5 rounded-[24px] bg-[#F8FAFC] p-4 text-[13px]">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium text-subtle">
+                                        Kelas
+                                    </span>
+                                    <span className="font-bold text-ink">
+                                        {stats.class_name ?? '—'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium text-subtle">
+                                        NIS / NIP
+                                    </span>
+                                    <span className="font-bold text-ink tabular-nums">
+                                        {stats.identity_number ?? '—'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium text-subtle">
+                                        Ditugaskan di
+                                    </span>
+                                    <span className="truncate font-bold text-ink">
+                                        {upJurusan.name}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium text-subtle">
+                                        Aktif sejak
+                                    </span>
+                                    <span className="font-bold text-ink">
+                                        {formatDate(stats.active_since)}
+                                    </span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className="flex flex-1 flex-col gap-3 rounded-[32px] bg-white p-6">
+                            <h3 className="text-base font-bold text-ink">
+                                Hak akses
+                            </h3>
+                            <div className="space-y-3">
+                                {ACCESS_PERMISSIONS.map((perm) => (
+                                    <div
+                                        key={perm.title}
+                                        className="flex items-center justify-between gap-3"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-[13px] font-bold text-ink">
+                                                {perm.title}
+                                            </p>
+                                            <p className="text-xs font-medium text-subtle">
+                                                {perm.desc}
+                                            </p>
+                                        </div>
+                                        <span
+                                            aria-label={
+                                                perm.enabled
+                                                    ? 'Aktif'
+                                                    : 'Nonaktif'
+                                            }
+                                            className={cn(
+                                                'inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5',
+                                                perm.enabled
+                                                    ? 'justify-end bg-brand'
+                                                    : 'justify-start bg-[#CBD5E1]',
+                                            )}
+                                        >
+                                            <span className="size-4 rounded-full bg-white" />
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    </div>
+
+                    {/* Right Column: Performance Row + Schedule + Recent Activity */}
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="flex flex-col gap-1 rounded-[28px] bg-brand px-5 py-4 text-white">
+                                <span className="text-xs font-semibold text-[#C7D2FE]">
+                                    Laporan bulan ini
+                                </span>
+                                <span className="text-[22px] font-extrabold tabular-nums">
+                                    {stats.reports_count}
+                                </span>
+                                <span className="text-[11px] font-semibold text-[#C7D2FE]">
+                                    tutup harian terkirim
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                                <span className="text-xs font-semibold text-subtle">
+                                    Transaksi POS
+                                </span>
+                                <span className="text-[22px] font-extrabold text-ink tabular-nums">
+                                    {stats.transactions_count}
+                                </span>
+                                <span className="text-[11px] font-semibold text-[#15803D]">
+                                    bulan ini
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                                <span className="text-xs font-semibold text-subtle">
+                                    Item terjual
+                                </span>
+                                <span className="text-[22px] font-extrabold text-ink tabular-nums">
+                                    {stats.items_sold}
+                                </span>
+                                <span className="text-[11px] font-semibold text-subtle">
+                                    unit via POS
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                                <span className="text-xs font-semibold text-subtle">
+                                    Penjualan ditangani
+                                </span>
+                                <span className="truncate text-[22px] font-extrabold text-ink tabular-nums">
+                                    {formatCompactRupiah(stats.sales_total)}
+                                </span>
+                                <span className="text-[11px] font-semibold text-subtle">
+                                    bulan ini
+                                </span>
+                            </div>
+                        </div>
+
+                        <section className="flex flex-col gap-3 rounded-[32px] bg-white p-6">
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-base font-bold text-ink">
+                                    Jadwal piket minggu ini
+                                </h3>
+                                <Link
+                                    href="/admin-jurusan/reports"
+                                    className="text-xs font-bold text-brand hover:underline"
+                                >
+                                    Riwayat laporan
+                                </Link>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                                {stats.week_schedule.map((item) => {
+                                    const isToday = item.status === 'today';
+
+                                    return (
+                                        <div
+                                            key={item.day}
+                                            className={cn(
+                                                'flex flex-col gap-1 rounded-[20px] p-3.5',
+                                                isToday
+                                                    ? 'bg-ink text-white'
+                                                    : 'bg-[#F8FAFC] text-ink',
+                                            )}
+                                        >
+                                            <span className="text-xs font-extrabold">
+                                                {item.day} · {item.date_label}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'text-[11px] font-medium',
+                                                    isToday
+                                                        ? 'text-[#CBD5E1]'
+                                                        : 'text-subtle',
+                                                )}
+                                            >
+                                                07:00 – 14:00
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'mt-1 text-[11px] font-bold',
+                                                    isToday
+                                                        ? 'text-[#86EFAC]'
+                                                        : item.status === 'done'
+                                                          ? 'text-[#15803D]'
+                                                          : item.status ===
+                                                              'missed'
+                                                            ? 'text-[#B91C1C]'
+                                                            : 'text-subtle',
+                                                )}
+                                            >
+                                                {isToday
+                                                    ? 'Bertugas'
+                                                    : item.status === 'done'
+                                                      ? 'Laporan terkirim'
+                                                      : item.status === 'missed'
+                                                        ? 'Belum lapor'
+                                                        : 'Terjadwal'}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
+
+                        <section className="flex flex-1 flex-col gap-2.5 rounded-[32px] bg-white p-6">
+                            <div className="flex items-center justify-between gap-2 pb-1">
+                                <h3 className="text-base font-bold text-ink">
+                                    Aktivitas petugas terbaru
+                                </h3>
+                                <Link
+                                    href="/admin-jurusan/activity-log"
+                                    className="text-xs font-bold text-brand hover:underline"
+                                >
+                                    Buka log aktivitas
+                                </Link>
+                            </div>
+
+                            {stats.recent_activities.length === 0 ? (
+                                <div className="rounded-[24px] bg-[#F8FAFC] px-4 py-8 text-center">
+                                    <p className="text-sm font-bold text-ink">
+                                        Belum ada aktivitas tercatat
+                                    </p>
+                                    <p className="mt-1 text-xs text-subtle">
+                                        Transaksi POS dan penerimaan barang oleh
+                                        petugas piket akan tampil di sini.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col gap-2">
+                                    {stats.recent_activities.map((activity) => (
+                                        <div
+                                            key={activity.id}
+                                            className="flex flex-wrap items-center gap-3 rounded-[20px] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] sm:flex-nowrap sm:rounded-full"
+                                        >
+                                            {activity.source === 'pos_sale' ? (
+                                                <Receipt className="size-[15px] shrink-0 text-brand" />
+                                            ) : (
+                                                <Package className="size-[15px] shrink-0 text-brand" />
+                                            )}
+                                            <span className="w-[125px] shrink-0 font-bold text-ink">
+                                                {formatActivityTime(
+                                                    activity.time,
+                                                )}
+                                            </span>
+                                            <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                                                {activity.label}
+                                            </span>
+                                            {activity.amount > 0 && (
+                                                <span className="shrink-0 font-extrabold text-ink tabular-nums">
+                                                    {formatRupiah(
+                                                        activity.amount,
+                                                    )}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                </div>
+            </WorkspacePage>
+        );
+    }
+
     return (
         <WorkspacePage maxWidth="3xl">
-            <Head title="Buat Picket Officer" />
+            <Head title="Buat Petugas Piket" />
 
             <WorkspaceHeader
                 backHref="/admin-jurusan/up-jurusan"
@@ -43,94 +475,25 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
-            <WorkspaceSection
-                title="UP Tujuan"
-                description="Satu petugas piket hanya mengelola satu UP Jurusan."
-            >
-                {upJurusan ? (
-                    <div className="rounded-[16px] bg-canvas p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="min-w-0">
-                                <p className="font-semibold text-ink">
-                                    {upJurusan.name}
-                                </p>
-                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-subtle">
-                                    {upJurusan.description ||
-                                        'Tidak ada deskripsi'}
-                                </p>
-                            </div>
-                            <WorkspaceStatusBadge
-                                tone="success"
-                                label="Aktif"
-                            />
-                        </div>
-                        <p className="mt-3 text-xs text-subtle">
-                            Piket yang dibuat akan langsung terhubung ke UP ini
-                            dan siap mengakses POS.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="rounded-[16px] bg-[#FEF3C7] p-4">
-                        <p className="text-sm font-semibold text-[#92400E]">
-                            UP Jurusan belum tersedia
-                        </p>
-                        <p className="mt-1 text-sm leading-6 text-subtle">
-                            Buat UP Jurusan terlebih dahulu sebelum membuat akun
-                            petugas piket.
-                        </p>
-                        <Button
-                            asChild
-                            size="sm"
-                            className="mt-3 min-h-11 sm:min-h-9"
-                        >
-                            <Link href="/admin-jurusan/up-jurusan">
-                                Buat UP Jurusan
-                            </Link>
-                        </Button>
-                    </div>
-                )}
-            </WorkspaceSection>
-
-            {hasPicket && upJurusan && (
+            {!upJurusan ? (
+                <section className="rounded-[32px] bg-[#FEF3C7] p-6">
+                    <p className="text-base font-bold text-[#92400E]">
+                        UP Jurusan belum tersedia
+                    </p>
+                    <p className="mt-1 text-sm text-[#92400E]/80">
+                        Buat UP Jurusan terlebih dahulu sebelum membuat akun
+                        petugas piket.
+                    </p>
+                    <Button asChild size="sm" className="mt-4 rounded-full">
+                        <Link href="/admin-jurusan/up-jurusan">
+                            Buat UP Jurusan
+                        </Link>
+                    </Button>
+                </section>
+            ) : (
                 <WorkspaceSection
-                    title="Petugas Piket Sudah Terhubung"
-                    description="Satu UP Jurusan hanya memiliki satu akun petugas piket."
-                >
-                    <div className="space-y-3">
-                        {upJurusan.picket_officers.map((picket) => (
-                            <div
-                                key={picket.id}
-                                className="flex items-center gap-3 rounded-[16px] bg-canvas p-4"
-                            >
-                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#16A34A]/12 text-sm font-semibold text-[#15803D]">
-                                    {picket.name.charAt(0).toUpperCase()}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate font-medium text-ink">
-                                        {picket.name}
-                                    </p>
-                                    <p className="truncate text-sm text-subtle">
-                                        {picket.email}
-                                    </p>
-                                </div>
-                                <WorkspaceStatusBadge
-                                    tone="success"
-                                    label="Terhubung"
-                                />
-                            </div>
-                        ))}
-                        <div className="rounded-[16px] bg-brand-soft p-3 text-sm leading-6 text-ink">
-                            Untuk mengganti petugas piket, lepas penugasan dari
-                            halaman detail UP Jurusan lalu buat akun baru.
-                        </div>
-                    </div>
-                </WorkspaceSection>
-            )}
-
-            {upJurusan && !hasPicket && (
-                <WorkspaceSection
-                    title="Informasi Akun Piket"
-                    description="Password dapat diganti oleh petugas piket setelah login."
+                    title={`Akun Petugas Piket · ${upJurusan.name}`}
+                    description="Satu UP Jurusan dioperasikan oleh satu akun petugas piket. Password dapat diganti setelah login."
                 >
                     <Form
                         action={`/admin-jurusan/up-jurusan/${upJurusan.id}/pickets`}
@@ -150,7 +513,7 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                         <Input
                                             id="name"
                                             name="name"
-                                            placeholder="Contoh: Budi Piket"
+                                            placeholder="Contoh: Rina Aulia"
                                             required
                                             aria-invalid={Boolean(errors.name)}
                                         />
@@ -223,10 +586,6 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                             message={errors.password}
                                             className="text-xs"
                                         />
-                                        <p className="text-xs text-subtle">
-                                            Gunakan kombinasi huruf, angka, dan
-                                            simbol.
-                                        </p>
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label
@@ -275,12 +634,17 @@ export default function CreatePicketOfficer({ upJurusan }: Props) {
                                         asChild
                                         type="button"
                                         variant="outline"
+                                        className="rounded-full"
                                     >
                                         <Link href="/admin-jurusan/up-jurusan">
                                             Batal
                                         </Link>
                                     </Button>
-                                    <Button type="submit" disabled={processing}>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="rounded-full"
+                                    >
                                         {processing
                                             ? 'Membuat...'
                                             : 'Buat & Hubungkan'}
@@ -299,7 +663,7 @@ CreatePicketOfficer.layout = {
     breadcrumbs: [
         { title: 'UP Jurusan', href: '/admin-jurusan/up-jurusan' },
         {
-            title: 'Buat Picket Officer',
+            title: 'Petugas Piket',
             href: '/admin-jurusan/picket-officer/create',
         },
     ],

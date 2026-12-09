@@ -1,47 +1,64 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, Package, Users, Warehouse } from 'lucide-react';
+import { FileSpreadsheet, Pencil, Store } from 'lucide-react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-    WorkspaceEmptyState,
     WorkspaceFlashBanner,
     WorkspaceHeader,
     WorkspacePage,
     WorkspaceSection,
-    WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { formatRupiah } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
-type Props = {
-    upJurusans: {
+type UpJurusanItem = {
+    id: number;
+    name: string;
+    description: string | null;
+    picket_officers: {
         id: number;
         name: string;
-        description: string | null;
-        picket_officers: {
-            id: number;
-            name: string;
-            email: string;
-            up_jurusan_id: number | null;
-        }[];
-        products: {
-            id: number;
-            name: string;
-            category_name: string;
-            price: number;
-            stock: number;
-            status: { code: string; label: string };
-        }[];
-        revenue_chart: { day: string; revenue: number }[];
-        summary: {
-            revenue_7_days: number;
-            up_product_count: number;
-            active_consignment_count: number;
-            available_stock: number;
-            picket_names: string[];
-        };
+        email: string;
+        up_jurusan_id: number | null;
     }[];
+    products: {
+        id: number;
+        name: string;
+        category_name: string;
+        price: number;
+        stock: number;
+        sold_this_month?: number;
+        status: { code: string; label: string };
+    }[];
+    consigned_products?: {
+        id: number;
+        name: string;
+        seller_name: string;
+        price: number;
+        stock: number;
+        sold: number;
+        status: { code: string; label: string };
+    }[];
+    month_stats?: {
+        revenue: number;
+        transactions: number;
+        avg_basket: number;
+        total_products: number;
+    };
+    revenue_chart: { day: string; revenue: number }[];
+    summary: {
+        revenue_7_days: number;
+        up_product_count: number;
+        active_consignment_count: number;
+        available_stock: number;
+        picket_names: string[];
+    };
+};
+
+type Props = {
+    upJurusans: UpJurusanItem[];
     picketOptions: {
         id: number;
         name: string;
@@ -51,42 +68,52 @@ type Props = {
     categories: { id: number; name: string }[];
 };
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+function formatCompactRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toFixed(1).replace('.', ',')} jt`;
+    }
+
+    return formatRupiah(value);
+}
+
+function initialsOf(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+        return 'PO';
+    }
+
+    if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase();
+    }
+
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
     };
-    const hasUpJurusan = upJurusans.length > 0;
+    const up = upJurusans[0] ?? null;
 
-    return (
-        <WorkspacePage>
-            <Head title="UP Jurusan" />
+    if (!up) {
+        return (
+            <WorkspacePage>
+                <Head title="UP Jurusan" />
 
-            <WorkspaceHeader
-                title="UP Jurusan"
-                description="Kelola unit produksi jurusan. Klik unit untuk melihat detail omzet, petugas piket, dan produk."
-                badge={
-                    hasUpJurusan ? (
-                        <WorkspaceStatusBadge
-                            tone="success"
-                            label={`${upJurusans.length} UP Aktif`}
-                        />
-                    ) : undefined
-                }
-            />
+                <WorkspaceHeader
+                    title="UP Jurusan"
+                    description="Buat unit produksi jurusan yang akan menjadi outlet POS dan etalase SmeCart."
+                />
 
-            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
+                <WorkspaceFlashBanner
+                    success={flash.success}
+                    error={flash.error}
+                />
 
-            {!hasUpJurusan && (
                 <WorkspaceSection
                     title="Buat UP Jurusan Pertama"
-                    description="Nama UP akan menjadi brand di katalog dan POS. Contoh: UP RPL, UP TKJ, atau Kantin Jurusan."
+                    description="Nama UP akan menjadi brand di katalog dan POS. Contoh: Kantin AKL, UP RPL, atau UP Tata Busana."
                 >
                     <Form
                         action="/admin-jurusan/up-jurusan"
@@ -106,7 +133,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                     <Input
                                         id="up_name"
                                         name="name"
-                                        placeholder="Contoh: UP RPL"
+                                        placeholder="Contoh: Kantin AKL"
                                         required
                                         aria-invalid={Boolean(errors.name)}
                                     />
@@ -122,7 +149,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                     <Input
                                         id="up_description"
                                         name="description"
-                                        placeholder="Contoh: Unit produksi jurusan Rekayasa Perangkat Lunak"
+                                        placeholder="Contoh: Makanan & minuman · Ruang 104, Gedung B"
                                         aria-invalid={Boolean(
                                             errors.description,
                                         )}
@@ -133,7 +160,7 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                                     <Button
                                         type="submit"
                                         disabled={processing}
-                                        className="w-full md:w-auto"
+                                        className="w-full rounded-full md:w-auto"
                                     >
                                         {processing ? 'Membuat...' : 'Buat UP'}
                                     </Button>
@@ -142,108 +169,343 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                         )}
                     </Form>
                 </WorkspaceSection>
-            )}
+            </WorkspacePage>
+        );
+    }
 
-            <WorkspaceSection
-                title="Daftar Unit Produksi"
-                description="Klik unit di bawah untuk mengelola produk UP dan petugas piket."
-                noPadding
-            >
-                {upJurusans.length === 0 ? (
-                    <WorkspaceEmptyState
-                        icon={<Warehouse className="size-5" />}
-                        title="Belum ada UP Jurusan"
-                        description="Buat UP pertama di formulir atas untuk mulai mengelola produk dan petugas piket."
-                    />
-                ) : (
-                    <div className="divide-y divide-line/60 bg-canvas">
-                        {upJurusans.map((up) => {
-                            const hasPicket = up.picket_officers.length > 0;
+    const picket = up.picket_officers[0] ?? null;
+    const monthStats = up.month_stats ?? {
+        revenue: up.summary.revenue_7_days,
+        transactions: 0,
+        avg_basket: 0,
+        total_products: up.products.length,
+    };
+    const consigned = up.consigned_products ?? [];
 
-                            return (
-                                <Link
-                                    key={up.id}
-                                    href={`/admin-jurusan/up-jurusan/${up.id}`}
-                                    className="group block p-4 transition-colors hover:bg-white focus-visible:bg-white focus-visible:outline-none sm:p-5"
-                                >
-                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="truncate text-base font-semibold text-ink group-hover:text-brand">
-                                                    {up.name}
-                                                </h3>
-                                                <WorkspaceStatusBadge
-                                                    tone="success"
-                                                    label="Aktif"
-                                                />
-                                                <Badge
-                                                    variant="outline"
-                                                    className="gap-1 text-ink"
-                                                >
-                                                    <Package className="size-3.5" />
-                                                    {up.products.length} produk
-                                                </Badge>
-                                                <WorkspaceStatusBadge
-                                                    tone={
-                                                        hasPicket
-                                                            ? 'success'
-                                                            : 'warning'
-                                                    }
-                                                    label={
-                                                        hasPicket
-                                                            ? up
-                                                                  .picket_officers[0]
-                                                                  .name
-                                                            : 'Belum ada piket'
-                                                    }
-                                                />
-                                            </div>
-                                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-subtle">
-                                                {up.description ||
-                                                    'Tidak ada deskripsi'}
-                                            </p>
-                                            <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink">
-                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
-                                                    Omzet 7h:{' '}
-                                                    {formatRupiah(
-                                                        up.summary
-                                                            .revenue_7_days,
-                                                    )}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
-                                                    Stok:{' '}
-                                                    {up.summary.available_stock}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
-                                                    Titipan:{' '}
-                                                    {
-                                                        up.summary
-                                                            .active_consignment_count
-                                                    }
-                                                </span>
-                                                {hasPicket && (
-                                                    <span className="inline-flex items-center gap-1 rounded-[16px] bg-white px-2.5 py-1 font-medium">
-                                                        <Users className="size-3.5" />
-                                                        {
-                                                            up.picket_officers
-                                                                .length
-                                                        }{' '}
-                                                        petugas
-                                                    </span>
+    return (
+        <WorkspacePage className="md:space-y-[18px]">
+            <Head title={`UP Jurusan · ${up.name}`} />
+
+            <WorkspaceHeader
+                title="UP Jurusan"
+                description="Unit produksi jurusan yang dijalankan oleh satu akun petugas piket"
+                actions={
+                    <>
+                        <Link
+                            href={`/admin-jurusan/up-jurusan/${up.id}/products/import`}
+                            className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
+                        >
+                            <FileSpreadsheet
+                                className="size-[15px]"
+                                aria-hidden="true"
+                            />
+                            Import katalog
+                        </Link>
+                        <Link
+                            href={`/admin-jurusan/up-jurusan/${up.id}`}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+                        >
+                            <Pencil
+                                className="size-[15px]"
+                                aria-hidden="true"
+                            />
+                            Kelola unit
+                        </Link>
+                    </>
+                }
+            />
+
+            <WorkspaceFlashBanner success={flash.success} error={flash.error} />
+
+            {/* Unit Hero (matches Dept Point of Sale in SmeCart.pen) */}
+            <section className="flex flex-col gap-5 rounded-[32px] bg-white p-6 lg:flex-row lg:items-center lg:gap-6">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                        <Store className="size-7" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <h2 className="truncate text-2xl font-extrabold text-ink">
+                                {up.name}
+                            </h2>
+                            <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
+                                Buka sekarang
+                            </span>
+                        </div>
+                        <p className="truncate text-[13px] font-medium text-subtle">
+                            {up.description ||
+                                'Unit produksi sekolah · Tunai & QRIS'}
+                        </p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:shrink-0 lg:gap-6">
+                    <div className="min-w-[100px]">
+                        <p className="text-[11px] font-semibold text-subtle">
+                            Omzet bulan ini
+                        </p>
+                        <p className="text-xl font-extrabold text-ink tabular-nums">
+                            {formatCompactRupiah(monthStats.revenue)}
+                        </p>
+                    </div>
+                    <div className="min-w-[90px]">
+                        <p className="text-[11px] font-semibold text-subtle">
+                            Transaksi
+                        </p>
+                        <p className="text-xl font-extrabold text-ink tabular-nums">
+                            {monthStats.transactions}
+                        </p>
+                    </div>
+                    <div className="min-w-[100px]">
+                        <p className="text-[11px] font-semibold text-subtle">
+                            Rata-rata
+                        </p>
+                        <p className="text-xl font-extrabold text-ink tabular-nums">
+                            {formatRupiah(monthStats.avg_basket)}
+                        </p>
+                    </div>
+                    <div className="min-w-[80px]">
+                        <p className="text-[11px] font-semibold text-subtle">
+                            Produk
+                        </p>
+                        <p className="text-xl font-extrabold text-ink tabular-nums">
+                            {monthStats.total_products}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {/* Body: Catalog Card + Side Info Cards */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+                <section className="flex min-w-0 flex-col gap-2 rounded-[32px] bg-white p-6">
+                    <div className="flex items-center justify-between gap-2 pb-1">
+                        <h3 className="text-base font-bold text-ink">Produk</h3>
+                        <Link
+                            href={`/admin-jurusan/up-jurusan/${up.id}`}
+                            className="text-xs font-bold text-brand hover:underline"
+                        >
+                            Kelola katalog
+                        </Link>
+                    </div>
+
+                    {up.products.length === 0 && consigned.length === 0 ? (
+                        <div className="rounded-[24px] bg-[#F8FAFC] px-4 py-10 text-center">
+                            <p className="text-sm font-bold text-ink">
+                                Belum ada produk di unit ini
+                            </p>
+                            <p className="mt-1 text-xs text-subtle">
+                                Buka halaman kelola unit untuk menambahkan
+                                produk UP atau import dari Excel.
+                            </p>
+                            <Link
+                                href={`/admin-jurusan/up-jurusan/${up.id}`}
+                                className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-ink px-5 text-xs font-bold text-white"
+                            >
+                                Tambah produk
+                            </Link>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="hidden grid-cols-[minmax(0,1fr)_96px_70px_84px_104px] gap-3 px-3.5 py-1 text-[11px] font-bold text-subtle sm:grid">
+                                <span>Produk</span>
+                                <span>Harga</span>
+                                <span>Stok</span>
+                                <span>Terjual</span>
+                                <span>Status</span>
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                {up.products.map((product) => {
+                                    const isLow = product.stock <= 12;
+
+                                    return (
+                                        <div
+                                            key={`up-${product.id}`}
+                                            className="grid grid-cols-1 items-center gap-2 rounded-[20px] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] sm:grid-cols-[minmax(0,1fr)_96px_70px_84px_104px] sm:gap-3 sm:rounded-full"
+                                        >
+                                            <span className="truncate font-bold text-ink">
+                                                {product.name}
+                                            </span>
+                                            <span className="font-medium text-ink tabular-nums">
+                                                {formatRupiah(product.price)}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'font-bold tabular-nums',
+                                                    isLow
+                                                        ? 'text-[#B91C1C]'
+                                                        : 'text-ink',
                                                 )}
-                                            </div>
+                                            >
+                                                {product.stock}
+                                            </span>
+                                            <span className="font-medium text-subtle tabular-nums">
+                                                {product.sold_this_month ?? 0}
+                                            </span>
+                                            <span>
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold',
+                                                        isLow
+                                                            ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                                            : 'bg-[#DCFCE7] text-[#15803D]',
+                                                    )}
+                                                >
+                                                    {isLow
+                                                        ? 'Stok tipis'
+                                                        : 'Aktif'}
+                                                </span>
+                                            </span>
                                         </div>
-                                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand group-hover:gap-1.5">
-                                            Kelola UP
-                                            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                                    );
+                                })}
+
+                                {consigned.map((item) => (
+                                    <div
+                                        key={`cs-${item.id}`}
+                                        className="grid grid-cols-1 items-center gap-2 rounded-[20px] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] sm:grid-cols-[minmax(0,1fr)_96px_70px_84px_104px] sm:gap-3 sm:rounded-full"
+                                    >
+                                        <span className="truncate font-bold text-ink">
+                                            {item.name} ·{' '}
+                                            <span className="font-medium text-subtle">
+                                                {item.seller_name}
+                                            </span>
+                                        </span>
+                                        <span className="font-medium text-ink tabular-nums">
+                                            {formatRupiah(item.price)}
+                                        </span>
+                                        <span className="font-bold text-ink tabular-nums">
+                                            {item.stock > 0 ? item.stock : '—'}
+                                        </span>
+                                        <span className="font-medium text-subtle tabular-nums">
+                                            {item.sold > 0 ? item.sold : '—'}
+                                        </span>
+                                        <span>
+                                            <span className="inline-flex rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-bold text-[#92400E]">
+                                                Titipan
+                                            </span>
                                         </span>
                                     </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                )}
-            </WorkspaceSection>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </section>
+
+                <div className="flex flex-col gap-4">
+                    <section className="flex flex-col gap-2.5 rounded-[32px] bg-white p-6">
+                        <div className="flex items-center justify-between gap-2 pb-0.5">
+                            <h3 className="text-base font-bold text-ink">
+                                Jam operasional
+                            </h3>
+                            <Link
+                                href="/settings/profile"
+                                className="text-xs font-bold text-brand hover:underline"
+                            >
+                                Pengaturan
+                            </Link>
+                        </div>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Senin – Kamis
+                            </span>
+                            <span className="font-bold text-ink tabular-nums">
+                                07:00 – 14:00
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Jumat
+                            </span>
+                            <span className="font-bold text-ink tabular-nums">
+                                07:00 – 11:00
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Sabtu – Minggu
+                            </span>
+                            <span className="font-bold text-ink">Tutup</span>
+                        </div>
+                    </section>
+
+                    <section className="flex flex-col gap-2.5 rounded-[32px] bg-white p-6">
+                        <h3 className="pb-0.5 text-base font-bold text-ink">
+                            Ringkasan stok & kas
+                        </h3>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Omzet 7 hari terakhir
+                            </span>
+                            <span className="font-bold text-ink tabular-nums">
+                                {formatRupiah(up.summary.revenue_7_days)}
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Total stok tersedia
+                            </span>
+                            <span className="font-bold text-ink tabular-nums">
+                                {up.summary.available_stock} pcs
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-subtle">
+                                Titipan aktif
+                            </span>
+                            <span className="font-bold text-ink tabular-nums">
+                                {up.summary.active_consignment_count} produk
+                            </span>
+                        </div>
+                    </section>
+
+                    <section className="flex flex-1 flex-col gap-3 rounded-[32px] bg-white p-6">
+                        <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-base font-bold text-ink">
+                                Petugas piket ditugaskan
+                            </h3>
+                            <Link
+                                href="/admin-jurusan/picket-officer/create"
+                                className="text-xs font-bold text-brand hover:underline"
+                            >
+                                Kelola
+                            </Link>
+                        </div>
+
+                        {picket ? (
+                            <div className="flex items-center gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-extrabold text-brand">
+                                    {initialsOf(picket.name)}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[13px] font-bold text-ink">
+                                        {picket.name}
+                                    </p>
+                                    <p className="truncate text-xs font-medium text-subtle">
+                                        {picket.email}
+                                    </p>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
+                                    Bertugas
+                                </span>
+                            </div>
+                        ) : (
+                            <Link
+                                href="/admin-jurusan/picket-officer/create"
+                                className="inline-flex h-10 w-fit items-center justify-center rounded-full bg-ink px-4 text-xs font-bold text-white"
+                            >
+                                Buat akun petugas piket
+                            </Link>
+                        )}
+
+                        <p className="text-xs leading-relaxed font-medium text-subtle">
+                            Hanya satu akun petugas piket yang dapat
+                            mengoperasikan UP Jurusan ini. Mengganti petugas
+                            dilakukan dari halaman kelola unit.
+                        </p>
+                    </section>
+                </div>
+            </div>
         </WorkspacePage>
     );
 }

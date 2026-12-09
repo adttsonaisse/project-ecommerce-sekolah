@@ -43,7 +43,8 @@ type SectionLink = {
 const roleDescriptions: Record<string, string> = {
     seller: 'Profil toko, jam istirahat, pembayaran dan notifikasi toko kamu',
     admin: 'Profil dan keamanan akun Super Admin',
-    admin_jurusan: 'Profil dan keamanan akun Admin Jurusan',
+    admin_jurusan:
+        'Profil jurusan, aturan titipan, tenggat laporan dan notifikasi',
     picket_officer: 'Profil, penugasan piket, dan preferensi kasir POS',
 };
 
@@ -52,6 +53,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { auth, shoppingMode } = usePage().props;
     const isSeller = auth.user?.role === 'seller';
     const isPicket = auth.user?.role === 'picket_officer';
+    const isAdminJurusan = auth.user?.role === 'admin_jurusan';
     const onProfile = isCurrentUrl(edit());
     const profileUrl = toUrl(edit());
 
@@ -111,10 +113,47 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     icon: Lock,
                 },
             ]
-          : [
-                { title: 'Profil', href: edit(), icon: UserRound },
-                { title: 'Keamanan', href: editSecurity(), icon: ShieldCheck },
-            ];
+          : isAdminJurusan
+            ? [
+                  { title: 'Profil jurusan', href: edit(), icon: Store },
+                  {
+                      title: 'Aturan titipan',
+                      href: `${profileUrl}#aturan-titipan`,
+                      icon: Handshake,
+                      passive: true,
+                  },
+                  {
+                      title: 'Laporan & tenggat',
+                      href: `${profileUrl}#laporan-tenggat`,
+                      icon: CalendarClock,
+                      passive: true,
+                  },
+                  {
+                      title: 'Akun piket',
+                      href: '/admin-jurusan/picket-officer/create',
+                      icon: UserRound,
+                      passive: true,
+                  },
+                  {
+                      title: 'Notifikasi',
+                      href: `${profileUrl}#notifikasi`,
+                      icon: Bell,
+                      passive: true,
+                  },
+                  {
+                      title: 'Keamanan',
+                      href: editSecurity(),
+                      icon: ShieldCheck,
+                  },
+              ]
+            : [
+                  { title: 'Profil', href: edit(), icon: UserRound },
+                  {
+                      title: 'Keamanan',
+                      href: editSecurity(),
+                      icon: ShieldCheck,
+                  },
+              ];
 
     if (isSeller && shoppingMode === 'buyer') {
         sections.unshift({

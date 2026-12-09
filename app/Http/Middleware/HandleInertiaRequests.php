@@ -11,6 +11,7 @@ use App\Models\Notification;
 use App\Models\NotificationDismissal;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
 use App\Services\OrderChatService;
@@ -249,7 +250,7 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * @param  \Closure(User): array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>  $notificationsFor
-     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null}|null
+     * @return array{notifications: array<int, array{key: string, type: string, title: string, description: string|null, href: string, is_read: bool, created_at: string}>, supportEmail: string|null, upJurusanName: string|null, pendingConsignmentsCount: int}|null
      */
     private function adminJurusanHeader(Request $request, \Closure $notificationsFor): ?array
     {
@@ -260,9 +261,22 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        $upJurusan = UpJurusan::query()
+            ->where('admin_jurusan_id', $adminJurusan->id)
+            ->first(['id', 'name']);
+
+        $pendingConsignmentsCount = $upJurusan !== null
+            ? (int) UpJurusanConsignment::query()
+                ->where('up_jurusan_id', $upJurusan->id)
+                ->where('status', UpJurusanConsignmentStatus::PendingApproval)
+                ->count()
+            : 0;
+
         return [
             'notifications' => $notificationsFor($adminJurusan),
             'supportEmail' => config('mail.from.address'),
+            'upJurusanName' => $upJurusan?->name,
+            'pendingConsignmentsCount' => $pendingConsignmentsCount,
         ];
     }
 

@@ -23,7 +23,10 @@ export type ProfileContext = {
     up_jurusan?: {
         id: number;
         name: string;
+        description?: string | null;
         assigned_since: string | null;
+        picket_officer_name?: string | null;
+        picket_officer_email?: string | null;
     } | null;
     position?: string | null;
     identity_number?: string | null;
@@ -71,6 +74,39 @@ const PICKET_NOTIFICATIONS = [
 ];
 
 const PICKET_POS_PREFS_KEY = 'smecart_picket_pos_prefs';
+const DEPT_RULES_PREFS_KEY = 'smecart_dept_consignment_rules';
+
+type DeptRulesPrefs = {
+    requireApproval: boolean;
+    requirePriceApproval: boolean;
+    allowExternalSellers: boolean;
+    requireFoodPermit: boolean;
+};
+
+const DEFAULT_DEPT_RULES: DeptRulesPrefs = {
+    requireApproval: true,
+    requirePriceApproval: true,
+    allowExternalSellers: true,
+    requireFoodPermit: true,
+};
+
+const DEPT_NOTIFICATIONS = [
+    {
+        type: 'stock',
+        title: 'Pengajuan titipan baru',
+        hint: 'Saat seller mengajukan produk untuk dititipkan ke UP Jurusan',
+    },
+    {
+        type: 'order',
+        title: 'Laporan harian piket',
+        hint: 'Saat petugas piket mengirim laporan tutup hari',
+    },
+    {
+        type: 'payment',
+        title: 'Pencairan & komisi',
+        hint: 'Notifikasi aktivitas pencairan saldo seller',
+    },
+];
 
 type PicketPosPrefs = {
     autoOpenReceipt: boolean;
@@ -157,6 +193,43 @@ export default function ProfileForm() {
     const user = auth.user;
     const isSeller = user?.role === 'seller';
     const isPicket = user?.role === 'picket_officer';
+    const isAdminJurusan = user?.role === 'admin_jurusan';
+
+    const [deptRules, setDeptRules] = useState<DeptRulesPrefs>(() => {
+        if (typeof window === 'undefined') {
+            return DEFAULT_DEPT_RULES;
+        }
+
+        try {
+            const raw = window.localStorage.getItem(DEPT_RULES_PREFS_KEY);
+
+            if (!raw) {
+                return DEFAULT_DEPT_RULES;
+            }
+
+            return {
+                ...DEFAULT_DEPT_RULES,
+                ...(JSON.parse(raw) as Partial<DeptRulesPrefs>),
+            };
+        } catch {
+            return DEFAULT_DEPT_RULES;
+        }
+    });
+
+    useEffect(() => {
+        if (!isAdminJurusan || typeof window === 'undefined') {
+            return;
+        }
+
+        try {
+            window.localStorage.setItem(
+                DEPT_RULES_PREFS_KEY,
+                JSON.stringify(deptRules),
+            );
+        } catch {
+            // Abaikan error kuota storage
+        }
+    }, [isAdminJurusan, deptRules]);
     const [posPrefs, setPosPrefs] = useState<PicketPosPrefs>(() => {
         if (typeof window === 'undefined') {
             return DEFAULT_PICKET_POS_PREFS;
@@ -200,6 +273,252 @@ export default function ProfileForm() {
     const togglePosPref = (key: keyof PicketPosPrefs) => {
         setPosPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
     };
+
+    const toggleDeptRule = (key: keyof DeptRulesPrefs) => {
+        setDeptRules((prev) => ({ ...prev, [key]: !prev[key] }));
+    };
+
+    if (isAdminJurusan) {
+        const up = profileContext?.up_jurusan ?? null;
+
+        return (
+            <>
+                {(flash?.success || flash?.error) && (
+                    <div
+                        className={cn(
+                            'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
+                            flash.error
+                                ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                : 'bg-[#DCFCE7] text-[#15803D]',
+                        )}
+                        role="status"
+                        aria-live="polite"
+                    >
+                        {flash.error ? (
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                        ) : (
+                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                        )}
+                        <p className="leading-5">
+                            {flash.error ?? flash.success}
+                        </p>
+                    </div>
+                )}
+
+                {/* Profil Jurusan (matches Dept Settings in SmeCart.pen) */}
+                <section className="space-y-4 rounded-[32px] bg-white p-6">
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-base font-bold text-ink">
+                            Profil jurusan
+                        </h2>
+                        {up && (
+                            <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">
+                                {up.name}
+                            </span>
+                        )}
+                    </div>
+
+                    <Form
+                        {...ProfileController.update.form()}
+                        id={PROFILE_FORM_ID}
+                        options={{ preserveScroll: true }}
+                        className="space-y-4"
+                    >
+                        {({ errors }) => (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field label="Unit Produksi (UP Jurusan)">
+                                    <ReadOnlyValue>
+                                        {up?.name ?? 'Belum membuat UP Jurusan'}
+                                    </ReadOnlyValue>
+                                </Field>
+                                <Field label="Deskripsi UP">
+                                    <ReadOnlyValue>
+                                        {up?.description ||
+                                            'Unit produksi jurusan SmeCart'}
+                                    </ReadOnlyValue>
+                                </Field>
+                                <Field
+                                    label="Kepala / Admin Jurusan"
+                                    htmlFor="name"
+                                    error={errors.name}
+                                >
+                                    <input
+                                        id="name"
+                                        name="name"
+                                        defaultValue={user.name}
+                                        required
+                                        autoComplete="name"
+                                        placeholder="Nama lengkap"
+                                        aria-invalid={Boolean(errors.name)}
+                                        className={fieldClass}
+                                    />
+                                </Field>
+                                <Field
+                                    label="Email kontak"
+                                    htmlFor="email"
+                                    error={errors.email}
+                                >
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        defaultValue={user.email}
+                                        required
+                                        autoComplete="username"
+                                        placeholder="Alamat email"
+                                        aria-invalid={Boolean(errors.email)}
+                                        className={fieldClass}
+                                    />
+                                </Field>
+                                <Field
+                                    label="Nomor WhatsApp"
+                                    htmlFor="phone"
+                                    error={errors.phone}
+                                >
+                                    <input
+                                        id="phone"
+                                        type="tel"
+                                        name="phone"
+                                        defaultValue={user.phone ?? ''}
+                                        autoComplete="tel"
+                                        inputMode="tel"
+                                        placeholder="08xxxxxxxxxx"
+                                        aria-invalid={Boolean(errors.phone)}
+                                        className={fieldClass}
+                                    />
+                                </Field>
+                                <Field label="Petugas piket aktif">
+                                    <ReadOnlyValue>
+                                        {up?.picket_officer_name
+                                            ? `${up.picket_officer_name} (${up.picket_officer_email})`
+                                            : 'Belum ditugaskan'}
+                                    </ReadOnlyValue>
+                                </Field>
+                            </div>
+                        )}
+                    </Form>
+                </section>
+
+                {/* Aturan Titipan */}
+                <section
+                    id="aturan-titipan"
+                    className="scroll-mt-5 space-y-3.5 rounded-[32px] bg-white p-6"
+                >
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-base font-bold text-ink">
+                            Aturan titipan
+                        </h2>
+                        {up && (
+                            <span className="text-xs font-bold text-brand">
+                                Berlaku di {up.name}
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="space-y-2.5">
+                        {(
+                            [
+                                {
+                                    key: 'requireApproval',
+                                    title: 'Setiap produk titipan baru perlu persetujuan saya',
+                                    desc: 'Produk yang disetujui baru bisa dijual setelah petugas piket memverifikasi fisik barang',
+                                },
+                                {
+                                    key: 'requirePriceApproval',
+                                    title: 'Perubahan harga barang titipan perlu persetujuan',
+                                    desc: 'Seller mengajukan harga baru, admin jurusan mengonfirmasi',
+                                },
+                                {
+                                    key: 'allowExternalSellers',
+                                    title: 'Terima pengajuan dari seluruh seller sekolah',
+                                    desc: 'Siswa dan mitra UMKM sekolah dapat mengajukan titip jual',
+                                },
+                                {
+                                    key: 'requireFoodPermit',
+                                    title: 'Wajib cantumkan keterangan & foto produk lengkap',
+                                    desc: 'Pengajuan tanpa detail produk yang jelas ditinjau ulang sebelum disetujui',
+                                },
+                            ] as const
+                        ).map((rule) => {
+                            const checked = deptRules[rule.key];
+
+                            return (
+                                <div
+                                    key={rule.key}
+                                    className="flex items-center justify-between gap-4 rounded-[20px] bg-[#F8FAFC] px-4 py-3"
+                                >
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                        <p className="text-[13px] font-bold text-ink">
+                                            {rule.title}
+                                        </p>
+                                        <p className="text-xs font-medium text-subtle">
+                                            {rule.desc}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={checked}
+                                        aria-label={rule.title}
+                                        onClick={() => toggleDeptRule(rule.key)}
+                                        className={cn(
+                                            'inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                                            checked
+                                                ? 'justify-end bg-brand'
+                                                : 'justify-start bg-[#CBD5E1]',
+                                        )}
+                                    >
+                                        <span className="size-4 rounded-full bg-white shadow-xs" />
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* Laporan & Tenggat */}
+                <section
+                    id="laporan-tenggat"
+                    className="scroll-mt-5 space-y-3.5 rounded-[32px] bg-white p-6"
+                >
+                    <h2 className="text-base font-bold text-ink">
+                        Laporan & tenggat
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Field label="Batas laporan harian">
+                            <ReadOnlyValue>
+                                1 jam setelah shift berakhir
+                            </ReadOnlyValue>
+                        </Field>
+                        <Field label="Komisi standar UP Jurusan">
+                            <ReadOnlyValue>
+                                10% dari setiap penjualan
+                            </ReadOnlyValue>
+                        </Field>
+                        <Field label="Jadwal pencairan seller">
+                            <ReadOnlyValue>Setiap Jumat, 13:00</ReadOnlyValue>
+                        </Field>
+                    </div>
+                </section>
+
+                {/* Notifikasi */}
+                <section
+                    id="notifikasi"
+                    className="scroll-mt-5 space-y-3.5 rounded-[32px] bg-white p-6"
+                >
+                    <CardHead
+                        title="Notifikasi"
+                        subtitle="Atur kabar yang kamu terima untuk aktivitas UP Jurusan"
+                    />
+                    <NotificationPreferenceList
+                        preferences={profileContext?.notifications ?? {}}
+                        items={DEPT_NOTIFICATIONS}
+                        className="space-y-2.5"
+                    />
+                </section>
+            </>
+        );
+    }
 
     const assignedSinceFormatted = profileContext?.up_jurusan?.assigned_since
         ? new Intl.DateTimeFormat('id-ID', {

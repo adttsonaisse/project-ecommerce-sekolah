@@ -1,318 +1,503 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    CalendarDays,
-    PackageCheck,
-    ReceiptText,
-    Users,
-    Wallet,
-} from 'lucide-react';
+import { CalendarDays, Download, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
-    WorkspaceEmptyState,
     WorkspaceHeader,
     WorkspacePage,
-    WorkspaceSection,
-    WorkspaceStatCard,
-    WorkspaceStatGrid,
+    WorkspacePagination,
 } from '@/components/workspace';
+import { formatRupiah } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 type DailyReport = {
     id: number;
+    report_date?: string;
     picket_name: string;
     up_jurusan_name: string;
+    transactions_count?: number;
     total_sold: number;
     total_revenue: number;
     submitted_at: string | null;
 };
 
+type Analytics = {
+    revenue: number;
+    transactions: number;
+    avg_basket: number;
+    reports_submitted: number;
+    items_sold: number;
+    daily_chart: {
+        label: string;
+        date: string;
+        revenue: number;
+        is_today: boolean;
+    }[];
+    channel_split: {
+        total: number;
+        pos_amount: number;
+        pos_pct: number;
+        online_amount: number;
+        online_pct: number;
+        top_product: { name: string; sold: number } | null;
+    };
+};
+
 type Props = {
-    filters: { date: string };
+    upJurusanName?: string | null;
+    filters: {
+        date: string;
+        period?: 'today' | 'week' | 'month' | 'semester';
+        has_date_filter?: boolean;
+    };
     summary: {
         reports: number;
         pickets: number;
         items_sold: number;
         gross_amount: number;
     };
-    reports: { data: DailyReport[] };
+    analytics?: Analytics;
+    reports: {
+        data: DailyReport[];
+        total?: number;
+        links?: { url: string | null; label: string; active: boolean }[];
+    };
 };
 
-const formatRupiah = (value: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
+const PERIOD_TABS = [
+    { key: 'today', label: 'Hari ini' },
+    { key: 'week', label: 'Minggu ini' },
+    { key: 'month', label: 'Bulan ini' },
+    { key: 'semester', label: 'Semester' },
+] as const;
 
-const formatDateTime = (value: string | null) =>
-    value
-        ? new Date(value).toLocaleString('id-ID', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          })
-        : '-';
+function formatCompactRupiah(value: number): string {
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toFixed(1).replace('.', ',')} jt`;
+    }
 
-function presetDate(daysAgo: number) {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
+    return formatRupiah(value);
+}
 
-    return d.toISOString().slice(0, 10);
+function formatReportDate(value: string | undefined): string {
+    if (!value) {
+        return '-';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    }).format(new Date(value));
+}
+
+function formatSubmittedTime(value: string | null): string {
+    if (!value) {
+        return '-';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(new Date(value));
 }
 
 export default function AdminJurusanReports({
+    upJurusanName,
     filters,
     summary,
+    analytics,
     reports,
 }: Props) {
     const [date, setDate] = useState(filters.date);
-    const [loading, setLoading] = useState(false);
+    const activePeriod = filters.period ?? 'month';
 
-    const submit = (event: React.FormEvent) => {
-        event.preventDefault();
-        setLoading(true);
+    const stats: Analytics = analytics ?? {
+        revenue: summary.gross_amount,
+        transactions: summary.reports,
+        avg_basket: 0,
+        reports_submitted: summary.reports,
+        items_sold: summary.items_sold,
+        daily_chart: [],
+        channel_split: {
+            total: summary.gross_amount,
+            pos_amount: summary.gross_amount,
+            pos_pct: summary.gross_amount > 0 ? 100 : 0,
+            online_amount: 0,
+            online_pct: 0,
+            top_product: null,
+        },
+    };
+
+    const maxBar = Math.max(
+        1,
+        ...stats.daily_chart.map((point) => point.revenue),
+    );
+    const periodLabel =
+        PERIOD_TABS.find((t) => t.key === activePeriod)?.label ?? 'Bulan ini';
+
+    const selectPeriod = (period: string) => {
         router.get(
             '/admin-jurusan/reports',
-            { date },
-            {
-                preserveState: true,
-                onFinish: () => setLoading(false),
-            },
+            { period },
+            { preserveState: true },
         );
     };
 
-    const isToday = date === presetDate(0);
-    const isYesterday = date === presetDate(1);
+    const applyDate = (nextDate: string) => {
+        setDate(nextDate);
+        router.get(
+            '/admin-jurusan/reports',
+            { date: nextDate },
+            { preserveState: true },
+        );
+    };
 
     return (
-        <WorkspacePage>
+        <WorkspacePage className="md:space-y-[18px]">
             <Head title="Laporan UP Jurusan" />
 
             <WorkspaceHeader
-                title="Laporan UP Jurusan"
-                description="Cek laporan harian yang sudah dikirim petugas piket, berisi ringkasan transaksi POS, omzet, dan barang terjual."
+                title="Laporan"
+                description={`Laporan harian dan penjualan ${upJurusanName ?? 'UP Jurusan'}`}
                 actions={
-                    <form
-                        onSubmit={submit}
-                        className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center"
+                    <a
+                        href={`/admin-jurusan/activity-log/export?category=report&range=30d`}
+                        className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
                     >
-                        <div className="flex gap-1.5">
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant={isToday ? 'default' : 'outline'}
-                                className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
-                                onClick={() => {
-                                    const v = presetDate(0);
-                                    setDate(v);
-                                    router.get(
-                                        '/admin-jurusan/reports',
-                                        { date: v },
-                                        { preserveState: true },
-                                    );
-                                }}
-                            >
-                                Hari ini
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant={isYesterday ? 'default' : 'outline'}
-                                className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
-                                onClick={() => {
-                                    const v = presetDate(1);
-                                    setDate(v);
-                                    router.get(
-                                        '/admin-jurusan/reports',
-                                        { date: v },
-                                        { preserveState: true },
-                                    );
-                                }}
-                            >
-                                Kemarin
-                            </Button>
-                        </div>
-                        <div className="flex gap-2">
-                            <Input
-                                type="date"
-                                value={date}
-                                onChange={(e) => setDate(e.target.value)}
-                                className="sm:w-40"
-                                aria-label="Pilih tanggal laporan"
-                            />
-                            <Button type="submit" disabled={loading}>
-                                {loading ? 'Memuat...' : 'Filter'}
-                            </Button>
-                        </div>
-                    </form>
+                        <Download className="size-[15px]" aria-hidden="true" />
+                        Export CSV
+                    </a>
                 }
             />
 
-            <WorkspaceStatGrid columns={4}>
-                <WorkspaceStatCard
-                    label="Laporan Masuk"
-                    value={summary.reports}
-                    hint={`${summary.reports} laporan pada ${filters.date}`}
-                    icon={<ReceiptText className="size-4" />}
-                    tone="primary"
-                />
-                <WorkspaceStatCard
-                    label="Piket Melapor"
-                    value={summary.pickets}
-                    hint="Petugas unik"
-                    icon={<Users className="size-4" />}
-                    tone="success"
-                />
-                <WorkspaceStatCard
-                    label="Item Terjual"
-                    value={summary.items_sold}
-                    hint="Total unit terjual"
-                    icon={<PackageCheck className="size-4" />}
-                    tone="warning"
-                />
-                <WorkspaceStatCard
-                    label="Omzet"
-                    value={formatRupiah(summary.gross_amount)}
-                    hint="Gross dan komisi"
-                    icon={<Wallet className="size-4" />}
-                    tone="default"
-                />
-            </WorkspaceStatGrid>
+            {/* Toolbar: Period Tabs + Date Picker */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-1 rounded-full bg-white p-1">
+                    {PERIOD_TABS.map((tab) => {
+                        const active =
+                            !filters.has_date_filter &&
+                            activePeriod === tab.key;
 
-            <WorkspaceSection
-                title="Daftar Laporan Masuk"
-                description="Dikirim petugas piket setelah tutup transaksi harian. Klik Detail untuk rincian transaksi."
-                headerAction={
-                    <span className="inline-flex items-center gap-1.5 rounded-[16px] bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
-                        <CalendarDays className="size-3.5 text-subtle" />
-                        {filters.date}
-                    </span>
-                }
-                noPadding
-            >
-                {reports.data.length === 0 ? (
-                    <WorkspaceEmptyState
-                        icon={<ReceiptText className="size-5" />}
-                        title="Belum ada laporan masuk"
-                        description={`Petugas piket belum mengirim laporan pada ${filters.date}.`}
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => selectPeriod(tab.key)}
+                                className={cn(
+                                    'rounded-full px-3.5 py-2 text-xs font-bold transition-colors',
+                                    active
+                                        ? 'bg-ink text-white'
+                                        : 'text-subtle hover:text-ink',
+                                )}
+                            >
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <label className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold text-ink">
+                    <CalendarDays
+                        className="size-4 shrink-0 text-subtle"
+                        aria-hidden="true"
                     />
-                ) : (
-                    <>
-                        <div className="hidden bg-canvas md:block">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="px-5">
-                                            Petugas Piket
-                                        </TableHead>
-                                        <TableHead className="px-5">
-                                            UP Jurusan
-                                        </TableHead>
-                                        <TableHead className="px-5">
-                                            Dikirim
-                                        </TableHead>
-                                        <TableHead className="px-5 text-right">
-                                            Item
-                                        </TableHead>
-                                        <TableHead className="px-5 text-right">
-                                            Omzet
-                                        </TableHead>
-                                        <TableHead className="px-5 text-right">
-                                            Aksi
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {reports.data.map((report) => (
-                                        <TableRow key={report.id}>
-                                            <TableCell className="px-5 font-semibold text-ink">
-                                                {report.picket_name}
-                                            </TableCell>
-                                            <TableCell className="px-5 text-subtle">
-                                                {report.up_jurusan_name}
-                                            </TableCell>
-                                            <TableCell className="px-5 text-subtle">
-                                                {formatDateTime(
-                                                    report.submitted_at,
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="px-5 text-right text-ink tabular-nums">
-                                                {report.total_sold} item
-                                            </TableCell>
-                                            <TableCell className="px-5 text-right font-semibold text-ink tabular-nums">
-                                                {formatRupiah(
-                                                    report.total_revenue,
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="px-5 text-right">
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="sm"
-                                                >
-                                                    <Link
-                                                        href={`/admin-jurusan/reports/${report.id}`}
-                                                    >
-                                                        Detail
-                                                    </Link>
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                    <input
+                        type="date"
+                        value={date}
+                        onChange={(e) => applyDate(e.target.value)}
+                        aria-label="Pilih tanggal laporan"
+                        className="bg-transparent text-[13px] font-bold text-ink outline-none"
+                    />
+                </label>
+            </div>
+
+            {/* 4 KPI Cards (matches Dept Reports in SmeCart.pen) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="flex flex-col gap-1 rounded-[28px] bg-brand px-5 py-4 text-white">
+                    <span className="text-xs font-semibold text-[#C7D2FE]">
+                        Omzet ·{' '}
+                        {filters.has_date_filter ? filters.date : periodLabel}
+                    </span>
+                    <span className="text-2xl font-extrabold tabular-nums">
+                        {formatCompactRupiah(stats.revenue)}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#C7D2FE]">
+                        omzet UP & komisi titipan
+                    </span>
+                </div>
+
+                <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                    <span className="text-xs font-semibold text-subtle">
+                        Transaksi
+                    </span>
+                    <span className="text-2xl font-extrabold text-ink tabular-nums">
+                        {stats.transactions}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#15803D]">
+                        rata-rata {formatRupiah(stats.avg_basket)}
+                    </span>
+                </div>
+
+                <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                    <span className="text-xs font-semibold text-subtle">
+                        Laporan masuk
+                    </span>
+                    <span className="text-2xl font-extrabold text-ink tabular-nums">
+                        {stats.reports_submitted}
+                    </span>
+                    <span className="text-[11px] font-semibold text-subtle">
+                        tutup harian petugas piket
+                    </span>
+                </div>
+
+                <div className="flex flex-col gap-1 rounded-[28px] bg-white px-5 py-4">
+                    <span className="text-xs font-semibold text-subtle">
+                        Item terjual
+                    </span>
+                    <span className="text-2xl font-extrabold text-ink tabular-nums">
+                        {stats.items_sold}
+                    </span>
+                    <span className="text-[11px] font-semibold text-subtle">
+                        total unit terjual
+                    </span>
+                </div>
+            </div>
+
+            {/* Charts Row: Daily revenue + Payment/channel split */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+                <section className="flex min-w-0 flex-col gap-3.5 rounded-[32px] bg-white p-6">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-ink">
+                            Omzet harian
+                        </h2>
+                        <span className="text-xs font-bold text-brand">
+                            7 hari terakhir
+                        </span>
+                    </div>
+
+                    {stats.daily_chart.length === 0 ? (
+                        <div className="flex h-[220px] items-center justify-center rounded-[24px] bg-[#F8FAFC] text-xs font-medium text-subtle">
+                            Belum ada data omzet harian.
+                        </div>
+                    ) : (
+                        <div className="grid h-[230px] grid-cols-7 items-end gap-2.5 pt-4">
+                            {stats.daily_chart.map((point) => {
+                                const height =
+                                    point.revenue > 0
+                                        ? Math.max(
+                                              14,
+                                              Math.round(
+                                                  (point.revenue / maxBar) *
+                                                      155,
+                                              ),
+                                          )
+                                        : 4;
+
+                                return (
+                                    <div
+                                        key={point.date}
+                                        className="flex h-full flex-col items-center justify-end gap-2"
+                                    >
+                                        <span
+                                            className={cn(
+                                                'truncate text-[10px] font-bold tabular-nums',
+                                                point.is_today
+                                                    ? 'text-brand'
+                                                    : 'text-subtle',
+                                            )}
+                                        >
+                                            {point.revenue > 0
+                                                ? Math.round(
+                                                      point.revenue / 1000,
+                                                  )
+                                                : '—'}
+                                        </span>
+                                        <div
+                                            className={cn(
+                                                'w-full rounded-t-[10px] rounded-b-[4px]',
+                                                point.is_today
+                                                    ? 'bg-brand'
+                                                    : point.revenue > 0
+                                                      ? 'bg-[#C7D2FE]'
+                                                      : 'bg-[#F1F5F9]',
+                                            )}
+                                            style={{ height: `${height}px` }}
+                                        />
+                                        <span className="truncate text-[11px] font-semibold text-subtle">
+                                            {point.label}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                <section className="flex min-w-0 flex-col gap-3.5 rounded-[32px] bg-white p-6">
+                    <h2 className="text-base font-bold text-ink">
+                        Kanal penjualan · {periodLabel}
+                    </h2>
+
+                    <p className="text-[28px] leading-tight font-extrabold text-ink tabular-nums">
+                        {formatCompactRupiah(stats.channel_split.total)}
+                    </p>
+
+                    <div className="flex h-3.5 w-full gap-1 overflow-hidden rounded-full bg-[#F1F5F9]">
+                        {stats.channel_split.pos_pct > 0 && (
+                            <div
+                                className="h-full rounded-l-full bg-brand"
+                                style={{
+                                    width: `${stats.channel_split.pos_pct}%`,
+                                }}
+                            />
+                        )}
+                        {stats.channel_split.online_pct > 0 && (
+                            <div
+                                className="h-full rounded-r-full bg-[#C7D2FE]"
+                                style={{
+                                    width: `${stats.channel_split.online_pct}%`,
+                                }}
+                            />
+                        )}
+                    </div>
+
+                    <div className="space-y-2.5 text-[13px]">
+                        <div className="flex items-center gap-2.5">
+                            <span className="size-2.5 shrink-0 rounded-full bg-brand" />
+                            <span className="min-w-0 flex-1 font-semibold text-ink">
+                                Kasir POS (Tunai)
+                            </span>
+                            <span className="font-extrabold text-ink tabular-nums">
+                                {formatCompactRupiah(
+                                    stats.channel_split.pos_amount,
+                                )}
+                            </span>
+                            <span className="w-10 text-right font-medium text-subtle tabular-nums">
+                                {stats.channel_split.pos_pct}%
+                            </span>
                         </div>
 
-                        <div className="divide-y divide-line/60 bg-canvas md:hidden">
+                        <div className="flex items-center gap-2.5">
+                            <span className="size-2.5 shrink-0 rounded-full bg-[#C7D2FE]" />
+                            <span className="min-w-0 flex-1 font-semibold text-ink">
+                                Pesanan Online
+                            </span>
+                            <span className="font-extrabold text-ink tabular-nums">
+                                {formatCompactRupiah(
+                                    stats.channel_split.online_amount,
+                                )}
+                            </span>
+                            <span className="w-10 text-right font-medium text-subtle tabular-nums">
+                                {stats.channel_split.online_pct}%
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="flex-1" />
+
+                    <p className="text-xs font-semibold text-subtle">
+                        {stats.channel_split.top_product
+                            ? `Terlaris: ${stats.channel_split.top_product.name} · ${stats.channel_split.top_product.sold} terjual`
+                            : 'Belum ada penjualan pada periode ini'}
+                    </p>
+                </section>
+            </div>
+
+            {/* Bottom Full-Width Table: Daily reports from the picket officer */}
+            <section className="flex min-w-0 flex-col gap-2 rounded-[32px] bg-white p-6">
+                <div className="flex items-center justify-between gap-2 pb-1">
+                    <h2 className="text-base font-bold text-ink">
+                        Laporan harian dari petugas piket
+                    </h2>
+                    {filters.has_date_filter && (
+                        <button
+                            type="button"
+                            onClick={() => selectPeriod('month')}
+                            className="text-xs font-bold text-brand hover:underline"
+                        >
+                            Lihat semua bulan ini
+                        </button>
+                    )}
+                </div>
+
+                {reports.data.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-[24px] bg-[#F8FAFC] px-4 py-10 text-center">
+                        <span className="grid size-11 place-items-center rounded-full bg-brand-soft text-brand">
+                            <ReceiptText
+                                className="size-5"
+                                aria-hidden="true"
+                            />
+                        </span>
+                        <p className="mt-3 text-sm font-bold text-ink">
+                            Belum ada laporan masuk
+                        </p>
+                        <p className="mt-1 text-xs text-subtle">
+                            Petugas piket belum mengirim laporan pada rentang
+                            yang dipilih.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_110px_100px_104px] gap-3 px-3.5 py-1 text-[11px] font-bold text-subtle md:grid">
+                            <span>Tanggal · Petugas</span>
+                            <span>Dikirim</span>
+                            <span>Transaksi</span>
+                            <span>Item terjual</span>
+                            <span>Omzet</span>
+                            <span>Status</span>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
                             {reports.data.map((report) => (
-                                <div key={report.id} className="space-y-3 p-4">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold text-ink">
-                                                {report.picket_name}
-                                            </p>
-                                            <p className="truncate text-xs text-subtle">
-                                                {report.up_jurusan_name} /{' '}
-                                                {formatDateTime(
-                                                    report.submitted_at,
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="outline"
-                                            className="min-h-11 shrink-0"
-                                        >
-                                            <Link
-                                                href={`/admin-jurusan/reports/${report.id}`}
-                                            >
-                                                Detail
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-subtle tabular-nums">
-                                            {report.total_sold} item
+                                <Link
+                                    key={report.id}
+                                    href={`/admin-jurusan/reports/${report.id}`}
+                                    className="grid grid-cols-1 items-center gap-2 rounded-[20px] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] transition-colors hover:bg-canvas md:grid-cols-[minmax(0,1fr)_150px_100px_110px_100px_104px] md:gap-3 md:rounded-full"
+                                >
+                                    <span className="truncate font-bold text-ink">
+                                        {formatReportDate(
+                                            report.report_date ??
+                                                report.submitted_at ??
+                                                undefined,
+                                        )}{' '}
+                                        ·{' '}
+                                        <span className="font-medium text-subtle">
+                                            {report.picket_name}
                                         </span>
-                                        <span className="font-semibold text-ink tabular-nums">
-                                            {formatRupiah(report.total_revenue)}
+                                    </span>
+                                    <span className="font-medium text-subtle">
+                                        {formatSubmittedTime(
+                                            report.submitted_at,
+                                        )}
+                                    </span>
+                                    <span className="font-medium text-ink tabular-nums">
+                                        {report.transactions_count ?? 0} trx
+                                    </span>
+                                    <span className="font-medium text-ink tabular-nums">
+                                        {report.total_sold} item
+                                    </span>
+                                    <span className="font-extrabold text-ink tabular-nums">
+                                        {formatRupiah(report.total_revenue)}
+                                    </span>
+                                    <span>
+                                        <span className="inline-flex rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
+                                            Terkirim
                                         </span>
-                                    </div>
-                                </div>
+                                    </span>
+                                </Link>
                             ))}
                         </div>
                     </>
                 )}
-            </WorkspaceSection>
+
+                <WorkspacePagination
+                    links={reports.links}
+                    total={reports.total}
+                    itemLabel="laporan"
+                />
+            </section>
         </WorkspacePage>
     );
 }

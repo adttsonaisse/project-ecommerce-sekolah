@@ -1567,3 +1567,65 @@ test('admin jurusan can view scoped daily transaction report', function () {
             ->where('transactions.0.items.0.subtotal', 80000),
         );
 });
+
+test('admin jurusan can view, filter, and export activity log for their own UP Jurusan', function () {
+    $adminJurusan = User::factory()->create(['role' => UserRole::AdminJurusan]);
+    $otherAdmin = User::factory()->create(['role' => UserRole::AdminJurusan]);
+    $seller = User::factory()->create(['role' => UserRole::Seller, 'name' => 'Bu Sri']);
+    $up = UpJurusan::query()->create([
+        'admin_jurusan_id' => $adminJurusan->id,
+        'name' => 'Kantin AKL',
+    ]);
+    $otherUp = UpJurusan::query()->create([
+        'admin_jurusan_id' => $otherAdmin->id,
+        'name' => 'UP Lain',
+    ]);
+    $picket = User::factory()->create([
+        'role' => UserRole::PicketOfficer,
+        'up_jurusan_id' => $up->id,
+        'name' => 'Rina Aulia',
+    ]);
+    $product = Product::factory()->for($seller, 'seller')->approved()->create([
+        'name' => 'Kue Lapis',
+        'price' => 3_000,
+    ]);
+
+    UpJurusanConsignment::query()->create([
+        'seller_id' => $seller->id,
+        'product_id' => $product->id,
+        'up_jurusan_id' => $up->id,
+        'requested_quantity' => 30,
+        'received_quantity' => 0,
+        'sold_quantity' => 0,
+        'status' => UpJurusanConsignmentStatus::PendingApproval,
+    ]);
+
+    UpJurusanConsignment::query()->create([
+        'seller_id' => $seller->id,
+        'product_id' => $product->id,
+        'up_jurusan_id' => $otherUp->id,
+        'requested_quantity' => 99,
+        'received_quantity' => 0,
+        'sold_quantity' => 0,
+        'status' => UpJurusanConsignmentStatus::PendingApproval,
+    ]);
+
+    $this->actingAs($adminJurusan)
+        ->get(route('admin-jurusan.activity-log.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin-jurusan/activity-log/index')
+            ->where('upJurusanName', 'Kantin AKL')
+            ->where('counts.consignment', 1)
+            ->has('entries', 1),
+        );
+
+    $this->actingAs($adminJurusan)
+        ->get(route('admin-jurusan.activity-log.export', ['category' => 'consignment', 'range' => '7d']))
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    $this->actingAs($picket)
+        ->get(route('admin-jurusan.activity-log.index'))
+        ->assertForbidden();
+});

@@ -12,6 +12,9 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
+use App\Models\UpJurusanDailyReport;
+use App\Models\UpJurusanPosSale;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Services\ProductExportService;
 use App\Support\ActorLifecycle;
@@ -21,6 +24,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -54,6 +58,33 @@ class AdminJurusanUpJurusanController extends Controller
                 ->get(['id', 'name', 'description', 'admin_jurusan_id'])
                 ->map(function (UpJurusan $upJurusan) {
                     $revenueChart = $this->revenueChart($upJurusan);
+                    $monthMovements = ReportAggregationService::upSalesMovementsQuery(
+                        (int) $upJurusan->id,
+                        from: now()->startOfMonth(),
+                        to: now()->endOfDay(),
+                    )->get(['product_id', 'up_jurusan_consignment_id', 'quantity', 'gross_amount', 'commission_amount', 'order_id', 'up_jurusan_pos_sale_id']);
+
+                    $monthRevenue = ReportAggregationService::upRevenueFromMovements($monthMovements);
+                    $posTransactions = $monthMovements->pluck('up_jurusan_pos_sale_id')->filter()->unique()->count();
+                    $onlineTransactions = $monthMovements->pluck('order_id')->filter()->unique()->count();
+                    $monthTransactions = $posTransactions + $onlineTransactions;
+                    $avgBasket = $monthTransactions > 0 ? (int) round($monthRevenue / $monthTransactions) : 0;
+
+                    $soldByProduct = $monthMovements
+                        ->whereNull('up_jurusan_consignment_id')
+                        ->groupBy('product_id')
+                        ->map(fn ($group) => (int) $group->sum('quantity'));
+
+                    $activeConsignments = UpJurusanConsignment::query()
+                        ->with(['seller:id,name', 'product:id,name,price', 'variant:id,name,price'])
+                        ->where('up_jurusan_id', $upJurusan->id)
+                        ->whereIn('status', [
+                            UpJurusanConsignmentStatus::Approved,
+                            UpJurusanConsignmentStatus::Received,
+                        ])
+                        ->latest()
+                        ->limit(10)
+                        ->get();
 
                     return [
                         'id' => $upJurusan->id,
@@ -74,12 +105,33 @@ class AdminJurusanUpJurusanController extends Controller
                                 'category_name' => $product->category->name,
                                 'price' => $product->price,
                                 'stock' => $product->stock,
+                                'sold_this_month' => (int) ($soldByProduct->get($product->id) ?? 0),
                                 'status' => [
                                     'code' => $product->status->value,
                                     'label' => $product->status->label(),
                                 ],
                             ])
                             ->all(),
+                        'consigned_products' => $activeConsignments
+                            ->map(fn (UpJurusanConsignment $c) => [
+                                'id' => $c->id,
+                                'name' => $c->displayName(),
+                                'seller_name' => $c->seller->name,
+                                'price' => $c->unitPrice(),
+                                'stock' => max(0, $c->received_quantity - $c->sold_quantity),
+                                'sold' => $c->sold_quantity,
+                                'status' => [
+                                    'code' => $c->status->value,
+                                    'label' => $c->status->label(),
+                                ],
+                            ])
+                            ->all(),
+                        'month_stats' => [
+                            'revenue' => $monthRevenue,
+                            'transactions' => $monthTransactions,
+                            'avg_basket' => $avgBasket,
+                            'total_products' => $upJurusan->products->count() + $activeConsignments->count(),
+                        ],
                         'revenue_chart' => $revenueChart,
                         'summary' => $this->summary($upJurusan, $revenueChart),
                     ];
@@ -223,10 +275,85 @@ class AdminJurusanUpJurusanController extends Controller
         $adminJurusan = $request->user();
 
         $upJurusan = UpJurusan::query()
-            ->with('picketOfficers:id,name,email,up_jurusan_id')
+            ->with([
+                'picketOfficers:id,name,email,class_id,up_jurusan_id,created_at',
+                'picketOfficers.schoolClass:id,name',
+                'picketOfficers.schoolMember:id,user_id,identity_number',
+            ])
             ->where('admin_jurusan_id', $adminJurusan->id)
             ->latest()
             ->first(['id', 'name', 'description', 'admin_jurusan_id']);
+
+        $activePicket = $upJurusan?->picketOfficers->first();
+        $picketStats = null;
+
+        if ($upJurusan !== null && $activePicket !== null) {
+            $monthStart = now()->startOfMonth();
+            $reportsThisMonth = UpJurusanDailyReport::query()
+                ->where('up_jurusan_id', $upJurusan->id)
+                ->where('user_id', $activePicket->id)
+                ->whereDate('report_date', '>=', $monthStart->toDateString())
+                ->get(['report_date', 'submitted_at', 'total_revenue', 'total_sold']);
+
+            $salesThisMonth = UpJurusanPosSale::query()
+                ->where('up_jurusan_id', $upJurusan->id)
+                ->where('user_id', $activePicket->id)
+                ->where('created_at', '>=', $monthStart)
+                ->get(['id', 'code', 'total_amount', 'total_quantity', 'created_at']);
+
+            $weekMonday = now()->startOfWeek(Carbon::MONDAY);
+            $todayStr = now()->toDateString();
+            $reportedDates = $reportsThisMonth->pluck('report_date')->map(fn ($d) => $d->toDateString())->all();
+            $dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+            $weekDays = [];
+
+            for ($i = 0; $i < 5; $i++) {
+                $d = $weekMonday->copy()->addDays($i);
+                $dStr = $d->toDateString();
+                $status = $dStr === $todayStr
+                    ? 'today'
+                    : ($dStr < $todayStr
+                        ? (in_array($dStr, $reportedDates, true) ? 'done' : 'missed')
+                        : 'planned');
+
+                $weekDays[] = [
+                    'day' => $dayLabels[$i],
+                    'date_label' => $d->translatedFormat('d M'),
+                    'status' => $status,
+                ];
+            }
+
+            $recentActivities = UpJurusanStockMovement::query()
+                ->with(['product:id,name', 'consignment.product:id,name', 'posSale:id,code'])
+                ->where('user_id', $activePicket->id)
+                ->latest()
+                ->limit(6)
+                ->get()
+                ->map(fn (UpJurusanStockMovement $m) => [
+                    'id' => $m->id,
+                    'time' => ($m->created_at ?? now())->toIso8601String(),
+                    'label' => $m->posSale !== null
+                        ? "Transaksi POS {$m->posSale->code} · {$m->displayName()}"
+                        : ($m->type === 'in'
+                            ? "Terima stok · {$m->displayName()} ×{$m->quantity}"
+                            : "{$m->displayName()} ×{$m->quantity}"),
+                    'source' => $m->source?->value ?? $m->type,
+                    'amount' => $m->gross_amount,
+                ])
+                ->all();
+
+            $picketStats = [
+                'class_name' => $activePicket->schoolClass?->name,
+                'identity_number' => $activePicket->schoolMember?->identity_number,
+                'active_since' => $activePicket->created_at?->toIso8601String(),
+                'reports_count' => $reportsThisMonth->count(),
+                'sales_total' => (int) $salesThisMonth->sum('total_amount'),
+                'transactions_count' => $salesThisMonth->count(),
+                'items_sold' => (int) $salesThisMonth->sum('total_quantity'),
+                'week_schedule' => $weekDays,
+                'recent_activities' => $recentActivities,
+            ];
+        }
 
         return Inertia::render('admin-jurusan/picket-officer/create', [
             'upJurusan' => $upJurusan ? [
@@ -241,6 +368,7 @@ class AdminJurusanUpJurusanController extends Controller
                     ])
                     ->all(),
             ] : null,
+            'picketStats' => $picketStats,
         ]);
     }
 

@@ -5,6 +5,7 @@ import {
     ClipboardCheck,
     ClipboardList,
     Handshake,
+    History,
     LayoutDashboard,
     MessageCircle,
     MessageSquareWarning,
@@ -15,7 +16,7 @@ import {
     ShoppingCart,
     Store,
     Tags,
-    UserRoundCheck,
+    UserRound,
     Users,
     Warehouse,
 } from 'lucide-react';
@@ -77,8 +78,13 @@ const roleSubtitleMap: Record<string, string> = {
 };
 
 export function AppSidebar() {
-    const { auth, buyerHeader, picketOfficerHeader, sellerHeader } =
-        usePage().props;
+    const {
+        adminJurusanHeader,
+        auth,
+        buyerHeader,
+        picketOfficerHeader,
+        sellerHeader,
+    } = usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { state } = useSidebar();
     const isMobile = useIsMobile();
@@ -118,12 +124,25 @@ export function AppSidebar() {
         return acc;
     }, []);
 
-    const roleSubtitle = role
-        ? (roleSubtitleMap[role] ?? 'Portal Sekolah')
-        : 'Portal Sekolah';
+    const roleSubtitle =
+        role === 'admin_jurusan' && adminJurusanHeader?.upJurusanName
+            ? `Admin Jurusan · ${adminJurusanHeader.upJurusanName}`
+            : role
+              ? (roleSubtitleMap[role] ?? 'Portal Sekolah')
+              : 'Portal Sekolah';
     const settingsActive = isCurrentOrParentUrl(edit());
 
     const badgeFor = (item: NavItem): number => {
+        if (role === 'admin_jurusan') {
+            if (item.title === 'Titip Barang') {
+                return Number(
+                    adminJurusanHeader?.pendingConsignmentsCount ?? 0,
+                );
+            }
+
+            return 0;
+        }
+
         if (role === 'picket_officer') {
             if (item.title === 'Terima Barang') {
                 return Number(picketOfficerHeader?.pendingReceivingCount ?? 0);
@@ -409,13 +428,19 @@ function getMainNavItems(
                 group: 'Unit Produksi',
                 title: 'UP Jurusan',
                 href: '/admin-jurusan/up-jurusan',
-                icon: Warehouse,
+                icon: Store,
             },
             {
                 group: 'Unit Produksi',
-                title: 'Titipan',
+                title: 'Titip Barang',
                 href: '/admin-jurusan/consignments',
-                icon: ClipboardCheck,
+                icon: Handshake,
+            },
+            {
+                group: 'Pelaporan & Tim',
+                title: 'Petugas Piket',
+                href: '/admin-jurusan/picket-officer/create',
+                icon: UserRound,
             },
             {
                 group: 'Pelaporan & Tim',
@@ -425,9 +450,9 @@ function getMainNavItems(
             },
             {
                 group: 'Pelaporan & Tim',
-                title: 'Picket Officer',
-                href: '/admin-jurusan/picket-officer/create',
-                icon: UserRoundCheck,
+                title: 'Log Aktivitas',
+                href: '/admin-jurusan/activity-log',
+                icon: History,
             },
         ];
     }

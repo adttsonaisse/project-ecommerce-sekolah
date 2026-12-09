@@ -31,7 +31,12 @@ declare module '@inertiajs/core' {
                   pendingOrdersCount?: number;
               })
             | null;
-        adminJurusanHeader: HeaderNotificationData | null;
+        adminJurusanHeader:
+            | (HeaderNotificationData & {
+                  upJurusanName?: string | null;
+                  pendingConsignmentsCount?: number;
+              })
+            | null;
         picketOfficerHeader:
             | (HeaderNotificationData & {
                   upJurusanName?: string | null;

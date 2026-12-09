@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StockMovementSource;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanDailyReportTransaction;
+use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\ReportAggregationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,32 +26,59 @@ class AdminJurusanReportController extends Controller
         $adminJurusan = $request->user();
         $validated = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d'],
+            'period' => ['nullable', 'in:today,week,month,semester'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $date = $validated['date'] ?? now()->toDateString();
-        $upJurusanIds = UpJurusan::query()
+        $period = $validated['period'] ?? 'month';
+
+        $upJurusans = UpJurusan::query()
             ->where('admin_jurusan_id', $adminJurusan->id)
-            ->pluck('id');
+            ->get(['id', 'name']);
+        $upJurusanIds = $upJurusans->pluck('id');
+        $primaryUp = $upJurusans->first();
+
         $allReports = UpJurusanDailyReport::query()
             ->whereIn('up_jurusan_id', $upJurusanIds)
             ->whereDate('report_date', $date)
             ->get(['id', 'user_id', 'total_sold', 'total_revenue']);
+
         $dailyReports = UpJurusanDailyReport::query()
             ->with(['user:id,name', 'upJurusan:id,name'])
+            ->withCount('transactions')
             ->whereIn('up_jurusan_id', $upJurusanIds)
-            ->whereDate('report_date', $date)
+            ->when($request->filled('date'), fn ($q) => $q->whereDate('report_date', $date))
+            ->when(! $request->filled('date'), function ($q) use ($period): void {
+                $from = match ($period) {
+                    'today' => now()->startOfDay(),
+                    'week' => now()->startOfWeek(Carbon::MONDAY),
+                    'semester' => now()->subMonths(6)->startOfDay(),
+                    default => now()->startOfMonth(),
+                };
+                $q->whereDate('report_date', '>=', $from->toDateString());
+            })
             ->latest('submitted_at')
             ->paginate(10)
             ->withQueryString();
 
+        $analytics = $this->periodAnalytics($primaryUp, $period, $request->filled('date') ? $date : null);
+
         return Inertia::render('admin-jurusan/reports/index', [
-            'filters' => ['date' => $date],
+            'upJurusanName' => $primaryUp?->name,
+            'filters' => [
+                'date' => $date,
+                'period' => $period,
+                'has_date_filter' => $request->filled('date'),
+            ],
             'summary' => ReportAggregationService::adminDailyReportsSummary($allReports),
+            'analytics' => $analytics,
             'reports' => $dailyReports
                 ->through(fn (UpJurusanDailyReport $report) => [
                     'id' => $report->id,
+                    'report_date' => $report->report_date->toDateString(),
                     'picket_name' => $report->user->name,
                     'up_jurusan_name' => $report->upJurusan->name,
+                    'transactions_count' => (int) $report->transactions_count,
                     'total_sold' => $report->total_sold,
                     'total_revenue' => $report->total_revenue,
                     'submitted_at' => $report->submitted_at->toIso8601String(),
@@ -81,6 +111,131 @@ class AdminJurusanReportController extends Controller
             ],
             'transactions' => $this->reportTransactions($report),
         ]);
+    }
+
+    /**
+     * @return array{
+     *     revenue: int,
+     *     transactions: int,
+     *     avg_basket: int,
+     *     reports_submitted: int,
+     *     items_sold: int,
+     *     daily_chart: list<array{label: string, date: string, revenue: int, is_today: bool}>,
+     *     channel_split: array{total: int, pos_amount: int, pos_pct: int, online_amount: int, online_pct: int, top_product: array{name: string, sold: int}|null},
+     * }
+     */
+    private function periodAnalytics(?UpJurusan $upJurusan, string $period, ?string $specificDate): array
+    {
+        if ($upJurusan === null) {
+            return [
+                'revenue' => 0,
+                'transactions' => 0,
+                'avg_basket' => 0,
+                'reports_submitted' => 0,
+                'items_sold' => 0,
+                'daily_chart' => [],
+                'channel_split' => [
+                    'total' => 0,
+                    'pos_amount' => 0,
+                    'pos_pct' => 0,
+                    'online_amount' => 0,
+                    'online_pct' => 0,
+                    'top_product' => null,
+                ],
+            ];
+        }
+
+        $from = $specificDate !== null
+            ? Carbon::parse($specificDate)->startOfDay()
+            : match ($period) {
+                'today' => now()->startOfDay(),
+                'week' => now()->startOfWeek(Carbon::MONDAY),
+                'semester' => now()->subMonths(6)->startOfDay(),
+                default => now()->startOfMonth(),
+            };
+        $to = $specificDate !== null
+            ? Carbon::parse($specificDate)->endOfDay()
+            : now()->endOfDay();
+
+        $movements = ReportAggregationService::upSalesMovementsQuery(
+            (int) $upJurusan->id,
+            from: $from,
+            to: $to,
+        )
+            ->with(['product:id,name', 'consignment.product:id,name', 'consignment.variant:id,name', 'variant:id,name'])
+            ->get([
+                'id',
+                'product_id',
+                'product_variant_id',
+                'up_jurusan_consignment_id',
+                'up_jurusan_pos_sale_id',
+                'order_id',
+                'source',
+                'quantity',
+                'gross_amount',
+                'commission_amount',
+                'created_at',
+            ]);
+
+        $revenue = ReportAggregationService::upRevenueFromMovements($movements);
+        $posTx = $movements->pluck('up_jurusan_pos_sale_id')->filter()->unique()->count();
+        $onlineTx = $movements->pluck('order_id')->filter()->unique()->count();
+        $transactions = $posTx + $onlineTx;
+        $avgBasket = $transactions > 0 ? (int) round($revenue / $transactions) : 0;
+        $itemsSold = (int) $movements->sum('quantity');
+
+        $reportsSubmitted = UpJurusanDailyReport::query()
+            ->where('up_jurusan_id', $upJurusan->id)
+            ->whereDate('report_date', '>=', $from->toDateString())
+            ->whereDate('report_date', '<=', $to->toDateString())
+            ->count();
+
+        $posMovements = $movements->filter(fn (UpJurusanStockMovement $m) => $m->source === StockMovementSource::PosSale);
+        $onlineMovements = $movements->filter(fn (UpJurusanStockMovement $m) => $m->source === StockMovementSource::OnlineOrder);
+
+        $posAmount = ReportAggregationService::upRevenueFromMovements($posMovements);
+        $onlineAmount = ReportAggregationService::upRevenueFromMovements($onlineMovements);
+        $splitTotal = $posAmount + $onlineAmount;
+        $posPct = $splitTotal > 0 ? (int) round(($posAmount / $splitTotal) * 100) : 0;
+        $onlinePct = $splitTotal > 0 ? max(0, 100 - $posPct) : 0;
+
+        $productSold = [];
+        foreach ($movements as $m) {
+            $name = $m->displayName();
+            if ($name === '-') {
+                continue;
+            }
+            $productSold[$name] = ($productSold[$name] ?? 0) + (int) $m->quantity;
+        }
+        arsort($productSold);
+        $topName = array_key_first($productSold);
+        $topProduct = $topName !== null ? ['name' => (string) $topName, 'sold' => (int) $productSold[$topName]] : null;
+
+        $chartRaw = ReportAggregationService::upRevenueChart((int) $upJurusan->id, 7);
+        $todayStr = now()->toDateString();
+        $dailyChart = array_map(fn (array $row): array => [
+            'label' => Carbon::parse($row['day'])->translatedFormat('d M'),
+            'date' => $row['day'],
+            'revenue' => (int) $row['revenue'],
+            'is_today' => $row['day'] === $todayStr,
+        ], $chartRaw);
+
+        return [
+            'revenue' => $revenue,
+            'transactions' => $transactions,
+            'avg_basket' => $avgBasket,
+            'reports_submitted' => $reportsSubmitted,
+            'items_sold' => $itemsSold,
+            'daily_chart' => $dailyChart,
+            'channel_split' => [
+                'total' => $splitTotal,
+                'pos_amount' => $posAmount,
+                'pos_pct' => $posPct,
+                'online_amount' => $onlineAmount,
+                'online_pct' => $onlinePct,
+                'top_product' => $topProduct,
+            ],
+        ];
     }
 
     /**

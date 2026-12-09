@@ -15,6 +15,7 @@ use App\Models\NotificationPreference;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\SellerApplication;
+use App\Models\UpJurusan;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Support\ActorLifecycle;
@@ -58,6 +59,7 @@ class ProfileController extends Controller
     {
         $isSeller = $user->role === UserRole::Seller;
         $isPicket = $user->role === UserRole::PicketOfficer;
+        $isAdminJurusan = $user->role === UserRole::AdminJurusan;
         $application = $isSeller
             ? $user->sellerApplications()->where('status', SellerApplication::APPROVED)->latest('reviewed_at')->first()
             : null;
@@ -69,6 +71,13 @@ class ProfileController extends Controller
                 'schoolMember:id,user_id,identity_number',
             ]);
         }
+
+        $managedUpJurusan = $isAdminJurusan
+            ? UpJurusan::query()
+                ->with('picketOfficers:id,name,email,up_jurusan_id')
+                ->where('admin_jurusan_id', $user->id)
+                ->first(['id', 'name', 'description', 'admin_jurusan_id', 'created_at'])
+            : null;
 
         return [
             'class' => $user->schoolClass?->name,
@@ -87,8 +96,18 @@ class ProfileController extends Controller
             'up_jurusan' => $isPicket && $user->upJurusan ? [
                 'id' => $user->upJurusan->id,
                 'name' => $user->upJurusan->name,
+                'description' => null,
                 'assigned_since' => $user->created_at?->toIso8601String(),
-            ] : null,
+                'picket_officer_name' => null,
+                'picket_officer_email' => null,
+            ] : ($managedUpJurusan !== null ? [
+                'id' => $managedUpJurusan->id,
+                'name' => $managedUpJurusan->name,
+                'description' => $managedUpJurusan->description,
+                'assigned_since' => $managedUpJurusan->created_at?->toIso8601String(),
+                'picket_officer_name' => $managedUpJurusan->picketOfficers->first()?->name,
+                'picket_officer_email' => $managedUpJurusan->picketOfficers->first()?->email,
+            ] : null),
             'position' => $isPicket ? $user->position?->name : null,
             'identity_number' => $isPicket ? $user->schoolMember?->identity_number : null,
         ];

@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminDeliveryFeeSettingsController;
+use App\Http\Controllers\AdminJurusanActivityLogController;
 use App\Http\Controllers\AdminJurusanConsignmentController;
 use App\Http\Controllers\AdminJurusanDashboardController;
 use App\Http\Controllers\AdminJurusanProductImportController;
@@ -251,6 +252,8 @@ Route::middleware(['auth', EnsureUserIsAdminJurusan::class])
         Route::get('consignments/{consignment}', [AdminJurusanConsignmentController::class, 'show'])->name('consignments.show');
         Route::get('reports', [AdminJurusanReportController::class, 'index'])->name('reports.index');
         Route::get('reports/{report}', [AdminJurusanReportController::class, 'show'])->name('reports.show');
+        Route::get('activity-log', [AdminJurusanActivityLogController::class, 'index'])->name('activity-log.index');
+        Route::get('activity-log/export', [AdminJurusanActivityLogController::class, 'export'])->name('activity-log.export');
         Route::post('consignments/{consignment}/approve', [AdminJurusanConsignmentController::class, 'approve'])->name('consignments.approve');
         Route::post('consignments/{consignment}/reject', [AdminJurusanConsignmentController::class, 'reject'])->name('consignments.reject');
         Route::post('consignments/{consignment}/cancel', [AdminJurusanConsignmentController::class, 'cancel'])->name('consignments.cancel');

@@ -96,7 +96,7 @@ export function NotificationRow({
     return (
         <div
             className={cn(
-                'group relative flex items-center transition-colors',
+                'group relative flex w-full min-w-0 items-center overflow-hidden transition-colors',
                 isPage
                     ? 'gap-4 rounded-[24px] px-5 py-4'
                     : 'gap-3 rounded-[20px] px-2.5 py-3',
@@ -130,7 +130,12 @@ export function NotificationRow({
                     )}
                 >
                     {shortenOrderCodes(notification.title)}
-                    {unread && <span className="sr-only"> (belum dibaca)</span>}
+                    {unread && (
+                        <span className="sr-only top-0 left-0">
+                            {' '}
+                            (belum dibaca)
+                        </span>
+                    )}
                 </span>
                 {notification.description && (
                     <span

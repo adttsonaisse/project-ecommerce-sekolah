@@ -70,21 +70,22 @@ export function NotificationDropdown({
 
     const body = (
         <>
-            <div className="flex shrink-0 items-center gap-2 px-2 pb-2.5">
-                <h3 className="text-base font-extrabold text-ink">
-                    {ariaLabel}
-                </h3>
-                {unreadCount > 0 && (
-                    <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">
-                        {unreadCount > 99 ? '99+' : unreadCount} baru
-                    </span>
-                )}
-                <span className="flex-1" />
+            <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 px-2 pb-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="min-w-0 truncate text-base font-extrabold text-ink">
+                        {ariaLabel}
+                    </h3>
+                    {unreadCount > 0 && (
+                        <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
+                            {unreadCount > 99 ? '99+' : unreadCount} baru
+                        </span>
+                    )}
+                </div>
                 {unreadCount > 0 && (
                     <button
                         type="button"
                         onClick={markAllAsRead}
-                        className="rounded-full text-xs font-bold whitespace-nowrap text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        className="shrink-0 rounded-full text-xs font-bold whitespace-nowrap text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                     >
                         Tandai semua dibaca
                     </button>
@@ -92,7 +93,7 @@ export function NotificationDropdown({
             </div>
 
             {items.length > 0 ? (
-                <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1">
+                <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1">
                     {items.map((notification) => (
                         <NotificationRow
                             key={notification.key}
@@ -133,7 +134,7 @@ export function NotificationDropdown({
                 <SheetContent
                     side="bottom"
                     showCloseButton={false}
-                    className="flex max-h-[85vh] flex-col gap-1 rounded-t-[28px] border-0 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                    className="flex max-h-[85vh] flex-col gap-1 overflow-hidden rounded-t-[28px] border-0 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
                 >
                     <div className="flex justify-center pb-3">
                         <span className="h-1.5 w-10 rounded-full bg-line" />

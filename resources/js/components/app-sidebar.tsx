@@ -1,16 +1,17 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
-    Boxes,
+    ChartColumn,
+    ChevronsUpDown,
     ClipboardCheck,
     ClipboardList,
-    FileText,
+    Handshake,
     LayoutDashboard,
     MessageCircle,
     MessageSquareWarning,
     Package,
+    Receipt,
     Settings,
     ShieldAlert,
-    ShoppingBag,
     ShoppingCart,
     Store,
     Tags,
@@ -20,6 +21,12 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import AppLogo from '@/components/app-logo';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -30,9 +37,13 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
+import { UserMenuContent } from '@/components/user-menu-content';
 import { useChatUnreadCount } from '@/hooks/use-chat-unread';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useInitials } from '@/hooks/use-initials';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as adminProductModerationIndex } from '@/routes/admin/products/moderation';
@@ -48,7 +59,6 @@ import { index as sellerInventoryIndex } from '@/routes/seller/inventory';
 import { index as sellerOrdersIndex } from '@/routes/seller/orders';
 import { index as sellerProductsIndex } from '@/routes/seller/products';
 import { index as sellerReportsIndex } from '@/routes/seller/reports';
-import { enter as enterShoppingMode } from '@/routes/shopping-mode';
 import type { NavItem } from '@/types';
 
 const darkTooltip = {
@@ -56,16 +66,23 @@ const darkTooltip = {
         'bg-ink text-canvas border-0 shadow-[3px_5px_30px_rgba(0,0,0,0.35)] [&>svg]:bg-ink [&>svg]:fill-ink',
 };
 
+const profileMenuClassName =
+    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.18)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
+
 const roleSubtitleMap: Record<string, string> = {
-    admin: 'Konsol Super Admin',
-    admin_jurusan: 'Konsol Jurusan',
-    picket_officer: 'Terminal Piket',
-    seller: 'Konsol Penjual',
+    admin: 'Super Admin',
+    admin_jurusan: 'Admin Jurusan',
+    picket_officer: 'Petugas piket · bertugas',
+    seller: 'Pemilik toko',
 };
 
 export function AppSidebar() {
-    const { auth, buyerHeader, picketOfficerHeader } = usePage().props;
+    const { auth, buyerHeader, picketOfficerHeader, sellerHeader } =
+        usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { state } = useSidebar();
+    const isMobile = useIsMobile();
+    const getInitials = useInitials();
     const chatUnreadCount = useChatUnreadCount();
     const role = auth.user?.role;
 
@@ -119,6 +136,10 @@ export function AppSidebar() {
             return 0;
         }
 
+        if (role === 'seller' && item.title === 'Pesanan') {
+            return Number(sellerHeader?.pendingOrdersCount ?? 0);
+        }
+
         if (item.title === 'Keranjang') {
             return Number(buyerHeader?.cartItemsCount ?? 0);
         }
@@ -148,7 +169,7 @@ export function AppSidebar() {
                 } as CSSProperties
             }
         >
-            <SidebarHeader className="px-4 pt-7 pb-5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pt-4">
+            <SidebarHeader className="px-4 pt-7 pb-6 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pt-4 group-data-[collapsible=icon]:pb-4">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
@@ -266,75 +287,52 @@ export function AppSidebar() {
             </SidebarContent>
 
             {auth.user && (
-                <SidebarFooter className="p-4 pb-5 group-data-[collapsible=icon]:p-2">
-                    <div className="flex flex-col gap-2.5 rounded-[28px] bg-[#1E293B] p-[18px] group-data-[collapsible=icon]:hidden">
-                        <div className="min-w-0">
-                            <p className="truncate text-[13px] font-bold text-white">
-                                {role === 'picket_officer'
-                                    ? (picketOfficerHeader?.upJurusanName ??
-                                      auth.user.name)
-                                    : auth.user.name}
-                            </p>
-                            <p className="truncate text-xs font-medium text-[#94A3B8]">
-                                {role === 'picket_officer'
-                                    ? `Bertugas: ${auth.user.name}`
-                                    : roleSubtitle}
-                            </p>
-                        </div>
-                        {role === 'seller' ? (
+                <SidebarFooter className="p-4 pt-2 pb-6 group-data-[collapsible=icon]:p-2">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
-                                onClick={() =>
-                                    router.post(enterShoppingMode().url)
-                                }
-                                className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-strong focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                                aria-label="Menu profil"
+                                className="flex w-full items-center gap-3 rounded-[28px] bg-[#1E293B] px-3.5 py-3 text-left transition-colors group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 hover:bg-[#334155]/80 group-data-[collapsible=icon]:hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                             >
-                                <ShoppingBag
-                                    className="size-3.5"
+                                <Avatar className="size-10 shrink-0 rounded-full">
+                                    <AvatarImage
+                                        src={auth.user.avatar}
+                                        alt={auth.user.name}
+                                    />
+                                    <AvatarFallback className="rounded-full bg-[#E0E7FF] text-sm font-extrabold text-[#4F46E5]">
+                                        {getInitials(auth.user.name)}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
+                                    <span className="truncate text-[13px] leading-tight font-bold text-white">
+                                        {auth.user.name}
+                                    </span>
+                                    <span className="truncate text-xs leading-tight font-medium text-[#94A3B8]">
+                                        {roleSubtitle}
+                                    </span>
+                                </div>
+                                <ChevronsUpDown
+                                    className="size-4 shrink-0 text-[#94A3B8] group-data-[collapsible=icon]:hidden"
                                     aria-hidden="true"
                                 />
-                                Mode Belanja
                             </button>
-                        ) : (
-                            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white">
-                                <span
-                                    className="size-1.5 rounded-full bg-white"
-                                    aria-hidden="true"
-                                />
-                                {role === 'picket_officer'
-                                    ? 'Outlet buka'
-                                    : 'Aktif'}
-                            </span>
-                        )}
-                    </div>
-
-                    {role === 'seller' && (
-                        <SidebarMenu className="hidden group-data-[collapsible=icon]:flex">
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    asChild
-                                    tooltip={{
-                                        children: 'Mode Belanja',
-                                        ...darkTooltip,
-                                    }}
-                                    className={navButtonClass}
-                                >
-                                    <button
-                                        type="button"
-                                        aria-label="Masuk ke Mode Belanja"
-                                        onClick={() =>
-                                            router.post(enterShoppingMode().url)
-                                        }
-                                    >
-                                        <ShoppingBag
-                                            className="size-[18px] shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        </SidebarMenu>
-                    )}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            className={profileMenuClassName}
+                            side={
+                                isMobile
+                                    ? 'top'
+                                    : state === 'collapsed'
+                                      ? 'right'
+                                      : 'top'
+                            }
+                            align={state === 'collapsed' ? 'end' : 'start'}
+                            sideOffset={8}
+                        >
+                            <UserMenuContent user={auth.user} />
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </SidebarFooter>
             )}
         </Sidebar>
@@ -370,13 +368,13 @@ function getMainNavItems(
                 group: 'Operasional Toko',
                 title: 'Pesanan',
                 href: sellerOrdersIndex(),
-                icon: ShoppingCart,
+                icon: Receipt,
             },
             {
                 group: 'Operasional Toko',
                 title: 'Inventori',
                 href: sellerInventoryIndex(),
-                icon: Boxes,
+                icon: Warehouse,
             },
             {
                 group: 'Operasional Toko',
@@ -388,13 +386,13 @@ function getMainNavItems(
                 group: 'Konsinyasi',
                 title: 'Titip Barang',
                 href: '/seller/consignments',
-                icon: ClipboardList,
+                icon: Handshake,
             },
             {
                 group: 'Pelaporan',
                 title: 'Laporan',
                 href: sellerReportsIndex(),
-                icon: FileText,
+                icon: ChartColumn,
             },
         ];
     }
@@ -423,7 +421,7 @@ function getMainNavItems(
                 group: 'Pelaporan & Tim',
                 title: 'Laporan',
                 href: '/admin-jurusan/reports',
-                icon: FileText,
+                icon: ChartColumn,
             },
             {
                 group: 'Pelaporan & Tim',
@@ -458,13 +456,13 @@ function getMainNavItems(
                 group: 'Operasional Piket',
                 title: 'Pesanan',
                 href: '/picket/orders',
-                icon: ClipboardList,
+                icon: Receipt,
             },
             {
                 group: 'Pelaporan',
                 title: 'Laporan',
                 href: '/picket/reports',
-                icon: FileText,
+                icon: ChartColumn,
             },
         ];
     }
@@ -511,7 +509,7 @@ function getMainNavItems(
                 group: 'Katalog & Transaksi',
                 title: 'Pesanan',
                 href: '/admin/orders',
-                icon: ShoppingCart,
+                icon: Receipt,
             },
             {
                 group: 'Tata Kelola',

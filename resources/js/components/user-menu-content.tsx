@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LayoutDashboard, LogOut, Settings } from 'lucide-react';
+import { LayoutDashboard, LogOut, Settings, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import {
     DropdownMenuGroup,
@@ -12,7 +12,10 @@ import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
-import { leave as leaveShoppingMode } from '@/routes/shopping-mode';
+import {
+    enter as enterShoppingMode,
+    leave as leaveShoppingMode,
+} from '@/routes/shopping-mode';
 import type { User } from '@/types';
 
 type Props = {
@@ -24,6 +27,7 @@ export function UserMenuContent({ user }: Props) {
     const { shoppingMode } = usePage().props;
     const [processing, setProcessing] = useState(false);
     const isSellerShopping = user.role === 'seller' && shoppingMode === 'buyer';
+    const isSellerConsole = user.role === 'seller' && shoppingMode !== 'buyer';
 
     const handleLogout = () => {
         if (processing) {
@@ -52,6 +56,24 @@ export function UserMenuContent({ user }: Props) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+                {isSellerConsole && (
+                    <DropdownMenuItem asChild>
+                        <button
+                            type="button"
+                            className="flex min-h-10 w-full cursor-pointer items-center"
+                            onClick={() => {
+                                cleanup();
+                                router.post(enterShoppingMode().url);
+                            }}
+                        >
+                            <ShoppingBag
+                                className="mr-2 size-4"
+                                aria-hidden="true"
+                            />
+                            <span>Mode Belanja</span>
+                        </button>
+                    </DropdownMenuItem>
+                )}
                 {isSellerShopping && (
                     <DropdownMenuItem asChild>
                         <button

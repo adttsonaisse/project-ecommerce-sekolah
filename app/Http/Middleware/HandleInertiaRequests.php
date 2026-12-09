@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
 use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
@@ -9,6 +10,7 @@ use App\Models\CartItem;
 use App\Models\Notification;
 use App\Models\NotificationDismissal;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
 use App\Services\OrderChatService;
@@ -181,8 +183,17 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        $pendingOrdersCount = (int) OrderItem::query()
+            ->whereHas('product', fn ($query) => $query->where('seller_id', $seller->id))
+            ->whereNotIn('status', [
+                OrderItemStatus::Completed->value,
+                OrderItemStatus::Cancelled->value,
+            ])
+            ->count();
+
         return [
             'notifications' => $notificationsFor($seller),
+            'pendingOrdersCount' => $pendingOrdersCount,
             'supportEmail' => config('mail.from.address'),
         ];
     }

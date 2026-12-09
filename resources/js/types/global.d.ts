@@ -26,7 +26,11 @@ declare module '@inertiajs/core' {
             unreadCount: number;
         };
         adminHeader: HeaderNotificationData | null;
-        sellerHeader: HeaderNotificationData | null;
+        sellerHeader:
+            | (HeaderNotificationData & {
+                  pendingOrdersCount?: number;
+              })
+            | null;
         adminJurusanHeader: HeaderNotificationData | null;
         picketOfficerHeader:
             | (HeaderNotificationData & {

@@ -902,10 +902,8 @@ function BuyerOrderThumb({
     return (
         <span
             className={cn(
-                'flex shrink-0 items-center justify-center overflow-hidden bg-canvas',
-                size === 'md'
-                    ? 'size-11 rounded-[14px]'
-                    : 'size-10 rounded-[12px]',
+                'flex aspect-[3/4] shrink-0 items-center justify-center overflow-hidden bg-canvas',
+                size === 'md' ? 'w-10 rounded-[12px]' : 'w-9 rounded-[10px]',
             )}
         >
             {src ? (

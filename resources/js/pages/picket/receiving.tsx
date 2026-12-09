@@ -532,10 +532,10 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                             <img
                                                 src={selectedImage}
                                                 alt={selected.product_name}
-                                                className="size-16 shrink-0 rounded-[20px] bg-canvas object-cover"
+                                                className="aspect-[3/4] w-14 shrink-0 rounded-[16px] bg-canvas object-cover"
                                             />
                                         ) : (
-                                            <span className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-canvas text-subtle">
+                                            <span className="flex aspect-[3/4] w-14 shrink-0 items-center justify-center rounded-[16px] bg-canvas text-subtle">
                                                 <Package
                                                     className="size-6"
                                                     aria-hidden="true"

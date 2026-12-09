@@ -435,7 +435,7 @@ export default function AdminJurusanConsignments({
                                             <span className="flex min-w-0 items-center gap-2.5">
                                                 <span
                                                     className={cn(
-                                                        'grid size-9 shrink-0 place-items-center overflow-hidden rounded-[12px]',
+                                                        'grid aspect-[3/4] w-9 shrink-0 place-items-center overflow-hidden rounded-[10px]',
                                                         isSelected
                                                             ? 'bg-white'
                                                             : 'bg-brand-soft',
@@ -513,7 +513,7 @@ export default function AdminJurusanConsignments({
                 <aside className="flex min-w-0 flex-col gap-3.5 rounded-[32px] bg-white p-6">
                     {selected ? (
                         <>
-                            <div className="flex h-[150px] flex-col items-center justify-center overflow-hidden rounded-[24px] bg-[#F1F5F9]">
+                            <div className="mx-auto flex aspect-[3/4] w-full max-w-[210px] flex-col items-center justify-center overflow-hidden rounded-[24px] bg-[#F1F5F9]">
                                 {selectedImage ? (
                                     <img
                                         src={selectedImage}

@@ -833,7 +833,7 @@ export function ProductBulkImportWorkspace({
                                                     <img
                                                         src={item.previewUrl}
                                                         alt={item.file.name}
-                                                        className="size-10 shrink-0 rounded-[16px] object-cover"
+                                                        className="aspect-[3/4] w-9 shrink-0 rounded-[10px] object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1 space-y-1">
                                                         <p className="truncate text-xs font-semibold text-ink">
@@ -1176,7 +1176,7 @@ export function ProductBulkImportWorkspace({
 
 function ProductThumb({ src, name }: { src: string | null; name: string }) {
     return (
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-white">
+        <div className="flex aspect-[3/4] w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-white">
             {src ? (
                 <img src={src} alt={name} className="size-full object-cover" />
             ) : (

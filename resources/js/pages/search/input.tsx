@@ -683,7 +683,7 @@ function ProductSuggestionRow({
                     : 'text-ink hover:bg-line/60',
             )}
         >
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-canvas">
+            <div className="flex aspect-[3/4] w-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-canvas">
                 {imgSrc ? (
                     <img
                         src={imgSrc}

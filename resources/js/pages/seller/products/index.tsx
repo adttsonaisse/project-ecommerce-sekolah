@@ -477,7 +477,7 @@ export default function SellerProductsIndex({
                     {Array.from({ length: 8 }).map((_, index) => (
                         <Skeleton
                             key={index}
-                            className="aspect-[4/5.6] w-full rounded-[32px] bg-white"
+                            className="aspect-[3/4.6] w-full rounded-[32px] bg-white"
                         />
                     ))}
                 </div>
@@ -657,7 +657,7 @@ function ProductCard({
 
     return (
         <article className="group relative flex flex-col gap-3 rounded-[28px] bg-white p-2.5 sm:rounded-[32px]">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-canvas sm:rounded-[24px]">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] bg-canvas sm:rounded-[24px]">
                 {src ? (
                     <img
                         src={src}

@@ -366,13 +366,13 @@ export default function CatalogShow({ product }: CatalogShowProps) {
 
                 <section className="flex flex-col gap-[18px] lg:flex-row lg:items-start">
                     {/* Gallery */}
-                    <div className="relative overflow-hidden rounded-[28px] bg-white p-2 sm:rounded-[32px] sm:p-3 lg:sticky lg:top-28 lg:w-[560px] lg:shrink-0">
-                        <div className="aspect-square overflow-hidden rounded-[22px] bg-canvas sm:rounded-[24px] lg:aspect-[536/600]">
+                    <div className="relative overflow-hidden rounded-[28px] bg-white p-2 sm:rounded-[32px] sm:p-3 lg:sticky lg:top-28 lg:w-[480px] lg:shrink-0">
+                        <div className="aspect-[3/4] overflow-hidden rounded-[22px] bg-canvas sm:rounded-[24px]">
                             {src && !imgError ? (
                                 <img
                                     src={src}
                                     alt={product.name}
-                                    width={800}
+                                    width={600}
                                     height={800}
                                     fetchPriority="high"
                                     onError={() => setImgError(true)}

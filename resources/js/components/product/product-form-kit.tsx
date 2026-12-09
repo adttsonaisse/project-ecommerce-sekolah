@@ -295,13 +295,13 @@ export function ProductPhotoCard({
     return (
         <ProductFormCard
             title="Foto produk"
-            hint="1 foto sampul · JPG, PNG, atau WEBP maks 2 MB"
+            hint="1 foto sampul (rasio 3:4) · JPG, PNG, atau WEBP maks 2 MB"
             className="space-y-4 p-6 sm:p-6"
         >
             <label
                 htmlFor={inputId}
                 className={cn(
-                    'group relative flex h-[200px] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-[24px] transition-colors focus-within:ring-3 focus-within:ring-brand/25',
+                    'group relative mx-auto flex aspect-[3/4] w-full max-w-[260px] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-[24px] transition-colors focus-within:ring-3 focus-within:ring-brand/25',
                     shown
                         ? 'bg-canvas'
                         : 'border border-dashed border-line bg-[#F8FAFC] hover:border-brand',

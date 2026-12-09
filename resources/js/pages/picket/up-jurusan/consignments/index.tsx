@@ -407,7 +407,7 @@ function ProductTile({
                 left <= 0 && 'cursor-not-allowed',
             )}
         >
-            <span className="relative block h-[140px] overflow-hidden rounded-[22px] bg-canvas">
+            <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-canvas">
                 {image ? (
                     <img
                         src={image}

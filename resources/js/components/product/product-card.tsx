@@ -224,7 +224,7 @@ export function ProductCard({
                 className,
             )}
         >
-            <div className="relative aspect-[22/17] overflow-hidden rounded-[18px] bg-canvas sm:rounded-[20px]">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-canvas sm:rounded-[20px]">
                 <Link
                     href={catalogShow(product.slug)}
                     className="block size-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
@@ -234,8 +234,8 @@ export function ProductCard({
                         <img
                             src={src}
                             alt={product.name}
-                            width={440}
-                            height={340}
+                            width={360}
+                            height={480}
                             loading={priority ? 'eager' : 'lazy'}
                             fetchPriority={priority ? 'high' : undefined}
                             decoding="async"

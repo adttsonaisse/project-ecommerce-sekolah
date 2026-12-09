@@ -335,7 +335,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                         href={catalogShow(
                                                             item.product.slug,
                                                         )}
-                                                        className="size-14 shrink-0 overflow-hidden rounded-[16px] bg-canvas sm:size-16"
+                                                        className="aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-[14px] bg-canvas sm:w-14 sm:rounded-[16px]"
                                                     >
                                                         {src ? (
                                                             <img
@@ -344,8 +344,8 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                                     item.product
                                                                         .name
                                                                 }
-                                                                width={64}
-                                                                height={64}
+                                                                width={56}
+                                                                height={75}
                                                                 loading="lazy"
                                                                 className="size-full object-cover"
                                                             />

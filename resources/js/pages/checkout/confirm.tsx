@@ -278,13 +278,13 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             key={item.id}
                                             className="flex gap-3.5 rounded-[24px] border-0 bg-white p-4"
                                         >
-                                            <div className="size-20 shrink-0 overflow-hidden rounded-[16px] bg-canvas">
+                                            <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-[16px] bg-canvas">
                                                 {src ? (
                                                     <img
                                                         src={src}
                                                         alt={item.product.name}
-                                                        width={80}
-                                                        height={80}
+                                                        width={64}
+                                                        height={85}
                                                         loading="lazy"
                                                         className="size-full object-cover"
                                                     />

@@ -575,7 +575,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             </span>
                                                         </div>
                                                         <div className="flex items-start gap-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[16px] border border-line/60 bg-white text-subtle">
+                                                            <div className="grid aspect-[3/4] w-14 shrink-0 place-items-center overflow-hidden rounded-[14px] border border-line/60 bg-white text-subtle">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={
@@ -750,7 +750,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                             POS
                                                         </p>
                                                         <div className="mt-3 flex gap-3 rounded-[16px] bg-canvas p-3">
-                                                            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[16px] bg-white text-subtle">
+                                                            <div className="grid aspect-[3/4] w-14 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-white text-subtle">
                                                                 {previewImage ? (
                                                                     <img
                                                                         src={

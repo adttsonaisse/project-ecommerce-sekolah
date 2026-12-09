@@ -1146,10 +1146,8 @@ function OrderThumbnail({
     return (
         <span
             className={cn(
-                'flex shrink-0 items-center justify-center overflow-hidden bg-canvas',
-                size === 'md'
-                    ? 'size-[52px] rounded-[16px]'
-                    : 'size-12 rounded-[14px]',
+                'flex aspect-[3/4] shrink-0 items-center justify-center overflow-hidden bg-canvas',
+                size === 'md' ? 'w-12 rounded-[14px]' : 'w-10 rounded-[12px]',
             )}
         >
             {imageSrc ? (

@@ -8,6 +8,8 @@ import {
 } from '@/components/buyer-bottom-nav';
 import { BuyerFooter } from '@/components/buyer-footer';
 import { GlobalChatListener } from '@/components/chat/global-chat-listener';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { home } from '@/routes';
 import type { AppLayoutProps } from '@/types';
 
 const AUTO_HIDE_BOTTOM_NAV_PREFIXES = [
@@ -23,16 +25,21 @@ export default function AppHeaderLayout({
     hideBottomNav = false,
 }: AppLayoutProps) {
     const { url } = usePage();
+    const { isCurrentUrl } = useCurrentUrl();
+    const isHomePage = isCurrentUrl(home());
     const shouldHideBottomNav =
         hideBottomNav ||
         AUTO_HIDE_BOTTOM_NAV_PREFIXES.some((prefix) => url.startsWith(prefix));
 
     return (
-        <AppShell variant="header" className="bg-white">
+        <AppShell
+            variant="header"
+            className={isHomePage ? 'bg-white' : 'bg-canvas'}
+        >
             <GlobalChatListener />
             <AppHeader />
             <AppContent variant="header">{children}</AppContent>
-            <BuyerFooter />
+            {isHomePage && <BuyerFooter />}
             {!shouldHideBottomNav && (
                 <>
                     <BuyerBottomNavSpacer />

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UpJurusanConsignmentStatus;
+use App\Enums\UserRole;
 use App\Events\OrderItemStatusChanged;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\User;
@@ -27,37 +29,71 @@ class AdminJurusanConsignmentController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $upJurusan = UpJurusan::query()
-            ->with('picketOfficers:id,name,up_jurusan_id')
+        // One query for the admin's UPs, their first picket officer and the
+        // pending count the sidebar header needs (shared with the middleware below).
+        $upJurusans = UpJurusan::query()
             ->where('admin_jurusan_id', $adminJurusan->id)
-            ->first(['id', 'name', 'admin_jurusan_id']);
+            ->select(['id', 'name', 'admin_jurusan_id'])
+            ->addSelect(['picket_name' => User::query()
+                ->select('name')
+                ->whereColumn('users.up_jurusan_id', 'up_jurusans.id')
+                ->where('role', UserRole::PicketOfficer)
+                ->orderBy('id')
+                ->limit(1),
+            ])
+            ->withCount(['consignments as pending_consignments_count' => fn ($query) => $query
+                ->where('status', UpJurusanConsignmentStatus::PendingApproval),
+            ])
+            ->get();
+        $upJurusan = $upJurusans->first();
+        $upJurusanIds = $upJurusans->modelKeys();
+        $upJurusanNames = $upJurusans->pluck('name', 'id');
 
-        $baseQuery = UpJurusanConsignment::query()
-            ->whereHas('upJurusan', fn ($query) => $query->where('admin_jurusan_id', $adminJurusan->id));
+        HandleInertiaRequests::rememberAdminJurusanHeader(
+            $request,
+            $upJurusan?->name,
+            (int) $upJurusan?->getAttribute('pending_consignments_count'),
+        );
 
-        $consignments = (clone $baseQuery)
+        $pendingApproval = UpJurusanConsignmentStatus::PendingApproval->value;
+        $approved = UpJurusanConsignmentStatus::Approved->value;
+        $onSale = [UpJurusanConsignmentStatus::Received->value, UpJurusanConsignmentStatus::Completed->value];
+        $rejected = [UpJurusanConsignmentStatus::Rejected->value, UpJurusanConsignmentStatus::Cancelled->value];
+
+        // Every tab count plus the paginator total in a single aggregate query.
+        $counts = UpJurusanConsignment::query()
+            ->whereIn('up_jurusan_id', $upJurusanIds)
+            ->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('coalesce(sum(case when status = ? then 1 else 0 end), 0) as pending_approval', [$pendingApproval])
+            ->selectRaw('coalesce(sum(case when status = ? then 1 else 0 end), 0) as approved', [$approved])
+            ->selectRaw('coalesce(sum(case when status in (?, ?) then 1 else 0 end), 0) as on_sale', $onSale)
+            ->selectRaw('coalesce(sum(case when status in (?, ?) then 1 else 0 end), 0) as rejected', $rejected)
+            ->first();
+
+        $tabCounts = [
+            'pending_approval' => (int) ($counts->pending_approval ?? 0),
+            'approved' => (int) ($counts->approved ?? 0),
+            'on_sale' => (int) ($counts->on_sale ?? 0),
+            'rejected' => (int) ($counts->rejected ?? 0),
+        ];
+
+        $consignments = UpJurusanConsignment::query()
+            ->whereIn('up_jurusan_id', $upJurusanIds)
             ->with([
                 'seller:id,name,email',
                 'product:id,name,price,image,description',
                 'variant:id,name,price',
-                'upJurusan:id,name,admin_jurusan_id',
             ])
             ->latest()
-            ->paginate(10)
+            ->paginate(10, ['*'], 'page', null, (int) ($counts->total ?? 0))
             ->withQueryString();
 
-        $tabCounts = [
-            'pending_approval' => (clone $baseQuery)->where('status', UpJurusanConsignmentStatus::PendingApproval)->count(),
-            'approved' => (clone $baseQuery)->where('status', UpJurusanConsignmentStatus::Approved)->count(),
-            'on_sale' => (clone $baseQuery)->whereIn('status', [UpJurusanConsignmentStatus::Received, UpJurusanConsignmentStatus::Completed])->count(),
-            'rejected' => (clone $baseQuery)->whereIn('status', [UpJurusanConsignmentStatus::Rejected, UpJurusanConsignmentStatus::Cancelled])->count(),
-        ];
-
-        $picketName = $upJurusan?->picketOfficers->first()?->name;
+        $picketName = $upJurusan?->getAttribute('picket_name');
 
         return Inertia::render('admin-jurusan/consignments/index', [
             'upJurusanName' => $upJurusan?->name,
-            'picketName' => $picketName,
+            'picketName' => is_string($picketName) ? $picketName : null,
             'tabCounts' => $tabCounts,
             'consignments' => $consignments->through(fn (UpJurusanConsignment $consignment) => [
                 'id' => $consignment->id,
@@ -67,7 +103,7 @@ class AdminJurusanConsignmentController extends Controller
                 'product_image' => $consignment->product->image,
                 'product_description' => $consignment->product->description,
                 'unit_price' => $consignment->unitPrice(),
-                'up_jurusan_name' => $consignment->upJurusan->name,
+                'up_jurusan_name' => (string) $upJurusanNames->get($consignment->up_jurusan_id),
                 'requested_quantity' => $consignment->requested_quantity,
                 'received_quantity' => $consignment->received_quantity,
                 'sold_quantity' => $consignment->sold_quantity,

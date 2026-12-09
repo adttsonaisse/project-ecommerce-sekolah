@@ -20,6 +20,21 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    /** Request attribute a controller can fill so the admin jurusan header skips its own queries. */
+    private const ADMIN_JURUSAN_HEADER = 'smecart.admin_jurusan_header';
+
+    /**
+     * Lets a controller that already loaded the admin's UP hand its name and
+     * pending consignment count to the sidebar header for this request.
+     */
+    public static function rememberAdminJurusanHeader(Request $request, ?string $upJurusanName, int $pendingConsignmentsCount): void
+    {
+        $request->attributes->set(self::ADMIN_JURUSAN_HEADER, [
+            'upJurusanName' => $upJurusanName,
+            'pendingConsignmentsCount' => $pendingConsignmentsCount,
+        ]);
+    }
+
     private const HEADER_NOTIFICATION_LIMIT = 10; // Reduced from 50 to match dropdown limit requirement
 
     /**
@@ -261,21 +276,28 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $upJurusan = UpJurusan::query()
-            ->where('admin_jurusan_id', $adminJurusan->id)
-            ->first(['id', 'name']);
+        $remembered = $request->attributes->get(self::ADMIN_JURUSAN_HEADER);
 
-        $pendingConsignmentsCount = $upJurusan !== null
-            ? (int) UpJurusanConsignment::query()
-                ->where('up_jurusan_id', $upJurusan->id)
-                ->where('status', UpJurusanConsignmentStatus::PendingApproval)
-                ->count()
-            : 0;
+        if (is_array($remembered)) {
+            $upJurusanName = is_string($remembered['upJurusanName'] ?? null) ? $remembered['upJurusanName'] : null;
+            $pendingConsignmentsCount = (int) ($remembered['pendingConsignmentsCount'] ?? 0);
+        } else {
+            $upJurusan = UpJurusan::query()
+                ->where('admin_jurusan_id', $adminJurusan->id)
+                ->select(['id', 'name'])
+                ->withCount(['consignments as pending_consignments_count' => fn ($query) => $query
+                    ->where('status', UpJurusanConsignmentStatus::PendingApproval),
+                ])
+                ->first();
+
+            $upJurusanName = $upJurusan?->name;
+            $pendingConsignmentsCount = (int) $upJurusan?->getAttribute('pending_consignments_count');
+        }
 
         return [
             'notifications' => $notificationsFor($adminJurusan),
             'supportEmail' => config('mail.from.address'),
-            'upJurusanName' => $upJurusan?->name,
+            'upJurusanName' => $upJurusanName,
             'pendingConsignmentsCount' => $pendingConsignmentsCount,
         ];
     }

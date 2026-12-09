@@ -1,20 +1,8 @@
 import { Form, Head } from '@inertiajs/react';
 import { CheckCircle2, PackageCheck, Store, XCircle } from 'lucide-react';
-import InputError from '@/components/input-error';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
     WorkspaceHeader,
@@ -189,8 +177,8 @@ export default function AdminProductModeration({
                                             )}
                                         </Form>
 
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
+                                        <ReasonFormDialog
+                                            trigger={
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -202,90 +190,24 @@ export default function AdminProductModeration({
                                                     />
                                                     Tolak
                                                 </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-[24px]">
-                                                <Form
-                                                    {...rejectProduct.form(
-                                                        product.id,
-                                                    )}
-                                                    disableWhileProcessing
-                                                    className="space-y-4"
-                                                >
-                                                    {({
-                                                        processing,
-                                                        errors,
-                                                    }) => (
-                                                        <>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>
-                                                                    Tolak
-                                                                    produk?
-                                                                </AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Produk tidak
-                                                                    akan tampil
-                                                                    di katalog
-                                                                    dan penjual
-                                                                    akan
-                                                                    menerima
-                                                                    alasan
-                                                                    penolakan.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-
-                                                            <div className="space-y-1.5">
-                                                                <Label
-                                                                    htmlFor={`reject-product-${product.id}`}
-                                                                >
-                                                                    Alasan
-                                                                    penolakan
-                                                                </Label>
-                                                                <Textarea
-                                                                    id={`reject-product-${product.id}`}
-                                                                    name="reason"
-                                                                    rows={4}
-                                                                    required
-                                                                    placeholder="Tuliskan alasan agar penjual dapat memperbaiki produk..."
-                                                                    aria-invalid={Boolean(
-                                                                        errors.reason,
-                                                                    )}
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        errors.reason
-                                                                    }
-                                                                />
-                                                            </div>
-
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel
-                                                                    asChild
-                                                                >
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                    >
-                                                                        Batal
-                                                                    </Button>
-                                                                </AlertDialogCancel>
-                                                                <Button
-                                                                    type="submit"
-                                                                    variant="destructive"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    {processing && (
-                                                                        <Spinner />
-                                                                    )}
-                                                                    Tolak Produk
-                                                                </Button>
-                                                            </AlertDialogFooter>
-                                                        </>
-                                                    )}
-                                                </Form>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                            }
+                                            form={rejectProduct.form(
+                                                product.id,
+                                            )}
+                                            field="reason"
+                                            title="Tolak produk ini?"
+                                            description={`${product.name} · ${product.seller.name}`}
+                                            reasonLabel="Alasan (ditampilkan ke penjual)"
+                                            reasons={[
+                                                'Foto produk kurang jelas',
+                                                'Deskripsi atau harga tidak lengkap',
+                                                'Produk tidak boleh dijual di sekolah',
+                                            ]}
+                                            messageLabel="Pesan untuk penjual"
+                                            messagePlaceholder="Jelaskan apa yang perlu diperbaiki sebelum diajukan lagi"
+                                            notice="Produk tidak tampil di katalog. Penjual bisa memperbaikinya lalu mengajukan ulang."
+                                            submitLabel="Tolak produk"
+                                        />
                                     </div>
                                 </div>
                             </WorkspaceSection>

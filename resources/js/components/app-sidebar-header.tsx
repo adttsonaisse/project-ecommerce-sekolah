@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     Boxes,
     CircleHelp,
+    LifeBuoy,
     Menu,
     Package,
     Search,
@@ -18,11 +20,11 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { login, register } from '@/routes';
 import { index as cartIndex } from '@/routes/cart';
@@ -253,8 +255,8 @@ export function AppSidebarHeader({
                                 <Search className="size-5" aria-hidden="true" />
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="rounded-[24px] sm:max-w-md">
-                            <DialogHeader>
+                        <DialogContent>
+                            <ModalHead icon={Search}>
                                 <DialogTitle>
                                     {searchConfig.ariaLabel}
                                 </DialogTitle>
@@ -262,7 +264,7 @@ export function AppSidebarHeader({
                                     Ketik kata kunci lalu pilih tujuan
                                     pencarian.
                                 </DialogDescription>
-                            </DialogHeader>
+                            </ModalHead>
                             <form onSubmit={submitSearch} className="space-y-3">
                                 <Input
                                     value={search}
@@ -375,8 +377,8 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[24px]">
-                                <DialogHeader>
+                            <DialogContent>
+                                <ModalHead icon={BookOpen}>
                                     <DialogTitle>Panduan Penjual</DialogTitle>
                                     <DialogDescription>
                                         Kelola katalog di Produk, perbarui stok
@@ -384,7 +386,7 @@ export function AppSidebarHeader({
                                         Pesanan, dan pantau ringkasan toko di
                                         Dashboard.
                                     </DialogDescription>
-                                </DialogHeader>
+                                </ModalHead>
                             </DialogContent>
                         </Dialog>
 
@@ -399,8 +401,8 @@ export function AppSidebarHeader({
                                     Bantuan
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[24px]">
-                                <DialogHeader>
+                            <DialogContent>
+                                <ModalHead icon={LifeBuoy}>
                                     <DialogTitle>Bantuan Penjual</DialogTitle>
                                     <DialogDescription>
                                         {sellerHeader?.supportEmail ? (
@@ -418,7 +420,7 @@ export function AppSidebarHeader({
                                             'Hubungi admin sekolah untuk mendapatkan bantuan.'
                                         )}
                                     </DialogDescription>
-                                </DialogHeader>
+                                </ModalHead>
                             </DialogContent>
                         </Dialog>
                     </>
@@ -456,8 +458,8 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[24px]">
-                                <DialogHeader>
+                            <DialogContent>
+                                <ModalHead icon={BookOpen}>
                                     <DialogTitle>
                                         Panduan {userRole}
                                     </DialogTitle>
@@ -466,7 +468,7 @@ export function AppSidebarHeader({
                                             ? 'Moderasi produk, ulasan, dan pengajuan seller, pantau transaksi, serta atur sanksi dan ongkos kirim sekolah.'
                                             : 'Kelola unit produksi di UP Jurusan, setujui titipan seller, pantau laporan harian, dan kelola akun petugas piket.'}
                                     </DialogDescription>
-                                </DialogHeader>
+                                </ModalHead>
                             </DialogContent>
                         </Dialog>
                     </>
@@ -499,8 +501,8 @@ export function AppSidebarHeader({
                                     />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[24px]">
-                                <DialogHeader>
+                            <DialogContent>
+                                <ModalHead icon={BookOpen}>
                                     <DialogTitle>
                                         Panduan Petugas Piket
                                     </DialogTitle>
@@ -511,7 +513,7 @@ export function AppSidebarHeader({
                                         order titipan, dan Laporan untuk tutup
                                         hari.
                                     </DialogDescription>
-                                </DialogHeader>
+                                </ModalHead>
                             </DialogContent>
                         </Dialog>
                     </>

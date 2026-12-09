@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    Info,
     ChevronDown,
     Download,
     ImageOff,
@@ -22,7 +23,6 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
@@ -33,6 +33,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ModalHead, ModalNotice } from '@/components/ui/modal-kit';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -534,22 +535,22 @@ export default function SellerProductsIndex({
                 open={Boolean(selected)}
                 onOpenChange={(open) => !open && !deleting && setSelected(null)}
             >
-                <DialogContent className="p-6" showCloseButton={!deleting}>
-                    <DialogHeader>
+                <DialogContent showCloseButton={!deleting}>
+                    <ModalHead icon={Trash2} tone="danger">
                         <DialogTitle>Hapus produk?</DialogTitle>
                         <DialogDescription>
-                            {selected?.name} akan dihapus permanen. Produk
-                            dengan riwayat pesanan tidak dapat dihapus.
+                            {selected?.name} · dihapus permanen
                         </DialogDescription>
-                        {deleteError && (
-                            <p
-                                role="alert"
-                                className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-sm text-[#B91C1C]"
-                            >
-                                {deleteError}
-                            </p>
-                        )}
-                    </DialogHeader>
+                    </ModalHead>
+                    <ModalNotice
+                        tone={deleteError ? 'danger' : 'warning'}
+                        icon={Info}
+                    >
+                        <span role={deleteError ? 'alert' : undefined}>
+                            {deleteError ??
+                                'Foto, varian, dan stoknya ikut terhapus. Produk dengan riwayat pesanan tidak bisa dihapus.'}
+                        </span>
+                    </ModalNotice>
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button variant="outline" disabled={deleting}>
@@ -569,7 +570,7 @@ export default function SellerProductsIndex({
                                     aria-hidden="true"
                                 />
                             )}
-                            {deleting ? 'Menghapus...' : 'Hapus'}
+                            {deleting ? 'Menghapus...' : 'Hapus produk'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

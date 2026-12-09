@@ -21,7 +21,7 @@ const buttonVariants = cva(
         ghost:
           "text-ink hover:bg-canvas aria-expanded:bg-canvas",
         destructive:
-          "bg-danger text-white hover:opacity-88 focus-visible:border-danger focus-visible:ring-danger/25",
+          "bg-[#B91C1C] text-white hover:bg-[#991B1B] focus-visible:border-[#B91C1C] focus-visible:ring-[#B91C1C]/25",
         link: "text-brand-strong underline-offset-4 hover:underline",
       },
       size: {

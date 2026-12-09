@@ -18,10 +18,10 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import DeleteUser from '@/components/delete-user';
+import { requestLogout } from '@/components/logout-dialog';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
-import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { dashboard as sellerDashboard } from '@/routes/seller';
@@ -247,7 +247,9 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         {isPicket ? (
                             <button
                                 type="button"
-                                onClick={() => router.post(logout().url)}
+                                onClick={() =>
+                                    auth.user && requestLogout(auth.user)
+                                }
                                 className="inline-flex h-10 w-full items-center gap-2 rounded-full bg-[#FEE2E2] px-4 text-[13px] font-bold text-[#B91C1C] transition hover:bg-[#FECACA]"
                             >
                                 <LogOut className="size-4" aria-hidden="true" />
@@ -265,7 +267,9 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         {isPicket ? (
                             <button
                                 type="button"
-                                onClick={() => router.post(logout().url)}
+                                onClick={() =>
+                                    auth.user && requestLogout(auth.user)
+                                }
                                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#FEE2E2] px-4 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FECACA]"
                             >
                                 <LogOut className="size-4" aria-hidden="true" />

@@ -7,9 +7,9 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import { setChatUnreadCount } from '@/hooks/use-chat-unread';
 import { getCsrfHeaders } from '@/lib/csrf';
@@ -40,7 +40,7 @@ export function OrderChatDialog({
 }: OrderChatDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="gap-0 overflow-hidden border-0 p-0 sm:max-w-2xl">
+            <DialogContent className="gap-0 overflow-hidden p-0 max-sm:gap-0 max-sm:px-0 max-sm:pb-0 sm:max-w-2xl">
                 {open && target && (
                     <OrderChatDialogBody
                         key={`${target.orderId}-${target.sellerId}`}
@@ -129,39 +129,37 @@ function OrderChatDialogBody({
 
     return (
         <>
-            <DialogHeader className="border-b border-line/60 bg-canvas px-5 py-3.5 text-left">
-                <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
-                    <div>
-                        <DialogTitle className="flex items-center gap-2 text-base text-ink">
-                            <MessageCircle
-                                className="size-4 text-brand"
-                                aria-hidden="true"
-                            />
-                            Chat {target.counterpartRole}:{' '}
-                            {target.counterpartName}
-                        </DialogTitle>
-                        <DialogDescription className="mt-0.5 text-xs text-subtle">
-                            Pesanan {target.orderCode}
-                        </DialogDescription>
-                    </div>
-                    {conversation && (
-                        <Button
-                            asChild
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 rounded-full text-xs text-brand hover:bg-white hover:text-brand"
-                        >
-                            <Link href={chatShow(conversation.id)}>
-                                <ExternalLink
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                />
-                                Halaman Penuh
-                            </Link>
-                        </Button>
-                    )}
-                </div>
-            </DialogHeader>
+            <div className="border-b border-line px-5 pt-4 pb-4 sm:px-7 sm:pt-7">
+                <ModalHead
+                    icon={MessageCircle}
+                    aside={
+                        conversation && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className="hidden h-9 text-xs sm:inline-flex"
+                            >
+                                <Link href={chatShow(conversation.id)}>
+                                    <ExternalLink
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                    Halaman penuh
+                                </Link>
+                            </Button>
+                        )
+                    }
+                >
+                    <DialogTitle>
+                        Chat {target.counterpartRole.toLowerCase()}:{' '}
+                        {target.counterpartName}
+                    </DialogTitle>
+                    <DialogDescription>
+                        Pesanan {target.orderCode}
+                    </DialogDescription>
+                </ModalHead>
+            </div>
 
             {loading ? (
                 <div className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-white">

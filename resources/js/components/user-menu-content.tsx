@@ -1,16 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { LayoutDashboard, LogOut, Settings, ShoppingBag } from 'lucide-react';
-import { useState } from 'react';
+import { requestLogout } from '@/components/logout-dialog';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { Spinner } from '@/components/ui/spinner';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import {
     enter as enterShoppingMode,
@@ -25,26 +23,12 @@ type Props = {
 export function UserMenuContent({ user }: Props) {
     const cleanup = useMobileNavigation();
     const { shoppingMode } = usePage().props;
-    const [processing, setProcessing] = useState(false);
     const isSellerShopping = user.role === 'seller' && shoppingMode === 'buyer';
     const isSellerConsole = user.role === 'seller' && shoppingMode !== 'buyer';
 
     const handleLogout = () => {
-        if (processing) {
-            return;
-        }
-
         cleanup();
-        router.flushAll();
-
-        setProcessing(true);
-        router.post(
-            logout().url,
-            {},
-            {
-                onFinish: () => setProcessing(false),
-            },
-        );
+        requestLogout(user);
     };
 
     return (
@@ -105,17 +89,12 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuItem asChild>
                 <button
                     type="button"
-                    className="flex min-h-10 w-full cursor-pointer items-center text-danger"
+                    className="flex min-h-10 w-full cursor-pointer items-center text-[#B91C1C]"
                     onClick={handleLogout}
-                    disabled={processing}
                     data-test="logout-button"
                 >
-                    {processing ? (
-                        <Spinner className="mr-2" />
-                    ) : (
-                        <LogOut className="mr-2 size-4" aria-hidden="true" />
-                    )}
-                    <span>{processing ? 'Keluar...' : 'Keluar'}</span>
+                    <LogOut className="mr-2 size-4" aria-hidden="true" />
+                    <span>Keluar</span>
                 </button>
             </DropdownMenuItem>
         </>

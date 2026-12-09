@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { TriangleAlert } from 'lucide-react';
+import { Info, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
@@ -21,7 +21,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { ModalField, ModalHead, ModalNotice } from '@/components/ui/modal-kit';
+import {} from '@/components/ui/label';
 
 export default function DeleteUser({ compact = false }: { compact?: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -47,12 +48,13 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
     const dialog = (
         <Dialog>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
-            <DialogContent className="bg-canvas sm:max-w-md">
-                <DialogTitle>Hapus akun ini?</DialogTitle>
-                <DialogDescription className="text-sm leading-6 text-subtle">
-                    Tindakan ini akan menghapus akun secara permanen dan tidak
-                    dapat dibatalkan. Masukkan password untuk melanjutkan.
-                </DialogDescription>
+            <DialogContent className="sm:max-w-[520px]">
+                <ModalHead icon={OctagonAlert} tone="danger">
+                    <DialogTitle>Hapus akun ini?</DialogTitle>
+                    <DialogDescription>
+                        Permanen · tidak bisa dibatalkan
+                    </DialogDescription>
+                </ModalHead>
 
                 <Form
                     {...ProfileController.destroy.form()}
@@ -61,18 +63,14 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
                     }}
                     onError={() => passwordInput.current?.focus()}
                     resetOnSuccess
-                    className="space-y-5 pt-2"
+                    className="contents"
                 >
                     {({ resetAndClearErrors, processing, errors }) => (
                         <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    htmlFor="delete-password"
-                                    className="text-sm font-medium text-ink"
-                                >
-                                    Konfirmasi password
-                                </Label>
-
+                            <ModalField
+                                label="Ketik password untuk konfirmasi"
+                                htmlFor="delete-password"
+                            >
                                 <PasswordInput
                                     id="delete-password"
                                     name="password"
@@ -83,17 +81,17 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
                                 />
 
                                 <InputError message={errors.password} />
-                                <p className="text-xs text-subtle">
-                                    Masukkan password Anda untuk mengonfirmasi
-                                    penghapusan akun.
-                                </p>
-                            </div>
+                            </ModalField>
 
-                            <DialogFooter className="gap-2 sm:gap-3">
+                            <ModalNotice tone="danger" icon={Info}>
+                                Profil, riwayat pesanan, dan data tokomu ikut
+                                terhapus dan tidak bisa dipulihkan.
+                            </ModalNotice>
+
+                            <DialogFooter>
                                 <DialogClose asChild>
                                     <Button
                                         variant="outline"
-                                        className="min-h-11 sm:min-h-9"
                                         onClick={() => resetAndClearErrors()}
                                     >
                                         Batal
@@ -103,7 +101,6 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
                                 <Button
                                     variant="destructive"
                                     disabled={processing}
-                                    className="min-h-11 px-5 font-semibold sm:min-h-9"
                                     asChild
                                 >
                                     <button
@@ -112,7 +109,7 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
                                     >
                                         {processing
                                             ? 'Menghapus...'
-                                            : 'Ya, Hapus Akun'}
+                                            : 'Hapus akun'}
                                     </button>
                                 </Button>
                             </DialogFooter>

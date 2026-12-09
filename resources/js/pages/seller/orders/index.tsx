@@ -2,8 +2,10 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     Check,
+    CircleX,
     Download,
     ExternalLink,
+    Info,
     MessageCircle,
     PackageCheck,
     Printer,
@@ -21,9 +23,14 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    ModalHead,
+    ModalNotice,
+    ModalReason,
+    joinReason,
+} from '@/components/ui/modal-kit';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -190,6 +197,13 @@ const clock = (value: string | null) =>
           }).format(new Date(value))
         : '—';
 
+const SELLER_CANCEL_REASONS = [
+    'Stok habis',
+    'Toko tutup lebih awal',
+    'Pembeli minta dibatalkan',
+    'Lainnya',
+];
+
 const orderCode = (item: SellerOrderItem) => item.code ?? `#${item.order_id}`;
 
 function shortCode(item: SellerOrderItem) {
@@ -338,6 +352,8 @@ export default function SellerOrdersIndex({
     const [isFiltering, setIsFiltering] = useState(false);
     const [chatOpen, setChatOpen] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);
+    const [cancelReason, setCancelReason] = useState(SELLER_CANCEL_REASONS[0]);
+    const [cancelMessage, setCancelMessage] = useState('');
     const activeStatus = (filters.status ?? '') as '' | OrderStatus;
 
     const keyOf = (item: SellerOrderItem) => `${item.source}-${item.id}`;
@@ -423,7 +439,7 @@ export default function SellerOrdersIndex({
 
         router.post(
             ordersCancel(selected.id),
-            {},
+            { cancel_reason: joinReason(cancelReason, cancelMessage) },
             {
                 ...requestOptions,
                 onSuccess: () => setCancelOpen(false),
@@ -670,18 +686,34 @@ export default function SellerOrdersIndex({
                 open={cancelOpen}
                 onOpenChange={(open) => !processing && setCancelOpen(open)}
             >
-                <DialogContent
-                    className="bg-canvas p-6"
-                    showCloseButton={!processing}
-                >
-                    <DialogHeader>
-                        <DialogTitle>Batalkan item pesanan?</DialogTitle>
+                <DialogContent showCloseButton={!processing}>
+                    <ModalHead icon={CircleX} tone="danger">
+                        <DialogTitle>
+                            Batalkan pesanan{' '}
+                            {selected ? shortCode(selected) : ''}?
+                        </DialogTitle>
                         <DialogDescription>
                             {selected
-                                ? `${itemName(selected)} ×${selected.quantity} di ${orderCode(selected)} akan dibatalkan dan stoknya dikembalikan. Tindakan ini tidak dapat diurungkan.`
+                                ? `${selected.buyer.name} · ${itemName(selected)} ×${selected.quantity} · ${rupiah(selected.subtotal)}`
                                 : ''}
                         </DialogDescription>
-                    </DialogHeader>
+                    </ModalHead>
+                    <ModalReason
+                        name="seller-cancel-reason"
+                        label="Alasan (ditampilkan ke pembeli)"
+                        reasons={SELLER_CANCEL_REASONS}
+                        reason={cancelReason}
+                        onReason={setCancelReason}
+                        message={cancelMessage}
+                        onMessage={setCancelMessage}
+                        messageLabel="Pesan untuk pembeli"
+                        messagePlaceholder="Contoh: Maaf, stok habis. Mau diganti varian lain?"
+                    />
+                    <ModalNotice icon={Info}>
+                        Pembatalan mengembalikan stok, tapi terlalu sering
+                        membatalkan bisa menurunkan kepercayaan pembeli ke
+                        tokomu.
+                    </ModalNotice>
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button
@@ -689,22 +721,27 @@ export default function SellerOrdersIndex({
                                 variant="outline"
                                 disabled={processing}
                             >
-                                Kembali
+                                Tetap proses
                             </Button>
                         </DialogClose>
                         <Button
                             type="button"
                             variant="destructive"
-                            disabled={processing}
+                            disabled={
+                                processing ||
+                                joinReason(cancelReason, cancelMessage) === ''
+                            }
                             onClick={confirmCancel}
                         >
-                            {processing && (
+                            {processing ? (
                                 <Spinner
                                     className="size-4"
                                     aria-hidden="true"
                                 />
+                            ) : (
+                                <X className="size-4" aria-hidden="true" />
                             )}
-                            Batalkan item
+                            Batalkan pesanan
                         </Button>
                     </DialogFooter>
                 </DialogContent>

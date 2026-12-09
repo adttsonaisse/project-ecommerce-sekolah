@@ -8,13 +8,13 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -403,14 +403,14 @@ function DeleteCategoryDialog({
                     <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[24px]">
-                <AlertDialogHeader>
+            <AlertDialogContent>
+                <ModalHead icon={Trash2} tone="danger">
                     <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Kategori "{category.name}" akan dihapus permanen jika
                         belum memiliki produk terkait.
                     </AlertDialogDescription>
-                </AlertDialogHeader>
+                </ModalHead>
                 <AlertDialogFooter>
                     <AlertDialogCancel asChild>
                         <Button type="button" variant="outline">

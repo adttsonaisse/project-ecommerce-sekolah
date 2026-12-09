@@ -2,6 +2,7 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Inbox,
+    Info,
     Loader2,
     Minus,
     Package,
@@ -10,6 +11,23 @@ import {
     Store,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    ModalHead,
+    ModalNotice,
+    ModalReason,
+    OTHER_REASON,
+    joinReason,
+} from '@/components/ui/modal-kit';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -170,6 +188,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
         );
     }, [awaitingReceive, selectedId]);
 
+    const [shortOpen, setShortOpen] = useState(false);
     const remaining = selected
         ? Math.max(1, selected.requested_quantity - selected.received_quantity)
         : 0;
@@ -514,6 +533,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                     ) : (
                         <Form
                             key={selected.id}
+                            id="picket-receive-form"
                             action={`/picket/up-jurusan/consignments/${selected.id}/receive`}
                             method="post"
                             disableWhileProcessing
@@ -701,7 +721,16 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                             Reset
                                         </button>
                                         <button
-                                            type="submit"
+                                            type={
+                                                counted < remaining
+                                                    ? 'button'
+                                                    : 'submit'
+                                            }
+                                            onClick={
+                                                counted < remaining
+                                                    ? () => setShortOpen(true)
+                                                    : undefined
+                                            }
                                             disabled={processing}
                                             className="inline-flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink/90 disabled:opacity-50"
                                         >
@@ -718,6 +747,27 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                 </>
                             )}
                         </Form>
+                    )}
+                    {selected && (
+                        <ReceiveShortDialog
+                            open={shortOpen}
+                            onOpenChange={setShortOpen}
+                            productName={selected.product_name}
+                            sellerName={selected.seller_name}
+                            expected={remaining}
+                            counted={counted}
+                            onConfirm={(reason) => {
+                                flushSync(() =>
+                                    setNote(joinReason(reason, note)),
+                                );
+                                setShortOpen(false);
+                                (
+                                    document.getElementById(
+                                        'picket-receive-form',
+                                    ) as HTMLFormElement | null
+                                )?.requestSubmit();
+                            }}
+                        />
                     )}
                 </aside>
             </div>
@@ -755,3 +805,108 @@ function StatusPill({ consignment }: { consignment: Consignment }) {
 PicketReceiving.layout = {
     breadcrumbs: [{ title: 'Terima Barang', href: '/picket/receiving' }],
 };
+
+const SHORT_REASONS = [
+    'Barang dari penitip kurang',
+    'Ada yang rusak atau basi',
+    OTHER_REASON,
+];
+
+/** SmeCart "Picket Goods Receipt · Receive Short". */
+function ReceiveShortDialog({
+    open,
+    onOpenChange,
+    productName,
+    sellerName,
+    expected,
+    counted,
+    onConfirm,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    productName: string;
+    sellerName: string;
+    expected: number;
+    counted: number;
+    onConfirm: (reason: string) => void;
+}) {
+    const [reason, setReason] = useState(SHORT_REASONS[0]);
+    const missing = expected - counted;
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <ModalHead icon={PackageCheck} tone="warning">
+                    <DialogTitle>
+                        Terima {counted} dari {expected} pcs?
+                    </DialogTitle>
+                    <DialogDescription>
+                        {productName} · {sellerName} · titipan
+                    </DialogDescription>
+                </ModalHead>
+                <dl className="grid grid-cols-3 gap-2">
+                    {[
+                        { label: 'Diminta', value: expected },
+                        { label: 'Dihitung', value: counted },
+                        { label: 'Kurang', value: missing, warn: true },
+                    ].map((tile) => (
+                        <div
+                            key={tile.label}
+                            className={cn(
+                                'flex flex-col gap-0.5 rounded-[18px] px-3.5 py-3',
+                                tile.warn ? 'bg-[#FEF3C7]' : 'bg-canvas',
+                            )}
+                        >
+                            <dt
+                                className={cn(
+                                    'text-[11px] font-semibold',
+                                    tile.warn
+                                        ? 'text-[#92400E]'
+                                        : 'text-subtle',
+                                )}
+                            >
+                                {tile.label}
+                            </dt>
+                            <dd
+                                className={cn(
+                                    'text-lg font-extrabold tabular-nums',
+                                    tile.warn ? 'text-[#92400E]' : 'text-ink',
+                                )}
+                            >
+                                {tile.value} pcs
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+                <ModalReason
+                    name="receive-short-reason"
+                    label="Kenapa kurang?"
+                    reasons={SHORT_REASONS}
+                    reason={reason}
+                    onReason={setReason}
+                />
+                <ModalNotice icon={Info}>
+                    Alasan ditambahkan ke catatan untuk penitip. Sisa {missing}{' '}
+                    pcs tetap menunggu diterima.
+                </ModalNotice>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                            Batal
+                        </Button>
+                    </DialogClose>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() =>
+                            onConfirm(reason === OTHER_REASON ? '' : reason)
+                        }
+                    >
+                        <PackageCheck className="size-4" aria-hidden />
+                        Terima {counted} pcs
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

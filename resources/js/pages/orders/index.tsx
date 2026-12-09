@@ -1,4 +1,4 @@
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Check,
@@ -12,22 +12,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { BuyerPage } from '@/components/buyer/buyer-page';
+import { BuyerCancelOrderDialog } from '@/components/buyer/cancel-order-dialog';
 import { StatusPill } from '@/components/buyer/status-pill';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
     WorkspacePagination,
@@ -40,7 +29,6 @@ import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import {
-    cancel as cancelOrder,
     complete as completeOrder,
     index as ordersIndex,
     reorder as reorderOrder,
@@ -1524,94 +1512,13 @@ function CancelOrderDialog({
     onClose: () => void;
 }) {
     return (
-        <Dialog
+        <BuyerCancelOrderDialog
+            order={order}
             open={order !== null}
             onOpenChange={(open) => !open && onClose()}
-        >
-            <DialogContent className="rounded-[28px] sm:max-w-md">
-                {order && (
-                    <>
-                        <DialogHeader>
-                            <DialogTitle>
-                                Batalkan pesanan {order.code}
-                            </DialogTitle>
-                            <DialogDescription>
-                                Item yang belum dibayar dan belum selesai akan
-                                dibatalkan. Pembatalan berulang dapat
-                                mempengaruhi riwayat akunmu.
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        <Form
-                            {...cancelOrder.form(order.id)}
-                            onSuccess={onClose}
-                            className="space-y-4"
-                        >
-                            {({ processing, errors }) => (
-                                <>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="orders-cancel-reason">
-                                            Alasan pembatalan (opsional)
-                                        </Label>
-                                        <Textarea
-                                            id="orders-cancel-reason"
-                                            name="cancel_reason"
-                                            rows={3}
-                                            placeholder="Contoh: salah pilih produk atau jadwal ambil berubah"
-                                        />
-                                        <InputError
-                                            message={errors.cancel_reason}
-                                        />
-                                    </div>
-
-                                    {order.cancellable_items.length > 0 && (
-                                        <div className="rounded-[18px] bg-canvas p-3 text-xs text-subtle">
-                                            <p className="font-bold text-ink">
-                                                Item yang dibatalkan (
-                                                {order.cancellable_items.length}
-                                                ):
-                                            </p>
-                                            <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
-                                                {order.cancellable_items.map(
-                                                    (item) => (
-                                                        <li key={item.id}>
-                                                            {item.name} ×
-                                                            {item.quantity}
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    <DialogFooter className="gap-2 sm:gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={onClose}
-                                            className="rounded-full"
-                                        >
-                                            Kembali
-                                        </Button>
-                                        <Button
-                                            type="submit"
-                                            variant="destructive"
-                                            disabled={processing}
-                                            className="rounded-full"
-                                        >
-                                            {processing && (
-                                                <Spinner className="size-4" />
-                                            )}
-                                            Ya, batalkan pesanan
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </>
-                )}
-            </DialogContent>
-        </Dialog>
+            storeLabel={order?.pickup_location}
+            preparing={order?.status.code === 'processing'}
+        />
     );
 }
 

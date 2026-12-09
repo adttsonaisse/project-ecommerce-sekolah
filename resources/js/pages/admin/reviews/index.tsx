@@ -4,22 +4,11 @@ import {
     MessageSquareWarning,
     Star,
     XCircle,
+    Trash2,
 } from 'lucide-react';
-import InputError from '@/components/input-error';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
     WorkspaceHeader,
@@ -29,6 +18,7 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 import type { PaginationLinkItem } from '@/components/workspace';
+import { reject as rejectReview } from '@/routes/admin/reviews';
 
 type PendingReview = {
     id: number;
@@ -180,8 +170,8 @@ export default function AdminReviewModeration({
                                             )}
                                         </Form>
 
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
+                                        <ReasonFormDialog
+                                            trigger={
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -193,90 +183,47 @@ export default function AdminReviewModeration({
                                                     />
                                                     Tolak
                                                 </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-[24px]">
-                                                <Form
-                                                    action={`/admin/reviews/${review.id}/reject`}
-                                                    method="post"
-                                                    disableWhileProcessing
-                                                    className="space-y-4"
-                                                >
-                                                    {({
-                                                        processing,
-                                                        errors,
-                                                    }) => (
-                                                        <>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>
-                                                                    Tolak
-                                                                    ulasan?
-                                                                </AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Ulasan tidak
-                                                                    akan tampil
-                                                                    di halaman
-                                                                    produk dan
-                                                                    pembeli
-                                                                    menerima
-                                                                    notifikasi
-                                                                    beserta
-                                                                    alasan ini.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-
-                                                            <div className="space-y-1.5">
-                                                                <Label
-                                                                    htmlFor={`reject-review-${review.id}`}
-                                                                >
-                                                                    Alasan
-                                                                    penolakan
-                                                                </Label>
-                                                                <Textarea
-                                                                    id={`reject-review-${review.id}`}
-                                                                    name="reason"
-                                                                    rows={4}
-                                                                    required
-                                                                    placeholder="Tuliskan alasan penolakan ulasan..."
-                                                                    aria-invalid={Boolean(
-                                                                        errors.reason,
-                                                                    )}
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        errors.reason
-                                                                    }
-                                                                />
-                                                            </div>
-
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel
-                                                                    asChild
-                                                                >
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                    >
-                                                                        Batal
-                                                                    </Button>
-                                                                </AlertDialogCancel>
-                                                                <Button
-                                                                    type="submit"
-                                                                    variant="destructive"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    {processing && (
-                                                                        <Spinner />
-                                                                    )}
-                                                                    Tolak Ulasan
-                                                                </Button>
-                                                            </AlertDialogFooter>
-                                                        </>
-                                                    )}
-                                                </Form>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                            }
+                                            form={rejectReview.form(review.id)}
+                                            field="reason"
+                                            icon={Trash2}
+                                            title="Tolak ulasan ini?"
+                                            description={`${review.buyer.name} · ulasan untuk ${review.product.name}`}
+                                            before={
+                                                <figure className="flex flex-col gap-1.5 rounded-[20px] bg-canvas px-4 py-3">
+                                                    <span
+                                                        className="text-xs font-bold text-[#B45309]"
+                                                        aria-label={`Rating ${review.rating} dari 5`}
+                                                    >
+                                                        {'★'.repeat(
+                                                            review.rating,
+                                                        )}
+                                                        <span className="text-line">
+                                                            {'★'.repeat(
+                                                                5 -
+                                                                    review.rating,
+                                                            )}
+                                                        </span>
+                                                    </span>
+                                                    <blockquote className="text-xs leading-5 font-medium text-ink">
+                                                        {review.comment
+                                                            ? `“${review.comment}”`
+                                                            : 'Tanpa komentar'}
+                                                    </blockquote>
+                                                </figure>
+                                            }
+                                            reasonLabel="Alasan"
+                                            reasons={[
+                                                'Kata-kata kasar atau menyinggung',
+                                                'Tidak berhubungan dengan produk',
+                                                'Spam atau promosi',
+                                            ]}
+                                            messageLabel="Pesan untuk pemberi ulasan"
+                                            messagePlaceholder="Jelaskan kenapa ulasannya ditolak"
+                                            notice="Ulasan tidak tampil di halaman produk, dan pembeli mendapat notifikasi beserta alasan ini."
+                                            submitIcon={Trash2}
+                                            submitLabel="Tolak ulasan"
+                                        />
                                     </div>
                                 </div>
                             </WorkspaceSection>

@@ -7,6 +7,7 @@ import {
     Package,
     ShoppingCart,
     Store,
+    TriangleAlert,
     Truck,
     User,
 } from 'lucide-react';
@@ -20,11 +21,11 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceEmptyState } from '@/components/workspace';
@@ -680,8 +681,8 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                     }
                 }}
             >
-                <AlertDialogContent className="rounded-[24px]">
-                    <AlertDialogHeader>
+                <AlertDialogContent>
+                    <ModalHead icon={TriangleAlert} tone="warning">
                         <AlertDialogTitle>
                             Tinggalkan halaman konfirmasi?
                         </AlertDialogTitle>
@@ -690,7 +691,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                             perlu mengulang checkout dari keranjang atau halaman
                             produk.
                         </AlertDialogDescription>
-                    </AlertDialogHeader>
+                    </ModalHead>
                     <AlertDialogFooter>
                         <AlertDialogCancel asChild>
                             <Button type="button" variant="outline">

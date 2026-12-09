@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { LogoutDialogHost } from '@/components/logout-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useFlashToast } from '@/hooks/use-flash-toast';
@@ -43,6 +44,7 @@ createInertiaApp({
             <TooltipProvider delayDuration={0}>
                 <GlobalFlashToast />
                 {app}
+                <LogoutDialogHost />
                 <Toaster />
             </TooltipProvider>
         );

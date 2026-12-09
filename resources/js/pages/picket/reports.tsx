@@ -3,6 +3,7 @@ import {
     AlertTriangle,
     Calendar,
     CheckCircle2,
+    Info,
     Loader2,
     ReceiptText,
     Search,
@@ -18,11 +19,15 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    ModalHead,
+    ModalNotice,
+    ModalSummary,
+} from '@/components/ui/modal-kit';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -672,36 +677,61 @@ export default function PicketReports({
                                     Kirim laporan ke admin
                                 </button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent className="bg-white">
-                                <AlertDialogHeader>
+                            <AlertDialogContent>
+                                <ModalHead icon={Send}>
                                     <AlertDialogTitle>
-                                        Kirim laporan harian?
+                                        Kirim laporan hari ini?
                                     </AlertDialogTitle>
-                                    <AlertDialogDescription className="leading-6">
-                                        Laporan untuk{' '}
-                                        <span className="font-semibold text-ink">
-                                            {daily_report.date}
-                                        </span>{' '}
-                                        akan dikunci. Total{' '}
-                                        <span className="font-semibold text-ink">
-                                            {daily_report.items.length}{' '}
-                                            transaksi (
-                                            {formatRupiah(
-                                                daily_report.total_revenue,
-                                            )}
-                                            )
-                                        </span>{' '}
-                                        akan direkam. Setelah dikirim, POS hari
-                                        ini tidak bisa mencatat penjualan baru.
+                                    <AlertDialogDescription>
+                                        {daily_report.date} · ke admin jurusan
                                     </AlertDialogDescription>
-                                </AlertDialogHeader>
+                                </ModalHead>
+                                <ModalSummary
+                                    rows={[
+                                        {
+                                            label: 'Omzet',
+                                            value: formatRupiah(
+                                                daily_report.total_revenue,
+                                            ),
+                                        },
+                                        {
+                                            label: 'Barang terjual · transaksi',
+                                            value: `${daily_report.total_sold} · ${daily_report.items.length}`,
+                                        },
+                                        {
+                                            label: 'Uang tunai seharusnya',
+                                            value: formatRupiah(
+                                                daily_report.total_revenue,
+                                            ),
+                                        },
+                                        {
+                                            label: 'Uang dihitung',
+                                            value: formatRupiah(countedCash),
+                                            strong: true,
+                                            valueClassName: cashMatches
+                                                ? 'text-[#166534]'
+                                                : 'text-[#B91C1C]',
+                                        },
+                                    ]}
+                                />
+                                {adminNote.trim() !== '' && (
+                                    <p className="text-xs leading-5 font-medium text-subtle">
+                                        Catatan: “{adminNote.trim()}”
+                                    </p>
+                                )}
+                                <ModalNotice tone="info" icon={Info}>
+                                    Laporan tidak bisa diubah setelah dikirim,
+                                    dan kasir POS berhenti mencatat penjualan
+                                    hari ini.
+                                </ModalNotice>
                                 <Form
                                     action="/picket/up-jurusan/report"
                                     method="post"
                                     disableWhileProcessing
+                                    className="contents"
                                 >
                                     {({ processing }) => (
-                                        <AlertDialogFooter className="gap-2 sm:gap-3">
+                                        <AlertDialogFooter>
                                             <AlertDialogCancel asChild>
                                                 <Button
                                                     type="button"
@@ -713,6 +743,7 @@ export default function PicketReports({
                                             </AlertDialogCancel>
                                             <Button
                                                 type="submit"
+                                                variant="secondary"
                                                 disabled={processing}
                                             >
                                                 {processing ? (
@@ -722,7 +753,7 @@ export default function PicketReports({
                                                 )}
                                                 {processing
                                                     ? 'Mengirim...'
-                                                    : 'Ya, Kirim Laporan'}
+                                                    : 'Kirim laporan'}
                                             </Button>
                                         </AlertDialogFooter>
                                     )}

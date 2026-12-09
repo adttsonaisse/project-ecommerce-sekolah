@@ -3,6 +3,8 @@ import {
     Calendar,
     Check,
     CheckCircle2,
+    CircleX,
+    Info,
     ClipboardList,
     Loader2,
     Search,
@@ -18,10 +20,17 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import {
+    ModalHead,
+    ModalNotice,
+    ModalReason,
+    OTHER_REASON,
+    joinReason,
+} from '@/components/ui/modal-kit';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -74,6 +83,13 @@ type Props = {
     };
     order_items: PicketOrderItem[];
 };
+
+const PICKET_CANCEL_REASONS = [
+    'Pembeli tidak datang',
+    'Stok habis',
+    'Pembeli minta dibatalkan',
+    OTHER_REASON,
+];
 
 type FilterTab = 'active' | 'sent' | 'completed' | 'cancelled';
 
@@ -600,6 +616,8 @@ function OrderDetailPanel({
     onAdvanceStatus: () => void;
     onCancel: () => void;
 }) {
+    const [reasonChoice, setReasonChoice] = useState(PICKET_CANCEL_REASONS[0]);
+    const [reasonNote, setReasonNote] = useState('');
     const isUnpaid = item.payment.status.code !== 'paid';
     const isTerminal =
         item.status.code === 'completed' || item.status.code === 'cancelled';
@@ -784,7 +802,15 @@ function OrderDetailPanel({
 
             {!isTerminal && (
                 <div className="flex items-center gap-2.5 pt-2">
-                    <AlertDialog>
+                    <AlertDialog
+                        onOpenChange={(open) => {
+                            if (open) {
+                                setReasonChoice(PICKET_CANCEL_REASONS[0]);
+                                setReasonNote('');
+                                setCancelReason(PICKET_CANCEL_REASONS[0]);
+                            }
+                        }}
+                    >
                         <AlertDialogTrigger asChild>
                             <button
                                 type="button"
@@ -799,33 +825,72 @@ function OrderDetailPanel({
                             </button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
-                            <AlertDialogHeader>
+                            <ModalHead icon={CircleX} tone="danger">
                                 <AlertDialogTitle>
                                     Batalkan pesanan {shortOrderCode(item.code)}
                                     ?
                                 </AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Item {item.product_name} milik{' '}
-                                    {item.buyer_name} akan dibatalkan dan stok
-                                    dikembalikan.
+                                    {[
+                                        item.buyer_name,
+                                        item.buyer_meta,
+                                        formatRupiah(item.subtotal),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
                                 </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <textarea
-                                rows={2}
-                                value={cancelReason}
-                                onChange={(event) =>
-                                    setCancelReason(event.target.value)
+                            </ModalHead>
+                            <ModalReason
+                                name={`picket-cancel-${item.id}`}
+                                label="Alasan (ditampilkan ke pembeli)"
+                                reasons={PICKET_CANCEL_REASONS}
+                                reason={reasonChoice}
+                                onReason={(value) => {
+                                    setReasonChoice(value);
+                                    setCancelReason(
+                                        joinReason(value, reasonNote),
+                                    );
+                                }}
+                                message={reasonNote}
+                                onMessage={
+                                    reasonChoice === OTHER_REASON
+                                        ? (value) => {
+                                              setReasonNote(value);
+                                              setCancelReason(
+                                                  joinReason(
+                                                      reasonChoice,
+                                                      value,
+                                                  ),
+                                              );
+                                          }
+                                        : undefined
                                 }
-                                placeholder="Alasan pembatalan (opsional)"
-                                className="w-full rounded-[16px] bg-canvas p-3 text-sm font-medium text-ink placeholder:text-subtle focus:ring-2 focus:ring-brand focus:outline-none"
+                                messageLabel="Catatan untuk pembeli"
+                                messagePlaceholder="Contoh: barang rusak saat diterima"
                             />
+                            <ModalNotice icon={Info}>
+                                {item.product_name} dibatalkan dan stoknya
+                                kembali ke etalase UP.
+                            </ModalNotice>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Kembali</AlertDialogCancel>
-                                <AlertDialogAction
-                                    onClick={onCancel}
-                                    className="bg-danger text-white hover:bg-danger/90"
-                                >
-                                    Ya, batalkan
+                                <AlertDialogCancel asChild>
+                                    <Button type="button" variant="outline">
+                                        Tetap proses
+                                    </Button>
+                                </AlertDialogCancel>
+                                <AlertDialogAction asChild>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={onCancel}
+                                        disabled={cancelReason.trim() === ''}
+                                    >
+                                        <X
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Batalkan pesanan
+                                    </Button>
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

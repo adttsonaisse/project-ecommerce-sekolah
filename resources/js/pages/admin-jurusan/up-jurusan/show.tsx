@@ -6,11 +6,11 @@ import {
     FileText,
     ImagePlus,
     PackagePlus,
+    Plus,
     Search,
     Tag,
     UserPlus,
     Wallet,
-    Warehouse,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -25,12 +25,12 @@ import {
     DialogClose,
     DialogContent,
     DialogDescription,
-    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ModalHead, modalActionsClass } from '@/components/ui/modal-kit';
 import {
     Select,
     SelectContent,
@@ -57,6 +57,7 @@ import {
     WorkspaceSection,
     WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { cn } from '@/lib/utils';
 import { exportMethod as upJurusanProductsExport } from '@/routes/admin-jurusan/up-jurusan/products';
 import { index as upJurusanProductsImport } from '@/routes/admin-jurusan/up-jurusan/products/import';
 
@@ -312,7 +313,8 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                 </Button>
                             </DialogTrigger>
                             <DialogContent
-                                className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-canvas p-0 sm:max-w-xl"
+                                variant="drawer"
+                                className="gap-0 overflow-hidden p-0 max-sm:gap-0 max-sm:px-0 max-sm:pb-0"
                                 onInteractOutside={(e) => {
                                     if (selectOpenRef.current) {
                                         e.preventDefault();
@@ -324,30 +326,17 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                     }
                                 }}
                             >
-                                <DialogHeader className="shrink-0 border-b border-line/60 p-6 pb-4 text-left">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0 flex-1">
-                                            <DialogTitle className="text-base font-semibold text-ink">
-                                                Tambah Produk UP
-                                            </DialogTitle>
-                                            <DialogDescription className="mt-1 text-sm leading-6 text-subtle">
-                                                Produk milik{' '}
-                                                <span className="font-medium text-ink">
-                                                    {up.name}
-                                                </span>{' '}
-                                                langsung aktif di POS dan
-                                                katalog.
-                                            </DialogDescription>
-                                        </div>
-                                        <Badge
-                                            variant="outline"
-                                            className="shrink-0 gap-1"
-                                        >
-                                            <Warehouse className="size-3.5" />
-                                            {up.name}
-                                        </Badge>
-                                    </div>
-                                </DialogHeader>
+                                <div className="shrink-0 px-5 pt-4 pb-2 sm:px-7 sm:pt-7">
+                                    <ModalHead icon={PackagePlus}>
+                                        <DialogTitle>
+                                            Tambah produk UP
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            {up.name} · langsung aktif di POS
+                                            dan katalog
+                                        </DialogDescription>
+                                    </ModalHead>
+                                </div>
                                 <Form
                                     action="/admin-jurusan/products"
                                     method="post"
@@ -384,7 +373,7 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
 
                                         return (
                                             <>
-                                                <div className="flex-1 space-y-6 overflow-y-auto p-6">
+                                                <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4 sm:px-7">
                                                     <input
                                                         type="hidden"
                                                         name="up_jurusan_id"
@@ -798,7 +787,12 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </div>
                                                 </div>
 
-                                                <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-3 border-t border-line/60 bg-white/85 p-4 backdrop-blur-[20px] sm:flex-row sm:justify-end sm:p-6">
+                                                <div
+                                                    className={cn(
+                                                        modalActionsClass,
+                                                        'shrink-0 bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-7 sm:pb-7',
+                                                    )}
+                                                >
                                                     <DialogClose asChild>
                                                         <Button
                                                             type="button"
@@ -812,11 +806,16 @@ export default function UpJurusanShow({ upJurusan: up, categories }: Props) {
                                                     </DialogClose>
                                                     <Button
                                                         type="submit"
+                                                        variant="secondary"
                                                         disabled={processing}
                                                     >
+                                                        <Plus
+                                                            className="size-4"
+                                                            aria-hidden
+                                                        />
                                                         {processing
                                                             ? 'Menyimpan...'
-                                                            : 'Tambah Produk'}
+                                                            : 'Tambah produk'}
                                                     </Button>
                                                 </div>
                                             </>

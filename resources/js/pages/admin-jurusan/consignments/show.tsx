@@ -9,22 +9,12 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -32,7 +22,9 @@ import {
     WorkspaceSection,
     WorkspaceStatusBadge,
 } from '@/components/workspace';
+import { CONSIGNMENT_REJECT_REASONS } from '@/lib/reject-reasons';
 import { cn } from '@/lib/utils';
+import { reject as rejectConsignment } from '@/routes/admin-jurusan/consignments';
 
 type Props = {
     consignment: {
@@ -622,88 +614,22 @@ function RejectConsignmentDialog({
 }: {
     consignment: Props['consignment'];
 }) {
-    const [reason, setReason] = useState('');
-
     return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
+        <ReasonFormDialog
+            trigger={
                 <Button type="button" variant="outline" className="w-full">
                     Tolak Permintaan
                 </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="bg-canvas">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Tolak permintaan titip?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        <span className="font-medium text-ink">
-                            {consignment.product.name}
-                        </span>{' '}
-                        dari {consignment.seller.name} akan ditolak. Alasan akan
-                        terlihat oleh seller.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <Form
-                    action={`/admin-jurusan/consignments/${consignment.id}/reject`}
-                    method="post"
-                    disableWhileProcessing
-                    className="space-y-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="space-y-2">
-                                <Textarea
-                                    name="rejection_reason"
-                                    required
-                                    maxLength={1000}
-                                    placeholder="Tulis alasan penolakan yang jelas agar seller bisa memperbaiki..."
-                                    value={reason}
-                                    onChange={(e) => setReason(e.target.value)}
-                                    aria-invalid={Boolean(
-                                        errors.rejection_reason,
-                                    )}
-                                    className="min-h-28"
-                                />
-                                <div className="flex items-center justify-between">
-                                    <p className="text-xs text-[#B91C1C]">
-                                        {errors.rejection_reason}
-                                    </p>
-                                    <span
-                                        className={cn(
-                                            'text-xs tabular-nums',
-                                            reason.length > 900
-                                                ? 'text-[#92400E]'
-                                                : 'text-subtle',
-                                        )}
-                                    >
-                                        {reason.length}/1000
-                                    </span>
-                                </div>
-                            </div>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={processing}
-                                    >
-                                        Batal
-                                    </Button>
-                                </AlertDialogCancel>
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={processing || !reason.trim()}
-                                >
-                                    {processing
-                                        ? 'Memproses...'
-                                        : 'Tolak Permintaan'}
-                                </Button>
-                            </AlertDialogFooter>
-                        </>
-                    )}
-                </Form>
-            </AlertDialogContent>
-        </AlertDialog>
+            }
+            form={rejectConsignment.form(consignment.id)}
+            field="rejection_reason"
+            title="Tolak titipan ini?"
+            description={`${consignment.product.name} · ${consignment.seller.name}`}
+            reasons={CONSIGNMENT_REJECT_REASONS}
+            messageLabel="Pesan untuk seller"
+            messagePlaceholder="Tulis alasan yang jelas agar seller bisa memperbaiki"
+            submitLabel="Tolak titipan"
+        />
     );
 }
 

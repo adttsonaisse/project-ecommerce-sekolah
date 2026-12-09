@@ -5,6 +5,7 @@ import {
     ImageOff,
     Loader2,
     MousePointerClick,
+    Plus,
     ReceiptText,
     RefreshCw,
     Search,
@@ -14,6 +15,15 @@ import {
 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { ModalHead } from '@/components/ui/modal-kit';
 import {
     Sheet,
     SheetContent,
@@ -25,6 +35,7 @@ import {
     WorkspaceHeader,
     WorkspacePage,
 } from '@/components/workspace';
+import { shortOrderCode } from '@/lib/order-code';
 import { productImageUrl } from '@/lib/product-image';
 import { safeInternalHref } from '@/lib/url';
 import { cn } from '@/lib/utils';
@@ -46,6 +57,12 @@ type PosProduct = {
 };
 
 type CartItem = PosProduct & { quantity: number };
+
+type CompletedSale = {
+    lines: { key: string; name: string; quantity: number; subtotal: number }[];
+    total: number;
+    received: number;
+};
 
 type Props = {
     up_jurusan: { id: number; name: string } | null;
@@ -93,6 +110,7 @@ export default function PicketPos({
     const [cart, setCart] = useState<CartItem[]>([]);
     const [cash, setCash] = useState('');
     const [ticketOpen, setTicketOpen] = useState(false);
+    const [completed, setCompleted] = useState<CompletedSale | null>(null);
 
     const categories = useMemo(
         () =>
@@ -144,6 +162,12 @@ export default function PicketPos({
         setCash('');
     };
 
+    const complete = (sale: CompletedSale) => {
+        setCompleted(sale);
+        setTicketOpen(false);
+        clear();
+    };
+
     const ticket = (
         <SaleTicket
             cart={cart}
@@ -152,6 +176,7 @@ export default function PicketPos({
             saleNumber={today_sales.count + 1}
             setQuantity={setQuantity}
             onClear={clear}
+            onComplete={complete}
         />
     );
     const cartQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -364,6 +389,17 @@ export default function PicketPos({
                     {ticket}
                 </SheetContent>
             </Sheet>
+            <SaleCompleteDialog
+                sale={completed}
+                code={today_sales.last_code}
+                at={today_sales.last_at}
+                receiptUrl={
+                    flash.receipt_url
+                        ? safeInternalHref(flash.receipt_url)
+                        : undefined
+                }
+                onClose={() => setCompleted(null)}
+            />
         </WorkspacePage>
     );
 }
@@ -462,6 +498,7 @@ function SaleTicket({
     saleNumber,
     setQuantity,
     onClear,
+    onComplete,
 }: {
     cart: CartItem[];
     cash: string;
@@ -469,6 +506,7 @@ function SaleTicket({
     saleNumber: number;
     setQuantity: (product: PosProduct, quantity: number) => void;
     onClear: () => void;
+    onComplete: (sale: CompletedSale) => void;
 }) {
     const total = cart.reduce(
         (sum, item) => sum + item.price * item.quantity,
@@ -644,7 +682,18 @@ function SaleTicket({
 
             <Form
                 {...storeSale.form()}
-                onSuccess={onClear}
+                onSuccess={() =>
+                    onComplete({
+                        lines: cart.map((item) => ({
+                            key: item.key,
+                            name: item.product_name,
+                            quantity: item.quantity,
+                            subtotal: item.price * item.quantity,
+                        })),
+                        total,
+                        received,
+                    })
+                }
                 className="space-y-2"
             >
                 {({ processing, errors }) => (
@@ -755,3 +804,101 @@ PicketPos.layout = {
         { title: 'Kasir POS', href: '/picket/pos' },
     ],
 };
+
+function SaleCompleteDialog({
+    sale,
+    code,
+    at,
+    receiptUrl,
+    onClose,
+}: {
+    sale: CompletedSale | null;
+    code: string | null;
+    at: string | null;
+    receiptUrl?: string;
+    onClose: () => void;
+}) {
+    const change = sale ? sale.received - sale.total : 0;
+
+    return (
+        <Dialog
+            open={sale !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
+            <DialogContent className="sm:max-w-[440px]">
+                {sale && (
+                    <>
+                        <ModalHead icon={CircleCheck} tone="success">
+                            <DialogTitle>Penjualan selesai</DialogTitle>
+                            <DialogDescription>
+                                {[
+                                    code ? shortOrderCode(code) : null,
+                                    at ? clock(at) : null,
+                                    'tunai',
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </DialogDescription>
+                        </ModalHead>
+                        <div className="flex flex-col gap-1 rounded-[24px] bg-ink p-5">
+                            <span className="text-xs font-medium text-[#CBD5E1]">
+                                {sale.received > 0
+                                    ? 'Kembalian'
+                                    : 'Total dibayar'}
+                            </span>
+                            <span className="text-[36px] leading-tight font-extrabold text-white tabular-nums">
+                                {rupiah(
+                                    sale.received > 0 ? change : sale.total,
+                                )}
+                            </span>
+                            <span className="text-xs font-medium text-[#94A3B8]">
+                                {sale.received > 0
+                                    ? `Diterima ${rupiah(sale.received)} · total ${rupiah(sale.total)}`
+                                    : 'Uang diterima tidak diisi'}
+                            </span>
+                        </div>
+                        <ul className="flex flex-col gap-2">
+                            {sale.lines.map((line) => (
+                                <li
+                                    key={line.key}
+                                    className="flex items-center gap-2 text-xs"
+                                >
+                                    <span className="font-medium text-subtle tabular-nums">
+                                        {line.quantity} ×
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate font-semibold text-ink">
+                                        {line.name}
+                                    </span>
+                                    <span className="font-bold text-ink tabular-nums">
+                                        {rupiah(line.subtotal)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        <DialogFooter>
+                            {receiptUrl && (
+                                <Button asChild variant="outline">
+                                    <a
+                                        href={receiptUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        Cetak nota
+                                    </a>
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={onClose}
+                            >
+                                <Plus className="size-4" aria-hidden />
+                                Penjualan baru
+                            </Button>
+                        </DialogFooter>
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

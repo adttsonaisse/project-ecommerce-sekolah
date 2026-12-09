@@ -4,10 +4,13 @@ import {
     ArrowDownLeft,
     ArrowUpRight,
     Boxes,
+    Info,
+    Minus,
     PackageX,
     Plus,
     Search,
     ShoppingBag,
+    SlidersHorizontal,
     Truck,
     Wallet,
     X,
@@ -21,11 +24,15 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+    ModalChoice,
+    ModalChoices,
+    ModalField,
+    ModalHead,
+    ModalNotice,
+} from '@/components/ui/modal-kit';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -178,6 +185,11 @@ export default function SellerInventoryIndex({
     const [variantId, setVariantId] = useState<number | null>(null);
     const [stock, setStock] = useState('0');
     const [stockError, setStockError] = useState<string>();
+    const currentStock =
+        (variantId === null
+            ? selected?.stock
+            : selected?.variants.find((variant) => variant.id === variantId)
+                  ?.stock) ?? 0;
     const [processing, setProcessing] = useState(false);
     const [isFiltering, setIsFiltering] = useState(false);
     const stockFilter = (filters.stock ?? '') as StockFilter;
@@ -579,84 +591,120 @@ export default function SellerInventoryIndex({
                 }
             >
                 <DialogContent
-                    className="bg-canvas p-6"
                     showCloseButton={!processing}
                     aria-describedby="stock-dialog-desc"
                 >
-                    <DialogHeader>
-                        <DialogTitle>Edit Stok</DialogTitle>
+                    <ModalHead icon={SlidersHorizontal}>
+                        <DialogTitle>Sesuaikan stok</DialogTitle>
                         <DialogDescription id="stock-dialog-desc">
-                            Perbarui stok {selected?.name}. Status moderasi
-                            produk tidak berubah.
+                            {selected?.name} · {currentStock} stok
                         </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={updateStock} className="space-y-4">
+                    </ModalHead>
+                    <form onSubmit={updateStock} className="contents">
                         {selected && selected.variants.length > 0 && (
-                            <fieldset className="grid gap-2">
-                                <legend className="mb-2 text-[11px] font-bold tracking-[1px] text-subtle uppercase">
-                                    {selected.variant_label ?? 'Varian'}
-                                </legend>
-                                <div className="flex flex-wrap gap-2">
-                                    {selected.variants.map((variant) => {
-                                        const active = variant.id === variantId;
-
-                                        return (
-                                            <button
-                                                key={variant.id}
-                                                type="button"
-                                                aria-pressed={active}
-                                                onClick={() =>
-                                                    chooseVariant(variant)
-                                                }
+                            <ModalChoices
+                                label={selected.variant_label ?? 'Varian'}
+                                columns={selected.variants.length > 2 ? 3 : 2}
+                            >
+                                {selected.variants.map((variant) => (
+                                    <ModalChoice
+                                        key={variant.id}
+                                        name="stock-variant"
+                                        value={String(variant.id)}
+                                        checked={variant.id === variantId}
+                                        onChange={() => chooseVariant(variant)}
+                                        title={variant.name}
+                                        description={
+                                            <span
                                                 className={cn(
-                                                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
-                                                    active
-                                                        ? 'bg-brand-soft font-bold text-brand-strong ring-[1.5px] ring-brand'
-                                                        : 'bg-white font-semibold text-ink',
+                                                    variant.is_out_of_stock
+                                                        ? 'text-[#B91C1C]'
+                                                        : variant.is_low_stock
+                                                          ? 'text-[#B45309]'
+                                                          : undefined,
                                                 )}
                                             >
-                                                {variant.name}
-                                                <span
-                                                    className={cn(
-                                                        'text-[11px] tabular-nums',
-                                                        variant.is_out_of_stock
-                                                            ? 'text-danger'
-                                                            : variant.is_low_stock
-                                                              ? 'text-[#B45309]'
-                                                              : 'text-subtle',
-                                                    )}
-                                                >
-                                                    {variant.stock}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </fieldset>
+                                                {variant.stock} stok
+                                            </span>
+                                        }
+                                    />
+                                ))}
+                            </ModalChoices>
                         )}
-                        <div className="grid gap-2">
-                            <Label htmlFor="stock">
-                                {variantId === null
-                                    ? 'Jumlah stok'
-                                    : `Stok ${selected?.variants.find((variant) => variant.id === variantId)?.name ?? ''}`}
-                            </Label>
-                            <Input
-                                id="stock"
-                                type="number"
-                                min={0}
-                                max={100000}
-                                required
-                                value={stock}
-                                onChange={(event) =>
-                                    setStock(event.target.value)
-                                }
-                                aria-invalid={Boolean(stockError)}
-                                aria-describedby={
-                                    stockError ? 'stock-error' : undefined
-                                }
-                            />
+                        <ModalField label="Jumlah stok baru" htmlFor="stock">
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-1 rounded-full border border-line p-1">
+                                    <button
+                                        type="button"
+                                        aria-label="Kurangi stok"
+                                        disabled={Number(stock) <= 0}
+                                        onClick={() =>
+                                            setStock(
+                                                String(
+                                                    Math.max(
+                                                        0,
+                                                        Number(stock || 0) - 1,
+                                                    ),
+                                                ),
+                                            )
+                                        }
+                                        className="grid size-[30px] place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line disabled:opacity-40"
+                                    >
+                                        <Minus
+                                            className="size-3.5"
+                                            aria-hidden
+                                        />
+                                    </button>
+                                    <input
+                                        id="stock"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={0}
+                                        max={100000}
+                                        required
+                                        value={stock}
+                                        onChange={(event) =>
+                                            setStock(event.target.value)
+                                        }
+                                        aria-invalid={Boolean(stockError)}
+                                        aria-describedby={
+                                            stockError
+                                                ? 'stock-error'
+                                                : undefined
+                                        }
+                                        className="w-14 [appearance:textfield] bg-transparent text-center text-sm font-extrabold text-ink tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-label="Tambah stok"
+                                        onClick={() =>
+                                            setStock(
+                                                String(
+                                                    Math.min(
+                                                        100000,
+                                                        Number(stock || 0) + 1,
+                                                    ),
+                                                ),
+                                            )
+                                        }
+                                        className="grid size-[30px] place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line"
+                                    >
+                                        <Plus
+                                            className="size-3.5"
+                                            aria-hidden
+                                        />
+                                    </button>
+                                </div>
+                                <span className="min-w-0 flex-1 text-[13px] font-bold text-brand tabular-nums">
+                                    {currentStock} → {Number(stock || 0)} stok
+                                </span>
+                            </div>
                             <InputError message={stockError} id="stock-error" />
-                        </div>
+                        </ModalField>
+                        <ModalNotice tone="info" icon={Info}>
+                            Status moderasi produk tidak berubah saat stok
+                            disesuaikan.
+                        </ModalNotice>
                         <DialogFooter>
                             <DialogClose asChild>
                                 <Button
@@ -669,6 +717,7 @@ export default function SellerInventoryIndex({
                             </DialogClose>
                             <Button
                                 type="submit"
+                                variant="secondary"
                                 disabled={processing}
                                 aria-busy={processing}
                             >
@@ -678,7 +727,9 @@ export default function SellerInventoryIndex({
                                         aria-hidden="true"
                                     />
                                 )}
-                                {processing ? 'Menyimpan...' : 'Simpan Stok'}
+                                {processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan penyesuaian'}
                             </Button>
                         </DialogFooter>
                     </form>

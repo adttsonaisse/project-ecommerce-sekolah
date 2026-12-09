@@ -1,19 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Store, XCircle } from 'lucide-react';
-import { useState } from 'react';
-import InputError from '@/components/input-error';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -23,7 +11,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
     WorkspaceFlashBanner,
@@ -34,6 +21,7 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 import type { PaginationLinkItem } from '@/components/workspace';
+import { reject as rejectApplication } from '@/routes/admin/seller-applications';
 
 type SellerApplication = {
     id: number;
@@ -341,11 +329,9 @@ function RejectApplicationDialog({
     application: SellerApplication;
     fullWidth?: boolean;
 }) {
-    const [reason, setReason] = useState('');
-
     return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
+        <ReasonFormDialog
+            trigger={
                 <Button
                     type="button"
                     size="sm"
@@ -355,83 +341,22 @@ function RejectApplicationDialog({
                     <XCircle className="size-4" aria-hidden="true" />
                     Tolak
                 </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[24px] bg-canvas">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        Tolak pengajuan penjual?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Pengajuan toko{' '}
-                        <span className="font-semibold text-ink">
-                            {application.store_name}
-                        </span>{' '}
-                        dari {application.user.name} akan ditolak dan pemohon
-                        menerima alasan penolakan ini.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <Form
-                    action={`/admin/seller-applications/${application.id}/reject`}
-                    method="post"
-                    disableWhileProcessing
-                    className="space-y-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="space-y-1.5">
-                                <Label htmlFor={`reject-app-${application.id}`}>
-                                    Alasan penolakan
-                                </Label>
-                                <Textarea
-                                    id={`reject-app-${application.id}`}
-                                    name="rejection_reason"
-                                    required
-                                    maxLength={1000}
-                                    placeholder="Contoh: Data toko belum lengkap atau rencana produk kurang jelas..."
-                                    value={reason}
-                                    onChange={(e) => setReason(e.target.value)}
-                                    aria-invalid={Boolean(
-                                        errors.rejection_reason,
-                                    )}
-                                    className="min-h-28"
-                                />
-                                <div className="flex items-center justify-between">
-                                    <InputError
-                                        message={errors.rejection_reason}
-                                    />
-                                    <span
-                                        className={`text-xs tabular-nums ${reason.length > 900 ? 'text-[#92400E]' : 'text-subtle'}`}
-                                    >
-                                        {reason.length}/1000
-                                    </span>
-                                </div>
-                            </div>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={processing}
-                                    >
-                                        Batal
-                                    </Button>
-                                </AlertDialogCancel>
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={processing || !reason.trim()}
-                                >
-                                    {processing && <Spinner />}
-                                    {processing
-                                        ? 'Memproses...'
-                                        : 'Tolak Pengajuan'}
-                                </Button>
-                            </AlertDialogFooter>
-                        </>
-                    )}
-                </Form>
-            </AlertDialogContent>
-        </AlertDialog>
+            }
+            form={rejectApplication.form(application.id)}
+            field="rejection_reason"
+            title="Tolak pengajuan ini?"
+            description={`${application.store_name} · ${application.user.name}`}
+            reasonLabel="Alasan"
+            reasons={[
+                'Data toko belum lengkap',
+                'Rencana produk kurang jelas',
+                'Produk tidak sesuai aturan sekolah',
+            ]}
+            messageLabel="Pesan untuk pemohon"
+            messagePlaceholder="Jelaskan apa yang perlu dilengkapi"
+            notice="Pemohon menerima alasan ini dan bisa mengajukan ulang setelah memperbaikinya."
+            submitLabel="Tolak pengajuan"
+        />
     );
 }
 

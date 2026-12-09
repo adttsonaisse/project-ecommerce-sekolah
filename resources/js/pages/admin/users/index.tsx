@@ -22,7 +22,6 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
@@ -32,11 +31,11 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ModalHead } from '@/components/ui/modal-kit';
 import {
     Select,
     SelectContent,
@@ -1336,8 +1335,8 @@ export default function AdminUsersIndex({
 
             {/* Manual Add Dialog */}
             <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
+                <DialogContent variant="drawer">
+                    <ModalHead icon={UserPlus}>
                         <DialogTitle>
                             {isStudentTab
                                 ? 'Tambah Data Siswa'
@@ -1347,7 +1346,7 @@ export default function AdminUsersIndex({
                             Data yang ditambahkan dapat langsung digunakan untuk
                             registrasi akun di SmeCart.
                         </DialogDescription>
-                    </DialogHeader>
+                    </ModalHead>
                     <form onSubmit={submitAddMember} className="space-y-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="add-identity-number">
@@ -1513,8 +1512,8 @@ export default function AdminUsersIndex({
 
             {/* Import Excel Dialog */}
             <Dialog open={importOpen} onOpenChange={setImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
+                <DialogContent className="sm:max-w-[560px]">
+                    <ModalHead icon={FileSpreadsheet}>
                         <DialogTitle>
                             Import Data {isStudentTab ? 'Siswa' : 'Guru'} dari
                             Excel
@@ -1524,7 +1523,7 @@ export default function AdminUsersIndex({
                             SmeCart. Data dengan {identityLabel} yang sama akan
                             diperbarui otomatis.
                         </DialogDescription>
-                    </DialogHeader>
+                    </ModalHead>
                     <form onSubmit={submitImport} className="space-y-4">
                         <div className="rounded-[16px] bg-brand-soft p-3.5 text-xs text-subtle">
                             <p className="font-semibold text-ink">
@@ -1593,15 +1592,15 @@ export default function AdminUsersIndex({
 
             {/* Bulk Graduation Dialog */}
             <Dialog open={bulkGraduateOpen} onOpenChange={setBulkGraduateOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
+                <DialogContent>
+                    <ModalHead icon={GraduationCap}>
                         <DialogTitle>Luluskan Siswa</DialogTitle>
                         <DialogDescription>
                             Akun siswa yang diluluskan langsung kedaluwarsa,
                             sesi login aktifnya dihentikan, dan produk tokonya
                             disembunyikan dari katalog.
                         </DialogDescription>
-                    </DialogHeader>
+                    </ModalHead>
                     <form onSubmit={submitBulkGraduate} className="space-y-4">
                         <div className="space-y-2">
                             <Label>Target Kelulusan</Label>
@@ -1742,8 +1741,8 @@ export default function AdminUsersIndex({
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
+                <DialogContent>
+                    <ModalHead icon={CalendarClock}>
                         <DialogTitle>
                             {expirationMember?.is_expired
                                 ? 'Perpanjang Masa Berlaku Akun'
@@ -1754,7 +1753,7 @@ export default function AdminUsersIndex({
                                 ? `Atur batas masa berlaku akun untuk ${expirationMember.name} (NIS: ${expirationMember.identity_number}). Memilih tanggal masa depan akan mengaktifkan kembali akun yang lulus/kedaluwarsa.`
                                 : ''}
                         </DialogDescription>
-                    </DialogHeader>
+                    </ModalHead>
                     <form
                         onSubmit={(event) => submitExpiration(event, false)}
                         className="space-y-4"
@@ -1842,7 +1841,7 @@ function GraduateMemberButton({
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-                <AlertDialogHeader>
+                <ModalHead icon={GraduationCap} tone="warning">
                     <AlertDialogTitle>Tandai siswa lulus?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Akun siswa{' '}
@@ -1851,7 +1850,7 @@ function GraduateMemberButton({
                         kedaluwarsa sehingga tidak bisa login ataupun mendaftar
                         ulang, dan produk tokonya disembunyikan.
                     </AlertDialogDescription>
-                </AlertDialogHeader>
+                </ModalHead>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction
@@ -1892,7 +1891,7 @@ function DeleteMemberButton({
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-                <AlertDialogHeader>
+                <ModalHead icon={Trash2} tone="danger">
                     <AlertDialogTitle>Hapus data sekolah?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Data{' '}
@@ -1900,7 +1899,7 @@ function DeleteMemberButton({
                         {identityLabel}: {member.identity_number}) akan dihapus
                         dari daftar dan tidak dapat dipakai untuk mendaftar.
                     </AlertDialogDescription>
-                </AlertDialogHeader>
+                </ModalHead>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction

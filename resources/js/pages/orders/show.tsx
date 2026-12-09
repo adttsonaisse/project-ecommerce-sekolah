@@ -8,22 +8,11 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { BuyerCancelOrderDialog } from '@/components/buyer/cancel-order-dialog';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
-import InputError from '@/components/input-error';
 import { VariantTag } from '@/components/product/variant-tag';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -33,7 +22,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceFlashBanner,
     WorkspaceStatusBadge,
@@ -42,7 +30,6 @@ import { formatRupiah } from '@/lib/format';
 import { formatDateID } from '@/lib/pre-order';
 import { safeMediaUrl } from '@/lib/url';
 import {
-    cancel as cancelOrder,
     complete as completeOrder,
     index as ordersIndex,
 } from '@/routes/orders';
@@ -133,17 +120,7 @@ export default function BuyerOrdersShow({ order }: Props) {
         setChatDialogOpen(true);
     };
 
-    const getCancelStatusMessage = () => {
-        if (order.items.every((item) => item.payment.status.code === 'paid')) {
-            return 'Semua item sudah dibayar dan tidak dapat dibatalkan.';
-        }
-
-        if (order.cancellable_items.length === 0) {
-            return 'Tidak ada item yang dapat dibatalkan karena status sudah final.';
-        }
-
-        return `Pesanan ini dapat membatalkan ${order.cancellable_items.length} item berikut:`;
-    };
+    const [cancelOpen, setCancelOpen] = useState(false);
 
     return (
         <>
@@ -318,127 +295,22 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                             {order.can_cancel && !order.cancelled_at && (
                                 <div className="space-y-1.5">
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <Button
-                                                variant="destructive"
-                                                className="rounded-full"
-                                            >
-                                                <XCircle
-                                                    className="size-4"
-                                                    aria-hidden="true"
-                                                />
-                                                Batalkan Pesanan
-                                            </Button>
-                                        </DialogTrigger>
-
-                                        <DialogContent className="rounded-[24px] sm:max-w-md">
-                                            <DialogHeader>
-                                                <DialogTitle>
-                                                    Batalkan Pesanan
-                                                </DialogTitle>
-                                                <DialogDescription>
-                                                    {getCancelStatusMessage()}
-                                                </DialogDescription>
-                                            </DialogHeader>
-
-                                            <Form
-                                                {...cancelOrder.form(order.id)}
-                                                disableWhileProcessing
-                                                className="space-y-4"
-                                            >
-                                                {({ processing, errors }) => (
-                                                    <>
-                                                        <div className="space-y-2">
-                                                            <Label htmlFor="cancel_reason">
-                                                                Alasan
-                                                                Pembatalan
-                                                            </Label>
-                                                            <Textarea
-                                                                id="cancel_reason"
-                                                                name="cancel_reason"
-                                                                placeholder="Contoh: salah pilih varian atau berubah rencana..."
-                                                                required
-                                                                minLength={10}
-                                                                maxLength={1000}
-                                                                rows={4}
-                                                            />
-                                                            <InputError
-                                                                message={
-                                                                    errors.cancel_reason
-                                                                }
-                                                            />
-                                                            <p className="text-xs text-subtle">
-                                                                Minimal 10
-                                                                karakter.
-                                                            </p>
-
-                                                            {order
-                                                                .cancellable_items
-                                                                .length > 0 && (
-                                                                <div className="mt-2 rounded-[16px] bg-white p-3">
-                                                                    <p className="mb-1.5 text-xs font-semibold text-ink">
-                                                                        Item
-                                                                        yang
-                                                                        dibatalkan:
-                                                                    </p>
-                                                                    <ul className="space-y-1 text-xs text-subtle">
-                                                                        {order.cancellable_items.map(
-                                                                            (
-                                                                                item,
-                                                                            ) => (
-                                                                                <li
-                                                                                    key={
-                                                                                        item.id
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        item.name
-                                                                                    }{' '}
-                                                                                    (x
-                                                                                    {
-                                                                                        item.quantity
-                                                                                    }
-
-                                                                                    )
-                                                                                </li>
-                                                                            ),
-                                                                        )}
-                                                                    </ul>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <DialogFooter>
-                                                            <DialogClose
-                                                                asChild
-                                                            >
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="outline"
-                                                                >
-                                                                    Tutup
-                                                                </Button>
-                                                            </DialogClose>
-                                                            <Button
-                                                                type="submit"
-                                                                variant="destructive"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                {processing && (
-                                                                    <Spinner />
-                                                                )}
-                                                                Konfirmasi
-                                                                Pembatalan
-                                                            </Button>
-                                                        </DialogFooter>
-                                                    </>
-                                                )}
-                                            </Form>
-                                        </DialogContent>
-                                    </Dialog>
+                                    <Button
+                                        variant="destructive"
+                                        className="rounded-full"
+                                        onClick={() => setCancelOpen(true)}
+                                    >
+                                        <XCircle
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Batalkan Pesanan
+                                    </Button>
+                                    <BuyerCancelOrderDialog
+                                        order={order}
+                                        open={cancelOpen}
+                                        onOpenChange={setCancelOpen}
+                                    />
                                     <p className="text-xs text-subtle">
                                         Pembatalan berlaku untuk item yang belum
                                         dibayar dan statusnya belum final.

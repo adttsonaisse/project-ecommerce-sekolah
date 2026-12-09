@@ -18,26 +18,18 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
-    DialogHeader,
+    DialogFooter,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
+import { ModalHead, ModalRuleSection } from '@/components/ui/modal-kit';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -46,6 +38,7 @@ import {
 } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { productImageUrl } from '@/lib/product-image';
+import { CONSIGNMENT_REJECT_REASONS } from '@/lib/reject-reasons';
 import { cn } from '@/lib/utils';
 import {
     approve as approveConsignment,
@@ -256,34 +249,43 @@ export default function AdminJurusanConsignments({
                                 Aturan titipan
                             </button>
                         </DialogTrigger>
-                        <DialogContent className="rounded-[28px] sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>
-                                    Aturan Titip Barang {upLabel}
-                                </DialogTitle>
+                        <DialogContent variant="drawer">
+                            <ModalHead icon={BookOpen}>
+                                <DialogTitle>Aturan titip barang</DialogTitle>
                                 <DialogDescription>
-                                    Panduan persetujuan dan pencairan barang
-                                    titipan seller.
+                                    Yang harus diikuti seller untuk menitip di{' '}
+                                    {upLabel}
                                 </DialogDescription>
-                            </DialogHeader>
-                            <ul className="space-y-2.5 text-sm text-subtle">
-                                <li className="rounded-[16px] bg-canvas p-3 text-ink">
-                                    1. Seller mengajukan produk & jumlah stok
-                                    titipan.
-                                </li>
-                                <li className="rounded-[16px] bg-canvas p-3 text-ink">
-                                    2. Admin jurusan meninjau harga, deskripsi,
-                                    dan menetapkan komisi (default 10%).
-                                </li>
-                                <li className="rounded-[16px] bg-canvas p-3 text-ink">
-                                    3. Petugas piket memverifikasi fisik barang
-                                    sebelum stok aktif di POS & katalog.
-                                </li>
-                                <li className="rounded-[16px] bg-canvas p-3 text-ink">
-                                    4. Pencairan hasil penjualan dicatat dari
-                                    halaman detail titipan.
-                                </li>
-                            </ul>
+                            </ModalHead>
+                            <ModalRuleSection
+                                title="Diterima"
+                                rules={[
+                                    'Seller mengajukan produk beserta jumlah stok titipan',
+                                    'Harga dan deskripsi ditinjau admin jurusan sebelum disetujui',
+                                ]}
+                            />
+                            <ModalRuleSection
+                                title="Belum bisa dijual"
+                                tone="blocked"
+                                rules={[
+                                    'Barang yang belum diperiksa fisiknya oleh petugas piket',
+                                    'Stok yang belum aktif di POS dan katalog',
+                                ]}
+                            />
+                            <ModalRuleSection
+                                title="Komisi"
+                                rules={[
+                                    'Admin jurusan menetapkan komisi UP (default 10%)',
+                                    'Pencairan hasil penjualan dicatat dari halaman detail titipan',
+                                ]}
+                            />
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        Tutup
+                                    </Button>
+                                </DialogClose>
+                            </DialogFooter>
                         </DialogContent>
                     </Dialog>
                 }
@@ -742,8 +744,10 @@ function RejectConsignmentDialog({ item }: { item: ConsignmentItem }) {
     const [open, setOpen] = useState(false);
 
     return (
-        <AlertDialog open={open} onOpenChange={setOpen}>
-            <AlertDialogTrigger asChild>
+        <ReasonFormDialog
+            open={open}
+            onOpenChange={setOpen}
+            trigger={
                 <button
                     type="button"
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:bg-[#FEE2E2]/50 hover:text-[#B91C1C]"
@@ -751,61 +755,16 @@ function RejectConsignmentDialog({ item }: { item: ConsignmentItem }) {
                     <X className="size-[15px]" />
                     Tolak
                 </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[28px]">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Tolak Request Titipan</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Berikan alasan penolakan untuk{' '}
-                        <strong className="text-ink">
-                            {item.product_name}
-                        </strong>{' '}
-                        dari{' '}
-                        <strong className="text-ink">{item.seller_name}</strong>
-                        .
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <Form
-                    {...rejectConsignment.form(item.id)}
-                    disableWhileProcessing
-                    onSuccess={() => setOpen(false)}
-                    className="space-y-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="space-y-2">
-                                <Textarea
-                                    name="rejection_reason"
-                                    placeholder="Contoh: stok produk sejenis di UP masih penuh..."
-                                    rows={3}
-                                    required
-                                />
-                                {errors.rejection_reason && (
-                                    <p className="text-xs font-medium text-[#B91C1C]">
-                                        {errors.rejection_reason}
-                                    </p>
-                                )}
-                            </div>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel className="rounded-full">
-                                    Batal
-                                </AlertDialogCancel>
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={processing}
-                                    className="rounded-full"
-                                >
-                                    {processing
-                                        ? 'Memproses...'
-                                        : 'Konfirmasi Tolak'}
-                                </Button>
-                            </AlertDialogFooter>
-                        </>
-                    )}
-                </Form>
-            </AlertDialogContent>
-        </AlertDialog>
+            }
+            form={rejectConsignment.form(item.id)}
+            field="rejection_reason"
+            title="Tolak titipan ini?"
+            description={`${item.product_name} · ${item.requested_quantity} pcs · ${item.seller_name}`}
+            reasons={CONSIGNMENT_REJECT_REASONS}
+            messageLabel="Pesan untuk seller"
+            messagePlaceholder="Contoh: stok produk sejenis di UP masih penuh"
+            submitLabel="Tolak titipan"
+        />
     );
 }
 

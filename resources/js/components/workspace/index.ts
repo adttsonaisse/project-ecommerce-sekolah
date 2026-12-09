@@ -10,7 +10,6 @@ export {
 } from './workspace-pagination';
 export { WorkspaceSection } from './workspace-section';
 export {
-    WorkspaceAccountButton,
     WorkspaceBell,
     WorkspaceSearchPill,
     WorkspaceUtilities,

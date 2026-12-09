@@ -13,7 +13,7 @@ type WorkspaceHeaderProps = {
     backLabel?: string;
     badge?: ReactNode;
     actions?: ReactNode;
-    /** Bell + avatar at the end of the row (desktop). */
+    /** Notification bell at the end of the row (desktop). */
     utilities?: boolean;
     className?: string;
 };

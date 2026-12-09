@@ -4,15 +4,7 @@ import { useState } from 'react';
 import { getSearchConfig } from '@/components/app-sidebar-header';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { index as notificationsIndex } from '@/routes/notifications';
 
@@ -23,9 +15,6 @@ const roleLabels: Record<string, string> = {
     buyer: 'Pembeli',
     picket_officer: 'Petugas Piket',
 };
-
-export const workspaceUserMenuClassName =
-    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
 
 /** Role-aware notification list for the workspace bell. */
 export function useWorkspaceNotifications() {
@@ -88,46 +77,6 @@ export function WorkspaceBell({ className }: { className?: string }) {
     );
 }
 
-export function WorkspaceAccountButton({ className }: { className?: string }) {
-    const { auth } = usePage().props;
-    const getInitials = useInitials();
-
-    if (!auth.user) {
-        return null;
-    }
-
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <button
-                    type="button"
-                    aria-label="Menu akun"
-                    className={cn(
-                        'inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-shadow focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-expanded:ring-2 aria-expanded:ring-brand/30',
-                        className,
-                    )}
-                >
-                    <Avatar className="size-11 overflow-hidden rounded-full">
-                        <AvatarImage
-                            src={auth.user.avatar}
-                            alt={auth.user.name}
-                        />
-                        <AvatarFallback className="rounded-full bg-brand-soft text-sm font-extrabold text-brand">
-                            {getInitials(auth.user.name)}
-                        </AvatarFallback>
-                    </Avatar>
-                </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                className={workspaceUserMenuClassName}
-                align="end"
-            >
-                <UserMenuContent user={auth.user} />
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
 export function WorkspaceSearchPill({ className }: { className?: string }) {
     const { auth } = usePage().props;
     const [search, setSearch] = useState('');
@@ -179,12 +128,11 @@ export function WorkspaceSearchPill({ className }: { className?: string }) {
     );
 }
 
-/** Bell + avatar cluster that ends every workspace header row on desktop. */
+/** Notification bell that ends every workspace header row on desktop. */
 export function WorkspaceUtilities({ className }: { className?: string }) {
     return (
         <div className={cn('flex shrink-0 items-center gap-3', className)}>
             <WorkspaceBell />
-            <WorkspaceAccountButton />
         </div>
     );
 }

@@ -1,7 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Boxes,
-    ChevronDown,
     CircleHelp,
     Menu,
     Package,
@@ -14,7 +13,6 @@ import { useState } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { NotificationBellTrigger } from '@/components/notifications/notification-bell-trigger';
 import { NotificationDropdown } from '@/components/notifications/notification-dropdown';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -24,15 +22,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
-import { UserMenuContent } from '@/components/user-menu-content';
-import { useInitials } from '@/hooks/use-initials';
 import { login, register } from '@/routes';
 import { index as cartIndex } from '@/routes/cart';
 import { index as catalogIndex } from '@/routes/catalog';
@@ -49,9 +40,6 @@ const roleLabels: Record<string, string> = {
     buyer: 'Pembeli',
     picket_officer: 'Petugas Piket',
 };
-
-const userMenuClassName =
-    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
 
 export function getSearchConfig(role: string | undefined, query: string) {
     if (role === 'buyer' || !role) {
@@ -172,7 +160,6 @@ export function AppSidebarHeader({
     const unreadCount = notificationBadge?.count ?? 0;
     const [search, setSearch] = useState('');
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-    const getInitials = useInitials();
     const role = auth.user?.role;
     const userRole = role ? roleLabels[role] : undefined;
     const query = search.trim();
@@ -538,48 +525,6 @@ export function AppSidebarHeader({
                         </Button>
                     </>
                 ) : null}
-
-                {auth.user && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-11 gap-2 rounded-full bg-white py-1 pr-1 pl-1 text-ink hover:bg-white aria-expanded:ring-2 aria-expanded:ring-brand/20 md:pr-3"
-                            >
-                                <Avatar className="size-9 overflow-hidden rounded-full">
-                                    <AvatarImage
-                                        src={auth.user.avatar}
-                                        alt={auth.user.name}
-                                    />
-                                    <AvatarFallback className="rounded-full bg-[#FDE68A] text-xs font-extrabold text-[#92400E]">
-                                        {getInitials(auth.user.name)}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <span className="hidden min-w-0 flex-col items-start md:flex">
-                                    <span className="max-w-36 truncate text-sm leading-none font-bold text-ink">
-                                        {auth.user.name}
-                                    </span>
-                                    {userRole && (
-                                        <span className="mt-1 max-w-36 truncate text-xs leading-none text-subtle">
-                                            {userRole}
-                                        </span>
-                                    )}
-                                </span>
-                                <ChevronDown
-                                    className="hidden size-4 text-subtle md:block"
-                                    aria-hidden="true"
-                                />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            className={userMenuClassName}
-                            align="end"
-                        >
-                            <UserMenuContent user={auth.user} />
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
             </div>
         </header>
     );

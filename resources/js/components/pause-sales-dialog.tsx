@@ -20,6 +20,13 @@ import {
     ModalNotice,
     ModalPill,
 } from '@/components/ui/modal-kit';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 
 const inputClass =
@@ -32,6 +39,7 @@ export function PauseSalesDialog({
     durations,
     messageLabel,
     messagePlaceholder,
+    messageOptions,
     notice,
     submitLabel,
     url,
@@ -42,7 +50,9 @@ export function PauseSalesDialog({
     /** "date" also asks for the day to reopen. */
     durations: { value: string; label: string }[];
     messageLabel: string;
-    messagePlaceholder: string;
+    messagePlaceholder?: string;
+    /** Ready-made messages to pick from instead of typing one. */
+    messageOptions?: string[];
     notice?: ReactNode;
     submitLabel: string;
     url: string;
@@ -51,7 +61,7 @@ export function PauseSalesDialog({
     const [open, setOpen] = useState(false);
     const [duration, setDuration] = useState(durations[0].value);
     const [until, setUntil] = useState('');
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState(messageOptions?.[0] ?? '');
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -110,14 +120,32 @@ export function PauseSalesDialog({
                 )}
 
                 <ModalField label={messageLabel} htmlFor="pause-message">
-                    <input
-                        id="pause-message"
-                        value={message}
-                        maxLength={255}
-                        onChange={(event) => setMessage(event.target.value)}
-                        placeholder={messagePlaceholder}
-                        className={inputClass}
-                    />
+                    {messageOptions ? (
+                        <Select value={message} onValueChange={setMessage}>
+                            <SelectTrigger
+                                id="pause-message"
+                                className="h-11 w-full"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {messageOptions.map((option) => (
+                                    <SelectItem key={option} value={option}>
+                                        {option}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    ) : (
+                        <input
+                            id="pause-message"
+                            value={message}
+                            maxLength={255}
+                            onChange={(event) => setMessage(event.target.value)}
+                            placeholder={messagePlaceholder}
+                            className={inputClass}
+                        />
+                    )}
                     <InputError message={errors.message} />
                 </ModalField>
 

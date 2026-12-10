@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { HandOverDialog } from '@/components/picket/hand-over-dialog';
+import { PauseUnitButton } from '@/components/picket/pause-unit-button';
+import type { SalesPause } from '@/components/picket/pause-unit-button';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -77,7 +79,11 @@ type PicketOrderItem = {
 };
 
 type Props = {
-    up_jurusan?: { id: number; name: string } | null;
+    up_jurusan?: {
+        id: number;
+        name: string;
+        sales_pause: SalesPause | null;
+    } | null;
     daily_report: {
         date: string;
         total_sold: number;
@@ -407,6 +413,10 @@ export default function PicketOrders({
                             <Calendar className="size-4" aria-hidden="true" />
                             {formatDatePill(daily_report.date)}
                         </span>
+                        <PauseUnitButton
+                            pause={up_jurusan?.sales_pause ?? null}
+                            orders={order_items}
+                        />
                     </>
                 }
             />

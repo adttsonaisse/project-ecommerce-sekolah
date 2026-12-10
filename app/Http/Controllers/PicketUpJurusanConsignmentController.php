@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NotificationType;
 use App\Enums\OrderItemStatus;
 use App\Enums\ProductSalesMethod;
 use App\Enums\ProductStatus;
 use App\Enums\StockMovementSource;
 use App\Enums\UpJurusanConsignmentStatus;
+use App\Enums\UserRole;
 use App\Events\DailyReportSubmitted;
 use App\Events\OrderItemStatusChanged;
 use App\Events\OrderPaymentApproved;
@@ -20,6 +22,7 @@ use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\ConsignmentTransitionService;
 use App\Support\MoneyCalculationService;
+use App\Support\NotificationDispatch;
 use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
@@ -113,9 +116,25 @@ class PicketUpJurusanConsignmentController extends Controller
 
         abort_unless($sale->up_jurusan_id === $picket->up_jurusan_id, 403);
 
+        return $this->renderReceipt($sale);
+    }
+
+    /**
+     * The same receipt for the buyer the sale was attached to.
+     */
+    public function buyerReceipt(Request $request, UpJurusanPosSale $sale): Response
+    {
+        abort_unless($sale->buyer_id !== null && $sale->buyer_id === $request->user()?->id, 403);
+
+        return $this->renderReceipt($sale, forBuyer: true);
+    }
+
+    private function renderReceipt(UpJurusanPosSale $sale, bool $forBuyer = false): Response
+    {
         $sale->load([
             'upJurusan:id,name',
             'user:id,name',
+            'buyer:id,name',
             'movements.product:id,name',
             'movements.variant:id,name',
             'movements.consignment.product:id,name',
@@ -123,7 +142,9 @@ class PicketUpJurusanConsignmentController extends Controller
         ]);
 
         return Inertia::render('picket/receipt', [
+            'for_buyer' => $forBuyer,
             'sale' => [
+                'buyer_name' => $sale->buyer?->name,
                 'id' => $sale->id,
                 'code' => $sale->code,
                 'sold_at' => $sale->created_at?->toIso8601String(),
@@ -156,7 +177,7 @@ class PicketUpJurusanConsignmentController extends Controller
 
     /**
      * @return array{
-     *     up_jurusan: array{id: int, name: string}|null,
+     *     up_jurusan: array{id: int, name: string, sales_pause: array{until: string|null, message: string|null}|null}|null,
      *     pos_products: array<int, array{key: string, id: int, variant_id: int|null, source: string, seller_name: string, product_name: string, price: int, available_quantity: int}>,
      *     daily_report: array{date: string, status: array{code: string, label: string}, total_sold: int, total_revenue: int, submitted_at: Carbon|null, items: array<int, array<string, mixed>>},
      *     consignments: array<int, array{id: int, seller_name: string, product_name: string, up_jurusan_name: string, requested_quantity: int, received_quantity: int, sold_quantity: int, status: array{code: string, label: string}}>,
@@ -167,7 +188,7 @@ class PicketUpJurusanConsignmentController extends Controller
     {
         /** @var User $picket */
         $picket = $request->user();
-        $picket->load('upJurusan:id,name');
+        $picket->load('upJurusan');
         $today = now()->toDateString();
         $consignments = UpJurusanConsignment::query()
             ->with(['seller:id,name', 'product:id,name,price,image,category_id', 'product.category:id,name', 'variant:id,name,price', 'upJurusan:id,name'])
@@ -278,6 +299,7 @@ class PicketUpJurusanConsignmentController extends Controller
             'up_jurusan' => $picket->upJurusan ? [
                 'id' => $picket->upJurusan->id,
                 'name' => $picket->upJurusan->name,
+                'sales_pause' => $picket->upJurusan->salesPausePayload(),
             ] : null,
             'pos_products' => $consignments
                 ->filter(fn (UpJurusanConsignment $consignment) => $consignment->received_quantity > $consignment->sold_quantity)
@@ -566,13 +588,16 @@ class PicketUpJurusanConsignmentController extends Controller
             'items.*.source' => ['required', 'string', 'in:consignment,product'],
             'items.*.variant_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'buyer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Buyer->value)],
         ]);
+        $buyerId = isset($validated['buyer_id']) ? (int) $validated['buyer_id'] : null;
 
         [$saleCode, $saleId] = UniqueViolationRetry::run(
-            fn (): array => DB::transaction(function () use ($validated, $picket): array {
+            fn (): array => DB::transaction(function () use ($validated, $picket, $buyerId): array {
                 $sale = UpJurusanPosSale::query()->create([
                     'up_jurusan_id' => $picket->up_jurusan_id,
                     'user_id' => $picket->id,
+                    'buyer_id' => $buyerId,
                     'code' => $this->posSaleCode(),
                     'total_quantity' => 0,
                     'total_amount' => 0,
@@ -630,6 +655,14 @@ class PicketUpJurusanConsignmentController extends Controller
                 return [$sale->code, $sale->id];
             }),
         );
+
+        if ($buyerId !== null) {
+            NotificationDispatch::toUser($buyerId, NotificationType::Order->value, "pos-sale:{$saleId}", [
+                'title' => 'Struk belanja di '.($picket->upJurusan->name ?? 'UP Jurusan'),
+                'description' => "Belanja langsung {$saleCode} sudah dicatat. Lihat strukmu di sini.",
+                'href' => route('pos-receipts.show', $saleId, false),
+            ]);
+        }
 
         return to_route('picket.pos')
             ->with('success', "Penjualan berhasil dicatat. No transaksi: {$saleCode}.")

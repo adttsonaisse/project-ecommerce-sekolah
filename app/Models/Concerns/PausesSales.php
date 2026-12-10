@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,7 +26,7 @@ trait PausesSales
             && ($this->sales_paused_until === null || $this->sales_paused_until->isFuture());
     }
 
-    public function pauseSales(?Carbon $until, ?string $message): void
+    public function pauseSales(?CarbonInterface $until, ?string $message): void
     {
         $this->forceFill([
             'sales_paused_at' => now(),

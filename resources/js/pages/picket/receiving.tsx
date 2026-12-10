@@ -7,11 +7,13 @@ import {
     Minus,
     Package,
     PackageCheck,
+    Undo2,
     Plus,
     Store,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,6 +37,7 @@ import {
 } from '@/components/workspace';
 import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
+import { returnMethod as returnGoods } from '@/routes/picket/up-jurusan/consignments';
 
 type Consignment = {
     id: number;
@@ -115,12 +118,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
 
     const awaitingReceive = useMemo(
         () =>
-            consignments.filter(
-                (consignment) =>
-                    consignment.status.code === 'approved' &&
-                    consignment.received_quantity <
-                        consignment.requested_quantity,
-            ),
+            consignments.filter((consignment) => isAwaitingGoods(consignment)),
         [consignments],
     );
 
@@ -370,10 +368,7 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
 
                                 {displayedRows.map((consignment) => {
                                     const isAwaiting =
-                                        consignment.status.code ===
-                                            'approved' &&
-                                        consignment.received_quantity <
-                                            consignment.requested_quantity;
+                                        isAwaitingGoods(consignment);
                                     const isSelected =
                                         isAwaiting &&
                                         selected?.id === consignment.id;
@@ -749,6 +744,39 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                         </Form>
                     )}
                     {selected && (
+                        <ReasonFormDialog
+                            key={selected.id}
+                            form={returnGoods.form(selected.id)}
+                            field="reason"
+                            icon={Undo2}
+                            submitIcon={Undo2}
+                            title="Kembalikan barang?"
+                            description={`${selected.product_name} · ${selected.seller_name} · ${remaining} pcs`}
+                            reasons={[
+                                'Kedaluwarsa atau basi',
+                                'Tidak ada label PIRT/halal',
+                                'Kemasan rusak',
+                            ]}
+                            reasonLabel="Kenapa dikembalikan?"
+                            messageLabel="Catatan untuk penitip & admin"
+                            messagePlaceholder="Contoh: 5 bungkus sudah terbuka"
+                            notice="Barang ini tidak akan dijual. Penitip dan admin jurusan mendapat pemberitahuan."
+                            submitLabel="Kembalikan"
+                            trigger={
+                                <button
+                                    type="button"
+                                    className="mt-2.5 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#FEE2E2] px-5 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FECACA] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                >
+                                    <Undo2
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Kembalikan barang
+                                </button>
+                            }
+                        />
+                    )}
+                    {selected && (
                         <ReceiveShortDialog
                             open={shortOpen}
                             onOpenChange={setShortOpen}
@@ -805,6 +833,14 @@ function StatusPill({ consignment }: { consignment: Consignment }) {
 PicketReceiving.layout = {
     breadcrumbs: [{ title: 'Terima Barang', href: '/picket/receiving' }],
 };
+
+/** Approved goods, or the rest of a partly received batch. */
+function isAwaitingGoods(consignment: Consignment): boolean {
+    return (
+        ['approved', 'received'].includes(consignment.status.code) &&
+        consignment.received_quantity < consignment.requested_quantity
+    );
+}
 
 const SHORT_REASONS = [
     'Barang dari penitip kurang',

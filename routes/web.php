@@ -30,6 +30,8 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\OrderChatController;
+use App\Http\Controllers\PicketCounterController;
+use App\Http\Controllers\PicketShiftController;
 use App\Http\Controllers\PicketUpJurusanConsignmentController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\RegistrationLookupController;
@@ -124,6 +126,10 @@ Route::middleware('auth')->group(function () {
         ->name('chats.report');
     Route::post('orders/{order}/chat/{seller}', [OrderChatController::class, 'open'])->name('orders.chat.open');
 });
+
+Route::get('struk/{sale}', [PicketUpJurusanConsignmentController::class, 'buyerReceipt'])
+    ->middleware('auth')
+    ->name('pos-receipts.show');
 
 Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::get('cart', [CartController::class, 'index'])->name('cart.index');
@@ -327,6 +333,12 @@ Route::middleware(['auth', EnsureUserIsPicketOfficer::class])
         Route::post('up-jurusan/consignments/{consignment}/receive', [PicketUpJurusanConsignmentController::class, 'receive'])->name('up-jurusan.consignments.receive');
         Route::post('up-jurusan/consignments/{consignment}/release', [PicketUpJurusanConsignmentController::class, 'release'])->name('up-jurusan.consignments.release');
         Route::post('up-jurusan/sales', [PicketUpJurusanConsignmentController::class, 'storeSale'])->name('up-jurusan.sales.store');
+        Route::get('buyers', [PicketCounterController::class, 'buyers'])->middleware('throttle:60,1')->name('buyers.search');
+        Route::post('sales-pause', [PicketCounterController::class, 'pause'])->name('sales.pause');
+        Route::delete('sales-pause', [PicketCounterController::class, 'resume'])->name('sales.resume');
+        Route::post('up-jurusan/consignments/{consignment}/return', [PicketCounterController::class, 'returnGoods'])->name('up-jurusan.consignments.return');
+        Route::get('shift', [PicketShiftController::class, 'show'])->name('shift.show');
+        Route::post('shift/end', [PicketShiftController::class, 'end'])->name('shift.end');
         Route::post('up-jurusan/report', [PicketUpJurusanConsignmentController::class, 'storeReport'])->name('up-jurusan.report.store');
     });
 

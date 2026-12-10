@@ -144,6 +144,44 @@ class ConsignmentTransitionService
     }
 
     /**
+     * Goods refused at the counter: what has not been received yet goes back
+     * to the seller. Stock already on sale stays.
+     */
+    public static function returnGoods(UpJurusanConsignment $consignment, string $reason, ?User $actor = null): void
+    {
+        /** @var UpJurusanConsignment $current */
+        $current = UpJurusanConsignment::query()
+            ->lockForUpdate()
+            ->findOrFail($consignment->id);
+
+        if (! self::canReceive($current) || $current->received_quantity >= $current->requested_quantity) {
+            throw ValidationException::withMessages([
+                'reason' => 'Tidak ada barang yang bisa dikembalikan.',
+            ]);
+        }
+
+        $from = $current->status;
+        $returned = $current->requested_quantity - $current->received_quantity;
+
+        $current->update($current->received_quantity === 0
+            ? ['status' => UpJurusanConsignmentStatus::Cancelled, 'note' => "Dikembalikan: {$reason}"]
+            : ['requested_quantity' => $current->received_quantity, 'note' => "Dikembalikan {$returned} pcs: {$reason}"]);
+
+        DomainEventService::record(
+            DomainEventService::AGGREGATE_CONSIGNMENT,
+            $current->id,
+            'consignment_returned',
+            $actor,
+            [
+                'from_status' => $from->value,
+                'to_status' => $current->status->value,
+                'quantity' => $returned,
+                'reason' => $reason,
+            ],
+        );
+    }
+
+    /**
      * approved|received → received (partial receive allowed).
      * Creates stock movement type=in.
      */

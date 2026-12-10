@@ -8,6 +8,7 @@ import {
     Store,
     Wallet,
 } from 'lucide-react';
+import { EndShiftDialog } from '@/components/picket/end-shift-dialog';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -57,6 +58,7 @@ type Consignment = {
 
 type Props = {
     up_jurusan: { id: number; name: string } | null;
+    order_items: { status: { code: string } }[];
     pos_products: PosProduct[];
     consignments: Consignment[];
     stock_attention?: StockAttentionItem[];
@@ -112,6 +114,7 @@ export default function PicketDashboard({
     consignments,
     stock_attention,
     daily_report,
+    order_items,
 }: Props) {
     const { auth, flash } = usePage().props;
     const isSubmitted = daily_report.status.code === 'submitted';
@@ -125,7 +128,7 @@ export default function PicketDashboard({
 
     const awaitingReceive = consignments.filter(
         (consignment) =>
-            consignment.status.code === 'approved' &&
+            ['approved', 'received'].includes(consignment.status.code) &&
             consignment.received_quantity < consignment.requested_quantity,
     );
 
@@ -187,6 +190,10 @@ export default function PicketDashboard({
                             />
                             {isSubmitted ? 'Laporan terkirim' : 'Shift buka'}
                         </span>
+                        <EndShiftDialog
+                            orders={order_items}
+                            reportOpen={!isSubmitted}
+                        />
                     </>
                 }
             />

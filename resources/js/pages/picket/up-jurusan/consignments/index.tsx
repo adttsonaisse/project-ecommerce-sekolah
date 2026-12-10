@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
+import { AttachBuyerDialog } from '@/components/picket/attach-buyer-dialog';
+import type { Buyer } from '@/components/picket/attach-buyer-dialog';
+import { EndShiftDialog } from '@/components/picket/end-shift-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -73,6 +76,7 @@ type Props = {
         total_sold: number;
         total_revenue: number;
     };
+    order_items: { status: { code: string } }[];
     today_sales: {
         count: number;
         total: number;
@@ -101,6 +105,7 @@ export default function PicketPos({
     pos_products,
     daily_report,
     today_sales,
+    order_items,
 }: Props) {
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string; receipt_url?: string };
@@ -109,6 +114,7 @@ export default function PicketPos({
     const [category, setCategory] = useState('all');
     const [cart, setCart] = useState<CartItem[]>([]);
     const [cash, setCash] = useState('');
+    const [buyer, setBuyer] = useState<Buyer | null>(null);
     const [ticketOpen, setTicketOpen] = useState(false);
     const [completed, setCompleted] = useState<CompletedSale | null>(null);
 
@@ -160,6 +166,7 @@ export default function PicketPos({
     const clear = () => {
         setCart([]);
         setCash('');
+        setBuyer(null);
     };
 
     const complete = (sale: CompletedSale) => {
@@ -173,6 +180,8 @@ export default function PicketPos({
             cart={cart}
             cash={cash}
             setCash={setCash}
+            buyer={buyer}
+            setBuyer={setBuyer}
             saleNumber={today_sales.count + 1}
             setQuantity={setQuantity}
             onClear={clear}
@@ -213,6 +222,10 @@ export default function PicketPos({
                                 ? 'Laporan hari ini terbuka'
                                 : 'Laporan hari ini terkirim'}
                         </span>
+                        <EndShiftDialog
+                            orders={order_items}
+                            reportOpen={reportOpen}
+                        />
                     </>
                 }
             />
@@ -495,6 +508,8 @@ function SaleTicket({
     cart,
     cash,
     setCash,
+    buyer,
+    setBuyer,
     saleNumber,
     setQuantity,
     onClear,
@@ -503,6 +518,8 @@ function SaleTicket({
     cart: CartItem[];
     cash: string;
     setCash: (value: string) => void;
+    buyer: Buyer | null;
+    setBuyer: (buyer: Buyer | null) => void;
     saleNumber: number;
     setQuantity: (product: PosProduct, quantity: number) => void;
     onClear: () => void;
@@ -547,6 +564,8 @@ function SaleTicket({
                     </button>
                 )}
             </div>
+
+            <AttachBuyerDialog buyer={buyer} onBuyer={setBuyer} />
 
             <div className="h-px bg-line" />
 
@@ -724,6 +743,13 @@ function SaleTicket({
                                 />
                             </div>
                         ))}
+                        {buyer && (
+                            <input
+                                type="hidden"
+                                name="buyer_id"
+                                value={buyer.id}
+                            />
+                        )}
                         <div className="flex gap-2">
                             <button
                                 type="button"
@@ -757,6 +783,7 @@ function SaleTicket({
                         <InputError
                             message={
                                 errors.report ??
+                                errors.buyer_id ??
                                 errors.items ??
                                 errors.quantity ??
                                 errors['items.0.quantity']

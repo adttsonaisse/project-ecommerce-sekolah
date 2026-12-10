@@ -28,7 +28,10 @@ type ReceiptItem = {
 };
 
 type Props = {
+    /** Shown to the buyer the sale was attached to. */
+    for_buyer?: boolean;
     sale: {
+        buyer_name?: string | null;
         id: number;
         code: string;
         sold_at: string | null;
@@ -55,7 +58,7 @@ const formatDateTime = (value: string | null) =>
           }).format(new Date(value))
         : '-';
 
-export default function PicketReceipt({ sale }: Props) {
+export default function PicketReceipt({ sale, for_buyer = false }: Props) {
     const [copied, setCopied] = useState(false);
 
     const copyCode = async () => {
@@ -77,8 +80,10 @@ export default function PicketReceipt({ sale }: Props) {
 
             <div className="print:hidden">
                 <WorkspaceHeader
-                    backHref="/picket/pos"
-                    backLabel="Kembali ke POS"
+                    backHref={for_buyer ? '/notifications' : '/picket/pos'}
+                    backLabel={
+                        for_buyer ? 'Kembali ke notifikasi' : 'Kembali ke POS'
+                    }
                     title={
                         <span className="inline-flex flex-wrap items-center gap-2 font-mono">
                             <span>{sale.code}</span>
@@ -128,6 +133,8 @@ export default function PicketReceipt({ sale }: Props) {
                             </h2>
                             <p className="mt-1 text-sm text-subtle">
                                 Transaksi tunai oleh {sale.picket.name}
+                                {sale.buyer_name &&
+                                    ` · Pembeli ${sale.buyer_name}`}
                             </p>
                         </div>
                         <div className="rounded-[16px] bg-canvas px-4 py-3 text-left sm:text-right">
@@ -256,21 +263,23 @@ export default function PicketReceipt({ sale }: Props) {
                     Simpan nota ini sebagai bukti transaksi POS UP Jurusan.
                 </p>
 
-                <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="min-h-11 sm:min-h-9"
-                    >
-                        <Link href="/picket/reports">Lihat Laporan</Link>
-                    </Button>
-                    <Button asChild className="min-h-11 sm:min-h-9">
-                        <Link href="/picket/pos">
-                            <ArrowLeft className="size-4" />
-                            Transaksi Baru
-                        </Link>
-                    </Button>
-                </div>
+                {!for_buyer && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="min-h-11 sm:min-h-9"
+                        >
+                            <Link href="/picket/reports">Lihat Laporan</Link>
+                        </Button>
+                        <Button asChild className="min-h-11 sm:min-h-9">
+                            <Link href="/picket/pos">
+                                <ArrowLeft className="size-4" />
+                                Transaksi Baru
+                            </Link>
+                        </Button>
+                    </div>
+                )}
             </WorkspaceSection>
         </WorkspacePage>
     );

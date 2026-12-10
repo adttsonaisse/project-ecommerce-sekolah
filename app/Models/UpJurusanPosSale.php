@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $up_jurusan_id
  * @property int $user_id
+ * @property int|null $buyer_id
  * @property string $code
  * @property int $total_quantity
  * @property int $total_amount
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Collection<int, UpJurusanStockMovement> $movements
  */
-#[Fillable(['up_jurusan_id', 'user_id', 'code', 'total_quantity', 'total_amount'])]
+#[Fillable(['up_jurusan_id', 'user_id', 'buyer_id', 'code', 'total_quantity', 'total_amount'])]
 class UpJurusanPosSale extends Model
 {
     /**
@@ -48,6 +49,14 @@ class UpJurusanPosSale extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'buyer_id');
     }
 
     /**

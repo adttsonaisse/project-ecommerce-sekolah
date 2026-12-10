@@ -307,39 +307,6 @@ test('seller offline revenue reads stored seller_amount from pos_sale only', fun
     expect(ReportAggregationService::sellerOfflineSaleCount($seller->id, $from, $to))->toBe(2);
 });
 
-test('admin daily report summary aggregates submitted snapshots only', function () {
-    $reports = collect([
-        (object) ['user_id' => 1, 'total_sold' => 2, 'total_revenue' => 6000],
-        (object) ['user_id' => 1, 'total_sold' => 1, 'total_revenue' => 3000],
-        (object) ['user_id' => 2, 'total_sold' => 4, 'total_revenue' => 12000],
-    ]);
-
-    $summary = ReportAggregationService::adminDailyReportsSummary(
-        collect($reports)->map(fn ($r) => new class($r)
-        {
-            public int $user_id;
-
-            public int $total_sold;
-
-            public int $total_revenue;
-
-            public function __construct(object $r)
-            {
-                $this->user_id = $r->user_id;
-                $this->total_sold = $r->total_sold;
-                $this->total_revenue = $r->total_revenue;
-            }
-        })
-    );
-
-    expect($summary)->toBe([
-        'reports' => 3,
-        'pickets' => 2,
-        'items_sold' => 7,
-        'gross_amount' => 21000,
-    ]);
-});
-
 test('up summary revenue uses commission for consignment and gross for up-owned', function () {
     $this->travelTo('2026-06-25 15:00:00');
 

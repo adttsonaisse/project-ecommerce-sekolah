@@ -312,18 +312,46 @@ class ReportAggregationService
     }
 
     /**
-     * Admin jurusan submitted daily reports summary for a date.
+     * Every daily report count on the admin jurusan report page, in one query:
+     * the submitted summary for a date, the reports of all owned UPs since the
+     * period started, and the primary UP's reports within the period.
      *
-     * @param  Collection<int, UpJurusanDailyReport>  $reports
-     * @return array{reports: int, pickets: int, items_sold: int, gross_amount: int}
+     * @param  array<int, int|string>  $upJurusanIds
+     * @return array{summary: array{reports: int, pickets: int, items_sold: int, gross_amount: int}, since_start: int, primary_in_range: int}
      */
-    public static function adminDailyReportsSummary(Collection $reports): array
-    {
+    public static function adminDailyReportStats(
+        array $upJurusanIds,
+        ?int $primaryUpJurusanId,
+        string $date,
+        CarbonInterface $from,
+        CarbonInterface $to,
+    ): array {
+        $onDate = 'case when date(report_date) = ? then';
+        $fromDate = $from->toDateString();
+
+        $row = UpJurusanDailyReport::query()
+            ->whereIn('up_jurusan_id', $upJurusanIds)
+            ->toBase()
+            ->selectRaw("count({$onDate} id end) as reports", [$date])
+            ->selectRaw("count(distinct {$onDate} user_id end) as pickets", [$date])
+            ->selectRaw("sum({$onDate} total_sold end) as items_sold", [$date])
+            ->selectRaw("sum({$onDate} total_revenue end) as gross_amount", [$date])
+            ->selectRaw('count(case when date(report_date) >= ? then id end) as since_start', [$fromDate])
+            ->selectRaw(
+                'count(case when up_jurusan_id = ? and date(report_date) >= ? and date(report_date) <= ? then id end) as primary_in_range',
+                [$primaryUpJurusanId ?? 0, $fromDate, $to->toDateString()],
+            )
+            ->first();
+
         return [
-            'reports' => $reports->count(),
-            'pickets' => $reports->pluck('user_id')->unique()->count(),
-            'items_sold' => (int) $reports->sum('total_sold'),
-            'gross_amount' => (int) $reports->sum('total_revenue'),
+            'summary' => [
+                'reports' => (int) ($row->reports ?? 0),
+                'pickets' => (int) ($row->pickets ?? 0),
+                'items_sold' => (int) ($row->items_sold ?? 0),
+                'gross_amount' => (int) ($row->gross_amount ?? 0),
+            ],
+            'since_start' => (int) ($row->since_start ?? 0),
+            'primary_in_range' => (int) ($row->primary_in_range ?? 0),
         ];
     }
 

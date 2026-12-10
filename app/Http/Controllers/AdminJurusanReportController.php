@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StockMovementSource;
+use App\Enums\UpJurusanConsignmentStatus;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanDailyReportTransaction;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\ReportAggregationService;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -32,52 +35,61 @@ class AdminJurusanReportController extends Controller
         $date = $validated['date'] ?? now()->toDateString();
         $period = $validated['period'] ?? 'month';
 
+        $hasDateFilter = $request->filled('date');
+        [$from, $to] = $this->periodRange($period, $hasDateFilter ? $date : null);
+
         $upJurusans = UpJurusan::query()
             ->where('admin_jurusan_id', $adminJurusan->id)
-            ->get(['id', 'name']);
-        $upJurusanIds = $upJurusans->pluck('id');
+            ->select(['id', 'name'])
+            ->withCount(['consignments as pending_consignments_count' => fn ($query) => $query
+                ->where('status', UpJurusanConsignmentStatus::PendingApproval),
+            ])
+            ->get();
+        $upJurusanIds = $upJurusans->modelKeys();
+        $upJurusanNames = $upJurusans->pluck('name', 'id');
         $primaryUp = $upJurusans->first();
 
-        $allReports = UpJurusanDailyReport::query()
-            ->whereIn('up_jurusan_id', $upJurusanIds)
-            ->whereDate('report_date', $date)
-            ->get(['id', 'user_id', 'total_sold', 'total_revenue']);
+        HandleInertiaRequests::rememberAdminJurusanHeader(
+            $request,
+            $primaryUp?->name,
+            (int) $primaryUp?->getAttribute('pending_consignments_count'),
+        );
+
+        $stats = ReportAggregationService::adminDailyReportStats(
+            $upJurusanIds,
+            $primaryUp?->id,
+            $date,
+            $from,
+            $to,
+        );
 
         $dailyReports = UpJurusanDailyReport::query()
-            ->with(['user:id,name', 'upJurusan:id,name'])
+            ->with('user:id,name')
             ->withCount('transactions')
             ->whereIn('up_jurusan_id', $upJurusanIds)
-            ->when($request->filled('date'), fn ($q) => $q->whereDate('report_date', $date))
-            ->when(! $request->filled('date'), function ($q) use ($period): void {
-                $from = match ($period) {
-                    'today' => now()->startOfDay(),
-                    'week' => now()->startOfWeek(Carbon::MONDAY),
-                    'semester' => now()->subMonths(6)->startOfDay(),
-                    default => now()->startOfMonth(),
-                };
-                $q->whereDate('report_date', '>=', $from->toDateString());
-            })
+            ->when($hasDateFilter, fn ($q) => $q->whereDate('report_date', $date))
+            ->when(! $hasDateFilter, fn ($q) => $q->whereDate('report_date', '>=', $from->toDateString()))
             ->latest('submitted_at')
-            ->paginate(10)
+            ->paginate(10, ['*'], 'page', null, $hasDateFilter ? $stats['summary']['reports'] : $stats['since_start'])
             ->withQueryString();
 
-        $analytics = $this->periodAnalytics($primaryUp, $period, $request->filled('date') ? $date : null);
+        $analytics = $this->periodAnalytics($primaryUp, $from, $to, $stats['primary_in_range']);
 
         return Inertia::render('admin-jurusan/reports/index', [
             'upJurusanName' => $primaryUp?->name,
             'filters' => [
                 'date' => $date,
                 'period' => $period,
-                'has_date_filter' => $request->filled('date'),
+                'has_date_filter' => $hasDateFilter,
             ],
-            'summary' => ReportAggregationService::adminDailyReportsSummary($allReports),
+            'summary' => $stats['summary'],
             'analytics' => $analytics,
             'reports' => $dailyReports
                 ->through(fn (UpJurusanDailyReport $report) => [
                     'id' => $report->id,
                     'report_date' => $report->report_date->toDateString(),
                     'picket_name' => $report->user->name,
-                    'up_jurusan_name' => $report->upJurusan->name,
+                    'up_jurusan_name' => (string) $upJurusanNames->get($report->up_jurusan_id),
                     'transactions_count' => (int) $report->transactions_count,
                     'total_sold' => $report->total_sold,
                     'total_revenue' => $report->total_revenue,
@@ -114,6 +126,25 @@ class AdminJurusanReportController extends Controller
     }
 
     /**
+     * @return array{CarbonInterface, CarbonInterface}
+     */
+    private function periodRange(string $period, ?string $specificDate): array
+    {
+        if ($specificDate !== null) {
+            return [Carbon::parse($specificDate)->startOfDay(), Carbon::parse($specificDate)->endOfDay()];
+        }
+
+        $from = match ($period) {
+            'today' => now()->startOfDay(),
+            'week' => now()->startOfWeek(Carbon::MONDAY),
+            'semester' => now()->subMonths(6)->startOfDay(),
+            default => now()->startOfMonth(),
+        };
+
+        return [$from, now()->endOfDay()];
+    }
+
+    /**
      * @return array{
      *     revenue: int,
      *     transactions: int,
@@ -124,7 +155,7 @@ class AdminJurusanReportController extends Controller
      *     channel_split: array{total: int, pos_amount: int, pos_pct: int, online_amount: int, online_pct: int, top_product: array{name: string, sold: int}|null},
      * }
      */
-    private function periodAnalytics(?UpJurusan $upJurusan, string $period, ?string $specificDate): array
+    private function periodAnalytics(?UpJurusan $upJurusan, CarbonInterface $from, CarbonInterface $to, int $reportsSubmitted): array
     {
         if ($upJurusan === null) {
             return [
@@ -144,18 +175,6 @@ class AdminJurusanReportController extends Controller
                 ],
             ];
         }
-
-        $from = $specificDate !== null
-            ? Carbon::parse($specificDate)->startOfDay()
-            : match ($period) {
-                'today' => now()->startOfDay(),
-                'week' => now()->startOfWeek(Carbon::MONDAY),
-                'semester' => now()->subMonths(6)->startOfDay(),
-                default => now()->startOfMonth(),
-            };
-        $to = $specificDate !== null
-            ? Carbon::parse($specificDate)->endOfDay()
-            : now()->endOfDay();
 
         $movements = ReportAggregationService::upSalesMovementsQuery(
             (int) $upJurusan->id,
@@ -183,12 +202,6 @@ class AdminJurusanReportController extends Controller
         $transactions = $posTx + $onlineTx;
         $avgBasket = $transactions > 0 ? (int) round($revenue / $transactions) : 0;
         $itemsSold = (int) $movements->sum('quantity');
-
-        $reportsSubmitted = UpJurusanDailyReport::query()
-            ->where('up_jurusan_id', $upJurusan->id)
-            ->whereDate('report_date', '>=', $from->toDateString())
-            ->whereDate('report_date', '<=', $to->toDateString())
-            ->count();
 
         $posMovements = $movements->filter(fn (UpJurusanStockMovement $m) => $m->source === StockMovementSource::PosSale);
         $onlineMovements = $movements->filter(fn (UpJurusanStockMovement $m) => $m->source === StockMovementSource::OnlineOrder);

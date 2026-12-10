@@ -190,7 +190,7 @@ class StoreProductRequest extends FormRequest
                 Rule::requiredIf(fn () => $this->input('sales_method') === ProductSalesMethod::UpJurusan->value),
                 'nullable',
                 'integer',
-                Rule::exists('up_jurusans', 'id'),
+                Rule::exists('up_jurusans', 'id')->where('accepts_consignment', true),
             ],
             'requested_quantity' => [
                 Rule::requiredIf(fn () => ! $this->hasVariants()

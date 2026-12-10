@@ -1,20 +1,24 @@
 import { router } from '@inertiajs/react';
 import { Pause, Play } from 'lucide-react';
 import { PauseSalesDialog, pauseStatus } from '@/components/pause-sales-dialog';
-import { pause as pauseSales, resume } from '@/routes/picket/sales';
 
 export type SalesPause = { until: string | null; message: string | null };
 
 const buttonClass =
     'inline-flex h-11 items-center gap-2 rounded-full px-[18px] text-[13px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none';
 
-/** SmeCart "Picket · Pause Sales": stop new online orders for a while. */
+/** SmeCart "Pause Sales": stop new online orders for a while. */
 export function PauseUnitButton({
     pause,
-    orders,
+    openOrders,
+    pauseUrl,
+    resumeUrl,
 }: {
     pause: SalesPause | null;
-    orders: { status: { code: string } }[];
+    /** Orders that still have to be prepared. */
+    openOrders: number;
+    pauseUrl: string;
+    resumeUrl: string;
 }) {
     if (pause) {
         return (
@@ -22,7 +26,7 @@ export function PauseUnitButton({
                 type="button"
                 title={pauseStatus(pause)}
                 onClick={() =>
-                    router.delete(resume().url, { preserveScroll: true })
+                    router.delete(resumeUrl, { preserveScroll: true })
                 }
                 className={`${buttonClass} bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A]`}
             >
@@ -31,10 +35,6 @@ export function PauseUnitButton({
             </button>
         );
     }
-
-    const open = orders.filter(
-        ({ status }) => !['completed', 'cancelled'].includes(status.code),
-    ).length;
 
     return (
         <PauseSalesDialog
@@ -52,12 +52,12 @@ export function PauseUnitButton({
                 'Petugas sedang istirahat.',
             ]}
             notice={
-                open > 0
-                    ? `${open} pesanan yang sudah masuk tetap harus disiapkan.`
+                openOrders > 0
+                    ? `${openOrders} pesanan yang sudah masuk tetap harus disiapkan.`
                     : undefined
             }
             submitLabel="Jeda pesanan"
-            url={pauseSales().url}
+            url={pauseUrl}
         >
             <button
                 type="button"

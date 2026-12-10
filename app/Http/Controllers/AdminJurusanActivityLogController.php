@@ -8,6 +8,7 @@ use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanPayout;
 use App\Models\UpJurusanPosSale;
+use App\Models\UpJurusanSemester;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\TableDownload;
@@ -130,6 +131,12 @@ class AdminJurusanActivityLogController extends Controller
             '30d' => now()->subDays(30)->startOfDay(),
             default => null,
         };
+        // A closed semester's log is archived.
+        $closedAt = UpJurusanSemester::lastClosedAt($upJurusan->id);
+
+        if ($closedAt !== null && ($since === null || $since->lessThan($closedAt))) {
+            $since = $closedAt;
+        }
 
         /** @var Collection<int, ActivityLogEntry> $items */
         $items = collect();

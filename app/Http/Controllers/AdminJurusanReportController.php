@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\StockMovementSource;
 use App\Enums\UpJurusanConsignmentStatus;
+use App\Enums\UserRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanDailyReport;
 use App\Models\UpJurusanDailyReportTransaction;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
+use App\Support\NotificationDispatch;
 use App\Support\ReportAggregationService;
 use Carbon\CarbonInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -36,7 +39,6 @@ class AdminJurusanReportController extends Controller
         $period = $validated['period'] ?? 'month';
 
         $hasDateFilter = $request->filled('date');
-        [$from, $to] = $this->periodRange($period, $hasDateFilter ? $date : null);
 
         $upJurusans = UpJurusan::query()
             ->where('admin_jurusan_id', $adminJurusan->id)
@@ -44,10 +46,18 @@ class AdminJurusanReportController extends Controller
             ->withCount(['consignments as pending_consignments_count' => fn ($query) => $query
                 ->where('status', UpJurusanConsignmentStatus::PendingApproval),
             ])
+            ->withMax('semesters as semester_closed_at', 'closed_at')
             ->get();
         $upJurusanIds = $upJurusans->modelKeys();
         $upJurusanNames = $upJurusans->pluck('name', 'id');
         $primaryUp = $upJurusans->first();
+        [$from, $to] = $this->periodRange($period, $hasDateFilter ? $date : null);
+        // A closed semester is archived: only its exact dates show it again.
+        $closedAt = $primaryUp?->getAttribute('semester_closed_at');
+
+        if (! $hasDateFilter && $closedAt !== null && $from->lessThan($closedAt)) {
+            $from = Carbon::parse($closedAt);
+        }
 
         HandleInertiaRequests::rememberAdminJurusanHeader(
             $request,
@@ -96,6 +106,35 @@ class AdminJurusanReportController extends Controller
                     'submitted_at' => $report->submitted_at->toIso8601String(),
                 ]),
         ]);
+    }
+
+    /**
+     * Asks the unit's officer for today's report.
+     */
+    public function remind(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['message' => ['required', 'string', 'max:300']]);
+        $officer = $this->officer($request);
+
+        if ($officer === null) {
+            return back()->with('error', 'Unit ini belum punya petugas piket.');
+        }
+
+        NotificationDispatch::toUser($officer->id, 'system', "report-reminder:{$officer->id}:".now()->timestamp, [
+            'title' => 'Laporan harian ditunggu',
+            'description' => $validated['message'],
+            'href' => route('picket.reports', [], false),
+        ]);
+
+        return back()->with('success', "Pengingat dikirim ke {$officer->name}.");
+    }
+
+    private function officer(Request $request): ?User
+    {
+        return User::query()
+            ->where('role', UserRole::PicketOfficer)
+            ->whereHas('upJurusan', fn ($query) => $query->where('admin_jurusan_id', $request->user()?->id))
+            ->first();
     }
 
     public function show(Request $request, UpJurusanDailyReport $report): Response

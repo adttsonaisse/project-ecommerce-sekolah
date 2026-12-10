@@ -13,9 +13,9 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { PauseUnitButton } from '@/components/pause-unit-button';
+import type { SalesPause } from '@/components/pause-unit-button';
 import { HandOverDialog } from '@/components/picket/hand-over-dialog';
-import { PauseUnitButton } from '@/components/picket/pause-unit-button';
-import type { SalesPause } from '@/components/picket/pause-unit-button';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -41,6 +41,10 @@ import {
 } from '@/components/workspace';
 import { shortOrderCode } from '@/lib/order-code';
 import { cn } from '@/lib/utils';
+import {
+    pause as pauseSales,
+    resume as resumeSales,
+} from '@/routes/picket/sales';
 
 type OrderStatus =
     | 'pending'
@@ -415,7 +419,16 @@ export default function PicketOrders({
                         </span>
                         <PauseUnitButton
                             pause={up_jurusan?.sales_pause ?? null}
-                            orders={order_items}
+                            openOrders={
+                                order_items.filter(
+                                    ({ status }) =>
+                                        !['completed', 'cancelled'].includes(
+                                            status.code,
+                                        ),
+                                ).length
+                            }
+                            pauseUrl={pauseSales().url}
+                            resumeUrl={resumeSales().url}
                         />
                     </>
                 }

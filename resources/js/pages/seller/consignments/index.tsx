@@ -12,6 +12,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ResubmitConsignmentDialog } from '@/components/seller/resubmit-consignment-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -52,6 +53,7 @@ type Consignment = {
     up_jurusan_id: number;
     up_jurusan_name: string;
     note: string | null;
+    change_request: { items: string[]; message: string | null } | null;
     created_at: string | null;
     requested_quantity: number;
     received_quantity: number;
@@ -542,8 +544,20 @@ function PendingCard({ item }: { item: Consignment }) {
             </div>
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]">
                 <Clock className="size-3" aria-hidden="true" />
-                Menunggu persetujuan admin UP
+                {item.change_request
+                    ? 'Perubahan diminta'
+                    : 'Menunggu persetujuan admin UP'}
             </p>
+            {item.change_request && (
+                <div className="rounded-[16px] bg-[#FEF3C7] px-3 py-2 text-[11px] leading-4 text-[#92400E]">
+                    <p className="font-bold">
+                        {item.change_request.items.join(', ')}
+                    </p>
+                    {item.change_request.message && (
+                        <p>{item.change_request.message}</p>
+                    )}
+                </div>
+            )}
             {item.note && (
                 <p className="line-clamp-2 text-[11px] font-medium text-subtle">
                     {item.note}
@@ -555,6 +569,19 @@ function PendingCard({ item }: { item: Consignment }) {
             >
                 Lihat produk
             </Link>
+            {item.change_request && (
+                <ResubmitConsignmentDialog
+                    consignment={item}
+                    request={item.change_request}
+                >
+                    <button
+                        type="button"
+                        className="inline-flex h-8 items-center justify-center rounded-full border border-line bg-white text-xs font-bold text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                    >
+                        Perbarui pengajuan
+                    </button>
+                </ResubmitConsignmentDialog>
+            )}
         </article>
     );
 }

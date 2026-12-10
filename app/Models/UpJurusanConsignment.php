@@ -21,12 +21,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $commission_rate
  * @property UpJurusanConsignmentStatus $status
  * @property string|null $note
+ * @property array{items: list<string>, message: string|null, asked_at: string}|null $change_request
  * @property User $seller
  * @property Product $product
  * @property ProductVariant|null $variant
  * @property UpJurusan $upJurusan
  */
-#[Fillable(['seller_id', 'product_id', 'product_variant_id', 'up_jurusan_id', 'requested_quantity', 'received_quantity', 'sold_quantity', 'commission_rate', 'status', 'note'])]
+#[Fillable(['seller_id', 'product_id', 'product_variant_id', 'up_jurusan_id', 'requested_quantity', 'received_quantity', 'sold_quantity', 'commission_rate', 'status', 'note', 'change_request'])]
 class UpJurusanConsignment extends Model
 {
     /** @use HasFactory<UpJurusanConsignmentFactory> */
@@ -42,8 +43,16 @@ class UpJurusanConsignment extends Model
             'received_quantity' => 'integer',
             'sold_quantity' => 'integer',
             'commission_rate' => 'integer',
+            'change_request' => 'array',
             'status' => UpJurusanConsignmentStatus::class,
         ];
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->status === UpJurusanConsignmentStatus::PendingApproval && $this->change_request !== null
+            ? 'Perubahan diminta'
+            : $this->status->label();
     }
 
     /**

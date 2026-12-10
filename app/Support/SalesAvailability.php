@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Whether buyers may order a product right now: sellers can pause their
- * store, and UP Jurusan units can pause online sales. Orders that already
+ * store, and UP Jurusan units can pause online sales, set opening hours,
+ * and limit pre-orders. Orders that already
  * exist are never affected.
  */
 class SalesAvailability
@@ -47,7 +48,7 @@ class SalesAvailability
 
             foreach ($unitsByProduct[$product->id] ?? [] as $unitId) {
                 $unit = $units->get($unitId);
-                $reason = $unit instanceof UpJurusan ? self::unitReason($unit) : null;
+                $reason = $unit instanceof UpJurusan ? self::unitReason($unit, $product) : null;
 
                 if ($reason === null) {
                     // One open unit is enough to take the order.
@@ -70,10 +71,26 @@ class SalesAvailability
         return self::reasons([$product])[$product->id] ?? null;
     }
 
-    public static function unitReason(UpJurusan $unit): ?string
+    public static function unitReason(UpJurusan $unit, ?Product $product = null): ?string
     {
         if ($unit->isSalesPaused()) {
             return self::pausedReason($unit->name, $unit->sales_pause_message);
+        }
+
+        if ($unit->opening_hours !== null && ! OpeningHours::isOpen($unit->opening_hours)) {
+            return "{$unit->name} sedang tutup. ".OpeningHours::nextOpening($unit->opening_hours);
+        }
+
+        if ($product?->isPreOrder()) {
+            if (! $unit->allows_pre_orders) {
+                return "{$unit->name} sedang tidak menerima pre-order.";
+            }
+
+            $cutoff = $unit->pre_order_cutoff;
+
+            if ($cutoff !== null && now(OpeningHours::TIMEZONE)->format('H:i') >= $cutoff) {
+                return "Pre-order {$unit->name} hari ini ditutup pukul ".str_replace(':', '.', $cutoff).'. Coba lagi besok.';
+            }
         }
 
         return null;
@@ -110,7 +127,8 @@ class SalesAvailability
         $loaded = $products
             ->filter(fn (Product $product): bool => $product->relationLoaded($relation))
             ->map(fn (Product $product) => $product->getRelation($relation))
-            ->filter(fn ($owner): bool => $owner !== null && array_key_exists('sales_paused_at', $owner->getAttributes()))
+            ->filter(fn ($owner): bool => $owner !== null && array_key_exists('sales_paused_at', $owner->getAttributes())
+                && (! $owner instanceof UpJurusan || array_key_exists('opening_hours', $owner->getAttributes())))
             ->keyBy('id');
         $missing = array_values(array_diff($ids, $loaded->keys()->all()));
 

@@ -633,3 +633,64 @@ export function ModalGroup({
         </div>
     );
 }
+
+/** Plain text, date, and time fields inside popups. */
+export const modalInputClass =
+    'h-11 w-full min-w-0 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink outline-none placeholder:text-subtle focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20 disabled:opacity-50';
+
+export const modalTextareaClass =
+    'min-h-[72px] w-full resize-none rounded-[20px] border border-line bg-white px-4 py-3 text-[13px] leading-5 font-medium text-ink outline-none placeholder:text-subtle focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20';
+
+/** 40px switch. */
+export function ModalSwitch({
+    checked,
+    onChange,
+    label,
+}: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    label: string;
+}) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            onClick={() => onChange(!checked)}
+            className={cn(
+                'inline-flex h-6 w-10 shrink-0 items-center rounded-full p-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/35',
+                checked ? 'justify-end bg-brand' : 'justify-start bg-[#CBD5E1]',
+            )}
+        >
+            <span className="size-4 rounded-full bg-white" />
+        </button>
+    );
+}
+
+/** Title, explanation, and a switch, as in the "Access" box. */
+export function ModalToggle({
+    title,
+    description,
+    checked,
+    onChange,
+}: {
+    title: string;
+    description?: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+}) {
+    return (
+        <div className="flex items-center gap-3 py-1.5">
+            <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-bold text-ink">{title}</p>
+                {description && (
+                    <p className="text-[11px] font-medium text-subtle">
+                        {description}
+                    </p>
+                )}
+            </div>
+            <ModalSwitch checked={checked} onChange={onChange} label={title} />
+        </div>
+    );
+}

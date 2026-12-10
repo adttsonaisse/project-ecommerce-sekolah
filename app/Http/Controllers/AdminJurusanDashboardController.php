@@ -26,7 +26,7 @@ class AdminJurusanDashboardController extends Controller
 
         $upJurusan = UpJurusan::query()
             ->with([
-                'picketOfficers:id,name,email,class_id,up_jurusan_id,created_at',
+                'picketOfficers:id,name,email,phone,class_id,up_jurusan_id,created_at',
                 'picketOfficers.schoolClass:id,name',
             ])
             ->where('admin_jurusan_id', $adminJurusan->id)
@@ -116,6 +116,7 @@ class AdminJurusanDashboardController extends Controller
                     'id' => $picket->id,
                     'name' => $picket->name,
                     'email' => $picket->email,
+                    'phone' => $picket->phone,
                     'class_name' => $picket->schoolClass?->name,
                     'today_cash' => $picketTodayCash,
                     'submitted_at' => $reportStatus['submitted_at'],

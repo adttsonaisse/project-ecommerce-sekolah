@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureAccountNotExpired;
 use App\Http\Middleware\EnsureBuyerNotBanned;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsurePicketAccess;
 use App\Http\Middleware\EnsureSellerNotBanned;
 use App\Http\Middleware\EnsureUserNotPermanentlyBanned;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -28,11 +30,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'buyer.not-banned' => EnsureBuyerNotBanned::class,
             'seller.not-banned' => EnsureSellerNotBanned::class,
+            'picket.access' => EnsurePicketAccess::class,
         ]);
 
         $middleware->web(append: [
             EnsureUserNotPermanentlyBanned::class,
             EnsureAccountNotExpired::class,
+            EnsurePasswordChanged::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SecurityHeaders::class,

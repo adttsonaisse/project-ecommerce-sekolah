@@ -37,6 +37,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $class_id
  * @property int|null $up_jurusan_id
  * @property Carbon|null $expires_at
+ * @property list<string>|null $picket_access
+ * @property bool $must_change_password
+ * @property string|null $phone
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -60,12 +63,24 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'expires_at' => 'datetime',
+            'picket_access' => 'array',
+            'must_change_password' => 'boolean',
         ];
     }
+
+    public const PICKET_FEATURES = ['pos', 'receiving', 'refunds'];
 
     public function avatarUrl(): ?string
     {
         return UploadedMedia::url($this->avatar_path);
+    }
+
+    /**
+     * Features a department admin can switch off; every one is on unless set.
+     */
+    public function hasPicketAccess(string $feature): bool
+    {
+        return $this->picket_access === null || in_array($feature, $this->picket_access, true);
     }
 
     public function isExpired(): bool

@@ -6,10 +6,12 @@ import {
     Info,
     Loader2,
     ShoppingBag,
+    PencilLine,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { ApprovePayoutDialog } from '@/components/admin-jurusan/approve-payout-dialog';
+import { AskChangesDialog } from '@/components/admin-jurusan/ask-changes-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +28,11 @@ import {
 import { CONSIGNMENT_REJECT_REASONS } from '@/lib/reject-reasons';
 import { cn } from '@/lib/utils';
 import { reject as rejectConsignment } from '@/routes/admin-jurusan/consignments';
+
+type ChangeRequest = {
+    items: string[];
+    message: string | null;
+};
 
 type Props = {
     consignment: {
@@ -48,6 +55,7 @@ type Props = {
         unpaid_amount: number;
         status: { code: string; label: string };
         created_at: string | null;
+        change_request: ChangeRequest | null;
     };
 };
 
@@ -73,6 +81,16 @@ function stepperIndex(code: string) {
     }
 
     return 0;
+}
+
+function ChangesAsked({ request }: { request: ChangeRequest }) {
+    return (
+        <div className="rounded-[16px] bg-[#FEF3C7] px-4 py-3 text-xs leading-5 text-[#92400E]">
+            <p className="font-bold">Menunggu perubahan dari penjual</p>
+            <p>{request.items.join(', ')}</p>
+            {request.message && <p>“{request.message}”</p>}
+        </div>
+    );
 }
 
 export default function AdminJurusanConsignmentShow({ consignment }: Props) {
@@ -365,6 +383,11 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                             Standar komisi adalah 10%.
                                         </p>
                                     </div>
+                                    {consignment.change_request && (
+                                        <ChangesAsked
+                                            request={consignment.change_request}
+                                        />
+                                    )}
                                     <Form
                                         action={`/admin-jurusan/consignments/${consignment.id}/approve`}
                                         method="post"
@@ -459,6 +482,24 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                             </>
                                         )}
                                     </Form>
+                                    <AskChangesDialog
+                                        consignment={{
+                                            id: consignment.id,
+                                            product_name:
+                                                consignment.product.name,
+                                            quantity:
+                                                consignment.requested_quantity,
+                                        }}
+                                    >
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="w-full"
+                                        >
+                                            <PencilLine className="size-4" />
+                                            Minta perubahan
+                                        </Button>
+                                    </AskChangesDialog>
                                     <RejectConsignmentDialog
                                         consignment={consignment}
                                     />

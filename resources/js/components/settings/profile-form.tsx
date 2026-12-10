@@ -3,15 +3,16 @@ import {
     AlertCircle,
     Camera,
     CheckCircle2,
-    Lock,
     Pause,
     Play,
     Store,
     UserRound,
+    Lock,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { CloseSemesterDialog } from '@/components/admin-jurusan/close-semester-dialog';
 import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import InputError from '@/components/input-error';
 import { NotificationPreferenceList } from '@/components/notifications/notification-preference-list';
@@ -518,6 +519,34 @@ export default function ProfileForm() {
                         className="space-y-2.5"
                     />
                 </section>
+
+                {/* Tutup semester */}
+                {up && (
+                    <section
+                        id="tutup-semester"
+                        className="flex scroll-mt-5 flex-col gap-4 rounded-[32px] bg-white p-6 sm:flex-row sm:items-center"
+                    >
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <h2 className="text-base font-bold text-ink">
+                                Tutup semester
+                            </h2>
+                            <p className="text-xs leading-5 font-medium text-subtle">
+                                Mengarsipkan semua laporan, mengeluarkan petugas
+                                piket, dan mengunci POS sampai ada penugasan
+                                baru.
+                            </p>
+                        </div>
+                        <CloseSemesterDialog>
+                            <button
+                                type="button"
+                                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FEE2E2] px-[18px] text-[13px] font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Lock className="size-4" aria-hidden="true" />
+                                Tutup semester
+                            </button>
+                        </CloseSemesterDialog>
+                    </section>
+                )}
             </>
         );
     }

@@ -1,6 +1,26 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { Eye, EyeOff, KeyRound, Package, Pencil, Receipt } from 'lucide-react';
+import {
+    Eye,
+    EyeOff,
+    KeyRound,
+    LogOut,
+    Package,
+    Receipt,
+    UserPen,
+} from 'lucide-react';
 import { useState } from 'react';
+import { EditScheduleDialog } from '@/components/admin-jurusan/edit-schedule-dialog';
+import type { ScheduleDay } from '@/components/admin-jurusan/edit-schedule-dialog';
+import {
+    EditAccountDrawer,
+    PICKET_FEATURES,
+    ResetPasswordDialog,
+    SignOutEverywhereDialog,
+} from '@/components/admin-jurusan/officer-account-dialogs';
+import type {
+    OfficerAccount,
+    PicketFeature,
+} from '@/components/admin-jurusan/officer-account-dialogs';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,11 +49,13 @@ type PicketStats = {
     sales_total: number;
     transactions_count: number;
     items_sold: number;
-    week_schedule: {
-        day: string;
-        date_label: string;
-        status: 'today' | 'done' | 'missed' | 'planned';
-    }[];
+    phone: string | null;
+    class_id: number | null;
+    avatar: string | null;
+    access: PicketFeature[];
+    week_schedule: (ScheduleDay & {
+        status: 'today' | 'done' | 'missed' | 'planned' | 'off';
+    })[];
     recent_activities: {
         id: number;
         time: string;
@@ -46,6 +68,8 @@ type PicketStats = {
 type Props = {
     upJurusan: UpJurusan | null;
     picketStats?: PicketStats | null;
+    classes: { id: number; name: string }[];
+    temporaryPassword: string | null;
 };
 
 function initialsOf(name: string): string {
@@ -101,35 +125,31 @@ function formatActivityTime(value: string): string {
     }).format(date);
 }
 
-const ACCESS_PERMISSIONS = [
-    {
-        title: 'Kasir POS',
-        desc: 'Catat penjualan langsung & cetak struk',
-        enabled: true,
-    },
-    {
-        title: 'Terima barang titipan',
-        desc: 'Catat stok masuk dari seller yang disetujui',
-        enabled: true,
-    },
+/** Always on, or never on, whatever the department admin picks. */
+const FIXED_ACCESS = [
     {
         title: 'Proses pesanan online',
-        desc: 'Konfirmasi pembayaran & status pesanan UP',
+        description: 'Konfirmasi pembayaran & status pesanan UP',
         enabled: true,
     },
     {
         title: 'Kirim laporan harian',
-        desc: 'Tutup shift harian dan rekap transaksi',
+        description: 'Tutup shift harian dan rekap transaksi',
         enabled: true,
     },
     {
         title: 'Hapus produk / ubah aturan UP',
-        desc: 'Khusus kewenangan Admin Jurusan',
+        description: 'Khusus kewenangan Admin Jurusan',
         enabled: false,
     },
 ];
 
-export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
+export default function CreatePicketOfficer({
+    upJurusan,
+    picketStats,
+    classes,
+    temporaryPassword,
+}: Props) {
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
     };
@@ -147,9 +167,31 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
             sales_total: 0,
             transactions_count: 0,
             items_sold: 0,
+            phone: null,
+            class_id: null,
+            avatar: null,
+            access: PICKET_FEATURES.map((feature) => feature.key),
             week_schedule: [],
             recent_activities: [],
         };
+        const officer: OfficerAccount = {
+            id: picket.id,
+            name: picket.name,
+            email: picket.email,
+            phone: stats.phone,
+            class_id: stats.class_id,
+            class_name: stats.class_name,
+            identity_number: stats.identity_number,
+            access: stats.access,
+        };
+        const access = [
+            ...PICKET_FEATURES.map((feature) => ({
+                title: feature.title,
+                description: feature.description,
+                enabled: stats.access.includes(feature.key),
+            })),
+            ...FIXED_ACCESS,
+        ];
 
         return (
             <WorkspacePage className="md:space-y-[18px]">
@@ -160,26 +202,38 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                     description={`Satu akun operasional yang menjalankan ${upJurusan.name} — tugas, akses, dan performa`}
                     actions={
                         <>
-                            <Link
-                                href={`/admin-jurusan/up-jurusan/${upJurusan.id}`}
-                                className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
+                            <ResetPasswordDialog
+                                officer={officer}
+                                unitName={upJurusan.name}
+                                temporaryPassword={temporaryPassword}
                             >
-                                <KeyRound
-                                    className="size-[15px]"
-                                    aria-hidden="true"
-                                />
-                                Kelola penugasan
-                            </Link>
-                            <Link
-                                href="/admin-jurusan/reports"
-                                className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+                                <button
+                                    type="button"
+                                    className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                >
+                                    <KeyRound
+                                        className="size-[15px]"
+                                        aria-hidden="true"
+                                    />
+                                    Atur ulang kata sandi
+                                </button>
+                            </ResetPasswordDialog>
+                            <EditAccountDrawer
+                                officer={officer}
+                                unitName={upJurusan.name}
+                                classes={classes}
                             >
-                                <Pencil
-                                    className="size-[15px]"
-                                    aria-hidden="true"
-                                />
-                                Lihat laporan
-                            </Link>
+                                <button
+                                    type="button"
+                                    className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                >
+                                    <UserPen
+                                        className="size-[15px]"
+                                        aria-hidden="true"
+                                    />
+                                    Ubah akun
+                                </button>
+                            </EditAccountDrawer>
                         </>
                     }
                 />
@@ -189,14 +243,22 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                     error={flash.error}
                 />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
                     {/* Left Column: Account Card + Access Card */}
                     <div className="flex flex-col gap-4">
                         <section className="flex flex-col gap-4 rounded-[32px] bg-white p-6">
                             <div className="flex flex-col items-center gap-2 py-1.5 text-center">
-                                <span className="grid size-[72px] place-items-center rounded-full bg-brand text-2xl font-extrabold text-white">
-                                    {initialsOf(picket.name)}
-                                </span>
+                                {stats.avatar ? (
+                                    <img
+                                        src={stats.avatar}
+                                        alt=""
+                                        className="size-[72px] rounded-full object-cover"
+                                    />
+                                ) : (
+                                    <span className="grid size-[72px] place-items-center rounded-full bg-brand text-2xl font-extrabold text-white">
+                                        {initialsOf(picket.name)}
+                                    </span>
+                                )}
                                 <h2 className="text-xl font-extrabold text-ink">
                                     {picket.name}
                                 </h2>
@@ -242,6 +304,18 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                     </span>
                                 </div>
                             </div>
+                            <SignOutEverywhereDialog officer={officer}>
+                                <button
+                                    type="button"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-[13px] font-bold text-[#B91C1C] transition-colors outline-none hover:bg-[#FEE2E2]/50 focus-visible:ring-2 focus-visible:ring-brand"
+                                >
+                                    <LogOut
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Keluarkan dari semua perangkat
+                                </button>
+                            </SignOutEverywhereDialog>
                         </section>
 
                         <section className="flex flex-1 flex-col gap-3 rounded-[32px] bg-white p-6">
@@ -249,7 +323,7 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                 Hak akses
                             </h3>
                             <div className="space-y-3">
-                                {ACCESS_PERMISSIONS.map((perm) => (
+                                {access.map((perm) => (
                                     <div
                                         key={perm.title}
                                         className="flex items-center justify-between gap-3"
@@ -259,7 +333,7 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                                 {perm.title}
                                             </p>
                                             <p className="text-xs font-medium text-subtle">
-                                                {perm.desc}
+                                                {perm.description}
                                             </p>
                                         </div>
                                         <span
@@ -340,12 +414,22 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                 <h3 className="text-base font-bold text-ink">
                                     Jadwal piket minggu ini
                                 </h3>
-                                <Link
-                                    href="/admin-jurusan/reports"
-                                    className="text-xs font-bold text-brand hover:underline"
-                                >
-                                    Riwayat laporan
-                                </Link>
+                                <div className="flex items-center gap-4">
+                                    {stats.week_schedule.length > 0 && (
+                                        <EditScheduleDialog
+                                            officer={officer}
+                                            unitName={upJurusan.name}
+                                            days={stats.week_schedule}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="rounded-full text-xs font-bold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/35"
+                                            >
+                                                Ubah jadwal
+                                            </button>
+                                        </EditScheduleDialog>
+                                    )}
+                                </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                                 {stats.week_schedule.map((item) => {
@@ -372,7 +456,11 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                                         : 'text-subtle',
                                                 )}
                                             >
-                                                07:00 – 14:00
+                                                {item.status === 'off'
+                                                    ? 'Libur'
+                                                    : item.starts_at
+                                                      ? `${item.starts_at} – ${item.ends_at}`
+                                                      : 'Jam belum diatur'}
                                             </span>
                                             <span
                                                 className={cn(
@@ -393,7 +481,9 @@ export default function CreatePicketOfficer({ upJurusan, picketStats }: Props) {
                                                       ? 'Laporan terkirim'
                                                       : item.status === 'missed'
                                                         ? 'Belum lapor'
-                                                        : 'Terjadwal'}
+                                                        : item.status === 'off'
+                                                          ? 'Tidak bertugas'
+                                                          : 'Terjadwal'}
                                             </span>
                                         </div>
                                     );

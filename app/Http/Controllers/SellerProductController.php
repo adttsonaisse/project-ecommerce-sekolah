@@ -647,6 +647,7 @@ class SellerProductController extends Controller
     private function upJurusanOptions(): array
     {
         return UpJurusan::query()
+            ->where('accepts_consignment', true)
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (UpJurusan $upJurusan) => [

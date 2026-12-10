@@ -2,7 +2,16 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Pencil, Store } from 'lucide-react';
 import { useState } from 'react';
 import { ChangeOfficerDialog } from '@/components/admin-jurusan/change-officer-dialog';
+import { EditUnitDrawer } from '@/components/admin-jurusan/edit-unit-drawer';
+import {
+    OPENING_DAYS,
+    OpeningHoursDialog,
+} from '@/components/admin-jurusan/opening-hours-dialog';
+import type { OpeningHours } from '@/components/admin-jurusan/opening-hours-dialog';
 import InputError from '@/components/input-error';
+import { pauseStatus } from '@/components/pause-sales-dialog';
+import { PauseUnitButton } from '@/components/pause-unit-button';
+import type { SalesPause } from '@/components/pause-unit-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,11 +23,25 @@ import {
 } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import {
+    pause as pauseSales,
+    resume as resumeSales,
+} from '@/routes/admin-jurusan/unit';
 
 type UpJurusanItem = {
     id: number;
     name: string;
     description: string | null;
+    category: string | null;
+    location: string | null;
+    photo: string | null;
+    allows_pre_orders: boolean;
+    accepts_consignment: boolean;
+    opening_hours: OpeningHours | null;
+    pre_order_cutoff: string | null;
+    is_open: boolean;
+    sales_pause: SalesPause | null;
+    open_orders: number;
     picket_officers: {
         id: number;
         name: string;
@@ -207,16 +230,24 @@ export default function AdminJurusanUpJurusan({
                             />
                             Import katalog
                         </Link>
-                        <Link
-                            href={`/admin-jurusan/up-jurusan/${up.id}`}
-                            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90"
-                        >
-                            <Pencil
-                                className="size-[15px]"
-                                aria-hidden="true"
-                            />
-                            Kelola unit
-                        </Link>
+                        <PauseUnitButton
+                            pause={up.sales_pause}
+                            openOrders={up.open_orders}
+                            pauseUrl={pauseSales().url}
+                            resumeUrl={resumeSales().url}
+                        />
+                        <EditUnitDrawer unit={up}>
+                            <button
+                                type="button"
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Pencil
+                                    className="size-[15px]"
+                                    aria-hidden="true"
+                                />
+                                Ubah unit
+                            </button>
+                        </EditUnitDrawer>
                     </>
                 }
             />
@@ -224,28 +255,57 @@ export default function AdminJurusanUpJurusan({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {/* Unit Hero (matches Dept Point of Sale in SmeCart.pen) */}
-            <section className="flex flex-col gap-5 rounded-[32px] bg-white p-6 lg:flex-row lg:items-center lg:gap-6">
+            <section className="flex flex-col gap-5 rounded-[32px] bg-white p-6 xl:flex-row xl:items-center xl:gap-6">
                 <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-                        <Store className="size-7" aria-hidden="true" />
-                    </span>
+                    {up.photo ? (
+                        <img
+                            src={up.photo}
+                            alt=""
+                            className="size-[72px] shrink-0 rounded-full object-cover"
+                        />
+                    ) : (
+                        <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                            <Store className="size-7" aria-hidden="true" />
+                        </span>
+                    )}
                     <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2.5">
                             <h2 className="truncate text-2xl font-extrabold text-ink">
                                 {up.name}
                             </h2>
-                            <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
-                                Buka sekarang
+                            <span
+                                title={
+                                    up.sales_pause
+                                        ? pauseStatus(up.sales_pause)
+                                        : undefined
+                                }
+                                className={cn(
+                                    'rounded-full px-2.5 py-1 text-[11px] font-bold',
+                                    up.sales_pause
+                                        ? 'bg-[#FEF3C7] text-[#92400E]'
+                                        : up.is_open
+                                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                                          : 'bg-canvas text-subtle',
+                                )}
+                            >
+                                {up.sales_pause
+                                    ? 'Dijeda'
+                                    : up.is_open
+                                      ? 'Buka sekarang'
+                                      : 'Sedang tutup'}
                             </span>
                         </div>
                         <p className="truncate text-[13px] font-medium text-subtle">
-                            {up.description ||
-                                'Unit produksi sekolah · Tunai & QRIS'}
+                            {[up.category, up.location]
+                                .filter(Boolean)
+                                .join(' · ') ||
+                                up.description ||
+                                'Unit produksi sekolah'}
                         </p>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:shrink-0 lg:gap-6">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:shrink-0 xl:gap-6">
                     <div className="min-w-[100px]">
                         <p className="text-[11px] font-semibold text-subtle">
                             Omzet bulan ini
@@ -282,7 +342,7 @@ export default function AdminJurusanUpJurusan({
             </section>
 
             {/* Body: Catalog Card + Side Info Cards */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
                 <section className="flex min-w-0 flex-col gap-2 rounded-[32px] bg-white p-6">
                     <div className="flex items-center justify-between gap-2 pb-1">
                         <h3 className="text-base font-bold text-ink">Produk</h3>
@@ -404,35 +464,51 @@ export default function AdminJurusanUpJurusan({
                             <h3 className="text-base font-bold text-ink">
                                 Jam operasional
                             </h3>
-                            <Link
-                                href="/settings/profile"
-                                className="text-xs font-bold text-brand hover:underline"
+                            <OpeningHoursDialog
+                                unitName={up.name}
+                                hours={up.opening_hours}
+                                cutoff={up.pre_order_cutoff}
                             >
-                                Pengaturan
-                            </Link>
+                                <button
+                                    type="button"
+                                    className="rounded-full text-xs font-bold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/35"
+                                >
+                                    Ubah
+                                </button>
+                            </OpeningHoursDialog>
                         </div>
-                        <div className="flex items-center justify-between text-[13px]">
-                            <span className="font-medium text-subtle">
-                                Senin – Kamis
-                            </span>
-                            <span className="font-bold text-ink tabular-nums">
-                                07:00 – 14:00
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between text-[13px]">
-                            <span className="font-medium text-subtle">
-                                Jumat
-                            </span>
-                            <span className="font-bold text-ink tabular-nums">
-                                07:00 – 11:00
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between text-[13px]">
-                            <span className="font-medium text-subtle">
-                                Sabtu – Minggu
-                            </span>
-                            <span className="font-bold text-ink">Tutup</span>
-                        </div>
+                        {up.opening_hours ? (
+                            OPENING_DAYS.map(({ key, label }) => {
+                                const slot = up.opening_hours?.[key];
+
+                                return (
+                                    <div
+                                        key={key}
+                                        className="flex items-center justify-between text-[13px]"
+                                    >
+                                        <span className="font-medium text-subtle">
+                                            {label}
+                                        </span>
+                                        <span className="font-bold text-ink tabular-nums">
+                                            {slot
+                                                ? `${slot.open} – ${slot.close}`
+                                                : 'Tutup'}
+                                        </span>
+                                    </div>
+                                );
+                            })
+                        ) : (
+                            <p className="text-[13px] font-medium text-subtle">
+                                Belum diatur, jadi pembeli bisa memesan kapan
+                                saja.
+                            </p>
+                        )}
+                        {up.pre_order_cutoff && (
+                            <p className="text-xs font-medium text-subtle">
+                                Pre-order ditutup pukul{' '}
+                                {up.pre_order_cutoff.replace(':', '.')}
+                            </p>
+                        )}
                     </section>
 
                     <section className="flex flex-col gap-2.5 rounded-[32px] bg-white p-6">

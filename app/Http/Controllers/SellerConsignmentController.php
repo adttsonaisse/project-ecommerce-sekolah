@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UpJurusanConsignmentStatus;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\MoneyCalculationService;
+use App\Support\NotificationDispatch;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,6 +44,7 @@ class SellerConsignmentController extends Controller
                         'up_jurusan_id' => $consignment->up_jurusan_id,
                         'up_jurusan_name' => $consignment->upJurusan->name,
                         'note' => $consignment->note,
+                        'change_request' => $consignment->change_request,
                         'created_at' => $consignment->created_at?->toIso8601String(),
                         'requested_quantity' => $consignment->requested_quantity,
                         'received_quantity' => $consignment->received_quantity,
@@ -50,13 +55,48 @@ class SellerConsignmentController extends Controller
                         'unpaid_amount' => max(0, $sellerEarnings - $paidAmount),
                         'status' => [
                             'code' => $consignment->status->value,
-                            'label' => $consignment->status->label(),
+                            'label' => $consignment->statusLabel(),
                         ],
                     ];
                 })
                 ->all(),
             'commissionThisMonth' => $this->commissionThisMonth($consignments->modelKeys()),
         ]);
+    }
+
+    /**
+     * Answers a department admin's request for changes.
+     */
+    public function resubmit(Request $request, UpJurusanConsignment $consignment): RedirectResponse
+    {
+        /** @var User $seller */
+        $seller = $request->user();
+
+        abort_unless($consignment->seller_id === $seller->id, 403);
+
+        $validated = $request->validate([
+            'requested_quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($consignment->status !== UpJurusanConsignmentStatus::PendingApproval || $consignment->change_request === null) {
+            throw ValidationException::withMessages(['requested_quantity' => 'Pengajuan ini tidak menunggu perubahan.']);
+        }
+
+        $consignment->update([...$validated, 'change_request' => null]);
+
+        NotificationDispatch::toUser(
+            $consignment->upJurusan->admin_jurusan_id,
+            'product',
+            "consignment-resubmitted:{$consignment->id}:".now()->timestamp,
+            [
+                'title' => "{$seller->name} memperbarui pengajuan titip",
+                'description' => "{$consignment->displayName()} · {$validated['requested_quantity']} pcs",
+                'href' => route('admin-jurusan.consignments.show', $consignment, false),
+            ],
+        );
+
+        return back()->with('success', 'Pengajuan dikirim ulang.');
     }
 
     /**

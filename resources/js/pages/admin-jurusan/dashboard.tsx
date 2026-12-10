@@ -8,6 +8,7 @@ import {
     TrendingUp,
     Wallet,
 } from 'lucide-react';
+import { RemindReportDialog } from '@/components/admin-jurusan/remind-report-dialog';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -50,6 +51,7 @@ type Dashboard = {
         id: number;
         name: string;
         email: string;
+        phone: string | null;
         class_name: string | null;
         today_cash: number;
         submitted_at: string | null;
@@ -269,7 +271,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
             </div>
 
             {/* Row Top: Revenue this week + Picket officer */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
                 <section className="flex min-w-0 flex-col gap-3.5 rounded-[32px] bg-white p-6">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-bold text-ink">
@@ -427,16 +429,38 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
                                     />
                                     UP Jurusan
                                 </Link>
-                                <Link
-                                    href="/admin-jurusan/reports"
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
-                                >
-                                    <BellRing
-                                        className="size-[15px]"
-                                        aria-hidden="true"
-                                    />
-                                    Cek laporan
-                                </Link>
+                                {dashboard.report_status.code ===
+                                'submitted' ? (
+                                    <Link
+                                        href="/admin-jurusan/reports"
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
+                                    >
+                                        <Receipt
+                                            className="size-[15px]"
+                                            aria-hidden="true"
+                                        />
+                                        Cek laporan
+                                    </Link>
+                                ) : (
+                                    <RemindReportDialog
+                                        officer={picket}
+                                        unitName={
+                                            dashboard.up_jurusan?.name ??
+                                            'UP Jurusan'
+                                        }
+                                    >
+                                        <button
+                                            type="button"
+                                            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-4 text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                                        >
+                                            <BellRing
+                                                className="size-[15px]"
+                                                aria-hidden="true"
+                                            />
+                                            Ingatkan laporan
+                                        </button>
+                                    </RemindReportDialog>
+                                )}
                             </div>
                         </>
                     ) : (
@@ -460,7 +484,7 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
             </div>
 
             {/* Row Bottom: New consignment requests + Stock attention */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
                 <section className="flex min-w-0 flex-col gap-2.5 rounded-[32px] bg-white p-6">
                     <div className="flex items-center justify-between gap-2 pb-1">
                         <h2 className="text-base font-bold text-ink">

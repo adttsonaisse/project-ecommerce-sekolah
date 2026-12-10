@@ -8,8 +8,11 @@ use App\Enums\ProductStatus;
 use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\OrderItem;
+use App\Models\PicketDuty;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\SchoolClass;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanDailyReport;
@@ -18,8 +21,10 @@ use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Services\ProductExportService;
 use App\Support\ActorLifecycle;
+use App\Support\OpeningHours;
 use App\Support\ProductSlug;
 use App\Support\ReportAggregationService;
+use App\Support\UploadedMedia;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +60,7 @@ class AdminJurusanUpJurusanController extends Controller
                 ])
                 ->where('admin_jurusan_id', $adminJurusan->id)
                 ->latest()
-                ->get(['id', 'name', 'description', 'admin_jurusan_id'])
+                ->get()
                 ->map(function (UpJurusan $upJurusan) {
                     $revenueChart = $this->revenueChart($upJurusan);
                     $monthMovements = ReportAggregationService::upSalesMovementsQuery(
@@ -90,6 +95,16 @@ class AdminJurusanUpJurusanController extends Controller
                         'id' => $upJurusan->id,
                         'name' => $upJurusan->name,
                         'description' => $upJurusan->description,
+                        'category' => $upJurusan->category,
+                        'location' => $upJurusan->location,
+                        'photo' => UploadedMedia::url($upJurusan->photo_path),
+                        'allows_pre_orders' => $upJurusan->allows_pre_orders,
+                        'accepts_consignment' => $upJurusan->accepts_consignment,
+                        'opening_hours' => $upJurusan->opening_hours,
+                        'pre_order_cutoff' => $upJurusan->pre_order_cutoff,
+                        'is_open' => OpeningHours::isOpen($upJurusan->opening_hours),
+                        'sales_pause' => $upJurusan->salesPausePayload(),
+                        'open_orders' => $this->openOrders($upJurusan),
                         'picket_officers' => $upJurusan->picketOfficers
                             ->map(fn (User $picket) => [
                                 'id' => $picket->id,
@@ -276,7 +291,7 @@ class AdminJurusanUpJurusanController extends Controller
 
         $upJurusan = UpJurusan::query()
             ->with([
-                'picketOfficers:id,name,email,class_id,up_jurusan_id,created_at',
+                'picketOfficers:id,name,email,phone,class_id,up_jurusan_id,picket_access,avatar_path,created_at',
                 'picketOfficers.schoolClass:id,name',
                 'picketOfficers.schoolMember:id,user_id,identity_number',
             ])
@@ -301,8 +316,10 @@ class AdminJurusanUpJurusanController extends Controller
                 ->where('created_at', '>=', $monthStart)
                 ->get(['id', 'code', 'total_amount', 'total_quantity', 'created_at']);
 
-            $weekMonday = now()->startOfWeek(Carbon::MONDAY);
-            $todayStr = now()->toDateString();
+            $schoolNow = Carbon::now(OpeningHours::TIMEZONE);
+            $weekMonday = $schoolNow->copy()->startOfWeek(Carbon::MONDAY);
+            $todayStr = $schoolNow->toDateString();
+            $duties = PicketDuty::week($activePicket->id, $weekMonday->toDateString());
             $reportedDates = $reportsThisMonth->pluck('report_date')->map(fn ($d) => $d->toDateString())->all();
             $dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
             $weekDays = [];
@@ -310,6 +327,7 @@ class AdminJurusanUpJurusanController extends Controller
             for ($i = 0; $i < 5; $i++) {
                 $d = $weekMonday->copy()->addDays($i);
                 $dStr = $d->toDateString();
+                $duty = $duties[$i + 1];
                 $status = $dStr === $todayStr
                     ? 'today'
                     : ($dStr < $todayStr
@@ -319,7 +337,12 @@ class AdminJurusanUpJurusanController extends Controller
                 $weekDays[] = [
                     'day' => $dayLabels[$i],
                     'date_label' => $d->translatedFormat('d M'),
-                    'status' => $status,
+                    'status' => ($duty['off'] ?? false) ? 'off' : $status,
+                    'weekday' => $i + 1,
+                    'is_today' => $dStr === $todayStr,
+                    'starts_at' => $duty['starts_at'] ?? null,
+                    'ends_at' => $duty['ends_at'] ?? null,
+                    'is_set' => $duty !== null,
                 ];
             }
 
@@ -351,6 +374,10 @@ class AdminJurusanUpJurusanController extends Controller
                 'transactions_count' => $salesThisMonth->count(),
                 'items_sold' => (int) $salesThisMonth->sum('total_quantity'),
                 'week_schedule' => $weekDays,
+                'phone' => $activePicket->phone,
+                'class_id' => $activePicket->class_id,
+                'avatar' => $activePicket->avatarUrl(),
+                'access' => $activePicket->picket_access ?? User::PICKET_FEATURES,
                 'recent_activities' => $recentActivities,
             ];
         }
@@ -369,6 +396,8 @@ class AdminJurusanUpJurusanController extends Controller
                     ->all(),
             ] : null,
             'picketStats' => $picketStats,
+            'classes' => SchoolClass::query()->orderBy('name')->get(['id', 'name'])->all(),
+            'temporaryPassword' => $request->session()->get('temporary_password'),
         ]);
     }
 
@@ -610,6 +639,16 @@ class AdminJurusanUpJurusanController extends Controller
 
         return to_route('admin-jurusan.up-jurusan.index')
             ->with('success', 'Produk UP Jurusan berhasil dibuat.');
+    }
+
+    private function openOrders(UpJurusan $upJurusan): int
+    {
+        return OrderItem::query()
+            ->whereIn('status', ActorLifecycle::activeOrderItemStatuses())
+            ->whereHas('product', fn ($query) => $query
+                ->where('up_jurusan_id', $upJurusan->id)
+                ->orWhereHas('upJurusanConsignments', fn ($consignments) => $consignments->where('up_jurusan_id', $upJurusan->id)))
+            ->count();
     }
 
     private function hasPicketOfficer(UpJurusan $upJurusan): bool

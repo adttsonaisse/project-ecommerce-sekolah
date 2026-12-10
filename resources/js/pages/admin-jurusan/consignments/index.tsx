@@ -16,8 +16,10 @@ import {
     Store,
     Wallet,
     X,
+    PencilLine,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { AskChangesDialog } from '@/components/admin-jurusan/ask-changes-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -384,7 +386,7 @@ export default function AdminJurusanConsignments({
             </div>
 
             {/* Master-Detail Body */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
                 {/* Left: Requests Card */}
                 <section className="flex min-w-0 flex-col gap-2 rounded-[32px] bg-white p-6">
                     {filtered.length === 0 ? (
@@ -702,6 +704,24 @@ export default function AdminJurusanConsignments({
                                             </>
                                         )}
                                     </Form>
+
+                                    <AskChangesDialog
+                                        key={selected.id}
+                                        consignment={{
+                                            id: selected.id,
+                                            product_name: selected.product_name,
+                                            quantity:
+                                                selected.requested_quantity,
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
+                                        >
+                                            <PencilLine className="size-[15px]" />
+                                            Minta perubahan
+                                        </button>
+                                    </AskChangesDialog>
 
                                     <RejectConsignmentDialog item={selected} />
 

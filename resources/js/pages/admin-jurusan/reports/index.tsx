@@ -356,7 +356,7 @@ export default function AdminJurusanReports({
             </div>
 
             {/* Charts Row: Daily revenue + Payment/channel split */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <section className="flex min-w-0 flex-col gap-3.5 rounded-[32px] bg-white p-6">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-bold text-ink">

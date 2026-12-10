@@ -41,6 +41,7 @@ class ConsignmentTransitionService
         $current->update([
             'status' => UpJurusanConsignmentStatus::Approved,
             'commission_rate' => $commissionRate,
+            'change_request' => null,
         ]);
         $current->product()->update([
             'status' => ProductStatus::Approved,
@@ -139,6 +140,50 @@ class ConsignmentTransitionService
             [
                 'from_status' => $from->value,
                 'to_status' => UpJurusanConsignmentStatus::Cancelled->value,
+            ],
+        );
+    }
+
+    /**
+     * Ends an agreement early: unsold goods go back to the seller, and what
+     * was sold stays on record for the payout.
+     */
+    public static function end(UpJurusanConsignment $consignment, string $reason, ?User $actor = null): void
+    {
+        /** @var UpJurusanConsignment $current */
+        $current = UpJurusanConsignment::query()
+            ->lockForUpdate()
+            ->findOrFail($consignment->id);
+
+        if ($current->status->isTerminal()) {
+            return;
+        }
+
+        if ($current->status === UpJurusanConsignmentStatus::PendingApproval) {
+            self::reject($current, $reason, $actor);
+
+            return;
+        }
+
+        $from = $current->status;
+        $to = $current->sold_quantity > 0
+            ? UpJurusanConsignmentStatus::Completed
+            : UpJurusanConsignmentStatus::Cancelled;
+
+        $current->update([
+            'received_quantity' => $current->sold_quantity,
+            'status' => $to,
+            'note' => $reason,
+        ]);
+
+        DomainEventService::record(
+            DomainEventService::AGGREGATE_CONSIGNMENT,
+            $current->id,
+            'consignment_ended',
+            $actor,
+            [
+                'from_status' => $from->value,
+                'to_status' => $to->value,
             ],
         );
     }

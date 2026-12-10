@@ -16,6 +16,7 @@ use App\Support\NotificationDispatch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -109,9 +110,10 @@ class AdminJurusanConsignmentController extends Controller
                 'sold_quantity' => $consignment->sold_quantity,
                 'commission_rate' => $consignment->commission_rate,
                 'created_at' => $consignment->created_at?->toIso8601String(),
+                'change_request' => $consignment->change_request,
                 'status' => [
                     'code' => $consignment->status->value,
-                    'label' => $consignment->status->label(),
+                    'label' => $consignment->statusLabel(),
                 ],
             ]),
         ]);
@@ -156,9 +158,10 @@ class AdminJurusanConsignmentController extends Controller
                 'seller_earnings' => $sellerEarnings,
                 'paid_amount' => $paidAmount,
                 'unpaid_amount' => MoneyCalculationService::unpaidSellerAmount($consignment->id),
+                'change_request' => $consignment->change_request,
                 'status' => [
                     'code' => $consignment->status->value,
-                    'label' => $consignment->status->label(),
+                    'label' => $consignment->statusLabel(),
                 ],
                 'created_at' => $consignment->created_at?->toIso8601String(),
             ],
@@ -229,6 +232,43 @@ class AdminJurusanConsignmentController extends Controller
 
         return to_route('admin-jurusan.consignments.index')
             ->with('success', 'Request titip barang ditolak.');
+    }
+
+    /**
+     * Sends a pending request back to the seller with what to change.
+     */
+    public function askChanges(Request $request, UpJurusanConsignment $consignment): RedirectResponse
+    {
+        $this->authorizeAdminJurusan($request, $consignment);
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:4'],
+            'items.*' => ['string', 'max:120'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ], ['items.required' => 'Pilih minimal satu yang perlu diubah.']);
+
+        if ($consignment->status !== UpJurusanConsignmentStatus::PendingApproval) {
+            throw ValidationException::withMessages(['items' => 'Pengajuan ini sudah diputuskan.']);
+        }
+
+        $consignment->update(['change_request' => [
+            'items' => array_values($validated['items']),
+            'message' => $validated['message'] ?? null,
+            'asked_at' => now()->toIso8601String(),
+        ]]);
+
+        NotificationDispatch::toUser(
+            $consignment->seller_id,
+            'product',
+            "consignment-changes:{$consignment->id}:".now()->timestamp,
+            [
+                'title' => "Titipan {$consignment->displayName()} perlu diubah",
+                'description' => implode(', ', $validated['items']).(filled($validated['message'] ?? null) ? ". {$validated['message']}" : ''),
+                'href' => route('seller.consignments.index', absolute: false),
+            ],
+        );
+
+        return back()->with('success', 'Permintaan perubahan dikirim ke penjual.');
     }
 
     public function cancel(Request $request, UpJurusanConsignment $consignment): RedirectResponse

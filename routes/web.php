@@ -286,6 +286,8 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::post('consignors/{consignment}/offer', [SellerConsignorController::class, 'offer'])->middleware('seller.not-banned:listing')->name('consignors.offer');
         Route::post('consignors/{consignment}/decline', [SellerConsignorController::class, 'decline'])->name('consignors.decline');
         Route::post('consignors/{consignment}/end', [SellerConsignorController::class, 'end'])->name('consignors.end');
+        Route::post('consignors/{consignment}/discount', [SellerConsignorController::class, 'discount'])->name('consignors.discount');
+        Route::post('consignors/{consignment}/leftovers', [SellerConsignorController::class, 'leftovers'])->name('consignors.leftovers');
         Route::post('consignors/{consignment}/pay', [SellerConsignorController::class, 'pay'])->name('consignors.pay');
 
         Route::get('consignments', [SellerConsignmentController::class, 'index'])->name('consignments.index');

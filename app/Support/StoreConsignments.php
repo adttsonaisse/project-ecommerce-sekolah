@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\OrderItemStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductFulfillmentType;
 use App\Enums\ProductSalesMethod;
@@ -11,8 +12,8 @@ use App\Enums\StoreConsignmentStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StoreConsignment;
-use App\Models\StoreConsignmentPayout;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,25 +25,33 @@ use Illuminate\Validation\ValidationException;
  */
 class StoreConsignments
 {
+    /** What happens to goods that did not sell. */
+    public const string RETURN = 'return';
+
+    public const string DISCOUNT = 'discount';
+
+    /** Hour the agreed discount may start, in the school's time. */
+    private const int DISCOUNT_HOUR = 13;
+
+    private const array REMINDERS = [
+        self::DISCOUNT => 'Jam 13.00, waktunya diskon titipan',
+        self::RETURN => 'Jam 14.00, kembalikan sisa titipan',
+    ];
+
     /**
-     * @param  Collection<int, StoreConsignment>  $consignments
+     * @param  EloquentCollection<int, StoreConsignment>  $consignments
      * @return list<array<string, mixed>>
      */
-    public static function payload(Collection $consignments): array
+    public static function payload(EloquentCollection $consignments): array
     {
-        $ids = $consignments->pluck('id');
-        $sales = self::sales($ids);
-        $paid = StoreConsignmentPayout::query()
-            ->whereIn('store_consignment_id', $ids)
-            ->toBase()
-            ->selectRaw('store_consignment_id, sum(amount) as total')
-            ->groupBy('store_consignment_id')
-            ->pluck('total', 'store_consignment_id');
+        $consignments->loadMissing(['seller:id,name', 'consignor:id,class_id', 'consignor.schoolClass:id,name', 'product:id,status,stock,price', 'payouts']);
+        $sales = self::sales($consignments->pluck('id'));
 
-        return array_values($consignments->map(function (StoreConsignment $consignment) use ($sales, $paid): array {
+        return array_values($consignments->map(function (StoreConsignment $consignment) use ($sales): array {
             $sold = $sales[$consignment->id] ?? ['quantity' => 0, 'gross' => 0];
             $commission = self::commission($sold['gross'], $consignment->commission_rate);
-            $paidAmount = (int) ($paid[$consignment->id] ?? 0);
+            $paidAmount = (int) $consignment->payouts->sum('amount');
+            $lastPayout = $consignment->payouts->sortByDesc('id')->first();
 
             return [
                 'id' => $consignment->id,
@@ -62,6 +71,8 @@ class StoreConsignments
                 'product_status' => $consignment->product?->status->value,
                 'stock' => $consignment->product->stock ?? 0,
                 'price' => $consignment->price,
+                'price_now' => $consignment->product->price ?? $consignment->price,
+                'can_discount' => $consignment->unsold === self::DISCOUNT && self::discountOpen(),
                 'daily_quantity' => $consignment->daily_quantity,
                 'commission_rate' => $consignment->commission_rate,
                 'unsold' => $consignment->unsold,
@@ -73,6 +84,10 @@ class StoreConsignments
                 'gross' => $sold['gross'],
                 'commission' => $commission,
                 'paid' => $paidAmount,
+                'last_payout' => $lastPayout === null ? null : [
+                    'method' => $lastPayout->method->label(),
+                    'date' => $lastPayout->created_at?->toIso8601String(),
+                ],
                 'unpaid' => max(0, $sold['gross'] - $commission - $paidAmount),
             ];
         })->all());
@@ -81,9 +96,9 @@ class StoreConsignments
     /**
      * Pays the consignor, never more than the store owes.
      */
-    public static function pay(StoreConsignment $consignment, int $amount): void
+    public static function pay(StoreConsignment $consignment, int $amount, PaymentMethod $method): void
     {
-        DB::transaction(function () use ($consignment, $amount): void {
+        DB::transaction(function () use ($consignment, $amount, $method): void {
             $current = StoreConsignment::query()->lockForUpdate()->findOrFail($consignment->id);
 
             if ($amount > self::unpaid($current)) {
@@ -92,7 +107,7 @@ class StoreConsignments
                 ]);
             }
 
-            $current->payouts()->create(['amount' => $amount]);
+            $current->payouts()->create(['amount' => $amount, 'method' => $method]);
         });
     }
 
@@ -151,6 +166,107 @@ class StoreConsignments
 
             $change($current);
         });
+    }
+
+    /**
+     * Goods of a running agreement sell at the price its consignor agreed to.
+     */
+    public static function isOnShelf(Product $product): bool
+    {
+        return StoreConsignment::query()
+            ->where('product_id', $product->id)
+            ->where('status', StoreConsignmentStatus::Active)
+            ->exists();
+    }
+
+    /**
+     * Lowers the price for the rest of the day, or puts it back with 0.
+     */
+    public static function discount(StoreConsignment $consignment, int $percent): void
+    {
+        self::change($consignment, [StoreConsignmentStatus::Active], function (StoreConsignment $current) use ($percent): void {
+            if ($percent > 0 && ($current->unsold !== self::DISCOUNT || ! self::discountOpen())) {
+                throw ValidationException::withMessages([
+                    'percent' => 'Diskon hanya bisa setelah jam 13.00 untuk penitip yang menyetujuinya.',
+                ]);
+            }
+
+            $product = Product::query()->lockForUpdate()->find($current->product_id);
+            $product?->update([
+                'price' => max(1, (int) round($current->price * (100 - $percent) / 100)),
+                'original_price' => $percent > 0 ? $current->price : null,
+            ]);
+        });
+    }
+
+    /**
+     * Takes unsold goods off the shelf and says how many there were.
+     */
+    public static function returnLeftovers(StoreConsignment $consignment): int
+    {
+        $count = 0;
+
+        self::change($consignment, [StoreConsignmentStatus::Active], function (StoreConsignment $current) use (&$count): void {
+            $product = Product::query()->lockForUpdate()->find($current->product_id);
+            $count = $product->stock ?? 0;
+            $product?->update(['stock' => 0]);
+        });
+
+        return $count;
+    }
+
+    /**
+     * Tells each store which consigned goods are still on its shelf.
+     */
+    public static function remind(string $unsold): int
+    {
+        $stores = StoreConsignment::query()
+            ->with('product:id,stock')
+            ->where('status', StoreConsignmentStatus::Active)
+            ->where('unsold', $unsold)
+            ->whereRelation('product', fn ($query) => $query
+                ->where('stock', '>', 0)
+                ->where('status', ProductStatus::Approved))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('seller_id');
+        $day = now(OpeningHours::TIMEZONE)->toDateString();
+
+        foreach ($stores as $sellerId => $consignments) {
+            $names = $consignments->take(3)->map(fn (StoreConsignment $consignment): string => "{$consignment->product_name} ".($consignment->product->stock ?? 0).' pcs')->implode(', ');
+            $more = $consignments->count() > 3 ? ', dan '.($consignments->count() - 3).' lainnya' : '';
+
+            NotificationDispatch::toUser((int) $sellerId, 'product', "store-consignment-unsold:{$unsold}:{$day}", [
+                'title' => self::REMINDERS[$unsold],
+                'description' => "Masih sisa: {$names}{$more}.",
+                'href' => route('seller.consignments.index', ['tab' => 'consignors'], false),
+            ]);
+        }
+
+        return $stores->count();
+    }
+
+    /**
+     * Discounts last until the end of the day.
+     */
+    public static function resetDiscounts(): int
+    {
+        $discounted = StoreConsignment::query()
+            ->where('status', StoreConsignmentStatus::Active)
+            ->where('unsold', self::DISCOUNT)
+            ->whereRelation('product', fn ($query) => $query->whereColumn('products.price', '<', 'store_consignments.price'))
+            ->get();
+
+        foreach ($discounted as $consignment) {
+            self::discount($consignment, 0);
+        }
+
+        return $discounted->count();
+    }
+
+    private static function discountOpen(): bool
+    {
+        return now(OpeningHours::TIMEZONE)->hour >= self::DISCOUNT_HOUR;
     }
 
     private static function commission(int $gross, ?int $rate): int

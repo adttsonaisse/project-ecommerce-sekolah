@@ -59,6 +59,8 @@ type SellerProduct = {
     original_price: number | null;
     stock: number;
     is_consigned: boolean;
+    /** Someone consigns it here, at a price they agreed to. */
+    price_locked: boolean;
     variant_label: string | null;
     variants: EditableVariant[];
     fulfillment_type: {
@@ -320,6 +322,11 @@ export default function SellerProductEdit({
                                                     : 'price'
                                             }
                                             required={!hasVariants}
+                                            hint={
+                                                product.price_locked
+                                                    ? 'Sesuai perjanjian dengan penitip'
+                                                    : undefined
+                                            }
                                             error={errors.price}
                                             errorId="price-error"
                                         >
@@ -340,6 +347,14 @@ export default function SellerProductEdit({
                                                     step={1}
                                                     inputMode="numeric"
                                                     value={price}
+                                                    readOnly={
+                                                        product.price_locked
+                                                    }
+                                                    className={
+                                                        product.price_locked
+                                                            ? 'cursor-not-allowed bg-canvas text-subtle'
+                                                            : undefined
+                                                    }
                                                     onChange={(event) =>
                                                         setPrice(
                                                             event.target.value,
@@ -433,28 +448,30 @@ export default function SellerProductEdit({
                                     )}
                                 </ProductFormCard>
 
-                                <ProductFormCard
-                                    title="Varian"
-                                    hint={
-                                        product.is_consigned
-                                            ? 'Varian baru diajukan sebagai titipan ke UP Jurusan · stok varian lama diatur oleh UP'
-                                            : 'Opsional · setiap varian punya harga dan stok sendiri'
-                                    }
-                                >
-                                    <ProductVariantsEditor
-                                        onEnabledChange={setHasVariants}
-                                        initialLabel={product.variant_label}
-                                        initialVariants={product.variants}
-                                        stockMode={
-                                            isPreOrder
-                                                ? 'none'
-                                                : product.is_consigned
-                                                  ? 'consignment'
-                                                  : 'stock'
+                                {!product.price_locked && (
+                                    <ProductFormCard
+                                        title="Varian"
+                                        hint={
+                                            product.is_consigned
+                                                ? 'Varian baru diajukan sebagai titipan ke UP Jurusan · stok varian lama diatur oleh UP'
+                                                : 'Opsional · setiap varian punya harga dan stok sendiri'
                                         }
-                                        errors={errors}
-                                    />
-                                </ProductFormCard>
+                                    >
+                                        <ProductVariantsEditor
+                                            onEnabledChange={setHasVariants}
+                                            initialLabel={product.variant_label}
+                                            initialVariants={product.variants}
+                                            stockMode={
+                                                isPreOrder
+                                                    ? 'none'
+                                                    : product.is_consigned
+                                                      ? 'consignment'
+                                                      : 'stock'
+                                            }
+                                            errors={errors}
+                                        />
+                                    </ProductFormCard>
+                                )}
                             </div>
 
                             <div className="space-y-4">

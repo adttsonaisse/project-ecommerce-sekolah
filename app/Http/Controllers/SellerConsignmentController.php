@@ -63,7 +63,6 @@ class SellerConsignmentController extends Controller
                 })
                 ->all(),
             'consignors' => StoreConsignments::payload(StoreConsignment::query()
-                ->with(['seller:id,name', 'consignor:id,class_id', 'consignor.schoolClass:id,name', 'product:id,status,stock'])
                 ->where('seller_id', $seller->id)
                 ->latest('id')
                 ->get()),

@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Services\ProductExportService;
 use App\Support\ProductSlug;
 use App\Support\ProductVariantSync;
+use App\Support\StoreConsignments;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -392,6 +393,7 @@ class SellerProductController extends Controller
                 'original_price' => $product->original_price,
                 'stock' => $product->stock,
                 'is_consigned' => $product->usesConsignmentStock(),
+                'price_locked' => StoreConsignments::isOnShelf($product),
                 'variant_label' => $product->variant_label,
                 'variants' => $product->variants
                     ->map(fn (ProductVariant $variant): array => [
@@ -449,6 +451,20 @@ class SellerProductController extends Controller
             throw ValidationException::withMessages([
                 'price' => 'Harga produk titipan tidak dapat diubah selama masih ada titipan aktif di UP Jurusan.',
             ]);
+        }
+
+        if (StoreConsignments::isOnShelf($product)) {
+            if ($request->hasVariants()) {
+                throw ValidationException::withMessages([
+                    'variants' => 'Barang titipan di tokomu tidak bisa dibuat bervarian.',
+                ]);
+            }
+
+            if ($requestedPrice !== (int) $product->price) {
+                throw ValidationException::withMessages([
+                    'price' => 'Harga mengikuti perjanjian dengan penitip sampai titipannya berakhir.',
+                ]);
+            }
         }
 
         $oldImagePath = $product->image;
@@ -582,6 +598,12 @@ class SellerProductController extends Controller
             if ($locked->orderItems()->exists()) {
                 throw ValidationException::withMessages([
                     'product' => 'Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan.',
+                ])->redirectTo(route('seller.products.index'));
+            }
+
+            if (StoreConsignments::isOnShelf($locked)) {
+                throw ValidationException::withMessages([
+                    'product' => 'Produk ini titipan orang lain. Akhiri titipannya dulu di menu Titip Barang.',
                 ])->redirectTo(route('seller.products.index'));
             }
 

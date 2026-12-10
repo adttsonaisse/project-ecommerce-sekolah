@@ -22,7 +22,12 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { WorkspaceEmptyState } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
-import { CONSIGNMENT_TAG, cutOf, UNSOLD_LABEL } from '@/lib/store-consignment';
+import {
+    CONSIGNMENT_TAG,
+    cutOf,
+    paidNote,
+    UNSOLD_LABEL,
+} from '@/lib/store-consignment';
 import type { StoreConsignment } from '@/lib/store-consignment';
 import { cn } from '@/lib/utils';
 import {
@@ -103,11 +108,20 @@ function ConsignmentCard({ item }: { item: StoreConsignment }) {
         rows.push(['Tidak laku', UNSOLD_LABEL[item.unsold]]);
     }
 
+    if (item.status.code === 'active' && item.price_now < item.price) {
+        rows.push(['Harga hari ini (diskon)', formatRupiah(item.price_now)]);
+    }
+
     if (item.status.code === 'active' || item.sold > 0) {
         rows.push(
             ['Terjual', `${item.sold} pcs`],
             ['Belum dibayar toko', formatRupiah(item.unpaid)],
-            ['Sudah dibayar', formatRupiah(item.paid)],
+            [
+                'Sudah dibayar',
+                [formatRupiah(item.paid), paidNote(item)]
+                    .filter(Boolean)
+                    .join(' · '),
+            ],
         );
     }
 

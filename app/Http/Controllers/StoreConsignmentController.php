@@ -27,7 +27,6 @@ class StoreConsignmentController extends Controller
     {
         return Inertia::render('consignments/index', [
             'consignments' => StoreConsignments::payload(StoreConsignment::query()
-                ->with(['seller:id,name', 'consignor:id,class_id', 'consignor.schoolClass:id,name', 'product:id,status,stock'])
                 ->where('consignor_id', $request->user()?->id)
                 ->latest('id')
                 ->get()),

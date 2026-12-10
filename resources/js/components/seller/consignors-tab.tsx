@@ -6,7 +6,9 @@ import {
     Info,
     OctagonAlert,
     Package,
+    PackageOpen,
     Percent,
+    Tag,
     UserPlus,
     Users,
     X,
@@ -31,6 +33,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+    ModalChoice,
+    ModalChoices,
     ModalHead,
     ModalNotice,
     ModalSummary,
@@ -39,10 +43,21 @@ import type { ModalTone } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import { WorkspaceEmptyState, WorkspaceHeader } from '@/components/workspace';
 import { avatarTone, initialsOf } from '@/lib/avatar-tone';
-import { CONSIGNMENT_TAG, UNSOLD_LABEL } from '@/lib/store-consignment';
+import {
+    CONSIGNMENT_TAG,
+    cutOf,
+    paidNote,
+    UNSOLD_LABEL,
+} from '@/lib/store-consignment';
 import type { StoreConsignment } from '@/lib/store-consignment';
 import { cn } from '@/lib/utils';
-import { decline, end, pay } from '@/routes/seller/consignors';
+import {
+    decline,
+    discount,
+    end,
+    leftovers,
+    pay,
+} from '@/routes/seller/consignors';
 import { edit as editProduct } from '@/routes/seller/products';
 
 /** SmeCart "Consignment": people who sell their goods in this store. */
@@ -240,7 +255,7 @@ function Avatar({
     );
 }
 
-function Tag({
+function StatusTag({
     item,
     className,
 }: {
@@ -292,7 +307,7 @@ function ConsignorRow({
                 </span>
             </span>
             <span className="justify-self-end lg:hidden">
-                <Tag item={item} />
+                <StatusTag item={item} />
             </span>
             <span className="px-2 text-xs font-semibold text-subtle tabular-nums lg:w-[110px] lg:px-0">
                 {item.sold} terjual
@@ -304,7 +319,7 @@ function ConsignorRow({
                 {rupiah(item.unpaid)}
             </span>
             <span className="hidden lg:block lg:w-[124px]">
-                <Tag item={item} className="w-full" />
+                <StatusTag item={item} className="w-full" />
             </span>
         </button>
     );
@@ -370,6 +385,11 @@ function ApplicationCard({ item }: { item: StoreConsignment }) {
     );
 }
 
+const PAY_LABEL = { cash: 'Tunai', transfer: 'Transfer' };
+
+const shelfButton =
+    'inline-flex h-9 flex-1 items-center justify-center rounded-full bg-canvas px-3 text-xs font-bold whitespace-nowrap text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none';
+
 function Settlement({
     ref,
     item,
@@ -377,14 +397,23 @@ function Settlement({
     ref: Ref<HTMLElement>;
     item: StoreConsignment;
 }) {
+    const [method, setMethod] = useState<'cash' | 'transfer'>('cash');
+    const [percent, setPercent] = useState(20);
     const rate = item.commission_rate ?? 0;
+    const active = item.status.code === 'active';
+    const discounted = active && item.price_now < item.price;
+    const lastPaid = paidNote(item);
     const lines = [
         { label: 'Penjualan lunas', value: rupiah(item.gross) },
         {
             label: `Komisi toko ${rate}%`,
             value: `− ${rupiah(item.commission)}`,
         },
-        { label: 'Sudah dibayar', value: rupiah(item.paid) },
+        {
+            label: 'Sudah dibayar',
+            value: rupiah(item.paid),
+            note: lastPaid && `Terakhir ${lastPaid}`,
+        },
         {
             label: 'Dititip per hari',
             value: `${item.daily_quantity.toLocaleString('id-ID')} pcs`,
@@ -393,6 +422,15 @@ function Settlement({
             label: 'Tidak laku',
             value: item.unsold ? UNSOLD_LABEL[item.unsold] : '-',
         },
+        ...(discounted
+            ? [
+                  {
+                      label: 'Harga hari ini',
+                      value: rupiah(item.price_now),
+                      note: `Normalnya ${rupiah(item.price)}`,
+                  },
+              ]
+            : []),
     ];
 
     return (
@@ -455,27 +493,176 @@ function Settlement({
                         </dt>
                         <dd className="text-right text-xs font-bold text-ink tabular-nums">
                             {line.value}
+                            {line.note && (
+                                <span className="block text-[11px] font-medium text-subtle">
+                                    {line.note}
+                                </span>
+                            )}
                         </dd>
                     </div>
                 ))}
             </dl>
 
-            {item.product_status === 'draft' &&
-                item.status.code === 'active' && (
-                    <ModalNotice icon={Info} tone="info">
-                        Produknya masih draf. Lengkapi lalu ajukan supaya bisa
-                        dijual.
-                    </ModalNotice>
-                )}
+            {active && item.stock > 0 && (
+                <div className="flex flex-col gap-2.5 rounded-[24px] border border-line p-4">
+                    <p className="text-[13px] font-bold text-ink">
+                        Sisa di rak {item.stock.toLocaleString('id-ID')} pcs
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        {discounted ? (
+                            <ConfirmDialog
+                                icon={Tag}
+                                title="Kembalikan harga normal?"
+                                description={item.product_name}
+                                url={discount(item.id).url}
+                                data={{ percent: 0 }}
+                                submitLabel="Harga normal"
+                                body={
+                                    <ModalSummary
+                                        rows={[
+                                            {
+                                                label: 'Harga jual',
+                                                value: rupiah(item.price),
+                                                strong: true,
+                                            },
+                                        ]}
+                                    />
+                                }
+                            >
+                                <button type="button" className={shelfButton}>
+                                    Harga normal
+                                </button>
+                            </ConfirmDialog>
+                        ) : (
+                            item.unsold === 'discount' && (
+                                <ConfirmDialog
+                                    icon={Tag}
+                                    title="Beri diskon?"
+                                    description={`${item.product_name} · sampai akhir hari ini`}
+                                    url={discount(item.id).url}
+                                    data={{ percent }}
+                                    submitLabel="Beri diskon"
+                                    disabled={!item.can_discount}
+                                    body={
+                                        <>
+                                            <ModalChoices
+                                                label="Besar diskon"
+                                                columns={2}
+                                            >
+                                                {[10, 20, 30, 50].map(
+                                                    (value) => (
+                                                        <ModalChoice
+                                                            key={value}
+                                                            name="discount"
+                                                            value={String(
+                                                                value,
+                                                            )}
+                                                            checked={
+                                                                percent ===
+                                                                value
+                                                            }
+                                                            onChange={() =>
+                                                                setPercent(
+                                                                    value,
+                                                                )
+                                                            }
+                                                            title={`${value}%`}
+                                                            description={rupiah(
+                                                                item.price -
+                                                                    cutOf(
+                                                                        item.price,
+                                                                        value,
+                                                                    ),
+                                                            )}
+                                                        />
+                                                    ),
+                                                )}
+                                            </ModalChoices>
+                                            {!item.can_discount && (
+                                                <ModalNotice
+                                                    icon={Info}
+                                                    tone="warning"
+                                                >
+                                                    Penitip setuju diskon mulai
+                                                    jam 13.00.
+                                                </ModalNotice>
+                                            )}
+                                        </>
+                                    }
+                                >
+                                    <button
+                                        type="button"
+                                        className={shelfButton}
+                                    >
+                                        Beri diskon
+                                    </button>
+                                </ConfirmDialog>
+                            )
+                        )}
+                        <ConfirmDialog
+                            icon={PackageOpen}
+                            title="Kembalikan sisa barang?"
+                            description={`${item.product_name} · ${item.stock} pcs`}
+                            url={leftovers(item.id).url}
+                            submitLabel="Kembalikan barang"
+                            body={
+                                <ModalNotice icon={Info} tone="info">
+                                    Stoknya jadi 0 dan{' '}
+                                    {item.consignor.id === null
+                                        ? `kabari ${item.consignor.name} untuk mengambil barangnya.`
+                                        : `${item.consignor.name} diberi tahu untuk mengambil barangnya.`}
+                                </ModalNotice>
+                            }
+                        >
+                            <button type="button" className={shelfButton}>
+                                Kembalikan sisa
+                            </button>
+                        </ConfirmDialog>
+                    </div>
+                </div>
+            )}
+
+            {item.product_status === 'draft' && active && (
+                <ModalNotice icon={Info} tone="info">
+                    Produknya masih draf. Lengkapi lalu ajukan supaya bisa
+                    dijual.
+                </ModalNotice>
+            )}
 
             <div className="flex flex-col gap-2">
+                {item.unpaid > 0 && (
+                    <fieldset className="mb-1 flex gap-1 rounded-full bg-canvas p-1">
+                        <legend className="sr-only">Dibayar lewat</legend>
+                        {(['cash', 'transfer'] as const).map((value) => (
+                            <label
+                                key={value}
+                                className={cn(
+                                    'flex-1 cursor-pointer rounded-full py-2 text-center text-xs font-bold transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand/35',
+                                    method === value
+                                        ? 'bg-white text-ink'
+                                        : 'text-subtle hover:text-ink',
+                                )}
+                            >
+                                <input
+                                    type="radio"
+                                    name="pay-method"
+                                    value={value}
+                                    checked={method === value}
+                                    onChange={() => setMethod(value)}
+                                    className="sr-only"
+                                />
+                                {PAY_LABEL[value]}
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
                 {item.unpaid > 0 && (
                     <ConfirmDialog
                         icon={Banknote}
                         title={`Bayar ${item.consignor.name}?`}
-                        description={`${item.product_name} · tunai`}
+                        description={`${item.product_name} · ${PAY_LABEL[method].toLowerCase()}`}
                         url={pay(item.id).url}
-                        data={{ amount: item.unpaid }}
+                        data={{ amount: item.unpaid, method }}
                         submitLabel="Sudah dibayar"
                         body={
                             <>
@@ -489,7 +676,9 @@ function Settlement({
                                     ]}
                                 />
                                 <ModalNotice icon={Info} tone="info">
-                                    Serahkan uangnya dulu, baru catat di sini.
+                                    {method === 'cash'
+                                        ? 'Serahkan uangnya dulu, baru catat di sini.'
+                                        : 'Transfer dulu ke rekening penitip, baru catat di sini.'}
                                 </ModalNotice>
                             </>
                         }
@@ -563,6 +752,7 @@ function ConfirmDialog({
     data = {},
     body,
     submitLabel,
+    disabled = false,
     children,
 }: {
     icon: typeof Package;
@@ -570,9 +760,10 @@ function ConfirmDialog({
     title: string;
     description: string;
     url: string;
-    data?: Record<string, number>;
+    data?: Record<string, number | string>;
     body?: ReactNode;
     submitLabel: string;
+    disabled?: boolean;
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
@@ -618,7 +809,7 @@ function ConfirmDialog({
                         type="button"
                         variant={tone === 'danger' ? 'destructive' : 'default'}
                         onClick={submit}
-                        disabled={saving}
+                        disabled={saving || disabled}
                     >
                         {saving && <Spinner className="size-4" />}
                         {submitLabel}

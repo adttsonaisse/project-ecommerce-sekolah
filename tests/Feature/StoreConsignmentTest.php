@@ -12,6 +12,8 @@ use App\Models\Position;
 use App\Models\StoreConsignment;
 use App\Models\User;
 use App\Support\ActorLifecycle;
+use App\Support\StoreConsignments;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -119,9 +121,13 @@ test('paid sales become what the store owes, minus its cut', function () {
         ->where('consignors.0.sold', 3)->where('consignors.0.gross', 15000)
         ->where('consignors.0.commission', 1500)->where('consignors.0.unpaid', 13500));
 
-    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13501])->assertSessionHasErrors('amount');
-    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13500])->assertSessionHasNoErrors();
-    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13500])->assertSessionHasErrors('amount');
+    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13501, 'method' => 'cash'])->assertSessionHasErrors('amount');
+    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13500, 'method' => 'transfer'])->assertSessionHasNoErrors();
+    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 13500, 'method' => 'transfer'])->assertSessionHasErrors('amount');
+
+    $this->post(route('seller.consignors.pay', $consignment), ['amount' => 1, 'method' => 'qris'])->assertSessionHasErrors('method');
+    $this->get(route('seller.consignments.index'))->assertInertia(fn ($page) => $page
+        ->where('consignors.0.paid', 13500)->where('consignors.0.last_payout.method', 'Transfer'));
 
     expect(fn () => ActorLifecycle::assertCanDeleteAccount($this->consignor))->toThrow(ValidationException::class);
 });
@@ -139,4 +145,78 @@ test('ending an agreement empties the shelf and stops counting sales', function 
 
     expect($consignment->refresh()->product->stock)->toBe(0);
     $this->get(route('seller.consignments.index'))->assertInertia(fn ($page) => $page->where('consignors.0.sold', 2)->where('consignors.0.unpaid', 9000));
+});
+
+function activeConsignment(User $seller, User $consignor, array $attributes = []): StoreConsignment
+{
+    $consignment = storeConsignment($seller, $consignor, $attributes);
+    StoreConsignments::activate($consignment);
+    $consignment->product->update(['stock' => 6, 'status' => ProductStatus::Approved]);
+
+    return $consignment->refresh();
+}
+
+test('the agreed price is locked while the agreement runs', function () {
+    $consignment = activeConsignment($this->seller, $this->consignor);
+    $product = $consignment->product;
+    $data = [
+        'category_id' => $product->category_id, 'name' => 'Brownies enak', 'description' => 'Brownies kukus cokelat lembut.',
+        'price' => 5000, 'fulfillment_type' => 'ready_stock',
+    ];
+
+    $this->actingAs($this->seller);
+    $this->get(route('seller.products.edit', $product))->assertInertia(fn ($page) => $page->where('product.price_locked', true));
+    $this->put(route('seller.products.update', $product), [...$data, 'price' => 3000])->assertSessionHasErrors('price');
+    $this->put(route('seller.products.update', $product), [
+        ...$data, 'variant_label' => 'Rasa', 'variants' => [['name' => 'Cokelat', 'price' => 3000, 'stock' => 5]],
+    ])->assertSessionHasErrors('variants');
+    $this->put(route('seller.products.update', $product), $data)->assertSessionHasNoErrors();
+    $this->delete(route('seller.products.destroy', $product))->assertSessionHasErrors('product');
+    expect($product->refresh()->name)->toBe('Brownies enak')->and($product->price)->toBe(5000);
+
+    $this->post(route('seller.consignors.end', $consignment));
+    $this->put(route('seller.products.update', $product), [...$data, 'price' => 3000])->assertSessionHasNoErrors();
+    expect($product->refresh()->price)->toBe(3000);
+});
+
+test('an agreed discount only runs in the afternoon of one day', function () {
+    $consignment = activeConsignment($this->seller, $this->consignor, ['unsold' => 'discount']);
+    $returning = activeConsignment($this->seller, $this->consignor);
+    $discount = fn (StoreConsignment $on, int $percent) => $this->post(route('seller.consignors.discount', $on), ['percent' => $percent]);
+    $this->actingAs($this->seller);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 12:59', 'Asia/Jakarta'));
+    $discount($consignment, 20)->assertSessionHasErrors('percent');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 13:00', 'Asia/Jakarta'));
+    $discount($returning, 20)->assertSessionHasErrors('percent');
+    $discount($consignment, 90)->assertSessionHasErrors('percent');
+    $discount($consignment, 20)->assertSessionHasNoErrors();
+    expect($consignment->product->refresh())->price->toBe(4000)->original_price->toBe(5000)->status->toBe(ProductStatus::Approved)
+        ->and(Notification::query()->where('user_id', $this->consignor->id)->count())->toBe(1);
+
+    $this->artisan('store-consignments:shelf reset')->assertSuccessful();
+    expect($consignment->product->refresh())->price->toBe(5000)->original_price->toBeNull();
+
+    $this->actingAs(User::factory()->create(['role' => UserRole::Seller]));
+    $discount($consignment, 20)->assertForbidden();
+});
+
+test('sellers are reminded once a day and return what is left', function () {
+    $consignment = activeConsignment($this->seller, $this->consignor);
+    activeConsignment($this->seller, $this->consignor, ['unsold' => 'discount', 'product_name' => 'Donat']);
+
+    $this->artisan('store-consignments:shelf return')->assertSuccessful();
+    $this->artisan('store-consignments:shelf return')->assertSuccessful();
+    $reminder = Notification::query()->where('user_id', $this->seller->id)->sole();
+    expect($reminder->description)->toBe('Masih sisa: Brownies kukus 6 pcs.');
+
+    $this->actingAs($this->seller)->post(route('seller.consignors.leftovers', $consignment))->assertSessionHasNoErrors();
+    expect($consignment->product->refresh()->stock)->toBe(0)
+        ->and(Notification::query()->where('user_id', $this->consignor->id)->sole()->description)->toContain('6 pcs');
+
+    $this->travel(1)->days();
+    $this->artisan('store-consignments:shelf return')->assertSuccessful();
+    expect(Notification::query()->where('user_id', $this->seller->id)->count())->toBe(1);
+    $this->artisan('store-consignments:shelf nope')->assertFailed();
 });

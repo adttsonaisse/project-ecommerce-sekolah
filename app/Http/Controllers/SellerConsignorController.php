@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentMethod;
 use App\Enums\StoreConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\Position;
@@ -150,14 +151,50 @@ class SellerConsignorController extends Controller
     public function pay(Request $request, StoreConsignment $consignment): RedirectResponse
     {
         $seller = $this->owner($request, $consignment);
-        $amount = (int) $request->validate(['amount' => ['required', 'integer', 'min:1']])['amount'];
+        $validated = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+            'method' => ['required', Rule::in([PaymentMethod::Cash->value, PaymentMethod::Transfer->value])],
+        ]);
+        $amount = (int) $validated['amount'];
+        $method = PaymentMethod::from($validated['method']);
 
-        StoreConsignments::pay($consignment, $amount);
+        StoreConsignments::pay($consignment, $amount, $method);
 
         $rupiah = 'Rp '.number_format($amount, 0, ',', '.');
-        $this->notify($consignment, 'paid', "{$seller->name} membayar titipanmu", "{$consignment->product_name} · {$rupiah} tunai.");
+        $this->notify($consignment, 'paid', "{$seller->name} membayar titipanmu", "{$consignment->product_name} · {$rupiah} lewat {$method->label()}.");
 
         return back()->with('success', "Pembayaran {$rupiah} ke {$consignment->consignor_name} tercatat.");
+    }
+
+    /**
+     * Starts the agreed afternoon discount, or ends it with 0 percent.
+     */
+    public function discount(Request $request, StoreConsignment $consignment): RedirectResponse
+    {
+        $seller = $this->owner($request, $consignment);
+        $percent = (int) $request->validate(['percent' => ['required', 'integer', Rule::in([0, 10, 20, 30, 50])]])['percent'];
+
+        StoreConsignments::discount($consignment, $percent);
+
+        if ($percent === 0) {
+            return back()->with('success', 'Harga kembali normal.');
+        }
+
+        $this->notify($consignment, 'discounted', "{$consignment->product_name} didiskon {$percent}%", "{$seller->name} menurunkan harganya sampai akhir hari ini.");
+
+        return back()->with('success', "Diskon {$percent}% berlaku sampai akhir hari ini.");
+    }
+
+    public function leftovers(Request $request, StoreConsignment $consignment): RedirectResponse
+    {
+        $seller = $this->owner($request, $consignment);
+        $count = StoreConsignments::returnLeftovers($consignment);
+
+        if ($count > 0) {
+            $this->notify($consignment, 'returned', 'Ambil sisa titipanmu', "{$consignment->product_name} {$count} pcs di {$seller->name}.");
+        }
+
+        return back()->with('success', 'Sisa barang dikembalikan ke penitip.');
     }
 
     /**

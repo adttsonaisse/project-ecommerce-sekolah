@@ -16,6 +16,9 @@ export type StoreConsignment = {
     product_status: string | null;
     stock: number;
     price: number;
+    /** Lower than the agreed price while an afternoon discount runs. */
+    price_now: number;
+    can_discount: boolean;
     daily_quantity: number;
     commission_rate: number | null;
     unsold: 'return' | 'discount' | null;
@@ -27,6 +30,7 @@ export type StoreConsignment = {
     gross: number;
     commission: number;
     paid: number;
+    last_payout: { method: string; date: string | null } | null;
     unpaid: number;
 };
 
@@ -42,6 +46,22 @@ export const UNSOLD_LABEL = {
     return: 'Dikembalikan setelah 14.00',
     discount: 'Diskon setelah 13.00',
 };
+
+export function paidNote(item: StoreConsignment) {
+    if (item.last_payout === null) {
+        return null;
+    }
+
+    const date = item.last_payout.date
+        ? new Date(item.last_payout.date).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              timeZone: 'Asia/Jakarta',
+          })
+        : '';
+
+    return `${date} · ${item.last_payout.method}`.trim();
+}
 
 /** The store's cut of one item. */
 export const cutOf = (price: number, rate: number) =>

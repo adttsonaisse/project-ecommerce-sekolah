@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { CheckCircle2, PackageCheck, Store, XCircle } from 'lucide-react';
+import { RulesDrawer } from '@/components/admin/rules-drawer';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -79,6 +80,38 @@ export default function AdminProductModeration({
                         />
                     }
                     description="Tinjau kelengkapan dan kelayakan produk penjual sebelum tampil di katalog pembeli."
+                    actions={
+                        <RulesDrawer
+                            label="Aturan"
+                            title="Aturan moderasi"
+                            description="Syarat produk sebelum bisa tayang"
+                            sections={[
+                                {
+                                    title: 'Wajib ada',
+                                    rules: [
+                                        'Foto asli produk yang dijual',
+                                        'Nama, deskripsi, harga, dan stok terisi benar',
+                                        'Makanan: nomor PIRT atau label halal terlihat',
+                                    ],
+                                },
+                                {
+                                    title: 'Tidak boleh',
+                                    tone: 'blocked',
+                                    rules: [
+                                        'Rokok, vape, alkohol, atau senjata',
+                                        'Barang palsu atau tiruan merek (KW)',
+                                        'Nomor HP atau tautan ke toko luar',
+                                    ],
+                                },
+                                {
+                                    title: 'Ditinjau ulang',
+                                    rules: [
+                                        'Setiap perubahan pada produk yang sudah tayang masuk antrian lagi',
+                                    ],
+                                },
+                            ]}
+                        />
+                    }
                 />
 
                 {products.data.length === 0 ? (

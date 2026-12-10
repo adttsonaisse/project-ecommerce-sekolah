@@ -173,9 +173,9 @@ class SellerOrderController extends Controller
         ]);
 
         $since = match ($validated['period'] ?? 'month') {
-            'today' => now()->startOfDay(),
-            'week' => now()->startOfWeek(),
-            default => now()->startOfMonth(),
+            'today' => now(TableDownload::TIMEZONE)->startOfDay()->utc(),
+            'week' => now(TableDownload::TIMEZONE)->startOfWeek()->utc(),
+            default => now(TableDownload::TIMEZONE)->startOfMonth()->utc(),
         };
 
         $online = OrderItem::query()
@@ -185,7 +185,7 @@ class SellerOrderController extends Controller
             ->get()
             ->map(fn (OrderItem $item): array => [
                 'code' => $item->order->code ?? "TRX-{$item->order_id}",
-                'time' => $item->created_at?->format('Y-m-d H:i') ?? '',
+                'time' => $item->created_at?->timezone(TableDownload::TIMEZONE)->format('Y-m-d H:i') ?? '',
                 'buyer' => $item->order->user->name,
                 'class' => $item->order->user->schoolClass->name ?? '',
                 'product' => $item->displayName(),
@@ -205,7 +205,7 @@ class SellerOrderController extends Controller
             ->get()
             ->map(fn (UpJurusanStockMovement $movement): array => [
                 'code' => $movement->posSale->code ?? "TRX-OFF-{$movement->id}",
-                'time' => $movement->created_at?->format('Y-m-d H:i') ?? '',
+                'time' => $movement->created_at?->timezone(TableDownload::TIMEZONE)->format('Y-m-d H:i') ?? '',
                 'buyer' => 'Pembeli offline',
                 'class' => '',
                 'product' => $movement->consignment->displayName(),

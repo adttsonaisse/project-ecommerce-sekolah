@@ -106,7 +106,11 @@ export function ReasonFormDialog({
                                 messagePlaceholder={messagePlaceholder}
                             />
                             <input type="hidden" name={field} value={value} />
-                            <InputError message={errors[field]} />
+                            <InputError
+                                message={
+                                    errors[field] ?? Object.values(errors)[0]
+                                }
+                            />
                             {notice && (
                                 <ModalNotice icon={Info}>{notice}</ModalNotice>
                             )}

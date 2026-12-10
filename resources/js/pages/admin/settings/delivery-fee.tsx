@@ -9,6 +9,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { PublishFeesDialog } from '@/components/admin/publish-fees-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,6 +43,10 @@ type Props = {
 };
 
 const DEFAULT_SIMULATION_SUBTOTAL = 50000;
+const FORM_ID = 'delivery-fee-form';
+
+const feeForm = () =>
+    document.getElementById(FORM_ID) as HTMLFormElement | null;
 
 const formatRupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', {
@@ -67,6 +72,7 @@ export default function AdminDeliveryFeeSettings({
 }: Props) {
     const { flash, errors } = usePage().props;
     const updateRoute = deliveryFeeUpdate.form();
+    const [publishOpen, setPublishOpen] = useState(false);
     const [tiers, setTiers] = useState<DeliveryFeeTier[]>(delivery_fee_tiers);
     const [simulationSubtotal, setSimulationSubtotal] = useState(
         DEFAULT_SIMULATION_SUBTOTAL,
@@ -171,6 +177,7 @@ export default function AdminDeliveryFeeSettings({
                     }
                 >
                     <Form
+                        id={FORM_ID}
                         action={updateRoute.action}
                         method={updateRoute.method}
                         disableWhileProcessing
@@ -368,8 +375,13 @@ export default function AdminDeliveryFeeSettings({
 
                                 <div className="flex flex-wrap items-center gap-2.5 border-t border-line/60 pt-5">
                                     <Button
-                                        type="submit"
+                                        type="button"
                                         disabled={processing || !canSubmit}
+                                        onClick={() => {
+                                            if (feeForm()?.reportValidity()) {
+                                                setPublishOpen(true);
+                                            }
+                                        }}
                                         className="rounded-full"
                                     >
                                         {processing && <Spinner />}
@@ -414,6 +426,17 @@ export default function AdminDeliveryFeeSettings({
                         )}
                     </Form>
                 </WorkspaceSection>
+
+                <PublishFeesDialog
+                    open={publishOpen}
+                    onOpenChange={setPublishOpen}
+                    saved={delivery_fee_tiers}
+                    next={tiers}
+                    onConfirm={() => {
+                        setPublishOpen(false);
+                        feeForm()?.requestSubmit();
+                    }}
+                />
 
                 <WorkspaceSection
                     title="Simulasi Biaya Antar"

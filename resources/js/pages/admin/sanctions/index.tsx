@@ -6,31 +6,17 @@ import {
     Gavel,
     Inbox,
     RotateCcw,
-    SearchX,
     Settings2,
     ShieldAlert,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { NewSanctionDrawer } from '@/components/admin/new-sanction-drawer';
+import { RulesDrawer } from '@/components/admin/rules-drawer';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Combobox,
-    ComboboxContent,
-    ComboboxEmpty,
-    ComboboxInput,
-    ComboboxItem,
-    ComboboxList,
-} from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -40,7 +26,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import {
     WorkspaceEmptyState,
     WorkspaceFlashBanner,
@@ -168,44 +153,11 @@ export default function AdminSanctions({
 }: Props) {
     const { flash } = usePage().props;
 
-    type Role = 'buyer' | 'seller';
-
-    const [role, setRole] = useState<Role>('buyer');
-    const [userQuery, setUserQuery] = useState('');
-    const [selectedUserId, setSelectedUserId] = useState<string>('');
-
-    const userPool: UserOption[] = role === 'seller' ? sellers : buyers;
-    const selectedUser = useMemo(
-        () => userPool.find((u) => String(u.id) === selectedUserId) ?? null,
-        [userPool, selectedUserId],
-    );
-
-    const filteredUsers = useMemo(() => {
-        const q = userQuery.trim().toLowerCase();
-
-        if (!q) {
-            return userPool;
-        }
-
-        return userPool.filter((u) =>
-            `${u.name} ${u.email}`.toLowerCase().includes(q),
-        );
-    }, [userPool, userQuery]);
-
+    const [sanctionOpen, setSanctionOpen] = useState(false);
     const sanctionsTotal = sanctions.total ?? sanctions.data.length;
     const violationsTotal = violations.total ?? violations.data.length;
     const sellerViolationsTotal =
         seller_violations.total ?? seller_violations.data.length;
-
-    const handleRoleChange = (next: Role) => {
-        if (next === role) {
-            return;
-        }
-
-        setRole(next);
-        setSelectedUserId('');
-        setUserQuery('');
-    };
 
     return (
         <WorkspacePage>
@@ -214,11 +166,69 @@ export default function AdminSanctions({
             <WorkspaceHeader
                 title="Sanksi Buyer & Seller"
                 description="Pantau pelanggaran buyer dan seller, berikan sanksi manual, dan atur ambang peringatan otomatis sesuai kebijakan toko."
+                actions={
+                    <>
+                        <RulesDrawer
+                            label="Aturan"
+                            title="Aturan sanksi"
+                            description="Pelanggaran mana yang berujung sanksi apa"
+                            sections={[
+                                {
+                                    title: 'Peringatan otomatis',
+                                    rules: [
+                                        `Penjual: ${seller_settings.warning_points} poin pelanggaran dalam ${seller_settings.window_days} hari`,
+                                        `Pembeli: ${settings.warning_points} poin pelanggaran dalam ${settings.window_days} hari`,
+                                        `Pembeli: ${settings.receipt_force_complete_count} kali tidak konfirmasi penerimaan`,
+                                    ],
+                                },
+                                {
+                                    title: 'Poin pelanggaran penjual',
+                                    rules: seller_violation_types.map(
+                                        (type) =>
+                                            `${type.label} · ${type.points} poin`,
+                                    ),
+                                },
+                                {
+                                    title: 'Poin pelanggaran pembeli',
+                                    rules: violation_types.map(
+                                        (type) =>
+                                            `${type.label} · ${type.points} poin`,
+                                    ),
+                                },
+                                {
+                                    title: 'Blokir oleh admin',
+                                    tone: 'blocked',
+                                    rules: [
+                                        'Suspensi toko: produk disembunyikan dari katalog',
+                                        'Blokir produk: penjual tidak bisa mengelola produk',
+                                        'Blokir checkout atau ulasan untuk pembeli',
+                                        'Blokir permanen: akun tidak bisa masuk lagi',
+                                    ],
+                                },
+                            ]}
+                        />
+                        <Button
+                            type="button"
+                            className="h-11"
+                            onClick={() => setSanctionOpen(true)}
+                        >
+                            <Gavel className="size-4" aria-hidden="true" />
+                            Sanksi baru
+                        </Button>
+                    </>
+                }
             />
 
             <WorkspaceFlashBanner
                 success={flash?.success}
                 error={flash?.error}
+            />
+
+            <NewSanctionDrawer
+                open={sanctionOpen}
+                onOpenChange={setSanctionOpen}
+                buyers={buyers}
+                sellers={sellers}
             />
 
             <WorkspaceStatGrid columns={3}>
@@ -260,7 +270,7 @@ export default function AdminSanctions({
                     <WorkspaceEmptyState
                         icon={<Inbox className="size-5" />}
                         title="Belum ada sanksi"
-                        description="Saat ambang peringatan tercapai, sistem akan membuat sanksi otomatis. Anda juga bisa memberi sanksi manual di bawah."
+                        description="Saat ambang peringatan tercapai, sistem akan membuat sanksi otomatis. Anda juga bisa memberi sanksi manual lewat tombol Sanksi baru."
                     />
                 ) : (
                     <>
@@ -511,644 +521,304 @@ export default function AdminSanctions({
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <WorkspaceSection
-                    title="Beri Sanksi Manual"
-                    description="Pilih peran, lalu blokir checkout, ulasan, produk, penjualan, atau blokir permanen."
+                    title="Ambang Peringatan Otomatis (Buyer)"
+                    description="Peringatan dikirim otomatis saat ambang tercapai dalam periode window."
                 >
                     <Form
-                        action="/admin/sanctions"
-                        method="post"
+                        action="/admin/sanctions/settings"
+                        method="put"
                         disableWhileProcessing
                     >
                         {({ processing, errors }) => (
                             <div className="space-y-4">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="role" className="text-ink">
-                                        Peran{' '}
-                                        <span className="font-normal text-[#B91C1C]">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        name="role"
-                                        value={role}
-                                        onValueChange={(v) =>
-                                            handleRoleChange(
-                                                v === 'seller'
-                                                    ? 'seller'
-                                                    : 'buyer',
-                                            )
-                                        }
-                                        required
-                                    >
-                                        <SelectTrigger
-                                            id="role"
-                                            className="w-full"
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="window_days"
+                                            className="text-ink"
                                         >
-                                            <SelectValue placeholder="Pilih peran" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="buyer">
-                                                Buyer
-                                            </SelectItem>
-                                            <SelectItem value="seller">
-                                                Seller
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="user-combobox"
-                                        className="text-ink"
-                                    >
-                                        {role === 'seller' ? 'Seller' : 'Buyer'}{' '}
-                                        <span className="font-normal text-[#B91C1C]">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Combobox
-                                        value={selectedUserId || null}
-                                        onValueChange={(val: string | null) => {
-                                            const v = val ?? '';
-                                            setSelectedUserId(v);
-                                            const u = userPool.find(
-                                                (x) => String(x.id) === v,
-                                            );
-
-                                            if (u) {
-                                                setUserQuery(
-                                                    `${u.name} (${u.email})`,
-                                                );
-                                            } else if (!v) {
-                                                setUserQuery('');
-                                            }
-                                        }}
-                                        inputValue={userQuery}
-                                        onInputValueChange={(v: string) => {
-                                            setUserQuery(v);
-
-                                            if (selectedUserId) {
-                                                const sel = userPool.find(
-                                                    (x) =>
-                                                        String(x.id) ===
-                                                        selectedUserId,
-                                                );
-                                                const label = sel
-                                                    ? `${sel.name} (${sel.email})`
-                                                    : '';
-
-                                                if (v !== label) {
-                                                    setSelectedUserId('');
-                                                }
-                                            }
-                                        }}
-                                    >
-                                        <ComboboxInput
-                                            id="user-combobox"
-                                            placeholder={
-                                                userPool.length === 0
-                                                    ? `Tidak ada ${role === 'seller' ? 'seller' : 'buyer'}`
-                                                    : `Cari nama atau email ${role}...`
-                                            }
+                                            Window (hari)
+                                        </Label>
+                                        <Input
+                                            id="window_days"
+                                            name="window_days"
+                                            type="number"
+                                            min={1}
+                                            max={365}
+                                            defaultValue={settings.window_days}
+                                            key={`wd-${settings.window_days}`}
+                                            required
                                             aria-invalid={Boolean(
-                                                errors.user_id,
-                                            )}
-                                            aria-describedby={
-                                                errors.user_id
-                                                    ? 'buyer-error'
-                                                    : undefined
-                                            }
-                                            disabled={userPool.length === 0}
-                                            showClear={Boolean(
-                                                selectedUserId || userQuery,
+                                                errors.window_days,
                                             )}
                                         />
-                                        <ComboboxContent>
-                                            <ComboboxList>
-                                                {filteredUsers.length === 0 ? (
-                                                    <div className="px-3 py-6 text-center">
-                                                        <div className="mx-auto flex size-8 items-center justify-center rounded-full bg-white text-subtle">
-                                                            <SearchX className="size-4" />
-                                                        </div>
-                                                        <p className="mt-2 text-sm font-medium text-ink">
-                                                            {role === 'seller'
-                                                                ? 'Seller'
-                                                                : 'Buyer'}{' '}
-                                                            tidak ditemukan
-                                                        </p>
-                                                        {userQuery && (
-                                                            <p className="mt-1 text-xs text-subtle">
-                                                                Tidak ada hasil
-                                                                untuk "
-                                                                {userQuery}"
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    filteredUsers.map(
-                                                        (user) => (
-                                                            <ComboboxItem
-                                                                key={user.id}
-                                                                value={String(
-                                                                    user.id,
-                                                                )}
-                                                            >
-                                                                <span className="flex min-w-0 flex-col text-left">
-                                                                    <span className="truncate text-sm font-medium text-ink">
-                                                                        {
-                                                                            user.name
-                                                                        }
-                                                                    </span>
-                                                                    <span className="truncate text-xs text-subtle">
-                                                                        {
-                                                                            user.email
-                                                                        }
-                                                                    </span>
-                                                                </span>
-                                                            </ComboboxItem>
-                                                        ),
-                                                    )
-                                                )}
-                                            </ComboboxList>
-                                            <ComboboxEmpty className="px-3 py-8 text-center text-sm text-subtle">
-                                                {role === 'seller'
-                                                    ? 'Seller'
-                                                    : 'Buyer'}{' '}
-                                                tidak ditemukan.
-                                            </ComboboxEmpty>
-                                        </ComboboxContent>
-                                    </Combobox>
-                                    <input
-                                        type="hidden"
-                                        name="user_id"
-                                        value={selectedUserId}
-                                    />
-                                    <InputError
-                                        id="buyer-error"
-                                        message={errors.user_id}
-                                    />
-                                    <p className="text-xs leading-5 text-subtle">
-                                        {userPool.length} {role} tersedia. Ketik
-                                        untuk menyaring, pilih untuk mengisi.
-                                    </p>
-                                    {selectedUser && (
-                                        <div className="flex items-center gap-2 rounded-[16px] bg-brand-soft px-3 py-2 text-xs text-ink">
-                                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/10 font-semibold text-brand">
-                                                {selectedUser.name
-                                                    .charAt(0)
-                                                    .toUpperCase()}
-                                            </span>
-                                            <span className="min-w-0">
-                                                <span className="font-semibold">
-                                                    {selectedUser.name}
-                                                </span>{' '}
-                                                <span className="text-subtle">
-                                                    ({selectedUser.email})
-                                                </span>{' '}
-                                                terpilih
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="type" className="text-ink">
-                                        Jenis Sanksi{' '}
-                                        <span className="font-normal text-[#B91C1C]">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        name="type"
-                                        required
-                                        key={`type-${role}`}
-                                    >
-                                        <SelectTrigger
-                                            id="type"
-                                            className="w-full"
-                                            aria-invalid={Boolean(errors.type)}
+                                        <InputError
+                                            message={errors.window_days}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="warning_points"
+                                            className="text-ink"
                                         >
-                                            <SelectValue placeholder="Pilih jenis sanksi" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {role === 'seller' ? (
-                                                <>
-                                                    <SelectItem value="listing_ban">
-                                                        Blokir Produk (tidak
-                                                        bisa mengelola produk)
-                                                    </SelectItem>
-                                                    <SelectItem value="selling_suspension">
-                                                        Suspensi Penjualan
-                                                        (produk disembunyikan)
-                                                    </SelectItem>
-                                                    <SelectItem value="permanent_ban">
-                                                        Blokir Permanen
-                                                    </SelectItem>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <SelectItem value="checkout_ban">
-                                                        Blokir Checkout (tidak
-                                                        bisa checkout)
-                                                    </SelectItem>
-                                                    <SelectItem value="review_ban">
-                                                        Blokir Ulasan (tidak
-                                                        bisa memberi ulasan)
-                                                    </SelectItem>
-                                                    <SelectItem value="permanent_ban">
-                                                        Blokir Permanen
-                                                    </SelectItem>
-                                                </>
+                                            Poin Warning
+                                        </Label>
+                                        <Input
+                                            id="warning_points"
+                                            name="warning_points"
+                                            type="number"
+                                            min={1}
+                                            max={100}
+                                            defaultValue={
+                                                settings.warning_points
+                                            }
+                                            key={`wp-${settings.warning_points}`}
+                                            required
+                                            aria-invalid={Boolean(
+                                                errors.warning_points,
                                             )}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.type} />
+                                        />
+                                        <InputError
+                                            message={errors.warning_points}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="receipt_force_complete_count"
+                                            className="text-ink"
+                                        >
+                                            Force-complete (x)
+                                        </Label>
+                                        <Input
+                                            id="receipt_force_complete_count"
+                                            name="receipt_force_complete_count"
+                                            type="number"
+                                            min={2}
+                                            max={100}
+                                            defaultValue={
+                                                settings.receipt_force_complete_count
+                                            }
+                                            key={`rf-${settings.receipt_force_complete_count}`}
+                                            required
+                                            aria-invalid={Boolean(
+                                                errors.receipt_force_complete_count,
+                                            )}
+                                        />
+                                        <InputError
+                                            message={
+                                                errors.receipt_force_complete_count
+                                            }
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="ends_at"
-                                        className="text-ink"
-                                    >
-                                        Berakhir Pada{' '}
-                                        <span className="font-normal text-subtle">
-                                            (opsional)
+                                <div className="rounded-[16px] bg-canvas p-3">
+                                    <div className="text-xs font-medium text-ink">
+                                        Bobot poin pelanggaran buyer
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                        {violation_types.map((t) => (
+                                            <Badge
+                                                key={t.code}
+                                                variant="outline"
+                                                className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
+                                            >
+                                                {t.label}
+                                                <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                                    +{t.points}
+                                                </span>
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                    <p className="mt-2 text-xs leading-5 text-subtle">
+                                        Periode window menghitung akumulasi poin
+                                        dalam{' '}
+                                        <span className="font-medium text-ink">
+                                            {settings.window_days} hari
+                                        </span>{' '}
+                                        terakhir. Warning dipicu saat mencapai{' '}
+                                        <span className="font-medium text-ink">
+                                            {settings.warning_points} poin
                                         </span>
-                                    </Label>
-                                    <Input
-                                        id="ends_at"
-                                        name="ends_at"
-                                        type="datetime-local"
-                                        aria-invalid={Boolean(errors.ends_at)}
-                                    />
-                                    <InputError message={errors.ends_at} />
-                                    <p className="text-xs text-subtle">
-                                        Kosongkan untuk sanksi sampai dicabut
-                                        manual.
+                                        .
                                     </p>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="reason"
-                                        className="text-ink"
-                                    >
-                                        Alasan{' '}
-                                        <span className="font-normal text-subtle">
-                                            (opsional)
-                                        </span>
-                                    </Label>
-                                    <Textarea
-                                        id="reason"
-                                        name="reason"
-                                        rows={3}
-                                        placeholder="Jelaskan alasan pemberian sanksi agar pengguna memahami konteksnya..."
-                                        className="min-h-20 resize-none"
-                                        aria-invalid={Boolean(errors.reason)}
-                                    />
-                                    <InputError message={errors.reason} />
                                 </div>
 
                                 <Button
                                     type="submit"
-                                    variant="destructive"
                                     className="w-full sm:w-auto"
-                                    disabled={
-                                        processing ||
-                                        !selectedUserId ||
-                                        userPool.length === 0
-                                    }
-                                    title={
-                                        !selectedUserId
-                                            ? `Pilih ${role} terlebih dahulu`
-                                            : undefined
-                                    }
+                                    disabled={processing}
                                 >
                                     {processing ? (
                                         <Spinner className="text-white" />
                                     ) : (
-                                        <Ban className="size-4" />
+                                        <Settings2 className="size-4" />
                                     )}
-                                    Beri Sanksi
+                                    Simpan Pengaturan
                                 </Button>
-                                {!selectedUserId && (
-                                    <p className="text-xs text-amber-800">
-                                        Pilih {role} lewat pencarian di atas
-                                        untuk mengaktifkan tombol.
-                                    </p>
-                                )}
                             </div>
                         )}
                     </Form>
                 </WorkspaceSection>
 
-                <div className="space-y-6">
-                    <WorkspaceSection
-                        title="Ambang Peringatan Otomatis (Buyer)"
-                        description="Peringatan dikirim otomatis saat ambang tercapai dalam periode window."
+                <WorkspaceSection
+                    title="Ambang Peringatan Seller"
+                    description="Peringatan seller dikirim otomatis saat akumulasi poin mencapai ambang dalam periode window."
+                >
+                    <Form
+                        action="/admin/sanctions/seller-settings"
+                        method="put"
+                        disableWhileProcessing
                     >
-                        <Form
-                            action="/admin/sanctions/settings"
-                            method="put"
-                            disableWhileProcessing
-                        >
-                            {({ processing, errors }) => (
-                                <div className="space-y-4">
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="window_days"
-                                                className="text-ink"
-                                            >
-                                                Window (hari)
-                                            </Label>
-                                            <Input
-                                                id="window_days"
-                                                name="window_days"
-                                                type="number"
-                                                min={1}
-                                                max={365}
-                                                defaultValue={
-                                                    settings.window_days
-                                                }
-                                                key={`wd-${settings.window_days}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.window_days,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={errors.window_days}
-                                            />
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="warning_points"
-                                                className="text-ink"
-                                            >
-                                                Poin Warning
-                                            </Label>
-                                            <Input
-                                                id="warning_points"
-                                                name="warning_points"
-                                                type="number"
-                                                min={1}
-                                                max={100}
-                                                defaultValue={
-                                                    settings.warning_points
-                                                }
-                                                key={`wp-${settings.warning_points}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.warning_points,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={errors.warning_points}
-                                            />
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="receipt_force_complete_count"
-                                                className="text-ink"
-                                            >
-                                                Force-complete (x)
-                                            </Label>
-                                            <Input
-                                                id="receipt_force_complete_count"
-                                                name="receipt_force_complete_count"
-                                                type="number"
-                                                min={2}
-                                                max={100}
-                                                defaultValue={
-                                                    settings.receipt_force_complete_count
-                                                }
-                                                key={`rf-${settings.receipt_force_complete_count}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.receipt_force_complete_count,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.receipt_force_complete_count
-                                                }
-                                            />
-                                        </div>
+                        {({ processing, errors }) => (
+                            <div className="space-y-4">
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="seller_window_days"
+                                            className="text-ink"
+                                        >
+                                            Window (hari)
+                                        </Label>
+                                        <Input
+                                            id="seller_window_days"
+                                            name="window_days"
+                                            type="number"
+                                            min={1}
+                                            max={365}
+                                            defaultValue={
+                                                seller_settings.window_days
+                                            }
+                                            key={`swd-${seller_settings.window_days}`}
+                                            required
+                                            aria-invalid={Boolean(
+                                                errors.window_days,
+                                            )}
+                                        />
+                                        <InputError
+                                            message={errors.window_days}
+                                        />
                                     </div>
-
-                                    <div className="rounded-[16px] bg-canvas p-3">
-                                        <div className="text-xs font-medium text-ink">
-                                            Bobot poin pelanggaran buyer
-                                        </div>
-                                        <div className="mt-2 flex flex-wrap gap-1.5">
-                                            {violation_types.map((t) => (
-                                                <Badge
-                                                    key={t.code}
-                                                    variant="outline"
-                                                    className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
-                                                >
-                                                    {t.label}
-                                                    <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                                                        +{t.points}
-                                                    </span>
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                        <p className="mt-2 text-xs leading-5 text-subtle">
-                                            Periode window menghitung akumulasi
-                                            poin dalam{' '}
-                                            <span className="font-medium text-ink">
-                                                {settings.window_days} hari
-                                            </span>{' '}
-                                            terakhir. Warning dipicu saat
-                                            mencapai{' '}
-                                            <span className="font-medium text-ink">
-                                                {settings.warning_points} poin
-                                            </span>
-                                            .
-                                        </p>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="seller_warning_points"
+                                            className="text-ink"
+                                        >
+                                            Poin Warning
+                                        </Label>
+                                        <Input
+                                            id="seller_warning_points"
+                                            name="warning_points"
+                                            type="number"
+                                            min={1}
+                                            max={100}
+                                            defaultValue={
+                                                seller_settings.warning_points
+                                            }
+                                            key={`swp-${seller_settings.warning_points}`}
+                                            required
+                                            aria-invalid={Boolean(
+                                                errors.warning_points,
+                                            )}
+                                        />
+                                        <InputError
+                                            message={errors.warning_points}
+                                        />
                                     </div>
-
-                                    <Button
-                                        type="submit"
-                                        className="w-full sm:w-auto"
-                                        disabled={processing}
-                                    >
-                                        {processing ? (
-                                            <Spinner className="text-white" />
-                                        ) : (
-                                            <Settings2 className="size-4" />
-                                        )}
-                                        Simpan Pengaturan
-                                    </Button>
+                                    <div className="space-y-1.5">
+                                        <Label
+                                            htmlFor="seller_payment_confirm_sla_hours"
+                                            className="text-ink"
+                                        >
+                                            Konfirmasi Bayar (jam)
+                                        </Label>
+                                        <Input
+                                            id="seller_payment_confirm_sla_hours"
+                                            name="payment_confirm_sla_hours"
+                                            type="number"
+                                            min={1}
+                                            max={720}
+                                            defaultValue={
+                                                seller_settings.payment_confirm_sla_hours
+                                            }
+                                            key={`spc-${seller_settings.payment_confirm_sla_hours}`}
+                                            required
+                                            aria-invalid={Boolean(
+                                                errors.payment_confirm_sla_hours,
+                                            )}
+                                        />
+                                        <InputError
+                                            message={
+                                                errors.payment_confirm_sla_hours
+                                            }
+                                        />
+                                    </div>
                                 </div>
-                            )}
-                        </Form>
-                    </WorkspaceSection>
 
-                    <WorkspaceSection
-                        title="Ambang Peringatan Seller"
-                        description="Peringatan seller dikirim otomatis saat akumulasi poin mencapai ambang dalam periode window."
-                    >
-                        <Form
-                            action="/admin/sanctions/seller-settings"
-                            method="put"
-                            disableWhileProcessing
-                        >
-                            {({ processing, errors }) => (
-                                <div className="space-y-4">
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="seller_window_days"
-                                                className="text-ink"
-                                            >
-                                                Window (hari)
-                                            </Label>
-                                            <Input
-                                                id="seller_window_days"
-                                                name="window_days"
-                                                type="number"
-                                                min={1}
-                                                max={365}
-                                                defaultValue={
-                                                    seller_settings.window_days
-                                                }
-                                                key={`swd-${seller_settings.window_days}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.window_days,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={errors.window_days}
-                                            />
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="seller_warning_points"
-                                                className="text-ink"
-                                            >
-                                                Poin Warning
-                                            </Label>
-                                            <Input
-                                                id="seller_warning_points"
-                                                name="warning_points"
-                                                type="number"
-                                                min={1}
-                                                max={100}
-                                                defaultValue={
-                                                    seller_settings.warning_points
-                                                }
-                                                key={`swp-${seller_settings.warning_points}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.warning_points,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={errors.warning_points}
-                                            />
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label
-                                                htmlFor="seller_payment_confirm_sla_hours"
-                                                className="text-ink"
-                                            >
-                                                Konfirmasi Bayar (jam)
-                                            </Label>
-                                            <Input
-                                                id="seller_payment_confirm_sla_hours"
-                                                name="payment_confirm_sla_hours"
-                                                type="number"
-                                                min={1}
-                                                max={720}
-                                                defaultValue={
-                                                    seller_settings.payment_confirm_sla_hours
-                                                }
-                                                key={`spc-${seller_settings.payment_confirm_sla_hours}`}
-                                                required
-                                                aria-invalid={Boolean(
-                                                    errors.payment_confirm_sla_hours,
-                                                )}
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.payment_confirm_sla_hours
-                                                }
-                                            />
-                                        </div>
+                                <div className="rounded-[16px] bg-canvas p-3">
+                                    <div className="text-xs font-medium text-ink">
+                                        Bobot poin pelanggaran seller
                                     </div>
-
-                                    <div className="rounded-[16px] bg-canvas p-3">
-                                        <div className="text-xs font-medium text-ink">
-                                            Bobot poin pelanggaran seller
-                                        </div>
-                                        <div className="mt-2 flex flex-wrap gap-1.5">
-                                            {seller_violation_types.map((t) => (
-                                                <Badge
-                                                    key={t.code}
-                                                    variant="outline"
-                                                    className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
-                                                >
-                                                    {t.label}
-                                                    <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                                                        +{t.points}
-                                                    </span>
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                        <p className="mt-2 text-xs leading-5 text-subtle">
-                                            Periode window menghitung akumulasi
-                                            poin dalam{' '}
-                                            <span className="font-medium text-ink">
-                                                {seller_settings.window_days}{' '}
-                                                hari
-                                            </span>{' '}
-                                            terakhir. Warning dipicu saat
-                                            mencapai{' '}
-                                            <span className="font-medium text-ink">
-                                                {seller_settings.warning_points}{' '}
-                                                poin
-                                            </span>
-                                            . Pengiriman lambat memakai SLA 48
-                                            jam dan produk titipan UP Jurusan
-                                            dikelola petugas piket.
-                                        </p>
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                        {seller_violation_types.map((t) => (
+                                            <Badge
+                                                key={t.code}
+                                                variant="outline"
+                                                className="border-line/60 bg-white px-2 py-1 text-xs font-medium text-ink"
+                                            >
+                                                {t.label}
+                                                <span className="ml-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                                    +{t.points}
+                                                </span>
+                                            </Badge>
+                                        ))}
                                     </div>
-
-                                    <Button
-                                        type="submit"
-                                        className="w-full sm:w-auto"
-                                        disabled={processing}
-                                    >
-                                        {processing ? (
-                                            <Spinner className="text-white" />
-                                        ) : (
-                                            <Settings2 className="size-4" />
-                                        )}
-                                        Simpan Pengaturan Seller
-                                    </Button>
+                                    <p className="mt-2 text-xs leading-5 text-subtle">
+                                        Periode window menghitung akumulasi poin
+                                        dalam{' '}
+                                        <span className="font-medium text-ink">
+                                            {seller_settings.window_days} hari
+                                        </span>{' '}
+                                        terakhir. Warning dipicu saat mencapai{' '}
+                                        <span className="font-medium text-ink">
+                                            {seller_settings.warning_points}{' '}
+                                            poin
+                                        </span>
+                                        . Pengiriman lambat memakai SLA 48 jam
+                                        dan produk titipan UP Jurusan dikelola
+                                        petugas piket.
+                                    </p>
                                 </div>
-                            )}
-                        </Form>
-                    </WorkspaceSection>
 
-                    <div className="flex gap-3 rounded-[16px] bg-brand-soft p-4 text-sm">
-                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
-                        <div className="space-y-1">
-                            <h3 className="font-semibold text-ink">
-                                Catatan Kebijakan
-                            </h3>
-                            <p className="text-xs leading-5 text-subtle">
-                                Gunakan blokir sementara untuk pelanggaran
-                                ringan dan blokir permanen hanya untuk kasus
-                                berat. Selalu sertakan alasan yang jelas agar
-                                audit tetap transparan.
-                            </p>
-                        </div>
+                                <Button
+                                    type="submit"
+                                    className="w-full sm:w-auto"
+                                    disabled={processing}
+                                >
+                                    {processing ? (
+                                        <Spinner className="text-white" />
+                                    ) : (
+                                        <Settings2 className="size-4" />
+                                    )}
+                                    Simpan Pengaturan Seller
+                                </Button>
+                            </div>
+                        )}
+                    </Form>
+                </WorkspaceSection>
+
+                <div className="flex gap-3 rounded-[16px] bg-brand-soft p-4 text-sm xl:col-span-2">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
+                    <div className="space-y-1">
+                        <h3 className="font-semibold text-ink">
+                            Catatan Kebijakan
+                        </h3>
+                        <p className="text-xs leading-5 text-subtle">
+                            Gunakan blokir sementara untuk pelanggaran ringan
+                            dan blokir permanen hanya untuk kasus berat. Selalu
+                            sertakan alasan yang jelas agar audit tetap
+                            transparan.
+                        </p>
                     </div>
                 </div>
             </div>

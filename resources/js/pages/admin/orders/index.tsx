@@ -1,6 +1,14 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Search, ShoppingCart } from 'lucide-react';
+import { ChevronRight, Download, Search, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
+import { OrderDetailDrawer } from '@/components/admin/order-detail-drawer';
+import type { AdminOrder } from '@/components/admin/order-detail-drawer';
+import {
+    EXCEL_OR_CSV,
+    ExportDialog,
+    downloadFile,
+} from '@/components/export-dialog';
+import type { ExportSection } from '@/components/export-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,35 +32,7 @@ import {
 } from '@/components/workspace';
 import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
-
-type AdminOrder = {
-    id: number;
-    code: string;
-    status: { code: string; label: string };
-    total_price: number;
-    payment: {
-        status: { code: string; label: string };
-        method: { code: string; label: string };
-        proof_url: string | null;
-        confirmed_at: string | null;
-        rejection_reason: string | null;
-    };
-    items_count: number;
-    buyer: { id: number; name: string; email: string };
-    items: {
-        id: number;
-        product_name: string;
-        quantity: number;
-        subtotal: number;
-        status: { code: string; label: string };
-        payment: {
-            status: { code: string; label: string };
-            method: { code: string; label: string };
-        };
-        seller: { id: number; name: string };
-    }[];
-    created_at: string | null;
-};
+import { exportMethod as exportOrders } from '@/routes/admin/orders';
 
 type Props = {
     orders: {
@@ -77,9 +57,58 @@ const formatDate = (value: string | null) =>
           }).format(new Date(value))
         : '-';
 
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'period',
+        label: 'Periode',
+        type: 'pill',
+        initial: 'month',
+        options: [
+            { value: 'today', label: 'Hari ini' },
+            { value: 'month', label: 'Bulan ini' },
+            { value: 'all', label: 'Semua waktu' },
+        ],
+    },
+    {
+        key: 'statuses',
+        label: 'Status',
+        type: 'check',
+        options: [
+            { value: 'open', label: 'Berjalan' },
+            { value: 'partially_paid', label: 'Sebagian dibayar' },
+            { value: 'paid', label: 'Lunas' },
+            { value: 'partially_completed', label: 'Sebagian selesai' },
+            { value: 'completed', label: 'Selesai' },
+            { value: 'cancelled', label: 'Dibatalkan' },
+        ],
+    },
+    {
+        key: 'rows',
+        label: 'Satu baris per',
+        type: 'choice',
+        options: [
+            { value: 'order', label: 'Pesanan', description: 'Ringkas' },
+            {
+                value: 'item',
+                label: 'Barang',
+                description: 'Rinci per produk',
+            },
+        ],
+    },
+    EXCEL_OR_CSV,
+];
+
 export default function AdminOrdersIndex({ orders, filters }: Props) {
     const { flash } = usePage().props;
     const [q, setQ] = useState(filters.q);
+    const [exportOpen, setExportOpen] = useState(false);
+    const [detailId, setDetailId] = useState<number>();
+    const [detailOpen, setDetailOpen] = useState(false);
+    const detail = orders.data.find((order) => order.id === detailId);
+    const showDetail = (order: AdminOrder) => {
+        setDetailId(order.id);
+        setDetailOpen(true);
+    };
 
     const submitFilters = (event: React.FormEvent) => {
         event.preventDefault();
@@ -96,6 +125,16 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                 <WorkspaceHeader
                     title="Pesanan Online"
                     description={`Pantau transaksi pembeli, status pembayaran tunai, dan pemenuhan penjual (${orders.total} pesanan).`}
+                    actions={
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setExportOpen(true)}
+                        >
+                            <Download className="size-4" aria-hidden="true" />
+                            Ekspor
+                        </Button>
+                    }
                 />
 
                 <WorkspaceFlashBanner
@@ -168,9 +207,19 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                     >
                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                             <div>
-                                                <p className="font-heading font-extrabold text-ink">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        showDetail(order)
+                                                    }
+                                                    className="inline-flex items-center gap-1 rounded-md text-left font-heading font-extrabold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/35"
+                                                >
                                                     {order.code}
-                                                </p>
+                                                    <ChevronRight
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
                                                 <p className="mt-0.5 text-xs text-subtle">
                                                     {order.buyer.name} ·{' '}
                                                     {formatDate(
@@ -263,7 +312,15 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                                         {orders.data.map((order) => (
                                             <TableRow key={order.id}>
                                                 <TableCell className="font-semibold text-ink">
-                                                    {order.code}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            showDetail(order)
+                                                        }
+                                                        className="rounded-md text-left font-semibold outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/35"
+                                                    >
+                                                        {order.code}
+                                                    </button>
                                                 </TableCell>
                                                 <TableCell>
                                                     <p className="font-medium text-ink">
@@ -392,6 +449,32 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                     to={orders.to}
                     total={orders.total}
                     itemLabel="pesanan"
+                />
+
+                <OrderDetailDrawer
+                    order={detail}
+                    open={detailOpen}
+                    onOpenChange={setDetailOpen}
+                />
+                <ExportDialog
+                    open={exportOpen}
+                    onOpenChange={setExportOpen}
+                    title="Ekspor pesanan"
+                    description="Semua pesanan online di SmeCart"
+                    sections={EXPORT_SECTIONS}
+                    submitLabel="Ekspor pesanan"
+                    onExport={(values) =>
+                        downloadFile(
+                            exportOrders.url({
+                                query: {
+                                    period: values.period[0],
+                                    statuses: values.statuses,
+                                    rows: values.rows[0],
+                                    format: values.format[0],
+                                },
+                            }),
+                        )
+                    }
                 />
             </WorkspacePage>
         </>

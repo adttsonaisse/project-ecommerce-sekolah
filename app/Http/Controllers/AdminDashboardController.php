@@ -2,20 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderItemStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Sanction;
 use App\Models\SellerApplication;
 use App\Models\User;
+use App\Support\OrderSettlementService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
+        $validated = $request->validate([
+            'period' => ['nullable', 'in:week,month,semester'],
+        ]);
+
         return Inertia::render('dashboard', [
             'dashboard' => [
                 'stats' => $this->stats(),
@@ -23,7 +33,97 @@ class AdminDashboardController extends Controller
                 'adminQueue' => $this->adminQueue(),
                 'activities' => $this->activities(),
             ],
+            // Only the export popup asks for this.
+            'report' => Inertia::optional(fn () => $this->report($validated['period'] ?? 'month')),
         ]);
+    }
+
+    /**
+     * @return array<string, array{title: string, head: list<string>, rows: list<list<int|string>>}>
+     */
+    private function report(string $period): array
+    {
+        $since = match ($period) {
+            'week' => now()->startOfWeek(Carbon::MONDAY),
+            'semester' => now()->subMonths(6)->startOfDay(),
+            default => now()->startOfMonth(),
+        };
+
+        $sold = fn () => DB::table('order_items')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->leftJoin('up_jurusans', 'up_jurusans.id', '=', 'products.up_jurusan_id')
+            ->leftJoin('users', 'users.id', '=', 'products.seller_id')
+            ->where('order_items.payment_status', PaymentStatus::Paid->value)
+            ->where('order_items.status', '!=', OrderItemStatus::Cancelled->value)
+            ->where('order_items.created_at', '>=', $since)
+            ->selectRaw('SUM(order_items.quantity) as quantity, SUM(order_items.subtotal) as amount');
+
+        $online = $sold()->whereNotNull('products.up_jurusan_id')
+            ->addSelect('up_jurusans.name')->groupBy('up_jurusans.name')
+            ->pluck('amount', 'name');
+        $pos = DB::table('up_jurusan_pos_sales')
+            ->join('up_jurusans', 'up_jurusans.id', '=', 'up_jurusan_pos_sales.up_jurusan_id')
+            ->where('up_jurusan_pos_sales.created_at', '>=', $since)
+            ->selectRaw('up_jurusans.name as name, SUM(up_jurusan_pos_sales.total_amount) as amount')
+            ->groupBy('up_jurusans.name')
+            ->pluck('amount', 'name');
+
+        $row = fn (\stdClass $line): array => [(string) $line->name, (int) $line->quantity, (int) $line->amount];
+        $orders = Order::query()->where('created_at', '>=', $since)->with('items:id,order_id,status,payment_status')->get();
+        $orderStatuses = $orders->countBy(fn (Order $order) => OrderSettlementService::statusPayload($order)['label']);
+
+        return [
+            'departments' => [
+                'title' => 'Penjualan per UP Jurusan',
+                'head' => ['UP Jurusan', 'Online (Rp)', 'Kasir (Rp)', 'Total (Rp)'],
+                'rows' => array_values($online->keys()->merge($pos->keys())->unique()->values()
+                    ->map(fn (mixed $name): array => [
+                        (string) $name,
+                        (int) ($online[$name] ?? 0),
+                        (int) ($pos[$name] ?? 0),
+                        (int) ($online[$name] ?? 0) + (int) ($pos[$name] ?? 0),
+                    ])
+                    ->sortByDesc(fn (array $line) => $line[3])->all()),
+            ],
+            'sellers' => [
+                'title' => 'Penjual teratas',
+                'head' => ['Penjual', 'Terjual', 'Omzet (Rp)'],
+                'rows' => array_values($sold()->whereNotNull('products.seller_id')
+                    ->addSelect('users.name')->groupBy('users.id', 'users.name')
+                    ->orderByDesc('amount')->limit(10)->get()->map($row)->all()),
+            ],
+            'products' => [
+                'title' => 'Produk teratas',
+                'head' => ['Produk', 'Terjual', 'Omzet (Rp)'],
+                'rows' => array_values($sold()
+                    ->addSelect('products.name')->groupBy('products.id', 'products.name')
+                    ->orderByDesc('amount')->limit(10)->get()->map($row)->all()),
+            ],
+            'orders' => [
+                'title' => 'Pesanan online',
+                'head' => ['Status', 'Jumlah'],
+                'rows' => array_values($orderStatuses
+                    ->map(fn (int $total, string $label): array => [$label, $total])
+                    ->push(['Butuh tinjauan manual', $orders->where('requires_manual_review', true)->count()])
+                    ->all()),
+            ],
+            'sanctions' => [
+                'title' => 'Sanksi diberikan',
+                'head' => ['Jenis', 'Jumlah'],
+                'rows' => array_values(Sanction::query()->where('starts_at', '>=', $since)->get(['id', 'type'])
+                    ->countBy(fn (Sanction $sanction) => $sanction->type->label())
+                    ->map(fn (int $total, string $label): array => [$label, $total])
+                    ->all()),
+            ],
+            'users' => [
+                'title' => 'Pengguna & penjual baru',
+                'head' => ['Peran', 'Jumlah'],
+                'rows' => array_values(User::query()->where('created_at', '>=', $since)->get(['id', 'role'])
+                    ->countBy(fn (User $user) => $user->role->label())
+                    ->map(fn (int $total, string $label): array => [$label, $total])
+                    ->all()),
+            ],
+        ];
     }
 
     /**

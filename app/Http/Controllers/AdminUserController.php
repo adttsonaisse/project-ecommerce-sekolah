@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\SchoolMemberImportService;
 use App\Services\SchoolMemberTemplateService;
 use App\Services\StudentExpirationService;
+use App\Support\TableDownload;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +27,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminUserController extends Controller
 {
+    private const array STAFF_ROLES = [
+        UserRole::Admin,
+        UserRole::AdminJurusan,
+        UserRole::PicketOfficer,
+    ];
+
+    private const array EXPORT_COLUMNS = [
+        'name' => 'Nama',
+        'identity' => 'NIS / NIP',
+        'class' => 'Kelas',
+        'email' => 'Email',
+        'phone' => 'No. HP',
+        'status' => 'Status',
+        'role' => 'Peran',
+    ];
+
     public function index(Request $request): Response
     {
         $validated = $request->validate([
@@ -45,11 +63,7 @@ class AdminUserController extends Controller
         $studentPositionId = Position::query()->where('code', Position::STUDENT)->value('id');
         $teacherPositionId = Position::query()->where('code', Position::TEACHER)->value('id');
 
-        $staffRoles = [
-            UserRole::Admin,
-            UserRole::AdminJurusan,
-            UserRole::PicketOfficer,
-        ];
+        $staffRoles = self::STAFF_ROLES;
         $staffRoleValues = array_map(fn (UserRole $item) => $item->value, $staffRoles);
 
         $counts = [
@@ -66,58 +80,7 @@ class AdminUserController extends Controller
         $staffUsers = null;
 
         if ($tab === 'student' || $tab === 'teacher') {
-            $activePositionId = $tab === 'student' ? $studentPositionId : $teacherPositionId;
-
-            $memberQuery = SchoolMember::query()
-                ->with([
-                    'schoolClass.major',
-                    'user' => fn ($query) => $query->withCount(['products', 'orders']),
-                ]);
-
-            if ($activePositionId !== null) {
-                $memberQuery->where('position_id', (int) $activePositionId);
-            } else {
-                $memberQuery->whereRaw('1 = 0');
-            }
-
-            if ($search !== null && $search !== '') {
-                $escaped = addcslashes($search, '%_\\');
-                $memberQuery->where(function ($q) use ($escaped): void {
-                    $q->where('name', 'like', "%{$escaped}%")
-                        ->orWhere('identity_number', 'like', "%{$escaped}%")
-                        ->orWhereHas('user', fn ($userQuery) => $userQuery->where('email', 'like', "%{$escaped}%"));
-                });
-            }
-
-            if ($status === 'active') {
-                $memberQuery
-                    ->whereNotNull('user_id')
-                    ->whereNull('graduated_at')
-                    ->where(fn ($q) => $q
-                        ->whereNull('expires_at')
-                        ->orWhere('expires_at', '>', now()));
-            } elseif ($status === 'pending') {
-                $memberQuery
-                    ->whereNull('user_id')
-                    ->whereNull('graduated_at')
-                    ->where(fn ($q) => $q
-                        ->whereNull('expires_at')
-                        ->orWhere('expires_at', '>', now()));
-            } elseif ($status === 'expired') {
-                $memberQuery->where(fn ($q) => $q
-                    ->whereNotNull('graduated_at')
-                    ->orWhere(fn ($sub) => $sub
-                        ->whereNotNull('expires_at')
-                        ->where('expires_at', '<=', now())));
-            }
-
-            if ($tab === 'student' && $classId !== null) {
-                $memberQuery->where('class_id', $classId);
-            }
-
-            if ($role !== null && $role !== '') {
-                $memberQuery->whereHas('user', fn ($userQuery) => $userQuery->where('role', $role));
-            }
+            $memberQuery = $this->memberQuery($tab, $tab === 'student' ? $studentPositionId : $teacherPositionId, $validated);
 
             $paginatedMembers = $memberQuery
                 ->orderByRaw('CASE WHEN user_id IS NULL THEN 1 ELSE 0 END ASC')
@@ -162,21 +125,7 @@ class AdminUserController extends Controller
                 ];
             });
         } else {
-            $staffQuery = User::query()
-                ->withCount(['products', 'orders'])
-                ->whereIn('role', $staffRoleValues);
-
-            if ($search !== null && $search !== '') {
-                $escaped = addcslashes($search, '%_\\');
-                $staffQuery->where(function ($q) use ($escaped): void {
-                    $q->where('name', 'like', "%{$escaped}%")
-                        ->orWhere('email', 'like', "%{$escaped}%");
-                });
-            }
-
-            if ($role !== null && $role !== '') {
-                $staffQuery->where('role', $role);
-            }
+            $staffQuery = $this->staffQuery($validated);
 
             $paginatedStaff = $staffQuery->latest()->paginate(15)->withQueryString();
 
@@ -252,6 +201,159 @@ class AdminUserController extends Controller
                 'role' => $role ?? '',
             ],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<SchoolMember>
+     */
+    private function memberQuery(string $tab, mixed $activePositionId, array $filters): Builder
+    {
+        $search = $filters['q'] ?? null;
+        $status = $filters['status'] ?? null;
+        $classId = isset($filters['class_id']) ? (int) $filters['class_id'] : null;
+        $role = $filters['role'] ?? null;
+
+        $memberQuery = SchoolMember::query()
+            ->with([
+                'schoolClass.major',
+                'user' => fn ($query) => $query->withCount(['products', 'orders']),
+            ]);
+
+        if ($activePositionId !== null) {
+            $memberQuery->where('position_id', (int) $activePositionId);
+        } else {
+            $memberQuery->whereRaw('1 = 0');
+        }
+
+        if ($search !== null && $search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $memberQuery->where(function ($q) use ($escaped): void {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('identity_number', 'like', "%{$escaped}%")
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('email', 'like', "%{$escaped}%"));
+            });
+        }
+
+        if ($status === 'active') {
+            $memberQuery
+                ->whereNotNull('user_id')
+                ->whereNull('graduated_at')
+                ->where(fn ($q) => $q
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now()));
+        } elseif ($status === 'pending') {
+            $memberQuery
+                ->whereNull('user_id')
+                ->whereNull('graduated_at')
+                ->where(fn ($q) => $q
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now()));
+        } elseif ($status === 'expired') {
+            $memberQuery->where(fn ($q) => $q
+                ->whereNotNull('graduated_at')
+                ->orWhere(fn ($sub) => $sub
+                    ->whereNotNull('expires_at')
+                    ->where('expires_at', '<=', now())));
+        }
+
+        if ($tab === 'student' && $classId !== null) {
+            $memberQuery->where('class_id', $classId);
+        }
+
+        if ($role !== null && $role !== '') {
+            $memberQuery->whereHas('user', fn ($userQuery) => $userQuery->where('role', $role));
+        }
+
+        return $memberQuery;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<User>
+     */
+    private function staffQuery(array $filters): Builder
+    {
+        $search = $filters['q'] ?? null;
+        $role = $filters['role'] ?? null;
+
+        $staffQuery = User::query()
+            ->withCount(['products', 'orders'])
+            ->whereIn('role', array_map(fn (UserRole $item) => $item->value, self::STAFF_ROLES));
+
+        if ($search !== null && $search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $staffQuery->where(function ($q) use ($escaped): void {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
+            });
+        }
+
+        if ($role !== null && $role !== '') {
+            $staffQuery->where('role', $role);
+        }
+
+        return $staffQuery;
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'tab' => ['required', Rule::in(['student', 'teacher', 'staff'])],
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(['active', 'pending', 'expired'])],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'role' => ['nullable', Rule::enum(UserRole::class)],
+            'columns' => ['required', 'array'],
+            'columns.*' => [Rule::in(array_keys(self::EXPORT_COLUMNS))],
+            'format' => ['nullable', 'in:xlsx,csv'],
+        ]);
+
+        $tab = (string) $validated['tab'];
+        $columns = array_values(array_intersect(array_keys(self::EXPORT_COLUMNS), $validated['columns']));
+
+        if ($tab === 'staff') {
+            $rows = $this->staffQuery($validated)->latest()->get()->map(fn (User $user): array => [
+                'name' => $user->name,
+                'identity' => null,
+                'class' => null,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'status' => 'Aktif',
+                'role' => $user->role->label(),
+            ]);
+        } else {
+            $positionId = Position::query()
+                ->where('code', $tab === 'student' ? Position::STUDENT : Position::TEACHER)
+                ->value('id');
+
+            $rows = $this->memberQuery($tab, $positionId, $validated)->orderBy('name')->get()
+                ->map(fn (SchoolMember $member): array => [
+                    'name' => $member->name,
+                    // As text, or Excel drops the leading zeros.
+                    'identity' => $member->identity_number,
+                    'class' => $member->schoolClass?->name,
+                    'email' => $member->user?->email,
+                    'phone' => $member->user?->phone,
+                    'status' => match (true) {
+                        $member->isGraduated() => 'Lulus',
+                        $member->isExpired() => 'Kedaluwarsa',
+                        $member->isActivated() => 'Aktif',
+                        default => 'Belum aktivasi',
+                    },
+                    'role' => $member->user?->role->label(),
+                ]);
+        }
+
+        return TableDownload::make(
+            'export-pengguna',
+            $validated['format'] ?? 'xlsx',
+            array_map(fn (string $column): string => self::EXPORT_COLUMNS[$column], $columns),
+            array_values($rows->map(fn (array $row): array => array_map(
+                fn (string $column): ?string => $row[$column],
+                $columns,
+            ))->all()),
+        );
     }
 
     public function storeMember(Request $request): RedirectResponse

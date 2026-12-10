@@ -1,6 +1,15 @@
 import { Head, router } from '@inertiajs/react';
 import { Download, Package, Search } from 'lucide-react';
 import { useState } from 'react';
+import { ProductQuickView } from '@/components/admin/product-quick-view';
+import type { AdminProduct } from '@/components/admin/product-quick-view';
+import { ProductRowMenu } from '@/components/admin/product-row-menu';
+import {
+    EXCEL_OR_CSV,
+    ExportDialog,
+    downloadFile,
+} from '@/components/export-dialog';
+import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,19 +43,7 @@ import type { PaginationLinkItem } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { exportMethod as adminProductsExport } from '@/routes/admin/products';
 
-type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
-
-type AdminProduct = {
-    id: number;
-    name: string;
-    slug: string;
-    price: number;
-    stock: number;
-    order_items_count: number;
-    status: { code: ProductStatus; label: string };
-    seller: { id: number; name: string; email: string };
-    category: { id: number; name: string; slug: string };
-};
+type ProductStatus = AdminProduct['status']['code'];
 
 type Paginator<T> = {
     data: T[];
@@ -67,6 +64,25 @@ type Props = {
     filters: { q: string; status: string; category_id: string | number };
 };
 
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'columns',
+        label: 'Kolom',
+        type: 'check',
+        options: [
+            { value: 'name', label: 'Nama' },
+            { value: 'seller', label: 'Penjual' },
+            { value: 'category', label: 'Kategori' },
+            { value: 'price', label: 'Harga' },
+            { value: 'stock', label: 'Stok' },
+            { value: 'sold', label: 'Terjual' },
+            { value: 'rating', label: 'Rating' },
+            { value: 'status', label: 'Status' },
+        ],
+    },
+    EXCEL_OR_CSV,
+];
+
 export default function AdminProductsIndex({
     products,
     categories,
@@ -74,6 +90,13 @@ export default function AdminProductsIndex({
     filters,
 }: Props) {
     const [q, setQ] = useState(filters.q);
+    const [exportOpen, setExportOpen] = useState(false);
+    const [viewed, setViewed] = useState<AdminProduct>();
+    const [viewOpen, setViewOpen] = useState(false);
+    const quickView = (product: AdminProduct) => {
+        setViewed(product);
+        setViewOpen(true);
+    };
     const [status, setStatus] = useState(filters.status || '');
     const [categoryId, setCategoryId] = useState(
         String(filters.category_id || ''),
@@ -94,15 +117,27 @@ export default function AdminProductsIndex({
         );
     };
 
-    const exportUrl = adminProductsExport.url({
-        query: Object.fromEntries(
-            Object.entries({
-                q: q.trim(),
-                status: status === 'all' ? '' : status,
-                category_id: categoryId === 'all' ? '' : categoryId,
-            }).filter(([, value]) => Boolean(value)),
-        ),
-    });
+    // Exports what the list shows, not what is typed but not applied yet.
+    const exportProducts = (values: ExportValues) =>
+        downloadFile(
+            adminProductsExport.url({
+                query: {
+                    ...(values.scope[0] === 'live'
+                        ? { status: 'approved' }
+                        : Object.fromEntries(
+                              Object.entries(filters).filter(([, value]) =>
+                                  Boolean(value),
+                              ),
+                          )),
+                    columns: values.columns,
+                    format: values.format[0],
+                },
+            }),
+        );
+
+    const hasFilters = Boolean(
+        filters.q || filters.status || filters.category_id,
+    );
 
     return (
         <>
@@ -112,14 +147,13 @@ export default function AdminProductsIndex({
                     title="Katalog Produk"
                     description={`Pantau seluruh produk penjual, status moderasi, stok, dan jumlah terjual (${products.total} produk).`}
                     actions={
-                        <Button asChild variant="outline">
-                            <a href={exportUrl} download>
-                                <Download
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                Export Excel
-                            </a>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setExportOpen(true)}
+                        >
+                            <Download className="size-4" aria-hidden="true" />
+                            Ekspor
                         </Button>
                     }
                 />
@@ -252,10 +286,18 @@ export default function AdminProductsIndex({
                                                     {product.category.name}
                                                 </p>
                                             </div>
-                                            <WorkspaceStatusBadge
-                                                status={product.status.code}
-                                                label={product.status.label}
-                                            />
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <WorkspaceStatusBadge
+                                                    status={product.status.code}
+                                                    label={product.status.label}
+                                                />
+                                                <ProductRowMenu
+                                                    product={product}
+                                                    onQuickView={() =>
+                                                        quickView(product)
+                                                    }
+                                                />
+                                            </div>
                                         </div>
 
                                         <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-white p-3 text-xs">
@@ -302,15 +344,26 @@ export default function AdminProductsIndex({
                                             <TableHead>Stok</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead>Terjual</TableHead>
+                                            <TableHead className="w-12">
+                                                <span className="sr-only">
+                                                    Aksi
+                                                </span>
+                                            </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {products.data.map((product) => (
                                             <TableRow key={product.id}>
                                                 <TableCell>
-                                                    <p className="font-semibold text-ink">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            quickView(product)
+                                                        }
+                                                        className="rounded-md text-left font-semibold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/35"
+                                                    >
                                                         {product.name}
-                                                    </p>
+                                                    </button>
                                                     <p className="text-xs text-subtle">
                                                         {product.slug}
                                                     </p>
@@ -347,6 +400,14 @@ export default function AdminProductsIndex({
                                                 <TableCell className="tabular-nums">
                                                     {product.order_items_count}
                                                 </TableCell>
+                                                <TableCell>
+                                                    <ProductRowMenu
+                                                        product={product}
+                                                        onQuickView={() =>
+                                                            quickView(product)
+                                                        }
+                                                    />
+                                                </TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -366,6 +427,46 @@ export default function AdminProductsIndex({
                     to={products.to}
                     total={products.total}
                     itemLabel="produk"
+                />
+
+                <ProductQuickView
+                    product={viewed}
+                    open={viewOpen}
+                    onOpenChange={setViewOpen}
+                />
+                <ExportDialog
+                    open={exportOpen}
+                    onOpenChange={setExportOpen}
+                    title="Ekspor produk"
+                    description="Katalog semua penjual dan UP Jurusan"
+                    sections={[
+                        {
+                            key: 'scope',
+                            label: 'Produk yang mana',
+                            type: 'choice',
+                            options: [
+                                {
+                                    value: 'filtered',
+                                    label: hasFilters
+                                        ? 'Sesuai filter'
+                                        : 'Semua produk',
+                                    description: `${products.total} produk`,
+                                },
+                                {
+                                    value: 'live',
+                                    label: 'Hanya yang tayang',
+                                    description: 'Status disetujui',
+                                },
+                            ],
+                        },
+                        ...EXPORT_SECTIONS,
+                    ]}
+                    submitLabel={(values) =>
+                        values.scope[0] === 'filtered'
+                            ? `Ekspor ${products.total} baris`
+                            : 'Ekspor produk'
+                    }
+                    onExport={exportProducts}
                 />
             </WorkspacePage>
         </>

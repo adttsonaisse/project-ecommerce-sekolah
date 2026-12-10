@@ -1,14 +1,18 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import {
     ArrowUpRight,
     ClipboardCheck,
+    FileChartColumn,
     PackageCheck,
     Store,
     Users,
     WalletCards,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { ExportDialog, PDF_OR_EXCEL } from '@/components/export-dialog';
+import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import { Button } from '@/components/ui/button';
 import {
     ChartContainer,
@@ -35,10 +39,45 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 import type { StatTone as WorkspaceStatTone } from '@/components/workspace';
+import { downloadReportCsv, printReportPdf } from '@/lib/report-file';
+import type { ReportTable } from '@/lib/report-file';
 import { dashboard } from '@/routes';
 
 type BackendTone = 'blue' | 'emerald' | 'amber' | 'rose';
 type AdminIconKey = 'users' | 'store' | 'packageCheck' | 'walletCards';
+
+const REPORT_PERIODS = {
+    week: 'Minggu ini',
+    month: 'Bulan ini',
+    semester: '6 bulan terakhir',
+};
+
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'period',
+        label: 'Periode',
+        type: 'pill',
+        initial: 'month',
+        options: Object.entries(REPORT_PERIODS).map(([value, label]) => ({
+            value,
+            label,
+        })),
+    },
+    {
+        key: 'include',
+        label: 'Yang disertakan',
+        type: 'check',
+        options: [
+            { value: 'departments', label: 'Penjualan per UP Jurusan' },
+            { value: 'sellers', label: 'Penjual teratas' },
+            { value: 'products', label: 'Produk teratas' },
+            { value: 'orders', label: 'Pesanan & pembatalan' },
+            { value: 'sanctions', label: 'Sanksi diberikan' },
+            { value: 'users', label: 'Pengguna & penjual baru' },
+        ],
+    },
+    PDF_OR_EXCEL,
+];
 
 type DashboardProps = {
     dashboard: {
@@ -89,6 +128,31 @@ const formatNumber = (value: number) =>
     new Intl.NumberFormat('id-ID').format(value);
 
 export default function Dashboard({ dashboard: data }: DashboardProps) {
+    const [exportOpen, setExportOpen] = useState(false);
+
+    const exportReport = (values: ExportValues) => {
+        const period = values.period[0] as keyof typeof REPORT_PERIODS;
+
+        router.reload({
+            only: ['report'],
+            data: { period },
+            preserveUrl: true,
+            onSuccess: (page) => {
+                const report = page.props.report as Record<string, ReportTable>;
+                const tables = values.include.map((key) => report[key]);
+
+                if (values.format[0] === 'pdf') {
+                    printReportPdf(
+                        'Laporan SmeCart',
+                        REPORT_PERIODS[period],
+                        tables,
+                    );
+                } else {
+                    downloadReportCsv(`laporan-smecart-${period}`, tables);
+                }
+            },
+        });
+    };
     const hasOrderActivity = data.orderTrendData.some(
         (item) => item.orders > 0,
     );
@@ -102,6 +166,17 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                     description="Pantau antrian moderasi produk, pengajuan penjual, dan tren pesanan online sekolah."
                     actions={
                         <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setExportOpen(true)}
+                            >
+                                <FileChartColumn
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Ekspor laporan
+                            </Button>
                             <WorkspaceHeaderLinkButton href="/admin/products/moderation">
                                 Moderasi Produk
                             </WorkspaceHeaderLinkButton>
@@ -113,6 +188,21 @@ export default function Dashboard({ dashboard: data }: DashboardProps) {
                             </WorkspaceHeaderLinkButton>
                         </>
                     }
+                />
+
+                <ExportDialog
+                    open={exportOpen}
+                    onOpenChange={setExportOpen}
+                    title="Ekspor laporan"
+                    description="Ringkasan sekolah untuk rapat atau arsip"
+                    icon={FileChartColumn}
+                    sections={EXPORT_SECTIONS}
+                    submitLabel={(values) =>
+                        values.format[0] === 'pdf'
+                            ? 'Ekspor PDF'
+                            : 'Ekspor Excel'
+                    }
+                    onExport={exportReport}
                 />
 
                 <WorkspaceStatGrid columns={4}>

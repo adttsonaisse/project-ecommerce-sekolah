@@ -145,6 +145,7 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::put('admin/categories/{category}', [AdminCategoryController::class, 'update'])->name('admin.categories.update');
     Route::delete('admin/categories/{category}', [AdminCategoryController::class, 'destroy'])->name('admin.categories.destroy');
     Route::get('admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::get('admin/users/export', [AdminUserController::class, 'export'])->name('admin.users.export');
     Route::get('admin/users/create-admin-jurusan', [AdminUserController::class, 'createAdminJurusan'])->name('admin.users.create-admin-jurusan');
     Route::post('admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
     Route::post('admin/users/members', [AdminUserController::class, 'storeMember'])->name('admin.users.members.store');
@@ -160,6 +161,7 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::post('admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
     Route::post('admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');
     Route::get('admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
+    Route::get('admin/orders/export', [AdminOrderController::class, 'export'])->name('admin.orders.export');
     Route::post('admin/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('admin.orders.cancel');
     Route::post('admin/orders/{order}/force-complete', [AdminOrderController::class, 'forceComplete'])->name('admin.orders.force-complete');
     Route::post('admin/orders/{order}/mark-review', [AdminOrderController::class, 'markReview'])->name('admin.orders.mark-review');

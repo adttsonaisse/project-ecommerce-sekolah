@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarClock,
     Download,
+    FileDown,
     FileSpreadsheet,
     GraduationCap,
     Search,
@@ -14,6 +15,12 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import {
+    EXCEL_OR_CSV,
+    ExportDialog,
+    downloadFile,
+} from '@/components/export-dialog';
+import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import InputError from '@/components/input-error';
 import {
     AlertDialog,
@@ -67,6 +74,7 @@ import {
 } from '@/components/workspace';
 import type { PaginationLinkItem, StatusTone } from '@/components/workspace';
 import { cn } from '@/lib/utils';
+import { exportMethod as exportUsers } from '@/routes/admin/users';
 
 type TabKey = 'student' | 'teacher' | 'staff';
 
@@ -162,6 +170,24 @@ const formatDate = (value: string | null) =>
           )
         : '-';
 
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'columns',
+        label: 'Kolom',
+        type: 'check',
+        options: [
+            { value: 'name', label: 'Nama' },
+            { value: 'identity', label: 'NIS / NIP' },
+            { value: 'class', label: 'Kelas' },
+            { value: 'email', label: 'Email' },
+            { value: 'phone', label: 'No. HP' },
+            { value: 'status', label: 'Status' },
+            { value: 'role', label: 'Peran' },
+        ],
+    },
+    EXCEL_OR_CSV,
+];
+
 function gradeLabel(gradeLevel: number): string {
     switch (gradeLevel) {
         case 10:
@@ -193,6 +219,7 @@ export default function AdminUsersIndex({
 
     const [addOpen, setAddOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const [bulkGraduateOpen, setBulkGraduateOpen] = useState(false);
     const [expirationMember, setExpirationMember] = useState<MemberRow | null>(
         null,
@@ -421,7 +448,23 @@ export default function AdminUsersIndex({
 
     const activePagination = isStaffTab ? users : members;
     const totalRecords = activePagination?.total ?? 0;
+    const usesFilters = (values: ExportValues) =>
+        hasActiveFilters &&
+        values.tab[0] === tab &&
+        values.scope[0] === 'filtered';
     const importSummary = !summaryDismissed ? flash.import_summary : null;
+
+    const exportButton = (
+        <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setExportOpen(true)}
+        >
+            <FileDown className="size-4" aria-hidden="true" />
+            Ekspor
+        </Button>
+    );
 
     return (
         <>
@@ -432,16 +475,19 @@ export default function AdminUsersIndex({
                     description="Kelola data siswa dan guru dari Excel serta akun pengelola SmeCart."
                     actions={
                         isStaffTab ? (
-                            <WorkspaceHeaderLinkButton
-                                href="/admin/users/create-admin-jurusan"
-                                variant="default"
-                            >
-                                <UserPlus
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                Buat Admin Jurusan
-                            </WorkspaceHeaderLinkButton>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {exportButton}
+                                <WorkspaceHeaderLinkButton
+                                    href="/admin/users/create-admin-jurusan"
+                                    variant="default"
+                                >
+                                    <UserPlus
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Buat Admin Jurusan
+                                </WorkspaceHeaderLinkButton>
+                            </div>
                         ) : (
                             <div className="flex flex-wrap items-center gap-2">
                                 <a
@@ -460,6 +506,7 @@ export default function AdminUsersIndex({
                                     />
                                     Template Excel
                                 </a>
+                                {exportButton}
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -508,6 +555,67 @@ export default function AdminUsersIndex({
                 <WorkspaceFlashBanner
                     success={flash.success}
                     error={flash.error}
+                />
+
+                <ExportDialog
+                    open={exportOpen}
+                    onOpenChange={setExportOpen}
+                    title="Ekspor pengguna"
+                    description="Berisi data pribadi siswa dan guru, simpan dengan aman"
+                    sections={[
+                        {
+                            key: 'tab',
+                            label: 'Siapa',
+                            type: 'pill',
+                            initial: tab,
+                            options: [
+                                { value: 'student', label: 'Siswa' },
+                                { value: 'teacher', label: 'Guru' },
+                                { value: 'staff', label: 'Pengelola' },
+                            ],
+                        },
+                        {
+                            key: 'scope',
+                            label: 'Data yang mana',
+                            type: 'choice',
+                            options: [
+                                {
+                                    value: 'filtered',
+                                    label: 'Sesuai filter',
+                                    description: `${totalRecords} pengguna`,
+                                },
+                                {
+                                    value: 'all',
+                                    label: 'Semua',
+                                    description: `${counts[tab]} pengguna`,
+                                },
+                            ],
+                            when: (values) =>
+                                hasActiveFilters && values.tab[0] === tab,
+                        },
+                        ...EXPORT_SECTIONS,
+                    ]}
+                    submitLabel={(values) =>
+                        `Ekspor ${usesFilters(values) ? totalRecords : counts[values.tab[0] as TabKey]} pengguna`
+                    }
+                    onExport={(values) =>
+                        downloadFile(
+                            exportUsers.url({
+                                query: {
+                                    tab: values.tab[0],
+                                    ...(usesFilters(values)
+                                        ? Object.fromEntries(
+                                              Object.entries(filters).filter(
+                                                  ([, value]) => value !== '',
+                                              ),
+                                          )
+                                        : {}),
+                                    columns: values.columns,
+                                    format: values.format[0],
+                                },
+                            }),
+                        )
+                    }
                 />
 
                 {importSummary && (

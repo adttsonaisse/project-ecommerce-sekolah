@@ -8,6 +8,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Streams one table of rows to the browser as Excel or CSV. */
 class TableDownload
 {
+    /** The app stores UTC; people read these files in the school's time. */
+    public const string TIMEZONE = 'Asia/Jakarta';
+
     /**
      * @param  list<string>  $headers
      * @param  list<list<int|float|string|null>>  $rows

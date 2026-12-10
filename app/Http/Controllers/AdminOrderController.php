@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderItemStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Events\AdminNotificationTriggered;
 use App\Events\BuyerOrderStateChanged;
@@ -12,6 +15,7 @@ use App\Models\User;
 use App\Support\NotificationDispatch;
 use App\Support\OrderLivenessService;
 use App\Support\OrderSettlementService;
+use App\Support\TableDownload;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminOrderController extends Controller
 {
@@ -175,8 +180,9 @@ class AdminOrderController extends Controller
 
         $query = Order::query()
             ->with([
-                'user:id,name,email',
-                'items.product:id,name,slug,seller_id,up_jurusan_id',
+                'user:id,name,email,class_id',
+                'user.schoolClass:id,name',
+                'items.product:id,name,slug,image,seller_id,up_jurusan_id',
                 'items.product.seller:id,name',
                 'items.product.upJurusan:id,name',
             ])
@@ -235,8 +241,21 @@ class AdminOrderController extends Controller
                     'id' => $order->user->id,
                     'name' => $order->user->name,
                     'email' => $order->user->email,
+                    'class' => $order->user->schoolClass?->name,
                 ],
                 'total_price' => $order->total_price,
+                'delivery_fee' => (int) $order->delivery_fee,
+                'pickup_location' => $order->pickup_location,
+                'cancelled_at' => $order->cancelled_at?->toIso8601String(),
+                'cancel_reason' => $order->cancel_reason,
+                'can' => [
+                    'cancel' => ! $order->status->isTerminal(),
+                    'complete' => $order->items->contains(
+                        fn (OrderItem $item) => $item->status === OrderItemStatus::Sent
+                            && $item->payment_status === PaymentStatus::Paid,
+                    ),
+                    'review' => ! $order->status->isTerminal() && ! $order->requires_manual_review,
+                ],
                 'items_count' => $order->items_count,
                 'items' => $order->items
                     ->map(fn (OrderItem $item) => [
@@ -244,6 +263,8 @@ class AdminOrderController extends Controller
                         'product_name' => $item->displayName(),
                         'quantity' => $item->quantity,
                         'subtotal' => $item->subtotal,
+                        'image' => $item->product->image,
+                        'status_changed_at' => $item->status_changed_at?->toIso8601String(),
                         'status' => [
                             'code' => $item->status->value,
                             'label' => $item->status->label(),
@@ -282,6 +303,76 @@ class AdminOrderController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        /** @var array{period?: string|null, statuses?: list<string>|null, rows?: string|null, format?: string|null} $validated */
+        $validated = $request->validate([
+            'period' => ['nullable', 'in:today,month,all'],
+            'statuses' => ['nullable', 'array'],
+            'statuses.*' => [Rule::enum(OrderStatus::class)],
+            'rows' => ['nullable', 'in:order,item'],
+            'format' => ['nullable', 'in:xlsx,csv'],
+        ]);
+
+        $since = match ($validated['period'] ?? 'month') {
+            'today' => now(TableDownload::TIMEZONE)->startOfDay()->utc(),
+            'all' => null,
+            default => now(TableDownload::TIMEZONE)->startOfMonth()->utc(),
+        };
+        $statuses = $validated['statuses'] ?? OrderStatus::values();
+
+        // The status shown to people is derived from the items, so the
+        // filter runs on that same value instead of the stored column.
+        $orders = Order::query()
+            ->with(['user:id,name,email', 'items.product.seller:id,name', 'items.product.upJurusan:id,name'])
+            ->when($since !== null, fn ($query) => $query->where('created_at', '>=', $since))
+            ->latest()
+            ->get()
+            ->filter(fn (Order $order): bool => in_array(
+                OrderSettlementService::statusPayload($order)['code'],
+                $statuses,
+                true,
+            ));
+
+        $format = $validated['format'] ?? 'xlsx';
+
+        if (($validated['rows'] ?? 'order') === 'item') {
+            return TableDownload::make(
+                'export-pesanan-item',
+                $format,
+                ['Kode', 'Waktu', 'Pembeli', 'Produk', 'Penjual', 'Jumlah', 'Subtotal', 'Status', 'Pembayaran'],
+                array_values($orders->flatMap(fn (Order $order) => $order->items->map(fn (OrderItem $item): array => [
+                    $order->code ?? "TRX-{$order->id}",
+                    $order->created_at?->timezone(TableDownload::TIMEZONE)->format('Y-m-d H:i'),
+                    $order->user->name,
+                    $item->displayName(),
+                    $this->adminItemOwnerPayload($item)['name'],
+                    $item->quantity,
+                    $item->subtotal,
+                    $item->status->label(),
+                    $item->payment_status->label(),
+                ])->all())->all()),
+            );
+        }
+
+        return TableDownload::make(
+            'export-pesanan',
+            $format,
+            ['Kode', 'Waktu', 'Pembeli', 'Email', 'Jumlah item', 'Ongkir', 'Total', 'Status', 'Pembayaran'],
+            array_values($orders->map(fn (Order $order): array => [
+                $order->code ?? "TRX-{$order->id}",
+                $order->created_at?->timezone(TableDownload::TIMEZONE)->format('Y-m-d H:i'),
+                $order->user->name,
+                $order->user->email,
+                $order->items->sum('quantity'),
+                (int) $order->delivery_fee,
+                $order->total_price,
+                OrderSettlementService::statusPayload($order)['label'],
+                $order->payment_status->label(),
+            ])->all()),
+        );
     }
 
     /**

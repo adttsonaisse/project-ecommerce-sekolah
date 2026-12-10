@@ -17,6 +17,7 @@ use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
 use App\Support\PaymentTransitionService;
+use App\Support\Refunds;
 use App\Support\TableDownload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,7 +102,8 @@ class SellerOrderController extends Controller
             ? collect()
             : OrderItem::query()
                 ->with([
-                    'order:id,code,user_id,created_at,pickup_method,pickup_location',
+                    'order:id,code,user_id,created_at,pickup_method,pickup_location,delivery_fee',
+                    'refund',
                     'order.user:id,name,class_id',
                     'order.user.schoolClass:id,name',
                     'product:id,name,slug,seller_id,sales_method,stock,up_jurusan_id',
@@ -277,7 +279,7 @@ class SellerOrderController extends Controller
             ->firstOrFail();
 
         $orderItem->load([
-            'order:id,code,user_id,created_at,cancelled_at,cancel_reason',
+            'order:id,code,user_id,created_at,cancelled_at,cancel_reason,delivery_fee',
             'order.user:id,name',
             'product:id,name,slug,seller_id,sales_method,category_id',
             'product.category:id,name,slug',
@@ -340,6 +342,7 @@ class SellerOrderController extends Controller
                     'label' => $orderItem->status->label(),
                 ],
                 'payment' => $this->paymentPayload($orderItem),
+                'refund' => Refunds::payload($orderItem),
                 'created_at' => $orderItem->created_at?->toIso8601String(),
                 'cancelled_at' => $orderItem->order->cancelled_at?->toIso8601String(),
                 'cancel_reason' => $orderItem->order->cancel_reason,
@@ -572,7 +575,9 @@ class SellerOrderController extends Controller
                 'label' => $item->status->label(),
             ],
             'payment' => $this->paymentPayload($item),
+            'refund' => Refunds::payload($item),
             'created_at' => $item->created_at?->toIso8601String(),
+            'cancelled_at' => $item->cancelled_at?->toIso8601String(),
         ];
     }
 

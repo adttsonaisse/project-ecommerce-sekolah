@@ -38,6 +38,17 @@ class OrderItemCancellation
     }
 
     /**
+     * Cancels a paid item whose money the buyer got back. The caller checks
+     * that the item is paid and that the actor took the money.
+     */
+    public static function refundItem(OrderItem $item, User $actor, string $reason, bool $askedByBuyer): void
+    {
+        DB::transaction(function () use ($item, $actor, $reason, $askedByBuyer): void {
+            self::cancelItemWithinTransaction($item->id, $actor, $reason, force: false, refund: true, blameSeller: ! $askedByBuyer);
+        });
+    }
+
+    /**
      * @return array{had_in_production: bool} Classification snapshot read from
      *                                        the locked items, so callers never classify from pre-transaction state.
      */
@@ -116,6 +127,8 @@ class OrderItemCancellation
         bool $force,
         bool $isExpiry = false,
         bool $asBuyer = false,
+        bool $refund = false,
+        bool $blameSeller = true,
     ): void {
         /** @var OrderItem $current */
         $current = OrderItem::query()
@@ -130,7 +143,10 @@ class OrderItemCancellation
             return;
         }
 
-        self::assertCanCancel($current, $actor, $force, $asBuyer);
+        if (! $refund) {
+            self::assertCanCancel($current, $actor, $force, $asBuyer);
+        }
+
         self::restock($current, $actor);
 
         $restoredQuantity = (int) $current->quantity;
@@ -138,6 +154,7 @@ class OrderItemCancellation
 
         $current->update([
             'status' => OrderItemStatus::Cancelled,
+            'payment_status' => $refund ? PaymentStatus::Refunded : $current->payment_status,
             'cancelled_at' => now(),
             'cancelled_by' => $actor->id,
             'cancel_reason' => $reason,
@@ -172,7 +189,7 @@ class OrderItemCancellation
                 order: $current->order,
                 description: 'Pesanan tidak dibayar sampai batas waktu '.self::UNPAID_EXPIRY_HOURS.' jam',
             );
-        } elseif (! $asBuyer
+        } elseif ($blameSeller && ! $asBuyer
             && $actor->role === UserRole::Seller
             && (int) ($current->product->seller_id ?? 0) === (int) $actor->id
         ) {

@@ -18,6 +18,7 @@ use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
 use App\Support\PreOrderRules;
 use App\Support\ProductVariantSelection;
+use App\Support\Refunds;
 use App\Support\SellerSanctionService;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Http\RedirectResponse;
@@ -81,9 +82,15 @@ class BuyerOrderController extends Controller
 
         abort_unless($order->user_id === $buyer->id, 404);
 
-        $order->load(['items.product.seller:id,name', 'items.product.upJurusan:id,name'])->loadCount('items');
+        $order->load(['items.product.seller:id,name', 'items.product.upJurusan:id,name', 'items.refund'])->loadCount('items');
 
         $payload = $this->orderPayload($order);
+        $payload['refunds'] = $order->items->map(fn (OrderItem $item): array => [
+            'item_id' => $item->id,
+            'name' => $item->displayName(),
+            'quantity' => $item->quantity,
+            ...Refunds::payload($item->setRelation('order', $order)),
+        ])->values()->all();
         $payload['chat_sellers'] = $this->chatSellersPayload($order, $buyer);
 
         return Inertia::render('orders/show', [

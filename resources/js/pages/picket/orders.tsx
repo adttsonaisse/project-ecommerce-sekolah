@@ -13,6 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
 import { PauseUnitButton } from '@/components/pause-unit-button';
 import type { SalesPause } from '@/components/pause-unit-button';
 import { HandOverDialog } from '@/components/picket/hand-over-dialog';
@@ -40,7 +41,13 @@ import {
     WorkspacePage,
 } from '@/components/workspace';
 import { shortOrderCode } from '@/lib/order-code';
+import { needsAnswer } from '@/lib/refund';
+import type { Refund } from '@/lib/refund';
 import { cn } from '@/lib/utils';
+import {
+    pay as payRefund,
+    reject as rejectRefund,
+} from '@/routes/picket/orders/refund';
 import {
     pause as pauseSales,
     resume as resumeSales,
@@ -54,7 +61,8 @@ type OrderStatus =
     | 'sent'
     | 'completed'
     | 'cancelled';
-type PaymentStatus = 'unpaid' | 'pending_confirmation' | 'paid' | 'rejected';
+type PaymentStatus =
+    'unpaid' | 'pending_confirmation' | 'paid' | 'rejected' | 'refunded';
 
 type PicketOrderItem = {
     id: number;
@@ -78,6 +86,7 @@ type PicketOrderItem = {
         confirmed_at: string | null;
         rejection_reason: string | null;
     };
+    refund: Refund;
     created_at?: string | null;
     cancelled_at?: string | null;
 };
@@ -355,7 +364,11 @@ export default function PicketOrders({
                     {formatTime(item.created_at)}
                 </span>
                 <div className="flex md:justify-end">
-                    {!isTerminal && isUnpaid ? (
+                    {needsAnswer(item.refund) ? (
+                        <span className="inline-flex h-8 items-center justify-center rounded-full bg-[#FEF3C7] px-3 text-xs font-bold text-[#92400E]">
+                            Uang kembali
+                        </span>
+                    ) : !isTerminal && isUnpaid ? (
                         <button
                             type="button"
                             disabled={isBusy}
@@ -762,7 +775,9 @@ function OrderDetailPanel({
                             'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold',
                             item.payment.status.code === 'paid'
                                 ? 'bg-[#DCFCE7] text-[#15803D]'
-                                : 'bg-[#FEF3C7] text-[#92400E]',
+                                : item.payment.status.code === 'refunded'
+                                  ? 'bg-[#F1F5F9] text-[#334155]'
+                                  : 'bg-[#FEF3C7] text-[#92400E]',
                         )}
                     >
                         {item.payment.status.label}
@@ -840,101 +855,113 @@ function OrderDetailPanel({
                 </div>
             </div>
 
+            <SellerRefundPanel
+                refund={item.refund}
+                buyer={item.buyer_name}
+                product={`${item.product_name} ×${item.quantity}`}
+                payForm={payRefund.form(item.id)}
+                rejectForm={rejectRefund.form(item.id)}
+            />
+
             {!isTerminal && (
                 <div className="flex items-center gap-2.5 pt-2">
-                    <AlertDialog
-                        onOpenChange={(open) => {
-                            if (open) {
-                                setReasonChoice(PICKET_CANCEL_REASONS[0]);
-                                setReasonNote('');
-                                setCancelReason(PICKET_CANCEL_REASONS[0]);
-                            }
-                        }}
-                    >
-                        <AlertDialogTrigger asChild>
-                            <button
-                                type="button"
-                                disabled={
-                                    cancelProcessing ||
-                                    processing ||
-                                    paymentProcessing
+                    {isUnpaid && (
+                        <AlertDialog
+                            onOpenChange={(open) => {
+                                if (open) {
+                                    setReasonChoice(PICKET_CANCEL_REASONS[0]);
+                                    setReasonNote('');
+                                    setCancelReason(PICKET_CANCEL_REASONS[0]);
                                 }
-                                className="inline-flex h-[46px] shrink-0 items-center justify-center rounded-full bg-[#FEE2E2] px-5 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FECACA] disabled:opacity-50"
-                            >
-                                Batalkan
-                            </button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <ModalHead icon={CircleX} tone="danger">
-                                <AlertDialogTitle>
-                                    Batalkan pesanan {shortOrderCode(item.code)}
-                                    ?
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    {[
-                                        item.buyer_name,
-                                        item.buyer_meta,
-                                        formatRupiah(item.subtotal),
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </AlertDialogDescription>
-                            </ModalHead>
-                            <ModalReason
-                                name={`picket-cancel-${item.id}`}
-                                label="Alasan (ditampilkan ke pembeli)"
-                                reasons={PICKET_CANCEL_REASONS}
-                                reason={reasonChoice}
-                                onReason={(value) => {
-                                    setReasonChoice(value);
-                                    setCancelReason(
-                                        joinReason(value, reasonNote),
-                                    );
-                                }}
-                                message={reasonNote}
-                                onMessage={
-                                    reasonChoice === OTHER_REASON
-                                        ? (value) => {
-                                              setReasonNote(value);
-                                              setCancelReason(
-                                                  joinReason(
-                                                      reasonChoice,
-                                                      value,
-                                                  ),
-                                              );
-                                          }
-                                        : undefined
-                                }
-                                messageLabel="Catatan untuk pembeli"
-                                messagePlaceholder="Contoh: barang rusak saat diterima"
-                            />
-                            <ModalNotice icon={Info}>
-                                {item.product_name} dibatalkan dan stoknya
-                                kembali ke etalase UP.
-                            </ModalNotice>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel asChild>
-                                    <Button type="button" variant="outline">
-                                        Tetap proses
-                                    </Button>
-                                </AlertDialogCancel>
-                                <AlertDialogAction asChild>
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        onClick={onCancel}
-                                        disabled={cancelReason.trim() === ''}
-                                    >
-                                        <X
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />
-                                        Batalkan pesanan
-                                    </Button>
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                            }}
+                        >
+                            <AlertDialogTrigger asChild>
+                                <button
+                                    type="button"
+                                    disabled={
+                                        cancelProcessing ||
+                                        processing ||
+                                        paymentProcessing
+                                    }
+                                    className="inline-flex h-[46px] shrink-0 items-center justify-center rounded-full bg-[#FEE2E2] px-5 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FECACA] disabled:opacity-50"
+                                >
+                                    Batalkan
+                                </button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <ModalHead icon={CircleX} tone="danger">
+                                    <AlertDialogTitle>
+                                        Batalkan pesanan{' '}
+                                        {shortOrderCode(item.code)}?
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        {[
+                                            item.buyer_name,
+                                            item.buyer_meta,
+                                            formatRupiah(item.subtotal),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </AlertDialogDescription>
+                                </ModalHead>
+                                <ModalReason
+                                    name={`picket-cancel-${item.id}`}
+                                    label="Alasan (ditampilkan ke pembeli)"
+                                    reasons={PICKET_CANCEL_REASONS}
+                                    reason={reasonChoice}
+                                    onReason={(value) => {
+                                        setReasonChoice(value);
+                                        setCancelReason(
+                                            joinReason(value, reasonNote),
+                                        );
+                                    }}
+                                    message={reasonNote}
+                                    onMessage={
+                                        reasonChoice === OTHER_REASON
+                                            ? (value) => {
+                                                  setReasonNote(value);
+                                                  setCancelReason(
+                                                      joinReason(
+                                                          reasonChoice,
+                                                          value,
+                                                      ),
+                                                  );
+                                              }
+                                            : undefined
+                                    }
+                                    messageLabel="Catatan untuk pembeli"
+                                    messagePlaceholder="Contoh: barang rusak saat diterima"
+                                />
+                                <ModalNotice icon={Info}>
+                                    {item.product_name} dibatalkan dan stoknya
+                                    kembali ke etalase UP.
+                                </ModalNotice>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel asChild>
+                                        <Button type="button" variant="outline">
+                                            Tetap proses
+                                        </Button>
+                                    </AlertDialogCancel>
+                                    <AlertDialogAction asChild>
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            onClick={onCancel}
+                                            disabled={
+                                                cancelReason.trim() === ''
+                                            }
+                                        >
+                                            <X
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                            Batalkan pesanan
+                                        </Button>
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    )}
 
                     {isUnpaid ? (
                         <button

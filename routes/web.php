@@ -35,6 +35,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\OrderChatController;
+use App\Http\Controllers\OrderRefundController;
 use App\Http\Controllers\PicketCounterController;
 use App\Http\Controllers\PicketShiftController;
 use App\Http\Controllers\PicketUpJurusanConsignmentController;
@@ -158,12 +159,16 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::get('orders/{order}', [BuyerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/complete', [BuyerOrderController::class, 'complete'])->name('orders.complete');
     Route::post('orders/{order}/cancel', [BuyerOrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('orders/items/{orderItem}/refund', [OrderRefundController::class, 'store'])->middleware('throttle:20,1')->name('orders.refund.store');
+    Route::delete('orders/items/{orderItem}/refund', [OrderRefundController::class, 'destroy'])->name('orders.refund.destroy');
+    Route::post('orders/items/{orderItem}/refund/escalate', [OrderRefundController::class, 'escalate'])->name('orders.refund.escalate');
     Route::post('orders/{order}/reorder', [BuyerOrderController::class, 'reorder'])->name('orders.reorder');
     Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::get('consignments', [StoreConsignmentController::class, 'index'])->name('consignments.index');
     Route::post('consignments', [StoreConsignmentController::class, 'store'])->middleware('throttle:10,1')->name('consignments.store');
     Route::post('consignments/{consignment}/agree', [StoreConsignmentController::class, 'agree'])->name('consignments.agree');
+    Route::post('consignments/{consignment}/end', [StoreConsignmentController::class, 'end'])->name('consignments.end');
     Route::post('consignments/{consignment}/refuse', [StoreConsignmentController::class, 'refuse'])->name('consignments.refuse');
     Route::get('seller-application', [SellerApplicationController::class, 'index'])->name('seller-application.index');
     Route::post('seller-application/{application}/documents', [SellerApplicationDocumentController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.documents.store');
@@ -188,6 +193,7 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/users/export', [AdminUserController::class, 'export'])->name('admin.users.export');
     Route::get('admin/users/create-admin-jurusan', [AdminUserController::class, 'createAdminJurusan'])->name('admin.users.create-admin-jurusan');
     Route::post('admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
+    Route::post('admin/users/{user}/password', [AdminUserController::class, 'resetPassword'])->whereNumber('user')->middleware('throttle:20,1')->name('admin.users.password');
     Route::post('admin/users/members', [AdminUserController::class, 'storeMember'])->name('admin.users.members.store');
     Route::delete('admin/users/members/{schoolMember}', [AdminUserController::class, 'destroyMember'])->name('admin.users.members.destroy');
     Route::get('admin/users/members/template/{position}', [AdminUserController::class, 'downloadTemplate'])
@@ -208,6 +214,8 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/orders/export', [AdminOrderController::class, 'export'])->name('admin.orders.export');
     Route::post('admin/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('admin.orders.cancel');
     Route::post('admin/orders/{order}/force-complete', [AdminOrderController::class, 'forceComplete'])->name('admin.orders.force-complete');
+    Route::post('admin/orders/items/{orderItem}/refund/approve', [OrderRefundController::class, 'adminApprove'])->name('admin.refunds.approve');
+    Route::post('admin/orders/items/{orderItem}/refund/reject', [OrderRefundController::class, 'adminReject'])->name('admin.refunds.reject');
     Route::post('admin/orders/{order}/mark-review', [AdminOrderController::class, 'markReview'])->name('admin.orders.mark-review');
     Route::get('admin/settings/delivery-fee', [AdminDeliveryFeeSettingsController::class, 'edit'])->name('admin.settings.delivery-fee.edit');
     Route::post('admin/settings/delivery-zones', [AdminDeliveryZoneController::class, 'store'])->name('admin.settings.delivery-zones.store');
@@ -276,6 +284,8 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::post('orders/{orderItem}/payment/approve', [SellerOrderController::class, 'approvePayment'])->name('orders.payment.approve');
         Route::post('orders/{orderItem}/payment/reject', [SellerOrderController::class, 'rejectPayment'])->name('orders.payment.reject')->middleware('picket.access:refunds');
         Route::put('orders/{orderItem}/status', [SellerOrderController::class, 'updateStatus'])->name('orders.update-status');
+        Route::post('orders/{orderItem}/refund', [OrderRefundController::class, 'pay'])->name('orders.refund.pay');
+        Route::post('orders/{orderItem}/refund/reject', [OrderRefundController::class, 'reject'])->name('orders.refund.reject');
         Route::post('orders/{orderItem}/cancel', [SellerOrderController::class, 'cancel'])->name('orders.cancel');
 
         Route::post('store/pause', [SellerStorePauseController::class, 'store'])->name('store.pause');
@@ -382,6 +392,8 @@ Route::middleware(['auth', EnsureUserIsPicketOfficer::class])
         Route::post('orders/{orderItem}/payment/approve', [PicketUpJurusanConsignmentController::class, 'approveOrderPayment'])->name('orders.payment.approve');
         Route::post('orders/{orderItem}/payment/reject', [PicketUpJurusanConsignmentController::class, 'rejectOrderPayment'])->name('orders.payment.reject');
         Route::put('orders/{orderItem}/status', [PicketUpJurusanConsignmentController::class, 'updateOrderStatus'])->name('orders.update-status');
+        Route::post('orders/{orderItem}/refund', [OrderRefundController::class, 'pay'])->name('orders.refund.pay')->middleware('picket.access:refunds');
+        Route::post('orders/{orderItem}/refund/reject', [OrderRefundController::class, 'reject'])->name('orders.refund.reject')->middleware('picket.access:refunds');
         Route::post('orders/{orderItem}/cancel', [PicketUpJurusanConsignmentController::class, 'cancelOrderItem'])->name('orders.cancel')->middleware('picket.access:refunds');
         Route::get('up-jurusan/consignments', [PicketUpJurusanConsignmentController::class, 'index'])->name('up-jurusan.consignments.index')->middleware('picket.access:pos');
         Route::post('up-jurusan/consignments/{consignment}/receive', [PicketUpJurusanConsignmentController::class, 'receive'])->name('up-jurusan.consignments.receive')->middleware('picket.access:receiving');

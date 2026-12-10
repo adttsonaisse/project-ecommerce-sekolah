@@ -147,6 +147,25 @@ class StoreConsignments
     }
 
     /**
+     * Takes back an offer, or ends a running agreement.
+     */
+    public static function end(StoreConsignment $consignment): void
+    {
+        self::change(
+            $consignment,
+            [StoreConsignmentStatus::Offered, StoreConsignmentStatus::Active],
+            function (StoreConsignment $current): void {
+                $current->update(['status' => StoreConsignmentStatus::Ended, 'ended_at' => now()]);
+                $product = Product::query()->lockForUpdate()->find($current->product_id);
+
+                // The goods go back to their owner, so nothing is left to sell.
+                $product?->update(['stock' => 0]);
+                $product?->variants()->update(['stock' => 0]);
+            },
+        );
+    }
+
+    /**
      * Changes an agreement that is still in one of the given states, so two
      * people answering at once can not both win.
      *

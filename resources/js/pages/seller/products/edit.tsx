@@ -61,6 +61,7 @@ type SellerProduct = {
     is_consigned: boolean;
     /** Someone consigns it here, at a price they agreed to. */
     price_locked: boolean;
+    rejection_reason: string | null;
     variant_label: string | null;
     variants: EditableVariant[];
     fulfillment_type: {
@@ -212,6 +213,16 @@ export default function SellerProductEdit({
                             name="fulfillment_type"
                             value={isPreOrder ? 'pre_order' : 'ready_stock'}
                         />
+
+                        {product.status.code === 'rejected' &&
+                            product.rejection_reason && (
+                                <p className="rounded-[20px] bg-[#FEE2E2] px-4 py-3 text-[13px] leading-5 font-medium break-words text-[#991B1B]">
+                                    <span className="font-bold">
+                                        Alasan ditolak:
+                                    </span>{' '}
+                                    {product.rejection_reason}
+                                </p>
+                            )}
 
                         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
                             <div className="space-y-4">
@@ -505,10 +516,13 @@ export default function SellerProductEdit({
                                         {isDraft
                                             ? 'Produk masih draft. Simpan untuk lanjut nanti, atau ajukan agar masuk antrean moderasi.'
                                             : product.status.code === 'approved'
-                                              ? 'Setelah disimpan, produk direview ulang oleh admin sebelum tampil lagi di katalog.'
-                                              : isPreOrder
-                                                ? 'Pastikan estimasi dan deadline pre-order sesuai kemampuan produksi.'
-                                                : 'Perubahan disimpan ke produk ini.'}
+                                              ? 'Ganti harga langsung tampil. Kalau nama, deskripsi, kategori, foto, atau nama varian berubah, admin mereview ulang dulu.'
+                                              : product.status.code ===
+                                                  'rejected'
+                                                ? 'Setelah disimpan, produk diajukan lagi ke admin.'
+                                                : isPreOrder
+                                                  ? 'Pastikan estimasi dan deadline pre-order sesuai kemampuan produksi.'
+                                                  : 'Perubahan disimpan ke produk ini.'}
                                     </p>
                                     <InputError
                                         message={

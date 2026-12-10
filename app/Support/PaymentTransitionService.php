@@ -132,7 +132,7 @@ class PaymentTransitionService
     public static function isTerminal(PaymentStatus $status): bool
     {
         return match ($status) {
-            PaymentStatus::Paid, PaymentStatus::Rejected => true,
+            PaymentStatus::Paid, PaymentStatus::Rejected, PaymentStatus::Refunded => true,
             default => false,
         };
     }
@@ -147,7 +147,7 @@ class PaymentTransitionService
                 PaymentStatus::Paid,
                 PaymentStatus::Rejected,
             ],
-            PaymentStatus::Paid, PaymentStatus::Rejected => [],
+            PaymentStatus::Paid, PaymentStatus::Rejected, PaymentStatus::Refunded => [],
         };
     }
 

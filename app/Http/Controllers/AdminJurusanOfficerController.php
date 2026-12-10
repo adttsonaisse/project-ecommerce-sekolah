@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\PicketDuty;
 use App\Models\UpJurusan;
 use App\Models\User;
+use App\Support\AccountPassword;
 use App\Support\ActorLifecycle;
 use App\Support\NotificationDispatch;
 use App\Support\OpeningHours;
@@ -16,8 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 
 /**
  * What a department admin may do to the account of their unit's officer.
@@ -69,33 +68,7 @@ class AdminJurusanOfficerController extends Controller
     {
         $this->authorizeOfficer($request, $officer);
 
-        $validated = $request->validate(['method' => ['required', 'in:temporary,link']]);
-
-        if ($validated['method'] === 'link') {
-            $status = Password::sendResetLink(['email' => $officer->email]);
-
-            if ($status !== Password::RESET_LINK_SENT) {
-                return back()->withErrors([
-                    'method' => $status === Password::RESET_THROTTLED
-                        ? 'Link baru saja dikirim. Tunggu sebentar sebelum mengirim lagi.'
-                        : 'Link tidak bisa dikirim ke email ini.',
-                ]);
-            }
-
-            UserSessions::signOut($officer);
-
-            return back()->with('success', 'Link atur ulang kata sandi sudah dikirim ke email petugas.');
-        }
-
-        // No look-alike characters: this gets read out loud or copied by hand.
-        $password = collect(range(1, 10))
-            ->map(fn (): string => Str::of('ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789')->substr(random_int(0, 53), 1)->toString())
-            ->implode('').random_int(10, 99).'!';
-
-        $officer->forceFill(['password' => $password, 'must_change_password' => true])->save();
-        UserSessions::signOut($officer);
-
-        return back()->with('temporary_password', $password);
+        return AccountPassword::reset($request, $officer);
     }
 
     public function schedule(Request $request, User $officer): RedirectResponse

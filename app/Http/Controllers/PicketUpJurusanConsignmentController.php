@@ -27,7 +27,9 @@ use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
 use App\Support\PaymentTransitionService;
+use App\Support\PicketScope;
 use App\Support\ProductVariantSelection;
+use App\Support\Refunds;
 use App\Support\ReportAggregationService;
 use App\Support\TransactionCode;
 use App\Support\UniqueViolationRetry;
@@ -227,7 +229,8 @@ class PicketUpJurusanConsignmentController extends Controller
         $upId = (int) $picket->up_jurusan_id;
         $orderItems = OrderItem::query()
             ->with([
-                'order:id,code,user_id,created_at,cancelled_at,pickup_location',
+                'order:id,code,user_id,created_at,cancelled_at,pickup_location,delivery_fee',
+                'refund',
                 'order.user:id,name,class_id,position_id',
                 'order.user.schoolClass:id,name',
                 'order.user.position:id,code,name',
@@ -388,6 +391,7 @@ class PicketUpJurusanConsignmentController extends Controller
                             'confirmed_at' => $item->payment_confirmed_at?->toIso8601String(),
                             'rejection_reason' => $item->payment_rejection_reason,
                         ],
+                        'refund' => Refunds::payload($item),
                         'created_at' => $item->created_at?->toIso8601String(),
                         'cancelled_at' => $item->order->cancelled_at?->toIso8601String(),
                     ];
@@ -874,54 +878,7 @@ class PicketUpJurusanConsignmentController extends Controller
 
     private function authorizeOrderItemPicket(User $picket, OrderItem $orderItem): void
     {
-        abort_unless($picket->up_jurusan_id !== null, 403);
-
-        $orderItem->loadMissing('product');
-
-        abort_unless(
-            $orderItem->product->sales_method === ProductSalesMethod::UpJurusan,
-            403,
-        );
-
-        $upId = (int) $picket->up_jurusan_id;
-        $productId = (int) $orderItem->product_id;
-
-        // Strict item-level scope via stock movements for THIS order_id AND product_id,
-        // excluding delivery_fee rows. Fallback applies only when this item has no
-        // movement yet (e.g. pre-order) and restricts consignments to active statuses.
-        $itemMovementBase = UpJurusanStockMovement::query()
-            ->where('order_id', $orderItem->order_id)
-            ->where(function ($q): void {
-                $q->whereNull('source')
-                    ->orWhere('source', '!=', StockMovementSource::DeliveryFee->value);
-            })
-            ->where(function ($q) use ($productId): void {
-                $q->where('product_id', $productId)
-                    ->orWhereHas('consignment', fn ($cq) => $cq->where('product_id', $productId));
-            });
-
-        if ((clone $itemMovementBase)->exists()) {
-            $belongs = (clone $itemMovementBase)
-                ->where(function ($query) use ($upId) {
-                    $query
-                        ->whereHas('consignment', fn ($q) => $q->where('up_jurusan_id', $upId))
-                        ->orWhereHas('product', fn ($q) => $q->where('up_jurusan_id', $upId)->whereNull('seller_id'));
-                })
-                ->exists();
-
-            abort_unless($belongs, 403);
-
-            return;
-        }
-
-        $belongsByOwnership = ($orderItem->product->seller_id === null && (int) $orderItem->product->up_jurusan_id === $upId)
-            || UpJurusanConsignment::query()
-                ->where('product_id', $productId)
-                ->where('up_jurusan_id', $upId)
-                ->whereNotIn('status', self::EXCLUDED_CONSIGNMENT_STATUSES)
-                ->exists();
-
-        abort_unless($belongsByOwnership, 403);
+        abort_unless(in_array($picket->up_jurusan_id, PicketScope::unitIds($orderItem), true), 403);
     }
 
     private function ensureDailyReportIsOpen(User $picket): void

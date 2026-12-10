@@ -14,7 +14,6 @@ import type { ScheduleDay } from '@/components/admin-jurusan/edit-schedule-dialo
 import {
     EditAccountDrawer,
     PICKET_FEATURES,
-    ResetPasswordDialog,
     SignOutEverywhereDialog,
 } from '@/components/admin-jurusan/officer-account-dialogs';
 import type {
@@ -22,6 +21,7 @@ import type {
     PicketFeature,
 } from '@/components/admin-jurusan/officer-account-dialogs';
 import InputError from '@/components/input-error';
+import { ResetPasswordDialog } from '@/components/reset-password-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +33,7 @@ import {
 } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { password as officerPassword } from '@/routes/admin-jurusan/officers';
 
 type UpJurusan = {
     id: number;
@@ -203,8 +204,13 @@ export default function CreatePicketOfficer({
                     actions={
                         <>
                             <ResetPasswordDialog
-                                officer={officer}
-                                unitName={upJurusan.name}
+                                name={officer.name}
+                                email={officer.email}
+                                meta={[officer.class_name, upJurusan.name]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                url={officerPassword(officer.id).url}
+                                notice={`${officer.name} langsung dikeluarkan dari perangkat POS.`}
                                 temporaryPassword={temporaryPassword}
                             >
                                 <button

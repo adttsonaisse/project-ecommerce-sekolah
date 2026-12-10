@@ -1,7 +1,8 @@
 import { Head, router } from '@inertiajs/react';
-import { Check, Handshake, Plus, Send, Store } from 'lucide-react';
+import { Check, Handshake, PackageOpen, Plus, Send, Store } from 'lucide-react';
 import { useState } from 'react';
 import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +33,7 @@ import type { StoreConsignment } from '@/lib/store-consignment';
 import { cn } from '@/lib/utils';
 import {
     agree,
+    end,
     index as consignmentsIndex,
     refuse,
     store,
@@ -177,6 +179,25 @@ function ConsignmentCard({ item }: { item: StoreConsignment }) {
             )}
 
             <InputError message={error} />
+
+            {item.status.code === 'active' && (
+                <ConfirmDialog
+                    icon={PackageOpen}
+                    tone="danger"
+                    title="Akhiri titipan ini?"
+                    description={`${item.product_name} berhenti dijual di toko ini. Ambil sisa barangmu, dan penjual tetap harus membayar yang sudah laku.`}
+                    url={end(item.id).url}
+                    submitLabel="Akhiri titipan"
+                >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-auto rounded-full"
+                    >
+                        Akhiri titipan
+                    </Button>
+                </ConfirmDialog>
+            )}
 
             {(waiting || offered) && (
                 <div className="mt-auto flex gap-2">

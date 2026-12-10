@@ -393,6 +393,7 @@ class SellerProductController extends Controller
                 'original_price' => $product->original_price,
                 'stock' => $product->stock,
                 'is_consigned' => $product->usesConsignmentStock(),
+                'rejection_reason' => $product->rejection_reason,
                 'price_locked' => StoreConsignments::isOnShelf($product),
                 'variant_label' => $product->variant_label,
                 'variants' => $product->variants
@@ -484,7 +485,6 @@ class SellerProductController extends Controller
             $validated['status'] ?? $product->status->value,
         );
         $oldStatus = $product->status;
-        $newStatus = $this->nextStatusAfterSellerUpdate($product, $requestedStatus);
 
         $productName = (string) ($validated['name'] ?? $product->name);
         $isPreOrder = $fulfillmentType === ProductFulfillmentType::PreOrder;
@@ -492,6 +492,11 @@ class SellerProductController extends Controller
         /** @var array<int, array<string, mixed>>|null $variantRows */
         $variantRows = $request->hasVariants() ? $validated['variants'] : null;
         $variantLabel = $variantRows !== null ? (string) $validated['variant_label'] : null;
+        $newStatus = $this->nextStatusAfterSellerUpdate(
+            $product,
+            $requestedStatus,
+            $newImagePath !== null || $this->changesWhatBuyersRead($product, $validated, $variantRows, $variantLabel),
+        );
         /** @var User $seller */
         $seller = $request->user();
         $newConsignments = [];
@@ -521,6 +526,7 @@ class SellerProductController extends Controller
                         ? trim((string) $validated['pre_order_note'])
                         : null,
                     'status' => $newStatus,
+                    'rejection_reason' => $newStatus === ProductStatus::Rejected ? $product->rejection_reason : null,
                     'image' => $imagePath,
                 ]);
 
@@ -569,10 +575,34 @@ class SellerProductController extends Controller
             );
         }
 
-        return to_route('seller.products.index');
+        return to_route('seller.products.index')->with('success', match (true) {
+            $newStatus === ProductStatus::Pending && $oldStatus !== ProductStatus::Pending => 'Produk disimpan dan menunggu review admin.',
+            $newStatus === ProductStatus::Approved => 'Perubahan disimpan dan langsung tampil di katalog.',
+            default => 'Perubahan disimpan.',
+        });
     }
 
-    private function nextStatusAfterSellerUpdate(Product $product, ProductStatus $requestedStatus): ProductStatus
+    /**
+     * Names, texts, and the category are what an admin checks. Prices and
+     * stock are the seller's own.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  array<int, array<string, mixed>>|null  $variantRows
+     */
+    private function changesWhatBuyersRead(Product $product, array $validated, ?array $variantRows, ?string $variantLabel): bool
+    {
+        $plain = fn (mixed $text): string => trim(str_replace("\r\n", "\n", (string) $text));
+        $variantNames = array_map(fn (array $row): string => $plain($row['name']), $variantRows ?? []);
+
+        return $plain($validated['name'] ?? $product->name) !== $plain($product->name)
+            || $plain($validated['description'] ?? $product->description) !== $plain($product->description)
+            || (int) ($validated['category_id'] ?? $product->category_id) !== $product->category_id
+            || $plain($validated['pre_order_note'] ?? null) !== $plain($product->pre_order_note)
+            || $plain($variantLabel) !== $plain($product->variant_label)
+            || array_diff($variantNames, $product->variants()->pluck('name')->all()) !== [];
+    }
+
+    private function nextStatusAfterSellerUpdate(Product $product, ProductStatus $requestedStatus, bool $needsReview): ProductStatus
     {
         if ($product->status === ProductStatus::Draft) {
             return $requestedStatus === ProductStatus::Pending
@@ -580,7 +610,12 @@ class SellerProductController extends Controller
                 : ProductStatus::Draft;
         }
 
-        if ($product->status === ProductStatus::Approved) {
+        if ($product->status === ProductStatus::Approved && $needsReview) {
+            return ProductStatus::Pending;
+        }
+
+        // Saving a rejected product is how a seller asks for another look.
+        if ($product->status === ProductStatus::Rejected) {
             return ProductStatus::Pending;
         }
 

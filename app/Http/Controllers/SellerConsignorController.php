@@ -6,7 +6,6 @@ use App\Enums\PaymentMethod;
 use App\Enums\StoreConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\Position;
-use App\Models\Product;
 use App\Models\StoreConsignment;
 use App\Models\User;
 use App\Support\NotificationDispatch;
@@ -130,18 +129,7 @@ class SellerConsignorController extends Controller
     {
         $seller = $this->owner($request, $consignment);
 
-        StoreConsignments::change(
-            $consignment,
-            [StoreConsignmentStatus::Offered, StoreConsignmentStatus::Active],
-            function (StoreConsignment $current): void {
-                $current->update(['status' => StoreConsignmentStatus::Ended, 'ended_at' => now()]);
-                $product = Product::query()->lockForUpdate()->find($current->product_id);
-
-                // The goods go back to their owner, so nothing is left to sell.
-                $product?->update(['stock' => 0]);
-                $product?->variants()->update(['stock' => 0]);
-            },
-        );
+        StoreConsignments::end($consignment);
 
         $this->notify($consignment, 'ended', "Titipan di {$seller->name} berakhir", "{$consignment->product_name}. Ambil sisa barangmu di toko.");
 

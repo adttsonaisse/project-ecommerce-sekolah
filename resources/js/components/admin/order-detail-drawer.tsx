@@ -1,6 +1,7 @@
 import {
     Ban,
     CheckCircle2,
+    HandCoins,
     Info,
     Package,
     Receipt,
@@ -21,8 +22,13 @@ import { WorkspaceStatusBadge } from '@/components/workspace';
 import { initialsOf } from '@/lib/avatar-tone';
 import { formatRupiah } from '@/lib/format';
 import { productImageUrl } from '@/lib/product-image';
+import { REFUND_TONE } from '@/lib/refund';
 import { cn } from '@/lib/utils';
 import { cancel, forceComplete, markReview } from '@/routes/admin/orders';
+import {
+    approve as approveRefund,
+    reject as rejectRefund,
+} from '@/routes/admin/refunds';
 
 type CodeLabel = { code: string; label: string };
 
@@ -60,6 +66,12 @@ export type AdminOrder = {
         status: CodeLabel;
         payment: { status: CodeLabel; method: CodeLabel };
         seller: { id: number | null; name: string | null };
+        refund: {
+            status: CodeLabel;
+            amount: number;
+            reason: string;
+            response: string | null;
+        } | null;
     }[];
     created_at: string | null;
 };
@@ -314,6 +326,18 @@ function OrderDetailBody({
                 </dl>
             </ModalGroup>
 
+            {order.items.map(
+                (item) =>
+                    item.refund && (
+                        <RefundGroup
+                            key={item.id}
+                            item={item}
+                            refund={item.refund}
+                            buyer={order.buyer.name}
+                        />
+                    ),
+            )}
+
             {timeline.length > 0 && (
                 <ModalGroup label="Riwayat">
                     <ol className="flex flex-col gap-2.5">
@@ -388,6 +412,95 @@ function OrderDetailBody({
                 </DialogFooter>
             )}
         </>
+    );
+}
+
+function RefundGroup({
+    item,
+    refund,
+    buyer,
+}: {
+    item: AdminOrder['items'][number];
+    refund: NonNullable<AdminOrder['items'][number]['refund']>;
+    buyer: string;
+}) {
+    const summary = `${buyer} · ${item.product_name} · ${formatRupiah(refund.amount)}`;
+
+    return (
+        <ModalGroup label={`Uang kembali · ${item.product_name}`}>
+            <div className="flex items-center justify-between gap-3">
+                <span className="text-[13px] font-bold text-ink tabular-nums">
+                    {formatRupiah(refund.amount)}
+                </span>
+                <WorkspaceStatusBadge
+                    tone={REFUND_TONE[refund.status.code]}
+                    label={refund.status.label}
+                />
+            </div>
+            <p className="text-xs leading-5 font-medium break-words text-ink">
+                <span className="font-bold">Alasan:</span> {refund.reason}
+            </p>
+            {refund.response && (
+                <p className="text-xs leading-5 font-medium break-words text-ink">
+                    <span className="font-bold">Jawaban:</span>{' '}
+                    {refund.response}
+                </p>
+            )}
+            {refund.status.code === 'escalated' && (
+                <div className="flex gap-2">
+                    <ReasonFormDialog
+                        trigger={
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="flex-1 rounded-full"
+                            >
+                                Tolak
+                            </Button>
+                        }
+                        form={rejectRefund.form(item.id)}
+                        field="reason"
+                        title="Tolak uang kembali?"
+                        description={summary}
+                        reasons={[
+                            'Barang sesuai pesanan',
+                            'Barang sudah dipakai atau dimakan',
+                            'Bukti tidak cukup',
+                        ]}
+                        messageLabel="Pesan untuk pembeli"
+                        messagePlaceholder="Jelaskan kenapa ditolak"
+                        notice="Keputusan ini tidak bisa diubah."
+                        submitLabel="Tolak"
+                    />
+                    <ReasonFormDialog
+                        trigger={
+                            <Button
+                                type="button"
+                                className="flex-1 rounded-full"
+                            >
+                                Setujui
+                            </Button>
+                        }
+                        form={approveRefund.form(item.id)}
+                        field="reason"
+                        title="Setujui uang kembali?"
+                        description={summary}
+                        reasons={[
+                            'Barang rusak atau tidak sesuai',
+                            'Barang tidak diterima pembeli',
+                            'Penjual tidak menjawab',
+                        ]}
+                        messageLabel="Pesan untuk penjual"
+                        messagePlaceholder="Jelaskan kenapa disetujui"
+                        notice="Penjual diminta menyerahkan uangnya ke pembeli. Keputusan ini tidak bisa diubah."
+                        submitLabel="Setujui"
+                        icon={HandCoins}
+                        submitIcon={CheckCircle2}
+                        tone="brand"
+                    />
+                </div>
+            )}
+        </ModalGroup>
     );
 }
 

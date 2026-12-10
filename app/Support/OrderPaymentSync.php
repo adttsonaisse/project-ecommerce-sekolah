@@ -42,7 +42,9 @@ class OrderPaymentSync
             $rejectedItem = $items->first(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Rejected);
 
             $order->update([
-                'payment_status' => PaymentStatus::Rejected,
+                'payment_status' => $items->contains(fn (OrderItem $item) => $item->payment_status === PaymentStatus::Refunded)
+                    ? PaymentStatus::Refunded
+                    : PaymentStatus::Rejected,
                 'payment_confirmed_at' => null,
                 'payment_confirmed_by' => null,
                 'payment_rejection_reason' => $rejectedItem?->payment_rejection_reason,

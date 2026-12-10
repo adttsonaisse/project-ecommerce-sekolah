@@ -19,6 +19,7 @@ use App\Support\AcademicYear;
 use App\Support\DeliveryFeeSettings;
 use App\Support\DeliveryZones;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -232,4 +233,18 @@ test('the school year waits for graduates with running orders', function () {
 
     $this->actingAs(User::factory()->create(['role' => UserRole::AdminJurusan]))
         ->get(route('admin.academic-year.show'))->assertForbidden();
+});
+
+test('an admin gives someone a temporary password', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $user = User::factory()->create(['role' => UserRole::Buyer]);
+
+    $this->actingAs($user)->post(route('admin.users.password', $user), ['method' => 'temporary'])->assertForbidden();
+    $this->actingAs($admin);
+    $this->post(route('admin.users.password', User::factory()->create(['role' => UserRole::Admin])), ['method' => 'temporary'])->assertForbidden();
+    $this->post(route('admin.users.password', $admin), ['method' => 'temporary'])->assertForbidden();
+    $this->post(route('admin.users.password', $user), ['method' => 'temporary'])->assertSessionHas('temporary_password');
+
+    expect(Hash::check(session('temporary_password'), $user->refresh()->password))->toBeTrue()
+        ->and($user->must_change_password)->toBeTrue();
 });

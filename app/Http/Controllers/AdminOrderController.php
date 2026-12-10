@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundStatus;
 use App\Enums\UserRole;
 use App\Events\AdminNotificationTriggered;
 use App\Events\BuyerOrderStateChanged;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderRefund;
 use App\Models\UpJurusan;
 use App\Models\User;
 use App\Support\NotificationDispatch;
@@ -185,6 +187,7 @@ class AdminOrderController extends Controller
                 'items.product:id,name,slug,image,seller_id,up_jurusan_id',
                 'items.product.seller:id,name',
                 'items.product.upJurusan:id,name',
+                'items.refund',
             ])
             ->withCount('items');
 
@@ -280,11 +283,31 @@ class AdminOrderController extends Controller
                             ],
                         ],
                         'seller' => $this->adminItemOwnerPayload($item),
+                        'refund' => $item->refund === null ? null : [
+                            'status' => ['code' => $item->refund->status->value, 'label' => $item->refund->status->label()],
+                            'amount' => $item->refund->amount,
+                            'reason' => $item->refund->reason,
+                            'response' => $item->refund->response,
+                        ],
                     ])
                     ->values()
                     ->all(),
                 'created_at' => $order->created_at?->toIso8601String(),
             ]),
+            'refundQueue' => OrderRefund::query()
+                ->with(['orderItem:id,order_id,product_name,variant_name', 'orderItem.order:id,code,user_id', 'orderItem.order.user:id,name'])
+                ->where('status', RefundStatus::Escalated)
+                ->oldest('updated_at')
+                ->limit(20)
+                ->get()
+                ->map(fn (OrderRefund $refund): array => [
+                    'id' => $refund->id,
+                    'order_id' => $refund->orderItem->order_id,
+                    'code' => $refund->orderItem->order->code ?? "TRX-{$refund->orderItem->order_id}",
+                    'product' => $refund->orderItem->displayName(),
+                    'buyer' => $refund->orderItem->order->user->name,
+                    'amount' => $refund->amount,
+                ]),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'liveness' => $validated['liveness'] ?? '',

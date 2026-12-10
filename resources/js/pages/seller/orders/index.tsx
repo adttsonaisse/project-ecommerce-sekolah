@@ -22,6 +22,7 @@ import {
     downloadFile,
 } from '@/components/export-dialog';
 import type { ExportSection } from '@/components/export-dialog';
+import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
 import { PrintSlipsDialog } from '@/components/seller/print-slips-dialog';
 import type { PickupSlip } from '@/components/seller/print-slips-dialog';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,8 @@ import {
     WorkspacePage,
 } from '@/components/workspace';
 import { shortOrderCode } from '@/lib/order-code';
+import { needsAnswer } from '@/lib/refund';
+import type { Refund } from '@/lib/refund';
 import { cn } from '@/lib/utils';
 import {
     cancel as ordersCancel,
@@ -57,6 +60,10 @@ import {
     updateStatus,
 } from '@/routes/seller/orders';
 import { approve as approvePaymentRoute } from '@/routes/seller/orders/payment';
+import {
+    pay as payRefund,
+    reject as rejectRefund,
+} from '@/routes/seller/orders/refund';
 
 type OrderStatus =
     | 'pending'
@@ -67,7 +74,8 @@ type OrderStatus =
     | 'completed'
     | 'cancelled';
 
-type PaymentStatus = 'unpaid' | 'pending_confirmation' | 'paid' | 'rejected';
+type PaymentStatus =
+    'unpaid' | 'pending_confirmation' | 'paid' | 'rejected' | 'refunded';
 
 type SellerOrderItem = {
     id: number;
@@ -101,6 +109,7 @@ type SellerOrderItem = {
         confirmed_at: string | null;
         rejection_reason: string | null;
     };
+    refund?: Refund;
     payment_confirmed_at: string | null;
     created_at: string;
     updated_at: string | null;
@@ -769,11 +778,13 @@ function StatusTag({
         <span
             className={cn(
                 'inline-flex items-center justify-center rounded-full px-3 py-[5px] text-xs font-bold whitespace-nowrap',
-                STATUS_TAG[item.status.code],
+                needsAnswer(item.refund)
+                    ? 'bg-[#FEF3C7] text-[#92400E]'
+                    : STATUS_TAG[item.status.code],
                 className,
             )}
         >
-            {item.status.label}
+            {needsAnswer(item.refund) ? 'Uang kembali' : item.status.label}
         </span>
     );
 }
@@ -1124,6 +1135,16 @@ function OrderDetailPanel({
                     </li>
                 ))}
             </ol>
+
+            {!item.managed_by_up_jurusan && item.refund && (
+                <SellerRefundPanel
+                    refund={item.refund}
+                    buyer={item.buyer.name}
+                    product={itemName(item)}
+                    payForm={payRefund.form(item.id)}
+                    rejectForm={rejectRefund.form(item.id)}
+                />
+            )}
 
             {item.managed_by_up_jurusan ? (
                 <p className="rounded-full bg-canvas px-4 py-3 text-center text-xs font-semibold text-subtle">

@@ -220,3 +220,15 @@ test('sellers are reminded once a day and return what is left', function () {
     expect(Notification::query()->where('user_id', $this->seller->id)->count())->toBe(1);
     $this->artisan('store-consignments:shelf nope')->assertFailed();
 });
+
+test('a consignor can take their goods back', function () {
+    $consignment = activeConsignment($this->seller, $this->consignor);
+
+    $this->actingAs(User::factory()->create())->post(route('consignments.end', $consignment))->assertForbidden();
+    $this->actingAs($this->consignor)->post(route('consignments.end', $consignment))->assertSessionHasNoErrors();
+    $this->post(route('consignments.end', $consignment))->assertSessionHasErrors('consignment');
+
+    expect($consignment->refresh()->status)->toBe(StoreConsignmentStatus::Ended)
+        ->and($consignment->product->stock)->toBe(0)
+        ->and(Notification::query()->where('user_id', $this->seller->id)->sole()->title)->toContain('mengakhiri titipan');
+});

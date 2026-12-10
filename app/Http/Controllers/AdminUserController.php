@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\SchoolMemberImportService;
 use App\Services\SchoolMemberTemplateService;
 use App\Services\StudentExpirationService;
+use App\Support\AccountPassword;
 use App\Support\TableDownload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -180,6 +181,7 @@ class AdminUserController extends Controller
         return Inertia::render('admin/users/index', [
             'tab' => $tab,
             'counts' => $counts,
+            'temporaryPassword' => $request->session()->get('temporary_password'),
             'graduationStats' => [
                 'grade12_active_count' => $grade12ActiveCount,
                 'expired_student_count' => $expiredStudentCount,
@@ -295,6 +297,14 @@ class AdminUserController extends Controller
         }
 
         return $staffQuery;
+    }
+
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        // Admins keep their own way back in, so one can not take over another.
+        abort_if($user->role === UserRole::Admin, 403);
+
+        return AccountPassword::reset($request, $user);
     }
 
     public function export(Request $request): StreamedResponse

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancel_reason
  * @property Order $order
  * @property string|null $buyer_note
+ * @property OrderRefund|null $refund
  * @property Product $product
  * @property ProductVariant|null $variant
  */
@@ -115,5 +117,13 @@ class OrderItem extends Model
         return $this->variant_name === null || $this->variant_name === ''
             ? $this->product_name
             : "{$this->product_name} · {$this->variant_name}";
+    }
+
+    /**
+     * @return HasOne<OrderRefund, $this>
+     */
+    public function refund(): HasOne
+    {
+        return $this->hasOne(OrderRefund::class);
     }
 }

@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { BuyerCancelOrderDialog } from '@/components/buyer/cancel-order-dialog';
+import { RefundSection } from '@/components/buyer/refund-section';
+import type { BuyerRefund } from '@/components/buyer/refund-section';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
 import { BuyerNote } from '@/components/product/buyer-note';
@@ -81,6 +83,7 @@ type BuyerOrder = {
         seller: { id: number | null; name: string | null };
         seller_user_id: number | null;
     }[];
+    refunds: BuyerRefund[];
     chat_sellers?: OrderChatSellerTarget[];
     created_at: string | null;
 };
@@ -322,6 +325,8 @@ export default function BuyerOrdersShow({ order }: Props) {
                         </div>
                     )}
                 </section>
+
+                <RefundSection refunds={order.refunds} />
 
                 {/* Items Section */}
                 <section className="overflow-hidden rounded-[24px] border-0 bg-white">

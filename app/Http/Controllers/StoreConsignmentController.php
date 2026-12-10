@@ -103,6 +103,19 @@ class StoreConsignmentController extends Controller
     }
 
     /**
+     * The consignor takes their goods back.
+     */
+    public function end(Request $request, StoreConsignment $consignment): RedirectResponse
+    {
+        $user = $this->owner($request, $consignment);
+
+        StoreConsignments::end($consignment);
+        $this->notify($consignment, 'ended', "{$user->name} mengakhiri titipan", "{$consignment->product_name}. Siapkan sisa barang dan bayar yang belum lunas.");
+
+        return back()->with('success', 'Titipan diakhiri. Ambil sisa barangmu di toko.');
+    }
+
+    /**
      * @return Builder<User>
      */
     private function stores(Request $request): Builder

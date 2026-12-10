@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     Banknote,
     Clock4,
@@ -35,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { shortOrderCode } from '@/lib/order-code';
+import { show as showOrder } from '@/routes/orders';
 import type { ChatConversation } from '@/types/chat';
 
 const TYPES = [
@@ -178,6 +180,19 @@ export function ReportProblemDrawer({
                 <ModalNotice icon={Info} tone="info">
                     Laporan dikirim sebagai pesan ke{' '}
                     {conversation.counterpart.name} di chat ini.
+                    {wanted === 'Uang kembali' && (
+                        <>
+                            {' '}
+                            Supaya tercatat, ajukan juga lewat{' '}
+                            <Link
+                                href={showOrder(conversation.order_id)}
+                                className="underline"
+                            >
+                                halaman pesanan
+                            </Link>
+                            .
+                        </>
+                    )}
                 </ModalNotice>
                 {failed && (
                     <p

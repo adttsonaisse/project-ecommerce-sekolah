@@ -46,6 +46,14 @@ type Props = {
         to: number | null;
         total: number;
     };
+    refundQueue: {
+        id: number;
+        order_id: number;
+        code: string;
+        product: string;
+        buyer: string;
+        amount: number;
+    }[];
     filters: { q: string };
 };
 
@@ -98,7 +106,11 @@ const EXPORT_SECTIONS: ExportSection[] = [
     EXCEL_OR_CSV,
 ];
 
-export default function AdminOrdersIndex({ orders, filters }: Props) {
+export default function AdminOrdersIndex({
+    orders,
+    refundQueue,
+    filters,
+}: Props) {
     const { flash } = usePage().props;
     const [q, setQ] = useState(filters.q);
     const [exportOpen, setExportOpen] = useState(false);
@@ -108,6 +120,24 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
     const showDetail = (order: AdminOrder) => {
         setDetailId(order.id);
         setDetailOpen(true);
+    };
+
+    const openRefund = ({ order_id, code }: Props['refundQueue'][number]) => {
+        setDetailId(order_id);
+
+        if (orders.data.some((order) => order.id === order_id)) {
+            setDetailOpen(true);
+
+            return;
+        }
+
+        // The order is on another page, so look it up first.
+        setQ(code);
+        router.get(
+            '/admin/orders',
+            { q: code },
+            { preserveState: true, onSuccess: () => setDetailOpen(true) },
+        );
     };
 
     const submitFilters = (event: React.FormEvent) => {
@@ -141,6 +171,40 @@ export default function AdminOrdersIndex({ orders, filters }: Props) {
                     success={flash.success}
                     error={flash.error}
                 />
+
+                {refundQueue.length > 0 && (
+                    <WorkspaceSection
+                        title="Uang kembali perlu keputusan"
+                        description="Pembeli dan penjual belum sepakat."
+                    >
+                        <ul className="flex flex-col gap-2.5">
+                            {refundQueue.map((refund) => (
+                                <li
+                                    key={refund.id}
+                                    className="flex items-center gap-3 rounded-[20px] bg-canvas px-4 py-3"
+                                >
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[13px] font-bold text-ink">
+                                            {refund.buyer} · {refund.product}
+                                        </span>
+                                        <span className="block truncate text-xs font-medium text-subtle tabular-nums">
+                                            {refund.code} ·{' '}
+                                            {formatRupiah(refund.amount)}
+                                        </span>
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => openRefund(refund)}
+                                    >
+                                        Periksa
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </WorkspaceSection>
+                )}
 
                 <WorkspaceFilterBar onSubmit={submitFilters}>
                     <div className="grid gap-3 sm:grid-cols-[1fr_auto]">

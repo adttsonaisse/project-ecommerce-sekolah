@@ -286,3 +286,35 @@ test('seller product update deletes the old image when replacing it', function (
     expect($product->image)->not->toBe('products/old-image.jpg');
     Storage::disk('r2')->assertExists($product->image);
 });
+
+test('only what buyers read sends an approved product back to review', function (array $change, ProductStatus $status) {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $product = Product::factory()->for($seller, 'seller')->approved()->create([
+        'name' => 'Pulpen Gel', 'description' => "Pulpen gel hitam.\nTinta tidak bocor.", 'price' => 5000,
+    ]);
+
+    $this->actingAs($seller)->put(route('seller.products.update', $product), [
+        'name' => 'Pulpen Gel', 'category_id' => $product->category_id, 'description' => "Pulpen gel hitam.\r\nTinta tidak bocor.",
+        'price' => 5000, 'fulfillment_type' => 'ready_stock', ...$change,
+    ])->assertSessionHasNoErrors();
+
+    expect($product->refresh()->status)->toBe($status);
+})->with([
+    'price' => [['price' => 4000, 'original_price' => 5000], ProductStatus::Approved],
+    'name' => [['name' => 'Pulpen Emas'], ProductStatus::Pending],
+    'description' => [['description' => 'Deskripsi yang benar-benar baru.'], ProductStatus::Pending],
+    'variants' => [['variant_label' => 'Warna', 'variants' => [['name' => 'Biru', 'price' => 5000, 'stock' => 3]]], ProductStatus::Pending],
+]);
+
+test('a rejected product goes back to review when the seller fixes it', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $product = Product::factory()->for($seller, 'seller')->create(['status' => ProductStatus::Rejected, 'rejection_reason' => 'Foto buram']);
+
+    $this->actingAs($seller);
+    $this->get(route('seller.products.edit', $product))->assertInertia(fn ($page) => $page->where('product.rejection_reason', 'Foto buram'));
+    $this->put(route('seller.products.update', $product), [
+        'name' => $product->name, 'category_id' => $product->category_id, 'description' => 'Deskripsi yang sudah diperbaiki.', 'price' => 5000,
+    ])->assertSessionHasNoErrors();
+
+    expect($product->refresh())->status->toBe(ProductStatus::Pending)->rejection_reason->toBeNull();
+});

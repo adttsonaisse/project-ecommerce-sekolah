@@ -5,6 +5,7 @@ import {
     FileDown,
     FileSpreadsheet,
     GraduationCap,
+    KeyRound,
     Search,
     Shield,
     Trash2,
@@ -25,6 +26,7 @@ import {
 import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import { ImportDialog } from '@/components/import-dialog';
 import InputError from '@/components/input-error';
+import { ResetPasswordDialog } from '@/components/reset-password-dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -77,7 +79,10 @@ import {
 } from '@/components/workspace';
 import type { PaginationLinkItem, StatusTone } from '@/components/workspace';
 import { cn } from '@/lib/utils';
-import { exportMethod as exportUsers } from '@/routes/admin/users';
+import {
+    exportMethod as exportUsers,
+    password as resetPassword,
+} from '@/routes/admin/users';
 import {
     importMethod as importMembers,
     template as memberTemplate,
@@ -943,6 +948,16 @@ export default function AdminUsersIndex({
                                                     </p>
                                                 </div>
                                             </div>
+                                            {user.role.code !== 'admin' && (
+                                                <div className="flex justify-end">
+                                                    <ResetPasswordButton
+                                                        id={user.id}
+                                                        name={user.name}
+                                                        email={user.email}
+                                                        meta={user.role.label}
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -956,6 +971,9 @@ export default function AdminUsersIndex({
                                                 <TableHead>Produk</TableHead>
                                                 <TableHead>Pesanan</TableHead>
                                                 <TableHead>Terdaftar</TableHead>
+                                                <TableHead className="text-right">
+                                                    Aksi
+                                                </TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -991,6 +1009,22 @@ export default function AdminUsersIndex({
                                                     <TableCell className="text-subtle">
                                                         {formatDate(
                                                             user.created_at,
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {user.role.code !==
+                                                            'admin' && (
+                                                            <ResetPasswordButton
+                                                                id={user.id}
+                                                                name={user.name}
+                                                                email={
+                                                                    user.email
+                                                                }
+                                                                meta={
+                                                                    user.role
+                                                                        .label
+                                                                }
+                                                            />
                                                         )}
                                                     </TableCell>
                                                 </TableRow>
@@ -1113,6 +1147,24 @@ export default function AdminUsersIndex({
                                             </div>
 
                                             <div className="flex flex-wrap justify-end gap-1.5">
+                                                {member.user &&
+                                                    !member.is_expired && (
+                                                        <ResetPasswordButton
+                                                            id={member.user.id}
+                                                            name={member.name}
+                                                            email={
+                                                                member.user
+                                                                    .email
+                                                            }
+                                                            meta={
+                                                                member
+                                                                    .school_class
+                                                                    ?.name ??
+                                                                member.user.role
+                                                                    .label
+                                                            }
+                                                        />
+                                                    )}
                                                 {isStudentTab && (
                                                     <Button
                                                         type="button"
@@ -1196,7 +1248,7 @@ export default function AdminUsersIndex({
                                                 )}
                                                 <TableHead>Peran</TableHead>
                                                 <TableHead>Aktivitas</TableHead>
-                                                <TableHead className="text-right">
+                                                <TableHead className="sticky right-0 bg-canvas text-right">
                                                     Aksi
                                                 </TableHead>
                                             </TableRow>
@@ -1322,7 +1374,7 @@ export default function AdminUsersIndex({
                                                             ? `${member.user.products_count} produk · ${member.user.orders_count} pesanan`
                                                             : '-'}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="sticky right-0 bg-canvas text-right">
                                                         <div className="flex items-center justify-end gap-1">
                                                             {isStudentTab && (
                                                                 <Button
@@ -1381,11 +1433,32 @@ export default function AdminUsersIndex({
                                                                     }
                                                                 />
                                                             )}
-                                                            {!isStudentTab &&
-                                                                member.is_activated && (
-                                                                    <span className="text-xs text-subtle">
-                                                                        -
-                                                                    </span>
+                                                            {member.user &&
+                                                                !member.is_expired && (
+                                                                    <ResetPasswordButton
+                                                                        id={
+                                                                            member
+                                                                                .user
+                                                                                .id
+                                                                        }
+                                                                        name={
+                                                                            member.name
+                                                                        }
+                                                                        email={
+                                                                            member
+                                                                                .user
+                                                                                .email
+                                                                        }
+                                                                        meta={
+                                                                            member
+                                                                                .school_class
+                                                                                ?.name ??
+                                                                            member
+                                                                                .user
+                                                                                .role
+                                                                                .label
+                                                                        }
+                                                                    />
                                                                 )}
                                                         </div>
                                                     </TableCell>
@@ -1876,6 +1949,43 @@ export default function AdminUsersIndex({
                 </DialogContent>
             </Dialog>
         </>
+    );
+}
+
+function ResetPasswordButton({
+    id,
+    name,
+    email,
+    meta,
+}: {
+    id: number;
+    name: string;
+    email: string;
+    meta: string;
+}) {
+    const { temporaryPassword } = usePage().props as unknown as {
+        temporaryPassword: string | null;
+    };
+
+    return (
+        <ResetPasswordDialog
+            name={name}
+            email={email}
+            meta={meta}
+            url={resetPassword(id).url}
+            notice={`${name} dikeluarkan dari semua perangkat.`}
+            temporaryPassword={temporaryPassword}
+        >
+            <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="text-ink hover:bg-white"
+            >
+                <KeyRound className="size-3.5" aria-hidden="true" />
+                Reset sandi
+            </Button>
+        </ResetPasswordDialog>
     );
 }
 

@@ -6,6 +6,7 @@ use App\Enums\NotificationType;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\OrderItem;
+use App\Models\OrderRefund;
 use App\Models\UpJurusanPosSale;
 use App\Models\UpJurusanShift;
 use App\Models\User;
@@ -90,16 +91,23 @@ class PicketShiftController extends Controller
         // Online orders this officer took the money for at the counter.
         $online = OrderItem::query()
             ->where('payment_confirmed_by', $picket->id)
-            ->where('payment_status', PaymentStatus::Paid)
+            ->whereIn('payment_status', [PaymentStatus::Paid, PaymentStatus::Refunded])
             ->where('payment_confirmed_at', '>=', $start)
             ->get(['id', 'order_id', 'subtotal', 'payment_method']);
+
+        // Money they gave back, whenever it came in.
+        $refunded = (int) OrderRefund::query()
+            ->where('paid_by', $picket->id)
+            ->where('paid_at', '>=', $start)
+            ->sum('amount');
 
         return [
             'started_at' => $start,
             'transactions' => $sales->count(),
             'online_orders' => $online->unique('order_id')->count(),
             'expected_cash' => (int) $sales->sum('total_amount')
-                + (int) $online->where('payment_method', PaymentMethod::Cash)->sum('subtotal'),
+                + (int) $online->where('payment_method', PaymentMethod::Cash)->sum('subtotal')
+                - $refunded,
         ];
     }
 

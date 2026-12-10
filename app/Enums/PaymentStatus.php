@@ -8,6 +8,7 @@ enum PaymentStatus: string
     case PendingConfirmation = 'pending_confirmation';
     case Paid = 'paid';
     case Rejected = 'rejected';
+    case Refunded = 'refunded';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum PaymentStatus: string
             self::PendingConfirmation => 'Menunggu konfirmasi',
             self::Paid => 'Lunas',
             self::Rejected => 'Ditolak',
+            self::Refunded => 'Uang dikembalikan',
         };
     }
 
@@ -30,7 +32,7 @@ enum PaymentStatus: string
     public function isTerminal(): bool
     {
         return match ($this) {
-            self::Paid, self::Rejected => true,
+            self::Paid, self::Rejected, self::Refunded => true,
             default => false,
         };
     }

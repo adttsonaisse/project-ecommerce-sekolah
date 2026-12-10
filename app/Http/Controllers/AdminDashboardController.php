@@ -141,7 +141,7 @@ class AdminDashboardController extends Controller
             ->where('status', ProductStatus::Approved)
             ->count();
         $trackedOrders = Order::query()
-            ->where('payment_status', '!=', PaymentStatus::Rejected->value);
+            ->whereNotIn('payment_status', [PaymentStatus::Rejected->value, PaymentStatus::Refunded->value]);
         $totalOrders = (clone $trackedOrders)->count();
         $totalOrderValue = (int) (clone $trackedOrders)->sum('total_price');
 
@@ -188,7 +188,7 @@ class AdminDashboardController extends Controller
         // rows into PHP. substr(created_at, 1, 7) is portable across
         // SQLite/MySQL/PostgreSQL because timestamps render as Y-m-d.
         $ordersByMonth = Order::query()
-            ->where('payment_status', '!=', PaymentStatus::Rejected->value)
+            ->whereNotIn('payment_status', [PaymentStatus::Rejected->value, PaymentStatus::Refunded->value])
             ->where('created_at', '>=', $start)
             ->selectRaw('substr(created_at, 1, 7) as month_key')
             ->selectRaw('COUNT(*) as total')
@@ -197,7 +197,7 @@ class AdminDashboardController extends Controller
             ->map(fn (mixed $total): int => (int) $total);
 
         $revenueByMonth = Order::query()
-            ->where('payment_status', '!=', PaymentStatus::Rejected->value)
+            ->whereNotIn('payment_status', [PaymentStatus::Rejected->value, PaymentStatus::Refunded->value])
             ->where('created_at', '>=', $start)
             ->selectRaw('substr(created_at, 1, 7) as month_key')
             ->selectRaw('COALESCE(SUM(total_price), 0) as total')

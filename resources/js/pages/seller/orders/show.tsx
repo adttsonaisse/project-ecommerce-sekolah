@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
+import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -18,7 +19,12 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 import { formatDateID } from '@/lib/pre-order';
+import type { Refund } from '@/lib/refund';
 import { index as ordersIndex, updateStatus } from '@/routes/seller/orders';
+import {
+    pay as payRefund,
+    reject as rejectRefund,
+} from '@/routes/seller/orders/refund';
 
 type OrderStatus =
     | 'pending'
@@ -29,7 +35,8 @@ type OrderStatus =
     | 'completed'
     | 'cancelled';
 
-type PaymentStatus = 'unpaid' | 'pending_confirmation' | 'paid' | 'rejected';
+type PaymentStatus =
+    'unpaid' | 'pending_confirmation' | 'paid' | 'rejected' | 'refunded';
 
 type OrderDetailProps = {
     orderItem: {
@@ -76,6 +83,7 @@ type OrderDetailProps = {
             confirmed_at: string | null;
             rejection_reason: string | null;
         };
+        refund?: Refund;
         created_at: string;
         cancelled_at?: string | null;
         cancel_reason?: string | null;
@@ -361,6 +369,17 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                                     </Button>
                                 )}
                         </div>
+                    )}
+
+                    {!orderItem.managed_by_up_jurusan && orderItem.refund && (
+                        <SellerRefundPanel
+                            refund={orderItem.refund}
+                            buyer={orderItem.buyer.name}
+                            product={orderItem.product_name}
+                            payForm={payRefund.form(orderItem.id)}
+                            rejectForm={rejectRefund.form(orderItem.id)}
+                            className="mb-5"
+                        />
                     )}
 
                     {isOffline ? (

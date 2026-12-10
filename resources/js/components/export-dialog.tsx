@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,26 @@ export const EXCEL_OR_CSV: ExportSection = {
     options: [
         { value: 'xlsx', label: 'Excel', description: '.xlsx' },
         { value: 'csv', label: 'CSV', description: '.csv' },
+    ],
+};
+
+export const PDF_OR_EXCEL: ExportSection = {
+    key: 'format',
+    label: 'Format',
+    type: 'choice',
+    options: [
+        {
+            value: 'pdf',
+            label: 'PDF',
+            description: 'Siap cetak',
+            icon: FileText,
+        },
+        {
+            value: 'csv',
+            label: 'Excel',
+            description: 'Angka mentah (.csv)',
+            icon: FileSpreadsheet,
+        },
     ],
 };
 

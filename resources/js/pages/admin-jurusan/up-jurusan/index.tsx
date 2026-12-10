@@ -1,5 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Pencil, Store } from 'lucide-react';
+import { useState } from 'react';
+import { ChangeOfficerDialog } from '@/components/admin-jurusan/change-officer-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,7 +92,11 @@ function initialsOf(name: string): string {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
+export default function AdminJurusanUpJurusan({
+    upJurusans,
+    picketOptions,
+}: Props) {
+    const [officerOpen, setOfficerOpen] = useState(false);
     const { flash } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
     };
@@ -464,12 +470,13 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
                             <h3 className="text-base font-bold text-ink">
                                 Petugas piket ditugaskan
                             </h3>
-                            <Link
-                                href="/admin-jurusan/picket-officer/create"
-                                className="text-xs font-bold text-brand hover:underline"
+                            <button
+                                type="button"
+                                onClick={() => setOfficerOpen(true)}
+                                className="rounded-full text-xs font-bold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/35"
                             >
-                                Kelola
-                            </Link>
+                                Ganti petugas
+                            </button>
                         </div>
 
                         {picket ? (
@@ -500,12 +507,24 @@ export default function AdminJurusanUpJurusan({ upJurusans }: Props) {
 
                         <p className="text-xs leading-relaxed font-medium text-subtle">
                             Hanya satu akun petugas piket yang dapat
-                            mengoperasikan UP Jurusan ini. Mengganti petugas
-                            dilakukan dari halaman kelola unit.
+                            mengoperasikan UP Jurusan ini.{' '}
+                            <Link
+                                href="/admin-jurusan/picket-officer/create"
+                                className="font-bold text-brand hover:underline"
+                            >
+                                Kelola akun petugas
+                            </Link>
                         </p>
                     </section>
                 </div>
             </div>
+
+            <ChangeOfficerDialog
+                up={up}
+                officers={picketOptions}
+                open={officerOpen}
+                onOpenChange={setOfficerOpen}
+            />
         </WorkspacePage>
     );
 }

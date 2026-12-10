@@ -1633,6 +1633,18 @@ test('admin jurusan can view, filter, and export activity log for their own UP J
         ->assertOk()
         ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
+    $chosen = $this->actingAs($adminJurusan)
+        ->get(route('admin-jurusan.activity-log.export', ['range' => 'all', 'categories' => ['stock'], 'format' => 'csv']))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($chosen)->toContain('Stok')->not->toContain('Titipan');
+
+    $this->actingAs($adminJurusan)
+        ->get(route('admin-jurusan.activity-log.export', ['format' => 'xlsx']))
+        ->assertOk()
+        ->assertDownload('log-aktivitas-up-'.now()->format('Y-m-d').'.xlsx');
+
     $this->actingAs($picket)
         ->get(route('admin-jurusan.activity-log.index'))
         ->assertForbidden();

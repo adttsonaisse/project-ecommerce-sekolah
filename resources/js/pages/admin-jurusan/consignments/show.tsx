@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
+import { ApprovePayoutDialog } from '@/components/admin-jurusan/approve-payout-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -83,9 +84,26 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
         consignment.commission_rate ?? 10,
     );
 
-    const submitPayout = (e: FormEvent) => {
+    const [payoutOpen, setPayoutOpen] = useState(false);
+
+    const askPayout = (e: FormEvent) => {
         e.preventDefault();
-        payoutForm.post(`/admin-jurusan/consignments/${consignment.id}/payout`);
+        setPayoutOpen(true);
+    };
+
+    const submitPayout = (method: string) => {
+        setPayoutOpen(false);
+        payoutForm.transform((data) => ({
+            ...data,
+            note: [method, data.note.trim()].filter(Boolean).join(' · '),
+        }));
+        payoutForm.post(
+            `/admin-jurusan/consignments/${consignment.id}/payout`,
+            {
+                preserveScroll: true,
+                onSuccess: () => payoutForm.reset(),
+            },
+        );
     };
 
     const estimatedSellerPerItem = useMemo(() => {
@@ -481,7 +499,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                 </p>
                             </div>
                         ) : (
-                            <form onSubmit={submitPayout} className="space-y-3">
+                            <form onSubmit={askPayout} className="space-y-3">
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="payout_amount"
@@ -562,7 +580,7 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                                     <Input
                                         id="payout_note"
                                         name="note"
-                                        placeholder="Contoh: Transfer BCA 14 Nov, tunai di UP"
+                                        placeholder="Contoh: diserahkan ke wali kelas"
                                         value={payoutForm.data.note}
                                         onChange={(e) =>
                                             payoutForm.setData(
@@ -605,6 +623,18 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                     </WorkspaceSection>
                 </div>
             </div>
+
+            <ApprovePayoutDialog
+                open={payoutOpen}
+                onOpenChange={setPayoutOpen}
+                seller={consignment.seller.name}
+                product={`${consignment.product.name} · ${consignment.up_jurusan.name}`}
+                sold={consignment.sold_quantity}
+                earnings={consignment.seller_earnings}
+                paid={consignment.paid_amount}
+                amount={Number(payoutForm.data.amount)}
+                onConfirm={submitPayout}
+            />
         </WorkspacePage>
     );
 }

@@ -10,6 +10,7 @@ use App\Models\UpJurusanPayout;
 use App\Models\UpJurusanPosSale;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
+use App\Support\TableDownload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -79,6 +80,9 @@ class AdminJurusanActivityLogController extends Controller
         $validated = $request->validate([
             'category' => ['nullable', 'in:all,sale,stock,consignment,report'],
             'range' => ['nullable', 'in:7d,30d,all'],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => ['in:sale,stock,consignment,report'],
+            'format' => ['nullable', 'in:xlsx,csv'],
         ]);
 
         $category = $validated['category'] ?? 'all';
@@ -88,42 +92,34 @@ class AdminJurusanActivityLogController extends Controller
             ->where('admin_jurusan_id', $adminJurusan->id)
             ->first(['id', 'name']);
 
-        $entries = $this->collectEntries($adminJurusan, $upJurusan, $range);
+        // The page shows the latest entries; the audit file holds all of them.
+        $entries = $this->collectEntries($adminJurusan, $upJurusan, $range, limited: false);
 
         if ($category !== 'all') {
             $entries = $entries->where('category', $category)->values();
         }
 
-        $filename = 'log-aktivitas-up-'.now()->format('Y-m-d').'.csv';
+        if (isset($validated['categories'])) {
+            $entries = $entries->whereIn('category', $validated['categories'])->values();
+        }
 
-        return response()->streamDownload(function () use ($entries): void {
-            $handle = fopen('php://output', 'w');
-
-            if ($handle === false) {
-                return;
-            }
-
-            fputcsv($handle, ['Waktu', 'Kategori', 'Aktivitas', 'Pelaku']);
-
-            foreach ($entries as $entry) {
-                fputcsv($handle, [
-                    $entry['occurred_at'],
-                    $entry['category_label'],
-                    $entry['message'],
-                    $entry['actor_label'],
-                ]);
-            }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return TableDownload::make(
+            'log-aktivitas-up',
+            $validated['format'] ?? 'csv',
+            ['Waktu', 'Kategori', 'Aktivitas', 'Pelaku'],
+            array_values($entries->map(fn (array $entry): array => [
+                $entry['occurred_at'],
+                $entry['category_label'],
+                $entry['message'],
+                $entry['actor_label'],
+            ])->all()),
+        );
     }
 
     /**
      * @return Collection<int, ActivityLogEntry>
      */
-    private function collectEntries(User $adminJurusan, ?UpJurusan $upJurusan, string $range): Collection
+    private function collectEntries(User $adminJurusan, ?UpJurusan $upJurusan, string $range, bool $limited = true): Collection
     {
         if ($upJurusan === null) {
             return collect();
@@ -143,7 +139,7 @@ class AdminJurusanActivityLogController extends Controller
             ->where('up_jurusan_id', $upJurusan->id)
             ->when($since !== null, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
-            ->limit(40)
+            ->when($limited, fn ($q) => $q->limit(40))
             ->get();
 
         foreach ($sales as $sale) {
@@ -166,7 +162,7 @@ class AdminJurusanActivityLogController extends Controller
             ->where('up_jurusan_id', $upJurusan->id)
             ->when($since !== null, fn ($q) => $q->where('updated_at', '>=', $since))
             ->latest('updated_at')
-            ->limit(40)
+            ->when($limited, fn ($q) => $q->limit(40))
             ->get();
 
         foreach ($consignments as $consignment) {
@@ -225,7 +221,7 @@ class AdminJurusanActivityLogController extends Controller
             ->where('up_jurusan_id', $upJurusan->id)
             ->when($since !== null, fn ($q) => $q->where('submitted_at', '>=', $since))
             ->latest('submitted_at')
-            ->limit(25)
+            ->when($limited, fn ($q) => $q->limit(25))
             ->get();
 
         foreach ($reports as $report) {
@@ -256,7 +252,7 @@ class AdminJurusanActivityLogController extends Controller
             ->where('quantity', '>', 0)
             ->when($since !== null, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
-            ->limit(30)
+            ->when($limited, fn ($q) => $q->limit(30))
             ->get();
 
         foreach ($stockMovements as $movement) {
@@ -286,7 +282,7 @@ class AdminJurusanActivityLogController extends Controller
             ->whereHas('consignment', fn ($q) => $q->where('up_jurusan_id', $upJurusan->id))
             ->when($since !== null, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
-            ->limit(20)
+            ->when($limited, fn ($q) => $q->limit(20))
             ->get();
 
         foreach ($payouts as $payout) {

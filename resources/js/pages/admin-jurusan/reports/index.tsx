@@ -1,12 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarDays, Download, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
+import { ExportDialog, PDF_OR_EXCEL } from '@/components/export-dialog';
+import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import {
     WorkspaceHeader,
     WorkspacePage,
     WorkspacePagination,
 } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
+import { downloadReportCsv, printReportPdf } from '@/lib/report-file';
+import type { ReportTable } from '@/lib/report-file';
 import { cn } from '@/lib/utils';
 
 type DailyReport = {
@@ -70,6 +74,20 @@ const PERIOD_TABS = [
     { key: 'semester', label: 'Semester' },
 ] as const;
 
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'include',
+        label: 'Yang disertakan',
+        type: 'check',
+        options: [
+            { value: 'daily', label: 'Omzet harian' },
+            { value: 'channels', label: 'Pembagian kasir & online' },
+            { value: 'officers', label: 'Laporan petugas di halaman ini' },
+        ],
+    },
+    PDF_OR_EXCEL,
+];
+
 function formatCompactRupiah(value: number): string {
     if (value >= 1_000_000) {
         return `Rp ${(value / 1_000_000).toFixed(1).replace('.', ',')} jt`;
@@ -111,6 +129,7 @@ export default function AdminJurusanReports({
     reports,
 }: Props) {
     const [date, setDate] = useState(filters.date);
+    const [exportOpen, setExportOpen] = useState(false);
     const activePeriod = filters.period ?? 'month';
 
     const stats: Analytics = analytics ?? {
@@ -137,6 +156,64 @@ export default function AdminJurusanReports({
     const periodLabel =
         PERIOD_TABS.find((t) => t.key === activePeriod)?.label ?? 'Bulan ini';
 
+    const exportReport = (values: ExportValues) => {
+        const tables: Record<string, ReportTable> = {
+            daily: {
+                title: 'Omzet harian',
+                head: ['Hari', 'Omzet (Rp)'],
+                rows: stats.daily_chart.map((point) => [
+                    point.date,
+                    point.revenue,
+                ]),
+            },
+            channels: {
+                title: 'Penjualan per kanal',
+                head: ['Kanal', 'Omzet (Rp)', 'Porsi (%)'],
+                rows: [
+                    [
+                        'Kasir POS',
+                        stats.channel_split.pos_amount,
+                        stats.channel_split.pos_pct,
+                    ],
+                    [
+                        'Online',
+                        stats.channel_split.online_amount,
+                        stats.channel_split.online_pct,
+                    ],
+                ],
+            },
+            officers: {
+                title: 'Laporan harian petugas',
+                head: [
+                    'Tanggal',
+                    'Petugas',
+                    'Transaksi',
+                    'Terjual',
+                    'Omzet (Rp)',
+                ],
+                rows: reports.data.map((report) => [
+                    report.report_date ?? '',
+                    report.picket_name,
+                    report.transactions_count ?? 0,
+                    report.total_sold,
+                    report.total_revenue,
+                ]),
+            },
+        };
+        const included = values.include.map((key) => tables[key]);
+        const period = filters.has_date_filter ? filters.date : periodLabel;
+
+        if (values.format[0] === 'pdf') {
+            printReportPdf(
+                `Laporan ${upJurusanName ?? 'UP Jurusan'}`,
+                `${period} · omzet ${formatRupiah(stats.revenue)} · ${stats.transactions} transaksi`,
+                included,
+            );
+        } else {
+            downloadReportCsv(`laporan-up-${filters.date}`, included);
+        }
+    };
+
     const selectPeriod = (period: string) => {
         router.get(
             '/admin-jurusan/reports',
@@ -158,17 +235,30 @@ export default function AdminJurusanReports({
         <WorkspacePage className="md:space-y-[18px]">
             <Head title="Laporan UP Jurusan" />
 
+            <ExportDialog
+                open={exportOpen}
+                onOpenChange={setExportOpen}
+                title="Ekspor laporan"
+                description={`${upJurusanName ?? 'UP Jurusan'} · ${filters.has_date_filter ? formatReportDate(filters.date) : periodLabel}`}
+                sections={EXPORT_SECTIONS}
+                submitLabel={(values) =>
+                    values.format[0] === 'pdf' ? 'Ekspor PDF' : 'Ekspor Excel'
+                }
+                onExport={exportReport}
+            />
+
             <WorkspaceHeader
                 title="Laporan"
                 description={`Laporan harian dan penjualan ${upJurusanName ?? 'UP Jurusan'}`}
                 actions={
-                    <a
-                        href={`/admin-jurusan/activity-log/export?category=report&range=30d`}
+                    <button
+                        type="button"
+                        onClick={() => setExportOpen(true)}
                         className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
                     >
                         <Download className="size-[15px]" aria-hidden="true" />
-                        Export CSV
-                    </a>
+                        Ekspor laporan
+                    </button>
                 }
             />
 

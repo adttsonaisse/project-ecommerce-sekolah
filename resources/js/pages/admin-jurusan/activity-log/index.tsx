@@ -12,9 +12,16 @@ import {
     Wallet,
     X,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import {
+    EXCEL_OR_CSV,
+    ExportDialog,
+    downloadFile,
+} from '@/components/export-dialog';
+import type { ExportSection } from '@/components/export-dialog';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { cn } from '@/lib/utils';
+import { exportMethod as exportActivityLog } from '@/routes/admin-jurusan/activity-log';
 
 type ActivityLogEntry = {
     id: string;
@@ -56,6 +63,27 @@ const RANGE_OPTIONS = [
     { key: '30d', label: '30 hari terakhir' },
     { key: 'all', label: 'Semua waktu' },
 ] as const;
+
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'range',
+        label: 'Periode',
+        type: 'pill',
+        options: [...RANGE_OPTIONS].map(({ key, label }) => ({
+            value: key,
+            label,
+        })),
+    },
+    {
+        key: 'categories',
+        label: 'Jenis aktivitas',
+        type: 'check',
+        options: CATEGORY_TABS.filter((tab) => tab.key !== 'all').map(
+            ({ key, label }) => ({ value: key, label }),
+        ),
+    },
+    { ...EXCEL_OR_CSV, initial: 'csv' },
+];
 
 function dayGroupLabel(value: string): string {
     const d = new Date(value);
@@ -141,23 +169,44 @@ export default function AdminJurusanActivityLog({
         );
     };
 
-    const exportUrl = `/admin-jurusan/activity-log/export?category=${encodeURIComponent(filters.category)}&range=${encodeURIComponent(filters.range)}`;
+    const [exportOpen, setExportOpen] = useState(false);
 
     return (
         <WorkspacePage className="md:space-y-[18px]">
             <Head title="Log Aktivitas" />
 
+            <ExportDialog
+                open={exportOpen}
+                onOpenChange={setExportOpen}
+                title="Ekspor log aktivitas"
+                description="Jejak audit untuk jurusan atau sekolah"
+                sections={EXPORT_SECTIONS}
+                submitLabel="Ekspor aktivitas"
+                onExport={(values) =>
+                    downloadFile(
+                        exportActivityLog.url({
+                            query: {
+                                range: values.range[0],
+                                categories: values.categories,
+                                format: values.format[0],
+                            },
+                        }),
+                    )
+                }
+            />
+
             <WorkspaceHeader
                 title="Log Aktivitas"
                 description={`Seluruh catatan operasional di ${upJurusanName ?? 'UP Jurusan'} — tersimpan untuk audit`}
                 actions={
-                    <a
-                        href={exportUrl}
+                    <button
+                        type="button"
+                        onClick={() => setExportOpen(true)}
                         className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-canvas"
                     >
                         <Download className="size-[15px]" aria-hidden="true" />
-                        Export CSV
-                    </a>
+                        Ekspor
+                    </button>
                 }
             />
 

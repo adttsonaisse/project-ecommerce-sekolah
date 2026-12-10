@@ -13,6 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { HandOverDialog } from '@/components/picket/hand-over-dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -152,6 +153,8 @@ export default function PicketOrders({
     const [cancelProcessingId, setCancelProcessingId] = useState<number>();
     const [statusError, setStatusError] = useState<string>();
     const [paymentError, setPaymentError] = useState<string>();
+    const [handOverId, setHandOverId] = useState<number>();
+    const handOver = order_items.find((item) => item.id === handOverId);
     const [q, setQ] = useState('');
     const [tab, setTab] = useState<FilterTab>('active');
     const [selectedId, setSelectedId] = useState<number | null>(
@@ -347,7 +350,7 @@ export default function PicketOrders({
                             disabled={isBusy}
                             onClick={(event) => {
                                 event.stopPropagation();
-                                approvePayment(item);
+                                setHandOverId(item.id);
                             }}
                             className="inline-flex h-8 items-center justify-center gap-1 rounded-full bg-[#DCFCE7] px-3 text-xs font-bold text-[#15803D] transition hover:bg-[#BBF7D0] disabled:opacity-50"
                         >
@@ -584,13 +587,25 @@ export default function PicketOrders({
                             }
                             cancelReason={cancelReason}
                             setCancelReason={setCancelReason}
-                            onApprovePayment={() => approvePayment(selected)}
+                            onApprovePayment={() => setHandOverId(selected.id)}
                             onAdvanceStatus={() => advanceStatus(selected)}
                             onCancel={() => cancelOrderItem(selected)}
                         />
                     )}
                 </aside>
             </div>
+
+            {handOver && (
+                <HandOverDialog
+                    order={handOver}
+                    open
+                    onOpenChange={(open) => !open && setHandOverId(undefined)}
+                    onConfirm={() => {
+                        setHandOverId(undefined);
+                        approvePayment(handOver);
+                    }}
+                />
+            )}
         </WorkspacePage>
     );
 }

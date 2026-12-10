@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ReportProblemDrawer } from '@/components/buyer/report-problem-drawer';
 import { StatusPill } from '@/components/buyer/status-pill';
+import { PhotoStrip } from '@/components/photo-picker';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -299,7 +300,10 @@ export function OrderChatPanel({
         quickReplies ??
         (isBuyerView ? DEFAULT_BUYER_REPLIES : DEFAULT_SELLER_REPLIES);
 
-    const submitMessage = async (text?: string): Promise<boolean> => {
+    const submitMessage = async (
+        text?: string,
+        photo?: File,
+    ): Promise<boolean> => {
         const content = (text ?? draft).trim();
 
         if (!content || sending) {
@@ -309,6 +313,14 @@ export function OrderChatPanel({
         setSending(true);
         setSendError(null);
 
+        const form = new FormData();
+
+        form.append('body', content);
+
+        if (photo) {
+            form.append('photo', photo);
+        }
+
         try {
             const response = await fetch(
                 storeChatMessage.url(conversation.id),
@@ -316,11 +328,10 @@ export function OrderChatPanel({
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: {
-                        'Content-Type': 'application/json',
                         Accept: 'application/json',
                         ...getCsrfHeaders(),
                     },
-                    body: JSON.stringify({ body: content }),
+                    body: form,
                 },
             );
 
@@ -332,6 +343,7 @@ export function OrderChatPanel({
 
                 const firstError =
                     errorData?.errors?.body?.[0] ??
+                    errorData?.errors?.photo?.[0] ??
                     errorData?.message ??
                     'Gagal mengirim pesan. Silakan coba lagi.';
 
@@ -570,6 +582,15 @@ export function OrderChatPanel({
                                                     <p className="text-[13px] leading-relaxed font-medium break-words whitespace-pre-wrap">
                                                         {message.body}
                                                     </p>
+                                                    <PhotoStrip
+                                                        photos={
+                                                            message.photo
+                                                                ? [
+                                                                      message.photo,
+                                                                  ]
+                                                                : undefined
+                                                        }
+                                                    />
                                                     <div
                                                         className={cn(
                                                             'flex items-center gap-1 text-[10px] font-semibold',
@@ -843,6 +864,13 @@ export function OrderChatPanel({
                                                 <p className="text-sm font-medium break-words whitespace-pre-wrap">
                                                     {message.body}
                                                 </p>
+                                                <PhotoStrip
+                                                    photos={
+                                                        message.photo
+                                                            ? [message.photo]
+                                                            : undefined
+                                                    }
+                                                />
                                                 <div
                                                     className={cn(
                                                         'flex items-center gap-1 text-[10px] font-semibold',

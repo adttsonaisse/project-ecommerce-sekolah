@@ -48,7 +48,7 @@ class OrderChatService
         );
     }
 
-    public function sendMessage(OrderConversation $conversation, User $sender, string $body): OrderMessage
+    public function sendMessage(OrderConversation $conversation, User $sender, string $body, ?string $photoPath = null): OrderMessage
     {
         $now = Carbon::instance(now());
 
@@ -56,6 +56,7 @@ class OrderChatService
             'conversation_id' => $conversation->id,
             'sender_id' => $sender->id,
             'body' => $body,
+            'photo_path' => $photoPath,
         ]);
 
         $conversation->forceFill(['last_message_at' => $now])->save();
@@ -197,6 +198,7 @@ class OrderChatService
             'sender_id' => $message->sender_id,
             'sender_name' => $message->sender->name,
             'body' => $message->body,
+            'photo' => $message->photoUrl(),
             'read_at' => $message->read_at?->toIso8601String(),
             'created_at' => $message->created_at?->toIso8601String(),
         ];

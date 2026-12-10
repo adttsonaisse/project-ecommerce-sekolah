@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
 import InputError from '@/components/input-error';
+import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,6 +69,7 @@ type CartItem = {
     invalid_reasons?: string[];
     variant: { id: number; name: string; label: string | null } | null;
     needs_variant: boolean;
+    note?: string | null;
     product: CartItemProduct;
 };
 
@@ -368,6 +370,9 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                         >
                                                             {item.product.name}
                                                         </Link>
+                                                        <BuyerNote
+                                                            note={item.note}
+                                                        />
                                                         <div className="mt-1 flex flex-wrap items-center gap-2">
                                                             {item.variant && (
                                                                 <VariantTag

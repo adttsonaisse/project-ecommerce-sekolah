@@ -35,6 +35,8 @@ class AdminReviewModerationController extends Controller
                 'id' => $review->id,
                 'rating' => (int) $review->rating,
                 'comment' => $review->comment,
+                'photos' => $review->photoUrls(),
+                'is_anonymous' => $review->is_anonymous,
                 'submitted_at' => $review->created_at?->diffForHumans() ?? '-',
                 'buyer' => [
                     'id' => $review->user->id,

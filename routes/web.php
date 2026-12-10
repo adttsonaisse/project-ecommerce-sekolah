@@ -25,6 +25,7 @@ use App\Http\Controllers\BuyerSearchController;
 use App\Http\Controllers\BuyerSearchInputController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\OrderChatController;
@@ -58,6 +59,10 @@ Route::get('product-images/{path}', [ProductImageController::class, 'show'])
     ->where('path', '.*')
     ->middleware('throttle:product-images')
     ->name('product-images.show');
+Route::get('media/{path}', [MediaController::class, 'show'])
+    ->where('path', '.*')
+    ->middleware('throttle:product-images')
+    ->name('media.show');
 
 Route::get('catalog', BuyerCatalogController::class)->name('catalog.index');
 Route::get('catalog/{product:slug}', BuyerProductDetailController::class)->name('catalog.show');
@@ -104,6 +109,9 @@ Route::middleware('auth')->group(function () {
     Route::post('chats/{conversation}/messages', [OrderChatController::class, 'storeMessage'])
         ->middleware('throttle:60,1')
         ->name('chats.messages.store');
+    Route::get('chats/{conversation}/messages/{message}/photo', [OrderChatController::class, 'photo'])
+        ->scopeBindings()
+        ->name('chats.messages.photo');
     Route::post('chats/{conversation}/read', [OrderChatController::class, 'markRead'])->name('chats.read');
     Route::post('orders/{order}/chat/{seller}', [OrderChatController::class, 'open'])->name('orders.chat.open');
 });

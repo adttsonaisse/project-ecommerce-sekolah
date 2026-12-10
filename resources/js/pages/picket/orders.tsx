@@ -63,6 +63,7 @@ type PicketOrderItem = {
     status: { code: OrderStatus; label: string };
     status_changed_at?: string | null;
     pre_order_note?: string | null;
+    buyer_note?: string | null;
     pickup_location?: string | null;
     cancel_reason?: string | null;
     payment: {
@@ -637,7 +638,8 @@ function OrderDetailPanel({
     const isTerminal =
         item.status.code === 'completed' || item.status.code === 'cancelled';
     const nextAction = nextStatus[item.status.code];
-    const noteText = item.pre_order_note || item.pickup_location;
+    const noteText =
+        item.buyer_note || item.pre_order_note || item.pickup_location;
 
     const timelineStep =
         item.status.code === 'completed'

@@ -62,6 +62,7 @@ type OrderDetailProps = {
         pre_order_note: string | null;
         product_name: string;
         variant_name?: string | null;
+        buyer_note?: string | null;
         price: number;
         quantity: number;
         gross_amount?: number;
@@ -186,6 +187,11 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
         ['Produk', orderItem.product_name],
         ...(orderItem.variant_name
             ? ([['Varian', orderItem.variant_name]] as Array<
+                  [string, React.ReactNode]
+              >)
+            : []),
+        ...(orderItem.buyer_note
+            ? ([['Catatan pembeli', orderItem.buyer_note]] as Array<
                   [string, React.ReactNode]
               >)
             : []),

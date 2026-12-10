@@ -351,6 +351,7 @@ class PicketUpJurusanConsignmentController extends Controller
                         ],
                         'status_changed_at' => $item->status_changed_at?->toIso8601String(),
                         'pre_order_note' => $item->pre_order_note,
+                        'buyer_note' => $item->buyer_note,
                         'pickup_location' => $item->order->pickup_location,
                         'cancel_reason' => $item->cancel_reason,
                         'payment' => [

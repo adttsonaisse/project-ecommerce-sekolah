@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Support\SystemActor;
+use App\Support\UploadedMedia;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -27,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property UserRole $role
  * @property string $password
+ * @property string|null $avatar_path
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -58,6 +60,11 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return UploadedMedia::url($this->avatar_path);
     }
 
     public function isExpired(): bool

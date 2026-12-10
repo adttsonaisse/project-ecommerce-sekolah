@@ -339,6 +339,7 @@ class BuyerOrderController extends Controller
                     'product_name' => $item->product_name,
                     'product_image' => $item->product?->image,
                     'variant_name' => $item->variant_name,
+                    'buyer_note' => $item->buyer_note,
                     'price' => $item->price,
                     'quantity' => $item->quantity,
                     'subtotal' => $item->subtotal,

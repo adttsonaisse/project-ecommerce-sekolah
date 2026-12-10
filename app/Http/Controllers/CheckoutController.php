@@ -77,6 +77,7 @@ class CheckoutController extends Controller
                         'source' => 'cart',
                         'quantity' => $cartItem->quantity,
                         'subtotal' => $cartItem->quantity * $cartItem->product->unitPrice($cartItem->variant),
+                        'note' => $cartItem->note,
                         'is_valid' => $invalidReasons === [],
                         'invalid_reasons' => $invalidReasons,
                         'variant' => ProductVariantSelection::linePayload($cartItem->product, $cartItem->variant),
@@ -222,7 +223,7 @@ class CheckoutController extends Controller
 
                         $variant = ProductVariantSelection::resolve($product, $cartItem->product_variant_id, 'cart', lock: true);
 
-                        $totalPrice += $this->createOrderItem($order, $product, $variant, $cartItem->quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
+                        $totalPrice += $this->createOrderItem($order, $product, $variant, $cartItem->quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated), $cartItem->note);
                         $processedIds[] = $cartItem->id;
                     }
 
@@ -438,7 +439,7 @@ class CheckoutController extends Controller
      * @param  array<int, list<array{id: int, product_id: int, name: string}>>  $pendingBySeller
      * @param  array<int, list<array{id: int, product_id: int, name: string}>>  $pendingUpItems
      */
-    private function createOrderItem(Order $order, Product $product, ?ProductVariant $variant, int $quantity, User $actor, array &$pendingBySeller, array &$pendingUpItems = [], ?int $upJurusanId = null): int
+    private function createOrderItem(Order $order, Product $product, ?ProductVariant $variant, int $quantity, User $actor, array &$pendingBySeller, array &$pendingUpItems = [], ?int $upJurusanId = null, ?string $note = null): int
     {
         $lineName = $variant === null ? $product->name : "{$product->name} ({$variant->name})";
 
@@ -479,6 +480,7 @@ class CheckoutController extends Controller
             'product_variant_id' => $variant?->id,
             'product_name' => $product->name,
             'variant_name' => $variant?->name,
+            'buyer_note' => $note,
             'price' => $unitPrice,
             'quantity' => $quantity,
             'subtotal' => $subtotal,

@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $product_variant_id
  * @property int $quantity
  * @property User $user
+ * @property string|null $note
  * @property Product $product
  * @property ProductVariant|null $variant
  */
-#[Fillable(['user_id', 'product_id', 'product_variant_id', 'quantity'])]
+#[Fillable(['user_id', 'product_id', 'product_variant_id', 'quantity', 'note'])]
 class CartItem extends Model
 {
     /**

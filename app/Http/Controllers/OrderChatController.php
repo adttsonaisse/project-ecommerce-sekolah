@@ -7,12 +7,15 @@ use App\Models\OrderConversation;
 use App\Models\OrderMessage;
 use App\Models\User;
 use App\Services\OrderChatService;
+use App\Support\UploadedMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class OrderChatController extends Controller
 {
@@ -104,9 +107,11 @@ class OrderChatController extends Controller
 
         $validator = Validator::make($request->all(), [
             'body' => ['required', 'string', 'max:2000'],
+            'photo' => ['nullable', ...UploadedMedia::IMAGE_RULES],
         ], [
             'body.required' => 'Pesan tidak boleh kosong.',
             'body.max' => 'Pesan maksimal 2000 karakter.',
+            'photo.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {
@@ -129,11 +134,31 @@ class OrderChatController extends Controller
             ], 422);
         }
 
-        $message = $chatService->sendMessage($conversation, $user, $body);
+        $photo = $request->file('photo');
+        $message = $chatService->sendMessage(
+            $conversation,
+            $user,
+            $body,
+            $photo instanceof UploadedFile ? UploadedMedia::store($photo, 'chat') : null,
+        );
 
         return response()->json([
             'message' => $chatService->serializeMessage($message),
         ], 201);
+    }
+
+    public function photo(
+        Request $request,
+        OrderConversation $conversation,
+        OrderMessage $message,
+    ): SymfonyResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($conversation->involves($user), 403);
+        abort_if($message->photo_path === null, 404);
+
+        return MediaController::serve($message->photo_path);
     }
 
     public function markRead(

@@ -38,10 +38,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $cancelled_by
  * @property string|null $cancel_reason
  * @property Order $order
+ * @property string|null $buyer_note
  * @property Product $product
  * @property ProductVariant|null $variant
  */
-#[Fillable(['order_id', 'product_id', 'product_variant_id', 'product_name', 'variant_name', 'price', 'quantity', 'subtotal', 'status', 'status_changed_at', 'payment_status', 'payment_method', 'payment_confirmed_at', 'payment_confirmed_by', 'payment_rejection_reason', 'is_pre_order', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'cancelled_at', 'cancelled_by', 'cancel_reason'])]
+#[Fillable(['order_id', 'product_id', 'product_variant_id', 'product_name', 'variant_name', 'buyer_note', 'price', 'quantity', 'subtotal', 'status', 'status_changed_at', 'payment_status', 'payment_method', 'payment_confirmed_at', 'payment_confirmed_by', 'payment_rejection_reason', 'is_pre_order', 'pre_order_estimate_days', 'pre_order_deadline', 'pre_order_min_quantity', 'pre_order_note', 'cancelled_at', 'cancelled_by', 'cancel_reason'])]
 class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */

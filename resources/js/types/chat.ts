@@ -4,6 +4,7 @@ export type ChatMessage = {
     sender_id: number;
     sender_name: string;
     body: string;
+    photo?: string | null;
     read_at: string | null;
     created_at: string | null;
 };

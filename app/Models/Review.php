@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ReviewStatus;
+use App\Support\UploadedMedia;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,10 +16,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ReviewStatus $status
  * @property string|null $rejection_reason
  * @property string|null $comment
+ * @property list<string>|null $photos
+ * @property bool $is_anonymous
  * @property Product $product
  * @property User $user
  */
-#[Fillable(['product_id', 'user_id', 'rating', 'status', 'rejection_reason', 'comment'])]
+#[Fillable(['product_id', 'user_id', 'rating', 'status', 'rejection_reason', 'comment', 'photos', 'is_anonymous'])]
 class Review extends Model
 {
     /**
@@ -28,8 +31,18 @@ class Review extends Model
     {
         return [
             'rating' => 'integer',
+            'photos' => 'array',
+            'is_anonymous' => 'boolean',
             'status' => ReviewStatus::class,
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function photoUrls(): array
+    {
+        return array_values(array_filter(array_map(UploadedMedia::url(...), $this->photos ?? [])));
     }
 
     /**

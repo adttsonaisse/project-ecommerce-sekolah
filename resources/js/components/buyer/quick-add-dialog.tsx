@@ -14,6 +14,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
+    ModalField,
     ModalGroup,
     ModalHead,
     ModalPill,
@@ -67,6 +68,7 @@ function QuickAddBody({
             null,
     );
     const [quantity, setQuantity] = useState(minQuantity);
+    const [note, setNote] = useState('');
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | undefined>();
     const [imageFailed, setImageFailed] = useState(false);
@@ -80,7 +82,11 @@ function QuickAddBody({
     const add = () => {
         router.post(
             storeCartItem(product.slug).url,
-            { quantity, ...(variant ? { variant_id: variant.id } : {}) },
+            {
+                quantity,
+                ...(variant ? { variant_id: variant.id } : {}),
+                ...(note.trim() ? { note: note.trim() } : {}),
+            },
             {
                 preserveScroll: true,
                 preserveUrl: true,
@@ -158,6 +164,18 @@ function QuickAddBody({
                     </div>
                 </ModalGroup>
             )}
+
+            <ModalField label="Catatan untuk penjual" htmlFor="quick-add-note">
+                <input
+                    id="quick-add-note"
+                    data-slot="input"
+                    value={note}
+                    maxLength={255}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="Contoh: tanpa es, tambah gelas"
+                    className="h-11 w-full rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink outline-none placeholder:text-subtle focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
+                />
+            </ModalField>
 
             <p className="text-xs font-medium text-subtle">
                 {product.is_pre_order

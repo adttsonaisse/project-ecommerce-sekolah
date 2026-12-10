@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { BuyerCancelOrderDialog } from '@/components/buyer/cancel-order-dialog';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
+import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -63,6 +64,7 @@ type BuyerOrder = {
         id: number;
         product_name: string;
         variant_name: string | null;
+        buyer_note?: string | null;
         price: number;
         quantity: number;
         subtotal: number;
@@ -388,6 +390,10 @@ export default function BuyerOrdersShow({ order }: Props) {
                                                     className="mt-1 bg-white"
                                                 />
                                             )}
+                                            <BuyerNote
+                                                note={item.buyer_note}
+                                                className="mt-0.5"
+                                            />
                                             {item.is_pre_order && (
                                                 <p className="mt-0.5 text-xs font-medium text-[#92400E]">
                                                     Pre-Order{' '}

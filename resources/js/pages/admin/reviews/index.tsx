@@ -6,6 +6,7 @@ import {
     XCircle,
     Trash2,
 } from 'lucide-react';
+import { PhotoStrip } from '@/components/photo-picker';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -24,6 +25,8 @@ type PendingReview = {
     id: number;
     rating: number;
     comment: string | null;
+    photos?: string[];
+    is_anonymous?: boolean;
     submitted_at: string;
     buyer: {
         id: number;
@@ -134,6 +137,12 @@ export default function AdminReviewModeration({
                                         <p className="text-sm text-subtle italic">
                                             Pembeli memberi rating tanpa
                                             komentar tertulis.
+                                        </p>
+                                    )}
+                                    <PhotoStrip photos={review.photos} />
+                                    {review.is_anonymous && (
+                                        <p className="text-xs font-semibold text-subtle">
+                                            Ditampilkan sebagai pembeli anonim.
                                         </p>
                                     )}
 

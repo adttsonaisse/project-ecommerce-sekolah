@@ -19,6 +19,7 @@ import type { AddedToCart } from '@/components/buyer/added-to-cart-drawer';
 import { BuyerPage } from '@/components/buyer/buyer-page';
 import { ReviewDialog } from '@/components/buyer/review-dialog';
 import InputError from '@/components/input-error';
+import { PhotoStrip } from '@/components/photo-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -45,8 +46,10 @@ type ReviewSummary = {
 
 type ProductReview = {
     user_name: string;
+    user_avatar?: string | null;
     rating: number;
     comment: string | null;
+    photos?: string[];
     created_at: string | null;
 };
 
@@ -104,6 +107,8 @@ type CatalogProduct = {
     my_review: {
         rating: number;
         comment: string | null;
+        photos?: string[];
+        is_anonymous?: boolean;
         status: {
             code: 'pending' | 'approved' | 'rejected';
             label: string;
@@ -823,8 +828,16 @@ export default function CatalogShow({
                                         key={`${review.user_name}-${review.created_at}`}
                                         className="flex gap-3 border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0"
                                     >
-                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-xs font-extrabold text-[#92400E]">
-                                            {initials(review.user_name)}
+                                        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FDE68A] text-xs font-extrabold text-[#92400E]">
+                                            {review.user_avatar ? (
+                                                <img
+                                                    src={review.user_avatar}
+                                                    alt=""
+                                                    className="size-full object-cover"
+                                                />
+                                            ) : (
+                                                initials(review.user_name)
+                                            )}
                                         </span>
                                         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -847,6 +860,9 @@ export default function CatalogShow({
                                                     {review.comment}
                                                 </p>
                                             )}
+                                            <PhotoStrip
+                                                photos={review.photos}
+                                            />
                                         </div>
                                     </li>
                                 ))}

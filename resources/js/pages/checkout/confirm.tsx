@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
 import {
     AlertDialog,
@@ -53,6 +54,7 @@ type CheckoutItem = {
     invalid_reasons?: string[];
     variant: { id: number; name: string; label: string | null } | null;
     needs_variant: boolean;
+    note?: string | null;
     product: {
         id: number;
         name: string;
@@ -344,6 +346,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 <p className="line-clamp-2 font-heading text-sm font-extrabold text-ink sm:text-base">
                                                     {item.product.name}
                                                 </p>
+                                                <BuyerNote note={item.note} />
                                                 {item.variant && (
                                                     <VariantTag
                                                         name={item.variant.name}

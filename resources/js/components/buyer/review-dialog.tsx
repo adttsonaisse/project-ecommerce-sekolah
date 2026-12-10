@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { Info, Send, Star } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { PhotoPicker } from '@/components/photo-picker';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,6 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
+    ModalCheck,
     ModalField,
     ModalGroup,
     ModalHead,
@@ -36,6 +38,15 @@ const LIKED = [
 
 const MAX_COMMENT = 1000;
 
+const MAX_PHOTOS = 4;
+
+export type MyReview = {
+    rating: number;
+    comment: string | null;
+    photos?: string[];
+    is_anonymous?: boolean;
+};
+
 /** SmeCart "Buyer Product Reviews · Write Review" (bottom sheet on phones). */
 export function ReviewDialog({
     open,
@@ -46,7 +57,7 @@ export function ReviewDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     product: { name: string; slug: string };
-    review: { rating: number; comment: string | null } | null;
+    review: MyReview | null;
 }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -67,13 +78,16 @@ function ReviewBody({
     onDone,
 }: {
     product: { name: string; slug: string };
-    review: { rating: number; comment: string | null } | null;
+    review: MyReview | null;
     onDone: () => void;
 }) {
     const [rating, setRating] = useState(review?.rating ?? 0);
     const [hovered, setHovered] = useState(0);
     const [liked, setLiked] = useState<string[]>([]);
     const [text, setText] = useState(review?.comment ?? '');
+    const [kept, setKept] = useState<string[]>(review?.photos ?? []);
+    const [photos, setPhotos] = useState<File[]>([]);
+    const [anonymous, setAnonymous] = useState(review?.is_anonymous ?? false);
     const shown = hovered || rating;
     const prefix = liked.length > 0 ? `${liked.join(', ')}. ` : '';
     const comment = `${prefix}${text.trim()}`.trim();
@@ -85,6 +99,12 @@ function ReviewBody({
                 : storeReview.form(product.slug))}
             disableWhileProcessing
             options={{ preserveScroll: true }}
+            transform={(data) => ({
+                ...data,
+                photos,
+                keep_photos: kept,
+                is_anonymous: anonymous ? 1 : 0,
+            })}
             onSuccess={onDone}
             className="contents"
         >
@@ -178,6 +198,33 @@ function ReviewBody({
                     <input type="hidden" name="comment" value={comment} />
                     <InputError message={errors.comment} />
                     <InputError message={errors.review} />
+
+                    <ModalGroup label="Foto (opsional)">
+                        <PhotoPicker
+                            kept={kept.map((path) => ({
+                                id: path,
+                                url: `/media/${path}`,
+                            }))}
+                            onRemoveKept={(id) =>
+                                setKept((list) =>
+                                    list.filter((path) => path !== id),
+                                )
+                            }
+                            files={photos}
+                            onFiles={setPhotos}
+                            max={MAX_PHOTOS}
+                        />
+                        <InputError
+                            message={
+                                Object.entries(errors).find(([key]) =>
+                                    key.startsWith('photos'),
+                                )?.[1]
+                            }
+                        />
+                    </ModalGroup>
+                    <ModalCheck checked={anonymous} onChange={setAnonymous}>
+                        Kirim sebagai anonim
+                    </ModalCheck>
 
                     <ModalNotice icon={Info} tone="info">
                         Ulasan dimoderasi dulu sebelum tampil ke pembeli lain.

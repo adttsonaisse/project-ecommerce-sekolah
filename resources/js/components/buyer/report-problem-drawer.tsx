@@ -8,6 +8,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
+import { PhotoPicker } from '@/components/photo-picker';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -21,6 +22,7 @@ import {
     ModalChoice,
     ModalChoices,
     ModalField,
+    ModalGroup,
     ModalHead,
     ModalNotice,
 } from '@/components/ui/modal-kit';
@@ -56,7 +58,7 @@ export function ReportProblemDrawer({
     conversation: ChatConversation;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onSend: (body: string) => Promise<boolean>;
+    onSend: (body: string, photo?: File) => Promise<boolean>;
 }) {
     const items = (conversation.items ?? []).map(
         (item) => `${item.name} · ${item.quantity}×`,
@@ -65,6 +67,7 @@ export function ReportProblemDrawer({
     const [item, setItem] = useState(items[0] ?? WHOLE_ORDER);
     const [details, setDetails] = useState('');
     const [wanted, setWanted] = useState(WANTED[0]);
+    const [photos, setPhotos] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
     const [failed, setFailed] = useState(false);
 
@@ -81,12 +84,14 @@ export function ReportProblemDrawer({
             ]
                 .filter(Boolean)
                 .join('\n'),
+            photos[0],
         );
 
         setSending(false);
 
         if (sent) {
             setDetails('');
+            setPhotos([]);
             onOpenChange(false);
         } else {
             setFailed(true);
@@ -152,6 +157,10 @@ export function ReportProblemDrawer({
                         className="min-h-[88px] w-full resize-none rounded-[20px] border border-line bg-white px-4 py-3 text-[13px] leading-5 font-medium text-ink outline-none placeholder:text-subtle focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
                     />
                 </ModalField>
+
+                <ModalGroup label="Foto (opsional)">
+                    <PhotoPicker files={photos} onFiles={setPhotos} />
+                </ModalGroup>
 
                 <ModalChoices label="Kamu ingin apa?" columns={2}>
                     {WANTED.map((option) => (

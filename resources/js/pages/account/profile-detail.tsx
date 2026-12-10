@@ -1,7 +1,8 @@
 import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Form, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Mail } from 'lucide-react';
+import { ArrowLeft, Camera, Mail } from 'lucide-react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -69,6 +70,20 @@ export default function ProfileDetail() {
                             <span className="truncate">{user.email}</span>
                         </p>
                     </div>
+                    <ChangePhotoDialog
+                        name={user.name}
+                        current={user.avatar}
+                        subtitle="Dilihat penjual saat kamu pesan dan chat"
+                    >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 shrink-0 bg-white text-[13px]"
+                        >
+                            <Camera className="size-4" aria-hidden="true" />
+                            Ganti foto
+                        </Button>
+                    </ChangePhotoDialog>
                 </div>
 
                 <Form

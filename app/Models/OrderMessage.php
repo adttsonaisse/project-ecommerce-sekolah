@@ -14,13 +14,14 @@ use Illuminate\Support\Carbon;
  * @property int $conversation_id
  * @property int $sender_id
  * @property string $body
+ * @property string|null $photo_path
  * @property Carbon|null $read_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property OrderConversation $conversation
  * @property User $sender
  */
-#[Fillable(['conversation_id', 'sender_id', 'body', 'read_at'])]
+#[Fillable(['conversation_id', 'sender_id', 'body', 'photo_path', 'read_at'])]
 class OrderMessage extends Model
 {
     /** @use HasFactory<OrderMessageFactory> */
@@ -34,6 +35,13 @@ class OrderMessage extends Model
         return [
             'read_at' => 'datetime',
         ];
+    }
+
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path === null
+            ? null
+            : route('chats.messages.photo', [$this->conversation_id, $this->id], absolute: false);
     }
 
     /**

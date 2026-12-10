@@ -54,6 +54,7 @@ class OrderMessageSent implements ShouldBroadcastNow
                 'sender_id' => $this->message->sender_id,
                 'sender_name' => $this->message->sender->name,
                 'body' => $this->message->body,
+                'photo' => $this->message->photoUrl(),
                 'read_at' => $this->message->read_at?->toIso8601String(),
                 'created_at' => $this->message->created_at?->toIso8601String(),
             ],

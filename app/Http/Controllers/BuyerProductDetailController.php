@@ -95,6 +95,8 @@ class BuyerProductDetailController extends Controller
                 $myReview = [
                     'rating' => (int) $review->rating,
                     'comment' => $review->comment,
+                    'photos' => $review->photos ?? [],
+                    'is_anonymous' => $review->is_anonymous,
                     'status' => [
                         'code' => $review->status->value,
                         'label' => $review->status->label(),
@@ -119,14 +121,16 @@ class BuyerProductDetailController extends Controller
         $reviews = Review::query()
             ->where('product_id', $product->id)
             ->where('status', ReviewStatus::Approved)
-            ->with('user:id,name')
+            ->with('user:id,name,avatar_path')
             ->latest()
             ->limit(10)
             ->get()
             ->map(fn (Review $review): array => [
-                'user_name' => $review->user->name,
+                'user_name' => $review->is_anonymous ? 'Pembeli anonim' : $review->user->name,
+                'user_avatar' => $review->is_anonymous ? null : $review->user->avatarUrl(),
                 'rating' => (int) $review->rating,
                 'comment' => $review->comment,
+                'photos' => $review->photoUrls(),
                 'created_at' => $review->created_at?->toISOString(),
             ])
             ->values()

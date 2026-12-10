@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Pencil, Store } from 'lucide-react';
+import { Camera, Pencil, Store } from 'lucide-react';
+import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
@@ -25,12 +26,27 @@ export function AccountHeader({
             className="flex flex-col gap-4 rounded-[28px] bg-white p-4 sm:p-5"
         >
             <div className="flex items-center gap-3.5">
-                <Avatar className="size-14 shrink-0 rounded-full">
-                    <AvatarImage src={avatar ?? undefined} alt={name} />
-                    <AvatarFallback className="rounded-full bg-[#FDE68A] text-lg font-extrabold text-[#92400E]">
-                        {getInitials(name)}
-                    </AvatarFallback>
-                </Avatar>
+                <ChangePhotoDialog
+                    name={name}
+                    current={avatar}
+                    subtitle="Dilihat penjual saat kamu pesan dan chat"
+                >
+                    <button
+                        type="button"
+                        aria-label="Ganti foto profil"
+                        className="relative shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                    >
+                        <Avatar className="size-14 rounded-full">
+                            <AvatarImage src={avatar ?? undefined} alt={name} />
+                            <AvatarFallback className="rounded-full bg-[#FDE68A] text-lg font-extrabold text-[#92400E]">
+                                {getInitials(name)}
+                            </AvatarFallback>
+                        </Avatar>
+                        <span className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full bg-ink text-white ring-2 ring-white">
+                            <Camera className="size-3" aria-hidden="true" />
+                        </span>
+                    </button>
+                </ChangePhotoDialog>
 
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-lg font-extrabold text-ink">

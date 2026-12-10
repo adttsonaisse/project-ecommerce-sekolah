@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    Camera,
     CheckCircle2,
     Lock,
     Store,
@@ -9,6 +10,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import InputError from '@/components/input-error';
 import { NotificationPreferenceList } from '@/components/notifications/notification-preference-list';
 import { PROFILE_FORM_ID } from '@/layouts/settings/layout';
@@ -30,14 +32,6 @@ export type ProfileContext = {
     } | null;
     position?: string | null;
     identity_number?: string | null;
-};
-
-const roleLabels: Record<string, string> = {
-    admin: 'Super Admin',
-    admin_jurusan: 'Admin Jurusan',
-    seller: 'Seller',
-    buyer: 'Pembeli',
-    picket_officer: 'Petugas Piket',
 };
 
 const NOTIFICATIONS = [
@@ -268,7 +262,6 @@ export default function ProfileForm() {
     }
 
     const store = profileContext?.store ?? null;
-    const roleLabel = roleLabels[user.role] ?? user.role;
 
     const togglePosPref = (key: keyof PicketPosPrefs) => {
         setPosPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -555,8 +548,16 @@ export default function ProfileForm() {
                 {/* Kartu Profil Petugas Piket */}
                 <section className="space-y-4 rounded-[32px] bg-white p-6">
                     <div className="flex items-center gap-4">
-                        <div className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-soft font-heading text-xl font-extrabold text-brand">
-                            {getInitials(user.name)}
+                        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-soft font-heading text-xl font-extrabold text-brand">
+                            {user.avatar ? (
+                                <img
+                                    src={user.avatar}
+                                    alt=""
+                                    className="size-full object-cover"
+                                />
+                            ) : (
+                                getInitials(user.name)
+                            )}
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
                             <h2 className="truncate font-heading text-lg font-extrabold text-ink">
@@ -569,9 +570,19 @@ export default function ProfileForm() {
                                     : ''}
                             </p>
                         </div>
-                        <span className="hidden shrink-0 items-center rounded-full bg-canvas px-4 py-2 text-xs font-bold text-ink sm:inline-flex">
-                            {roleLabel}
-                        </span>
+                        <ChangePhotoDialog
+                            name={user.name}
+                            current={user.avatar}
+                            subtitle="Dilihat admin dan tampil di akunmu"
+                        >
+                            <button
+                                type="button"
+                                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-canvas px-4 text-xs font-bold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Camera className="size-4" aria-hidden="true" />
+                                Ganti foto
+                            </button>
+                        </ChangePhotoDialog>
                     </div>
 
                     <Form
@@ -888,8 +899,14 @@ export default function ProfileForm() {
 
             <section className="space-y-3.5 rounded-[32px] bg-white p-[22px]">
                 <div className="flex items-center gap-4">
-                    <div className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-                        {isSeller ? (
+                    <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-soft text-brand">
+                        {user.avatar ? (
+                            <img
+                                src={user.avatar}
+                                alt=""
+                                className="size-full object-cover"
+                            />
+                        ) : isSeller ? (
                             <Store className="size-[26px]" aria-hidden />
                         ) : (
                             <UserRound className="size-[26px]" aria-hidden />
@@ -905,9 +922,24 @@ export default function ProfileForm() {
                                 : 'Nama dan kontak yang dipakai di SmeCart'}
                         </p>
                     </div>
-                    <span className="hidden shrink-0 items-center rounded-full bg-canvas px-4 py-2.5 text-xs font-bold text-ink sm:inline-flex">
-                        {roleLabel}
-                    </span>
+                    <ChangePhotoDialog
+                        kind={isSeller ? 'logo' : 'photo'}
+                        name={isSeller ? (store?.name ?? user.name) : user.name}
+                        current={user.avatar}
+                        subtitle={
+                            isSeller
+                                ? 'Tampil di halaman produk dan chat toko'
+                                : 'Tampil di akun SmeCart kamu'
+                        }
+                    >
+                        <button
+                            type="button"
+                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-canvas px-4 text-xs font-bold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Camera className="size-4" aria-hidden="true" />
+                            {isSeller ? 'Ganti logo' : 'Ganti foto'}
+                        </button>
+                    </ChangePhotoDialog>
                 </div>
 
                 <Form

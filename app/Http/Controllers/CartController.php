@@ -54,6 +54,7 @@ class CartController extends Controller
                     'subtotal' => $cartItem->quantity * $product->unitPrice($variant),
                     'is_valid' => $invalidReasons === [],
                     'invalid_reasons' => $invalidReasons,
+                    'note' => $cartItem->note,
                     'variant' => ProductVariantSelection::linePayload($product, $variant),
                     'needs_variant' => ProductVariantSelection::invalidReasons($product, $variant) !== [],
                     'product' => [
@@ -113,12 +114,15 @@ class CartController extends Controller
         /** @var User $user */
         $user = $request->user();
         $quantity = $this->validatedQuantity($request);
-        $variantId = $request->validate([
+        $validated = $request->validate([
             'variant_id' => ['nullable', 'integer', 'min:1'],
-        ])['variant_id'] ?? null;
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+        $variantId = $validated['variant_id'] ?? null;
+        $note = $validated['note'] ?? null;
 
         $cartItem = UniqueViolationRetry::run(
-            fn (): CartItem => DB::transaction(function () use ($user, $product, $quantity, $variantId): CartItem {
+            fn (): CartItem => DB::transaction(function () use ($user, $product, $quantity, $variantId, $note): CartItem {
                 // Lines without a variant have a NULL variant id, which the
                 // unique index does not cover: serialize this buyer's cart
                 // writes so two requests can not both insert the same line.
@@ -144,7 +148,10 @@ class CartController extends Controller
                 PreOrderRules::assertPurchasable($product, $nextQuantity);
 
                 if ($existing) {
-                    $existing->update(['quantity' => $nextQuantity]);
+                    $existing->update([
+                        'quantity' => $nextQuantity,
+                        'note' => $note ?? $existing->note,
+                    ]);
 
                     return $existing;
                 }
@@ -154,6 +161,7 @@ class CartController extends Controller
                     'product_id' => $product->id,
                     'product_variant_id' => $variant?->id,
                     'quantity' => $quantity,
+                    'note' => $note,
                 ]);
             }),
         );

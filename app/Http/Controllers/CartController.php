@@ -201,7 +201,8 @@ class CartController extends Controller
             $current->update(['quantity' => $quantity]);
         });
 
-        return to_route('cart.index');
+        // The "added to cart" drawer edits quantities without leaving the product page.
+        return back(302, [], route('cart.index'));
     }
 
     public function destroy(Request $request, CartItem $cartItem): RedirectResponse

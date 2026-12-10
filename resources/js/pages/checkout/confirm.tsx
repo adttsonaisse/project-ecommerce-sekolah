@@ -2,9 +2,12 @@ import type { PageProps as SharedPageProps } from '@inertiajs/core';
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Check,
     CreditCard,
+    Info,
     MapPin,
     Package,
+    ShoppingBag,
     ShoppingCart,
     Store,
     TriangleAlert,
@@ -25,7 +28,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { ModalHead } from '@/components/ui/modal-kit';
+import {
+    ModalHead,
+    ModalNotice,
+    ModalSummary,
+} from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceEmptyState } from '@/components/workspace';
@@ -110,6 +117,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
             : null;
     const deliveryFee = matchedTier?.fee ?? 0;
     const grandTotal = summary.total_price + deliveryFee;
+    const [confirmOpen, setConfirmOpen] = useState(false);
     const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
     const [pendingLeaveUrl, setPendingLeaveUrl] = useState<string | null>(null);
     const allowNavigationRef = useRef(false);
@@ -190,6 +198,39 @@ export default function CheckoutConfirm({ items, summary }: Props) {
         window.setTimeout(() => {
             allowNavigationRef.current = false;
         }, 0);
+    };
+
+    const outlets = Object.values(
+        items.reduce<
+            Record<
+                string,
+                { name: string; place: string; items: CheckoutItem[] }
+            >
+        >((groups, item) => {
+            const name = item.product.seller.name;
+            groups[name] ??= {
+                name,
+                place: item.product.pickup_place?.name ?? name,
+                items: [],
+            };
+            groups[name].items.push(item);
+
+            return groups;
+        }, {}),
+    );
+
+    const checkoutForm = () =>
+        document.getElementById(CHECKOUT_FORM_ID) as HTMLFormElement | null;
+
+    const reviewOrder = () => {
+        if (checkoutForm()?.reportValidity()) {
+            setConfirmOpen(true);
+        }
+    };
+
+    const placeOrder = () => {
+        setConfirmOpen(false);
+        checkoutForm()?.requestSubmit();
     };
 
     return (
@@ -628,7 +669,8 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     <InputError message={errors.cart} />
 
                                     <Button
-                                        type="submit"
+                                        type="button"
+                                        onClick={reviewOrder}
                                         disabled={
                                             processing ||
                                             items.length === 0 ||
@@ -660,8 +702,8 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                         </div>
 
                         <Button
-                            type="submit"
-                            form={CHECKOUT_FORM_ID}
+                            type="button"
+                            onClick={reviewOrder}
                             disabled={items.length === 0 || hasBlockingIssue}
                             className="shrink-0 rounded-full px-6"
                         >
@@ -670,6 +712,102 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                     </div>
                 </div>
             )}
+
+            {/* SmeCart "Buyer Cart · Confirm Order" */}
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <AlertDialogContent className="sm:max-w-[560px]">
+                    <ModalHead icon={ShoppingBag}>
+                        <AlertDialogTitle>Buat pesanan?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {outlets.length > 1
+                                ? `${outlets.length} outlet · masing-masing menyiapkan pesanannya sendiri`
+                                : `${summary.total_items} item dari ${outlets[0]?.name ?? 'outlet'}`}
+                        </AlertDialogDescription>
+                    </ModalHead>
+
+                    <ul className="flex flex-col gap-2">
+                        {outlets.map((outlet) => (
+                            <li
+                                key={outlet.name}
+                                className="flex items-center gap-3 rounded-[20px] bg-canvas px-4 py-3"
+                            >
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-ink">
+                                    <Store
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[13px] font-bold text-ink">
+                                        {outlet.name}
+                                    </p>
+                                    <p className="truncate text-xs font-medium text-subtle">
+                                        {outlet.items
+                                            .map(
+                                                (item) =>
+                                                    `${item.quantity}× ${item.product.name}`,
+                                            )
+                                            .join(', ')}
+                                    </p>
+                                    <p className="truncate text-xs font-medium text-subtle">
+                                        {pickupMethod === 'delivery'
+                                            ? `Diantar ke ${pickupLocation}`
+                                            : `Ambil di counter ${outlet.place}`}
+                                    </p>
+                                </div>
+                                <p className="text-[13px] font-extrabold text-ink tabular-nums">
+                                    {formatRupiah(
+                                        outlet.items.reduce(
+                                            (sum, item) => sum + item.subtotal,
+                                            0,
+                                        ),
+                                    )}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <ModalSummary
+                        rows={[
+                            { label: 'Pembayaran', value: 'Tunai' },
+                            ...(pickupMethod === 'delivery'
+                                ? [
+                                      {
+                                          label: 'Biaya antar',
+                                          value:
+                                              deliveryFee > 0
+                                                  ? formatRupiah(deliveryFee)
+                                                  : 'Gratis',
+                                      },
+                                  ]
+                                : []),
+                            {
+                                label: 'Total bayar',
+                                value: formatRupiah(grandTotal),
+                                strong: true,
+                                valueClassName: 'text-lg',
+                            },
+                        ]}
+                    />
+
+                    <ModalNotice icon={Info} tone="info">
+                        Bayar tunai saat pesanan{' '}
+                        {pickupMethod === 'delivery' ? 'diantar' : 'diambil'}.
+                    </ModalNotice>
+
+                    <AlertDialogFooter>
+                        <AlertDialogCancel asChild>
+                            <Button type="button" variant="outline">
+                                Periksa lagi
+                            </Button>
+                        </AlertDialogCancel>
+                        <Button type="button" onClick={placeOrder}>
+                            <Check className="size-4" aria-hidden="true" />
+                            Buat pesanan
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <AlertDialog
                 open={leaveDialogOpen}

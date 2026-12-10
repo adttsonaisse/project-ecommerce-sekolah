@@ -156,6 +156,12 @@ class OrderChatService
             ],
             'items_summary' => $itemsSummary,
             'items_count' => $sellerOrderItems->count(),
+            'items' => array_values($sellerOrderItems
+                ->map(fn (OrderItem $item): array => [
+                    'name' => $item->displayName(),
+                    'quantity' => $item->quantity,
+                ])
+                ->all()),
             'first_item_image' => $sellerOrderItems->first()?->product?->image,
             'item_status_codes' => $sellerOrderItems
                 ->map(fn (OrderItem $item): string => $item->status->value)

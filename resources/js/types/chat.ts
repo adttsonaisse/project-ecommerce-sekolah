@@ -27,6 +27,7 @@ export type ChatConversation = {
     };
     items_summary: string;
     items_count?: number;
+    items?: { name: string; quantity: number }[];
     first_item_image?: string | null;
     item_status_codes?: string[];
     order_total?: number;

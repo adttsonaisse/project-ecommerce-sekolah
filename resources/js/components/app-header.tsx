@@ -24,8 +24,7 @@ import { input as searchInput } from '@/routes/search';
 import { index as wishlistIndex } from '@/routes/wishlist';
 import type { NavItem } from '@/types';
 
-const userMenuClassName =
-    'w-60 rounded-[18px] border border-line bg-white text-ink shadow-[0_16px_40px_rgba(15,23,42,0.14)] [&_[data-slot=dropdown-menu-item]]:text-ink [&_[data-slot=dropdown-menu-item]]:focus:bg-canvas [&_[data-slot=dropdown-menu-item]]:focus:text-brand [&_[data-slot=dropdown-menu-label]]:text-subtle [&_[data-slot=dropdown-menu-separator]]:bg-line/60';
+const userMenuClassName = 'w-[260px]';
 
 export function AppHeader() {
     const { auth, buyerHeader, notificationBadge, shoppingMode } =

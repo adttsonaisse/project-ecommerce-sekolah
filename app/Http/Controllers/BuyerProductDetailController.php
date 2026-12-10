@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Enums\OrderItemStatus;
 use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
+use App\Models\CartItem;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\CatalogProductPayload;
 use App\Support\ProductVariantSelection;
 use App\Support\SellerSanctionService;
 use App\Traits\OwnerPayloadHelper;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +22,8 @@ use Inertia\Response;
 class BuyerProductDetailController extends Controller
 {
     use OwnerPayloadHelper;
+
+    public function __construct(private CatalogProductPayload $cards) {}
 
     public function __invoke(Request $request, Product $product): Response
     {
@@ -141,6 +146,8 @@ class BuyerProductDetailController extends Controller
         $showOriginal = $product->original_price !== null && $product->original_price > $product->price;
 
         return Inertia::render('catalog/show', [
+            // Only loaded by the "added to cart" drawer.
+            'added_to_cart' => Inertia::optional(fn (): array => $this->addedToCartPayload($product, $viewer)),
             'product' => [
                 'id' => $product->id,
                 'name' => $product->name,
@@ -186,6 +193,59 @@ class BuyerProductDetailController extends Controller
                 'has_purchased' => $hasCompletedPurchase,
             ],
         ]);
+    }
+
+    /**
+     * The viewer's cart lines from this product's outlet, plus a few other
+     * products from the same outlet to add along.
+     *
+     * @return array{items: list<array<string, mixed>>, others: list<array<string, mixed>>}
+     */
+    private function addedToCartPayload(Product $product, ?User $viewer): array
+    {
+        if ($viewer === null) {
+            return ['items' => [], 'others' => []];
+        }
+
+        $sameOutlet = fn (Builder $query) => $product->up_jurusan_id !== null
+            ? $query->where('up_jurusan_id', $product->up_jurusan_id)
+            : $query->whereNull('up_jurusan_id')->where('seller_id', $product->seller_id);
+
+        $items = CartItem::query()
+            ->with(['product.upJurusanConsignments', 'variant.upJurusanConsignments'])
+            ->where('user_id', $viewer->id)
+            ->whereHas('product', $sameOutlet)
+            ->latest('updated_at')
+            ->get();
+
+        $others = Product::query()
+            ->tap(fn (Builder $query) => $this->cards->cardRelations($query, $viewer))
+            ->storefrontVisible(SellerSanctionService::suspendedSellerIds())
+            ->where($sameOutlet)
+            ->whereKeyNot($product->id)
+            ->whereNotIn('id', $items->pluck('product_id'))
+            ->orderByDesc('sold_count')
+            ->limit(12)
+            ->get()
+            ->filter(fn (Product $other): bool => $other->isPreOrder()
+                ? $other->preOrderStatus()?->value !== 'closed'
+                : $other->availableStock() > 0)
+            ->take(3);
+
+        return [
+            'items' => array_values($items->map(fn (CartItem $item): array => [
+                'id' => $item->id,
+                'product_id' => $item->product_id,
+                'variant_id' => $item->product_variant_id,
+                'name' => $item->product->name,
+                'variant' => $item->variant?->name,
+                'image' => $item->product->image,
+                'quantity' => $item->quantity,
+                'unit_price' => $item->product->unitPrice($item->variant),
+                'max' => $item->product->isPreOrder() ? 1000 : $item->product->sellableStock($item->variant),
+            ])->all()),
+            'others' => array_values($others->map(fn (Product $other): array => $this->cards->map($other, $viewer))->all()),
+        ];
     }
 
     /**

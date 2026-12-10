@@ -4,6 +4,7 @@ import {
     ArrowLeft,
     Check,
     CheckCheck,
+    Flag,
     MessageCircle,
     Package,
     Receipt,
@@ -11,6 +12,7 @@ import {
     Store,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReportProblemDrawer } from '@/components/buyer/report-problem-drawer';
 import { StatusPill } from '@/components/buyer/status-pill';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -46,6 +48,8 @@ type OrderChatPanelProps = {
     className?: string;
     quickReplies?: string[];
     backHref?: NonNullable<InertiaLinkProps['href']>;
+    reportOpen?: boolean;
+    onReportOpenChange?: (open: boolean) => void;
 };
 
 function formatMessageTime(value: string | null): string {
@@ -137,6 +141,8 @@ export function OrderChatPanel({
     className,
     quickReplies,
     backHref,
+    reportOpen = false,
+    onReportOpenChange,
 }: OrderChatPanelProps) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [draft, setDraft] = useState('');
@@ -284,11 +290,11 @@ export function OrderChatPanel({
         quickReplies ??
         (isBuyerView ? DEFAULT_BUYER_REPLIES : DEFAULT_SELLER_REPLIES);
 
-    const submitMessage = async (text?: string) => {
+    const submitMessage = async (text?: string): Promise<boolean> => {
         const content = (text ?? draft).trim();
 
         if (!content || sending) {
-            return;
+            return false;
         }
 
         setSending(true);
@@ -322,7 +328,7 @@ export function OrderChatPanel({
 
                 setSendError(firstError);
 
-                return;
+                return false;
             }
 
             const data = (await response.json()) as { message: ChatMessage };
@@ -340,8 +346,12 @@ export function OrderChatPanel({
             if (text === undefined) {
                 setDraft('');
             }
+
+            return true;
         } catch {
             setSendError('Koneksi terganggu. Gagal mengirim pesan.');
+
+            return false;
         } finally {
             setSending(false);
         }
@@ -424,6 +434,18 @@ export function OrderChatPanel({
                         </p>
                     </div>
 
+                    {onReportOpenChange && (
+                        <button
+                            type="button"
+                            onClick={() => onReportOpenChange(true)}
+                            aria-label="Laporkan masalah"
+                            title="Laporkan masalah"
+                            className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none xl:hidden"
+                        >
+                            <Flag className="size-4" aria-hidden="true" />
+                        </button>
+                    )}
+
                     {compact && (
                         <Link
                             href={conversation.order_url}
@@ -435,6 +457,15 @@ export function OrderChatPanel({
                         </Link>
                     )}
                 </div>
+
+                {onReportOpenChange && (
+                    <ReportProblemDrawer
+                        conversation={conversation}
+                        open={reportOpen}
+                        onOpenChange={onReportOpenChange}
+                        onSend={submitMessage}
+                    />
+                )}
 
                 {/* Mobile Pinned Order Banner (matches Mobile Buyer Chat in SmeCart.pen) */}
                 {!compact && (

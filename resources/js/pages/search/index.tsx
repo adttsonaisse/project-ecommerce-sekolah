@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     ArrowUpDown,
     Check,
+    ChevronDown,
     Package,
     Search,
     SlidersHorizontal,
@@ -16,15 +17,25 @@ import type { ProductCardProduct } from '@/components/product/product-card';
 import { ProductGridSkeleton } from '@/components/product/product-card-skeleton';
 import { ProductGrid } from '@/components/product/product-grid';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    ModalChoice,
+    ModalChoices,
+    ModalHead,
+} from '@/components/ui/modal-kit';
 import {
     Sheet,
     SheetContent,
@@ -102,6 +113,8 @@ export default function SearchIndex({
     products,
     recommendedProducts,
 }: SearchPageProps) {
+    const [sortOpen, setSortOpen] = useState(false);
+    const [draftSort, setDraftSort] = useState<string>('relevance');
     const [minPriceInput, setMinPriceInput] = useState(filters.min_price);
     const [maxPriceInput, setMaxPriceInput] = useState(filters.max_price);
     const [syncedPrices, setSyncedPrices] = useState({
@@ -476,29 +489,103 @@ export default function SearchIndex({
         ALL_SORTS.find((opt) => opt.value === (filters.sort || 'relevance'))
             ?.label ?? 'Terkait';
 
+    const currentSort = filters.sort || 'relevance';
+
     const sortSelect = (
-        <Select
-            value={filters.sort || 'relevance'}
-            onValueChange={(value) => applyFilters({ sort: value })}
-        >
-            <SelectTrigger
-                aria-label="Urutkan hasil"
-                className="h-11 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink"
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label="Urutkan hasil"
+                        className="hidden h-11 shrink-0 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors outline-none hover:bg-line focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex"
+                    >
+                        <ArrowUpDown
+                            className="size-3.5 text-subtle"
+                            aria-hidden="true"
+                        />
+                        Urutkan: {sortLabel}
+                        <ChevronDown
+                            className="size-3.5 text-subtle"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                    {ALL_SORTS.map((opt) => {
+                        const active = opt.value === currentSort;
+
+                        return (
+                            <DropdownMenuItem
+                                key={opt.value}
+                                aria-current={active ? 'true' : undefined}
+                                className={cn(
+                                    active &&
+                                        'bg-canvas font-bold text-brand focus:text-brand',
+                                )}
+                                onSelect={() =>
+                                    applyFilters({ sort: opt.value })
+                                }
+                            >
+                                {active && <Check aria-hidden="true" />}
+                                {opt.label}
+                            </DropdownMenuItem>
+                        );
+                    })}
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <button
+                type="button"
+                onClick={() => {
+                    setDraftSort(currentSort);
+                    setSortOpen(true);
+                }}
+                className="inline-flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"
             >
                 <ArrowUpDown
-                    className="size-3.5 text-subtle"
+                    className="size-3.5 shrink-0 text-subtle"
                     aria-hidden="true"
                 />
-                <SelectValue>Urutkan: {sortLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent align="end">
-                {ALL_SORTS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+                <span className="truncate">{sortLabel}</span>
+            </button>
+            <Dialog open={sortOpen} onOpenChange={setSortOpen}>
+                <DialogContent aria-describedby={undefined}>
+                    <ModalHead icon={ArrowUpDown}>
+                        <DialogTitle>Urutkan hasil</DialogTitle>
+                    </ModalHead>
+                    <ModalChoices>
+                        {ALL_SORTS.map((opt) => (
+                            <ModalChoice
+                                key={opt.value}
+                                name="mobile-sort"
+                                value={opt.value}
+                                checked={draftSort === opt.value}
+                                onChange={setDraftSort}
+                                title={opt.label}
+                            />
+                        ))}
+                    </ModalChoices>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDraftSort('relevance')}
+                        >
+                            Reset
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setSortOpen(false);
+                                applyFilters({ sort: draftSort });
+                            }}
+                        >
+                            Tampilkan {products.total} hasil
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 
     return (

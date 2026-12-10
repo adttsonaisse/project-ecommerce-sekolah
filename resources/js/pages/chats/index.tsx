@@ -84,6 +84,7 @@ function ChatsWorkspace({
     const [conversations, setConversations] =
         useState<ChatConversation[]>(initialConversations);
     const [searchQuery, setSearchQuery] = useState('');
+    const [reportOpen, setReportOpen] = useState(false);
     const [inboxTab, setInboxTab] = useState<'all' | 'unread' | 'active'>(
         'all',
     );
@@ -440,6 +441,12 @@ function ChatsWorkspace({
                                     currentUserId={currentUserId}
                                     onConversationActivity={handlePanelActivity}
                                     backHref={chatsIndex()}
+                                    reportOpen={reportOpen}
+                                    onReportOpenChange={
+                                        isBuyerActiveThread
+                                            ? setReportOpen
+                                            : undefined
+                                    }
                                 />
                             </div>
                         ) : (
@@ -466,6 +473,7 @@ function ChatsWorkspace({
                         (isBuyerActiveThread ? (
                             <BuyerOrderAside
                                 conversation={activeConversation}
+                                onReport={() => setReportOpen(true)}
                             />
                         ) : (
                             <CounterpartAside
@@ -550,7 +558,13 @@ function BuyerThreadRow({
     );
 }
 
-function BuyerOrderAside({ conversation }: { conversation: ChatConversation }) {
+function BuyerOrderAside({
+    conversation,
+    onReport,
+}: {
+    conversation: ChatConversation;
+    onReport: () => void;
+}) {
     const stage = resolveConversationStage(conversation);
     const counter = conversationCounterLabel(conversation);
     const readyLabel =
@@ -615,12 +629,13 @@ function BuyerOrderAside({ conversation }: { conversation: ChatConversation }) {
                 >
                     Lihat detail pesanan
                 </Link>
-                <Link
-                    href={conversation.order_url}
-                    className="text-center text-xs font-semibold text-[#B91C1C] transition-opacity hover:opacity-80"
+                <button
+                    type="button"
+                    onClick={onReport}
+                    className="rounded-full text-center text-xs font-semibold text-[#B91C1C] transition-opacity outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand/35"
                 >
                     Laporkan masalah
-                </Link>
+                </button>
             </div>
         </aside>
     );

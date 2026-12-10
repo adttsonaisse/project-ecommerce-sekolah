@@ -1,5 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LayoutDashboard, LogOut, Settings, ShoppingBag } from 'lucide-react';
+import {
+    Heart,
+    LayoutDashboard,
+    LogOut,
+    MessageCircle,
+    Receipt,
+    Settings,
+    ShoppingBag,
+    Store,
+} from 'lucide-react';
 import { requestLogout } from '@/components/logout-dialog';
 import {
     DropdownMenuGroup,
@@ -8,12 +17,18 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
+import { useChatUnreadCount } from '@/hooks/use-chat-unread';
+import { useInitials } from '@/hooks/use-initials';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { index as chatsIndex } from '@/routes/chats';
+import { index as ordersIndex } from '@/routes/orders';
 import { edit } from '@/routes/profile';
+import { index as sellerApplicationIndex } from '@/routes/seller-application';
 import {
     enter as enterShoppingMode,
     leave as leaveShoppingMode,
 } from '@/routes/shopping-mode';
+import { index as wishlistIndex } from '@/routes/wishlist';
 import type { User } from '@/types';
 
 type Props = {
@@ -30,6 +45,10 @@ export function UserMenuContent({ user }: Props) {
         cleanup();
         requestLogout(user);
     };
+
+    if (user.role === 'buyer' || isSellerShopping) {
+        return <ShopperMenu user={user} onLogout={handleLogout} />;
+    }
 
     return (
         <>
@@ -58,21 +77,6 @@ export function UserMenuContent({ user }: Props) {
                         </button>
                     </DropdownMenuItem>
                 )}
-                {isSellerShopping && (
-                    <DropdownMenuItem asChild>
-                        <button
-                            type="button"
-                            className="flex min-h-10 w-full cursor-pointer items-center"
-                            onClick={() => router.post(leaveShoppingMode().url)}
-                        >
-                            <LayoutDashboard
-                                className="mr-2 size-4"
-                                aria-hidden="true"
-                            />
-                            <span>Dashboard Seller</span>
-                        </button>
-                    </DropdownMenuItem>
-                )}
                 <DropdownMenuItem asChild>
                     <Link
                         className="flex min-h-10 w-full cursor-pointer items-center"
@@ -96,6 +100,87 @@ export function UserMenuContent({ user }: Props) {
                     <LogOut className="mr-2 size-4" aria-hidden="true" />
                     <span>Keluar</span>
                 </button>
+            </DropdownMenuItem>
+        </>
+    );
+}
+
+/** SmeCart "Buyer Home · Account Menu". */
+function ShopperMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
+    const getInitials = useInitials();
+    const unreadChats = useChatUnreadCount();
+    const isSeller = user.role === 'seller';
+
+    const links = [
+        { label: 'Pesanan saya', icon: Receipt, href: ordersIndex() },
+        { label: 'Wishlist', icon: Heart, href: wishlistIndex() },
+        {
+            label: 'Chat',
+            icon: MessageCircle,
+            href: chatsIndex(),
+            aside: unreadChats > 0 ? unreadChats : undefined,
+        },
+        { label: 'Pengaturan', icon: Settings, href: edit() },
+    ];
+
+    return (
+        <>
+            <DropdownMenuLabel className="flex items-center gap-2.5 px-3 pt-2 pb-2.5 font-normal">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#FEF3C7] text-xs font-extrabold text-[#92400E]">
+                    {getInitials(user.name)}
+                </span>
+                <span className="flex min-w-0 flex-col gap-px">
+                    <span className="truncate text-[13px] font-extrabold text-ink">
+                        {user.name}
+                    </span>
+                    <span className="truncate text-[11px] font-medium text-subtle">
+                        {user.email}
+                    </span>
+                </span>
+            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+                {links.map(({ label, icon: Icon, href, aside }) => (
+                    <DropdownMenuItem key={label} asChild>
+                        <Link href={href} className="cursor-pointer">
+                            <Icon aria-hidden="true" />
+                            <span className="flex-1">{label}</span>
+                            {aside !== undefined && (
+                                <span className="text-[11px] font-medium text-subtle tabular-nums">
+                                    {aside}
+                                </span>
+                            )}
+                        </Link>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            {isSeller ? (
+                <DropdownMenuItem
+                    className="cursor-pointer text-brand focus:text-brand"
+                    onSelect={() => router.post(leaveShoppingMode().url)}
+                >
+                    <LayoutDashboard aria-hidden="true" />
+                    Dashboard penjual
+                </DropdownMenuItem>
+            ) : (
+                <DropdownMenuItem asChild>
+                    <Link
+                        href={sellerApplicationIndex()}
+                        className="cursor-pointer text-brand focus:text-brand"
+                    >
+                        <Store aria-hidden="true" />
+                        Buka toko sendiri
+                    </Link>
+                </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+                variant="destructive"
+                className="cursor-pointer"
+                onSelect={onLogout}
+                data-test="logout-button"
+            >
+                <LogOut aria-hidden="true" />
+                Keluar
             </DropdownMenuItem>
         </>
     );

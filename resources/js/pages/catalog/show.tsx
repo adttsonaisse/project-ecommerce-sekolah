@@ -14,12 +14,14 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { AddedToCartDrawer } from '@/components/buyer/added-to-cart-drawer';
+import type { AddedToCart } from '@/components/buyer/added-to-cart-drawer';
 import { BuyerPage } from '@/components/buyer/buyer-page';
+import { ReviewDialog } from '@/components/buyer/review-dialog';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceFlashBanner } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import {
@@ -32,10 +34,6 @@ import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
 import { store as storeCartItem } from '@/routes/cart/items';
-import {
-    store as storeReview,
-    update as updateReview,
-} from '@/routes/catalog/reviews';
 import { confirm as checkoutConfirm } from '@/routes/checkout';
 import { toggle as wishlistToggle } from '@/routes/wishlist';
 import type { Auth } from '@/types';
@@ -119,6 +117,7 @@ type CatalogProduct = {
 
 type CatalogShowProps = {
     product: CatalogProduct;
+    added_to_cart?: AddedToCart;
 };
 
 type PageProps = {
@@ -136,8 +135,11 @@ const formatDate = (value: string | null) =>
           }).format(new Date(value))
         : '-';
 
-export default function CatalogShow({ product }: CatalogShowProps) {
-    const { auth, flash } = usePage<PageProps>().props;
+export default function CatalogShow({
+    product,
+    added_to_cart: addedToCart,
+}: CatalogShowProps) {
+    const { auth, flash, errors } = usePage<PageProps>().props;
     const src = productImageUrl(product.image);
     const [imgError, setImgError] = useState(false);
 
@@ -178,11 +180,8 @@ export default function CatalogShow({ product }: CatalogShowProps) {
         Boolean(product.is_wishlisted),
     );
     const [wishlistLoading, setWishlistLoading] = useState(false);
-    const [formRating, setFormRating] = useState(
-        product.my_review?.rating ?? 0,
-    );
-    const [hoveredRating, setHoveredRating] = useState(0);
-    const activeRating = hoveredRating > 0 ? hoveredRating : formRating;
+    const [reviewOpen, setReviewOpen] = useState(false);
+    const [addedSummary, setAddedSummary] = useState<string | null>(null);
 
     const discountPercent =
         product.original_price !== null && product.original_price > price
@@ -282,6 +281,20 @@ export default function CatalogShow({ product }: CatalogShowProps) {
         <Form
             {...storeCartItem.form(product.slug)}
             disableWhileProcessing
+            options={{ preserveScroll: true, preserveState: true }}
+            onSuccess={() => {
+                const summary = [
+                    `${quantity} × ${product.name}`,
+                    selectedVariant?.name,
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+                router.reload({
+                    only: ['added_to_cart'],
+                    onSuccess: () => setAddedSummary(summary),
+                });
+            }}
             className={cn('min-w-0 flex-1', className)}
         >
             {({ processing, errors }) => (
@@ -768,112 +781,20 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                                     </p>
                                 )}
 
-                                <Form
-                                    {...(product.my_review
-                                        ? updateReview.form(product.slug)
-                                        : storeReview.form(product.slug))}
-                                    disableWhileProcessing
-                                    className="mt-3 flex flex-col gap-3"
+                                <Button
+                                    type="button"
+                                    className="mt-3"
+                                    onClick={() => setReviewOpen(true)}
                                 >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <input
-                                                type="hidden"
-                                                name="rating"
-                                                value={formRating}
-                                                readOnly
-                                            />
-                                            <div
-                                                className="flex items-center gap-1"
-                                                role="radiogroup"
-                                                aria-label="Pilih rating"
-                                            >
-                                                {[1, 2, 3, 4, 5].map((star) => (
-                                                    <button
-                                                        key={star}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={
-                                                            formRating === star
-                                                        }
-                                                        aria-label={`${star} bintang`}
-                                                        onClick={() =>
-                                                            setFormRating(star)
-                                                        }
-                                                        onMouseEnter={() =>
-                                                            setHoveredRating(
-                                                                star,
-                                                            )
-                                                        }
-                                                        onMouseLeave={() =>
-                                                            setHoveredRating(0)
-                                                        }
-                                                        className="grid size-11 place-items-center rounded-full transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                                                    >
-                                                        <Star
-                                                            className={cn(
-                                                                'size-6',
-                                                                activeRating >=
-                                                                    star
-                                                                    ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                                                    : 'fill-line text-line',
-                                                            )}
-                                                            aria-hidden="true"
-                                                        />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <InputError
-                                                message={errors.rating}
-                                            />
-
-                                            <div>
-                                                <label
-                                                    htmlFor="review-comment"
-                                                    className="sr-only"
-                                                >
-                                                    Komentar ulasan
-                                                </label>
-                                                <Textarea
-                                                    id="review-comment"
-                                                    name="comment"
-                                                    placeholder={
-                                                        product.my_review
-                                                            ?.comment ??
-                                                        'Bagikan pengalamanmu dengan produk ini (opsional)…'
-                                                    }
-                                                    defaultValue={
-                                                        product.my_review
-                                                            ?.comment ?? ''
-                                                    }
-                                                    maxLength={1000}
-                                                    className="bg-white"
-                                                />
-                                            </div>
-                                            <InputError
-                                                message={errors.comment}
-                                            />
-                                            <InputError
-                                                message={errors.review}
-                                            />
-
-                                            <Button
-                                                type="submit"
-                                                disabled={
-                                                    processing ||
-                                                    (!product.my_review &&
-                                                        formRating === 0)
-                                                }
-                                                className="self-start"
-                                            >
-                                                {processing && <Spinner />}
-                                                {product.my_review
-                                                    ? 'Perbarui ulasan'
-                                                    : 'Kirim ulasan'}
-                                            </Button>
-                                        </>
-                                    )}
-                                </Form>
+                                    <Star
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {product.my_review
+                                        ? 'Ubah ulasan'
+                                        : 'Tulis ulasan'}
+                                </Button>
+                                <InputError message={errors.review} />
                             </div>
                         ) : isBuyer && !product.has_purchased ? (
                             <p className="rounded-[16px] bg-canvas px-4 py-3 text-[13px] font-medium text-subtle">
@@ -934,6 +855,24 @@ export default function CatalogShow({ product }: CatalogShowProps) {
                     </div>
                 </section>
             </BuyerPage>
+
+            {isBuyer && (
+                <ReviewDialog
+                    open={reviewOpen}
+                    onOpenChange={setReviewOpen}
+                    product={product}
+                    review={product.my_review}
+                />
+            )}
+            {addedToCart && (
+                <AddedToCartDrawer
+                    open={addedSummary !== null}
+                    onOpenChange={(open) => !open && setAddedSummary(null)}
+                    summary={addedSummary ?? ''}
+                    outlet={product.owner.name}
+                    data={addedToCart}
+                />
+            )}
 
             {/* Mobile sticky action bar (bottom tab bar is hidden on /catalog/*) */}
             {isBuyer && (

@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Heart, Package, Plus, Star } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { QuickAddDialog } from '@/components/buyer/quick-add-dialog';
 import { Badge } from '@/components/ui/badge';
 import { formatRupiah } from '@/lib/format';
 import { resolvePreOrderStatus } from '@/lib/pre-order';
@@ -9,7 +10,6 @@ import type { PreOrderStatus } from '@/lib/pre-order';
 import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
-import { store as storeCartItem } from '@/routes/cart/items';
 import { show as catalogShow } from '@/routes/catalog';
 import { toggle as wishlistToggle } from '@/routes/wishlist';
 import type { Auth } from '@/types';
@@ -28,6 +28,14 @@ export type ProductCardProduct = {
     original_price: number | null;
     stock: number;
     has_variants?: boolean;
+    variant_label?: string | null;
+    variants?: {
+        id: number;
+        name: string;
+        sku: string | null;
+        price: number;
+        stock: number;
+    }[];
     is_pre_order: boolean;
     fulfillment_type: {
         code: 'ready_stock' | 'pre_order';
@@ -92,7 +100,7 @@ export function ProductCard({
         product.is_wishlisted,
     );
     const [wishlistLoading, setWishlistLoading] = useState(false);
-    const [cartLoading, setCartLoading] = useState(false);
+    const [quickAddOpen, setQuickAddOpen] = useState(false);
 
     if (syncedWishlisted !== product.is_wishlisted) {
         setSyncedWishlisted(product.is_wishlisted);
@@ -162,8 +170,6 @@ export function ProductCard({
         );
     };
 
-    const defaultQuantity = product.pre_order_min_quantity ?? 1;
-
     const handleAddToCart = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -190,25 +196,7 @@ export function ProductCard({
             return;
         }
 
-        setCartLoading(true);
-        router.post(
-            storeCartItem(product.slug).url,
-            { quantity: defaultQuantity },
-            {
-                preserveScroll: true,
-                preserveUrl: true,
-                onSuccess: () => {
-                    toast.success('Produk ditambahkan ke keranjang');
-                },
-                onError: (errors) => {
-                    const msg =
-                        (errors as Record<string, string>)?.quantity ??
-                        'Gagal menambahkan ke keranjang';
-                    toast.error(msg);
-                },
-                onFinish: () => setCartLoading(false),
-            },
-        );
+        setQuickAddOpen(true);
     };
 
     const addLabel = isOutOfStock
@@ -362,21 +350,21 @@ export function ProductCard({
                 </div>
                 <button
                     type="button"
-                    disabled={notPurchasable || cartLoading}
+                    disabled={notPurchasable}
                     onClick={handleAddToCart}
                     aria-label={addLabel}
                     className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors hover:bg-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:bg-line disabled:text-subtle"
                 >
-                    {cartLoading ? (
-                        <span
-                            className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                            aria-hidden="true"
-                        />
-                    ) : (
-                        <Plus className="size-4" aria-hidden="true" />
-                    )}
+                    <Plus className="size-4" aria-hidden="true" />
                 </button>
             </div>
+            {quickAddOpen && (
+                <QuickAddDialog
+                    product={product}
+                    open
+                    onOpenChange={setQuickAddOpen}
+                />
+            )}
         </article>
     );
 }

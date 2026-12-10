@@ -1,4 +1,4 @@
-import { CheckIcon, XIcon } from 'lucide-react';
+import { CheckIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -454,5 +454,162 @@ export function ModalRuleSection({
                 ))}
             </ul>
         </section>
+    );
+}
+
+/** Pill stepper (− 2 +) used for quantities inside popups. */
+export function ModalStepper({
+    value,
+    onChange,
+    min = 1,
+    max = 1000,
+    disabled,
+    label = 'Jumlah',
+    className,
+}: {
+    value: number;
+    onChange: (value: number) => void;
+    min?: number;
+    max?: number;
+    disabled?: boolean;
+    label?: string;
+    className?: string;
+}) {
+    const button =
+        'flex size-[30px] shrink-0 items-center justify-center rounded-full bg-canvas text-ink outline-none transition-opacity hover:bg-line focus-visible:ring-2 focus-visible:ring-brand/35 disabled:opacity-40';
+
+    return (
+        <div
+            role="group"
+            aria-label={label}
+            className={cn(
+                'flex shrink-0 items-center gap-1 rounded-full border border-line bg-white p-[3px]',
+                className,
+            )}
+        >
+            <button
+                type="button"
+                aria-label={`Kurangi ${label.toLowerCase()}`}
+                disabled={disabled || value <= min}
+                onClick={() => onChange(Math.max(min, value - 1))}
+                className={button}
+            >
+                <MinusIcon className="size-3.5" />
+            </button>
+            <span
+                aria-live="polite"
+                className="min-w-7 text-center text-[13px] font-extrabold text-ink tabular-nums"
+            >
+                {value}
+            </span>
+            <button
+                type="button"
+                aria-label={`Tambah ${label.toLowerCase()}`}
+                disabled={disabled || value >= max}
+                onClick={() => onChange(Math.min(max, value + 1))}
+                className={button}
+            >
+                <PlusIcon className="size-3.5" />
+            </button>
+        </div>
+    );
+}
+
+/** Small option pill ("Iced / Hot"). */
+export function ModalPill({
+    selected,
+    tone = 'brand',
+    className,
+    ...props
+}: React.ComponentProps<'button'> & {
+    selected: boolean;
+    /** "ink" is the filled pill used for roles and durations. */
+    tone?: 'brand' | 'ink';
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={selected}
+            className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/35 disabled:pointer-events-none disabled:opacity-50',
+                tone === 'brand'
+                    ? selected
+                        ? 'border border-brand bg-brand-soft font-bold text-brand'
+                        : 'border border-line bg-white font-medium text-ink hover:bg-canvas'
+                    : selected
+                      ? 'bg-ink font-bold text-white'
+                      : 'bg-canvas font-bold text-ink hover:bg-line',
+                className,
+            )}
+            {...props}
+        />
+    );
+}
+
+/** Checkbox row ("Include" lists in the export popups). */
+export function ModalCheck({
+    checked,
+    onChange,
+    disabled,
+    children,
+}: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    disabled?: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <label
+            className={cn(
+                'flex min-w-0 cursor-pointer items-center gap-2 text-xs font-semibold text-ink',
+                disabled && 'pointer-events-none opacity-50',
+            )}
+        >
+            <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={(event) => onChange(event.target.checked)}
+                className="peer sr-only"
+            />
+            <span
+                aria-hidden
+                className={cn(
+                    'flex size-[18px] shrink-0 items-center justify-center rounded-[5px] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/35',
+                    checked
+                        ? 'bg-brand text-white'
+                        : 'border border-line bg-white',
+                )}
+            >
+                {checked && <CheckIcon className="size-3" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0 flex-1">{children}</span>
+        </label>
+    );
+}
+
+/** Small-caps-free label above a group that is not a single form control. */
+export function ModalGroup({
+    label,
+    className,
+    children,
+}: {
+    label: React.ReactNode;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    const id = React.useId();
+
+    return (
+        <div
+            role="group"
+            aria-labelledby={id}
+            className={cn('flex min-w-0 flex-col gap-2', className)}
+        >
+            <span id={id} className="text-xs font-bold text-subtle">
+                {label}
+            </span>
+            {children}
+        </div>
     );
 }

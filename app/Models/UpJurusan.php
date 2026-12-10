@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\PausesSales;
 use Database\Factories\UpJurusanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class UpJurusan extends Model
 {
     /** @use HasFactory<UpJurusanFactory> */
-    use HasFactory;
+    use HasFactory, PausesSales;
 
     /**
      * @return BelongsTo<User, $this>

@@ -667,11 +667,19 @@ function SellerThreadRow({
             )}
         >
             <span
-                className="grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-extrabold"
+                className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-extrabold"
                 style={{ backgroundColor: tone.background, color: tone.color }}
                 aria-hidden="true"
             >
-                {initialsOf(conversation.counterpart.name)}
+                {conversation.counterpart.avatar ? (
+                    <img
+                        src={conversation.counterpart.avatar}
+                        alt=""
+                        className="size-full object-cover"
+                    />
+                ) : (
+                    initialsOf(conversation.counterpart.name)
+                )}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[13px] font-bold text-ink">
@@ -754,11 +762,19 @@ function CounterpartAside({
             className="hidden min-h-0 flex-col items-center gap-4 overflow-y-auto rounded-[32px] bg-white p-[22px] xl:flex"
         >
             <span
-                className="grid size-20 shrink-0 place-items-center rounded-full text-[27px] font-extrabold"
+                className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full text-[27px] font-extrabold"
                 style={{ backgroundColor: tone.background, color: tone.color }}
                 aria-hidden="true"
             >
-                {initialsOf(conversation.counterpart.name)}
+                {conversation.counterpart.avatar ? (
+                    <img
+                        src={conversation.counterpart.avatar}
+                        alt=""
+                        className="size-full object-cover"
+                    />
+                ) : (
+                    initialsOf(conversation.counterpart.name)
+                )}
             </span>
             <div className="flex flex-col items-center gap-0.5 text-center">
                 <h2 className="text-[17px] font-extrabold text-ink">

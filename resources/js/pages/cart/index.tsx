@@ -70,6 +70,7 @@ type CartItem = {
     variant: { id: number; name: string; label: string | null } | null;
     needs_variant: boolean;
     note?: string | null;
+    closed_reason?: string | null;
     product: CartItemProduct;
 };
 
@@ -166,7 +167,10 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
     );
     const hasMissingVariant = selectedItems.some((item) => item.needs_variant);
     const hasBlockingIssue =
-        hasInvalidStock || hasInvalidPreOrder || hasMissingVariant;
+        hasInvalidStock ||
+        hasInvalidPreOrder ||
+        hasMissingVariant ||
+        selectedItems.some((item) => item.closed_reason);
     const canCheckout = selectedIds.length > 0 && !hasBlockingIssue;
     const checkoutHref = checkoutConfirm({ query: { items: selectedIds } });
 
@@ -454,7 +458,8 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                     </p>
                                                 </div>
 
-                                                {(stockIssue ||
+                                                {(item.closed_reason ||
+                                                    stockIssue ||
                                                     poIssue ||
                                                     item.needs_variant) && (
                                                     <p className="rounded-[12px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
@@ -462,7 +467,8 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                             ? (item
                                                                   .invalid_reasons?.[0] ??
                                                               'Pilih varian produk ini lagi dari halaman produk.')
-                                                            : (poIssue ??
+                                                            : (item.closed_reason ??
+                                                              poIssue ??
                                                               (item.product
                                                                   .stock <= 0
                                                                   ? 'Stok produk sedang habis. Hapus item ini untuk lanjut checkout.'

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\BulkProductPhotoService;
 use App\Services\ProductImportService;
 use App\Services\ProductTemplateService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -92,21 +93,38 @@ class SellerProductImportController extends Controller
         return $templateService->streamResponse('seller');
     }
 
-    public function store(Request $request, ProductImportService $importService): RedirectResponse
+    /**
+     * Check a file before importing it.
+     */
+    public function preview(Request $request, ProductImportService $importService): JsonResponse
     {
         /** @var User $seller */
         $seller = $request->user();
 
+        return response()->json($importService->previewForSeller($this->importFile($request), $seller));
+    }
+
+    private function importFile(Request $request): UploadedFile
+    {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
         ], [
-            'file.required' => 'Pilih file Excel terlebih dahulu.',
-            'file.mimes' => 'Format file harus .xlsx atau .xls.',
-            'file.max' => 'Ukuran file Excel maksimal 5 MB.',
+            'file.required' => 'Pilih file Excel atau CSV terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx, .xls, atau .csv.',
+            'file.max' => 'Ukuran file maksimal 5 MB.',
         ]);
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
+
+        return $file;
+    }
+
+    public function store(Request $request, ProductImportService $importService): RedirectResponse
+    {
+        /** @var User $seller */
+        $seller = $request->user();
+        $file = $this->importFile($request);
         $result = $importService->importForSeller($file, $seller);
 
         $request->session()->put(self::SESSION_KEY, [

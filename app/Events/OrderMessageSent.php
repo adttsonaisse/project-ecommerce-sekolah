@@ -20,6 +20,7 @@ class OrderMessageSent implements ShouldBroadcastNow
         public readonly int $orderId,
         public readonly string $orderCode,
         public readonly int $recipientUnreadCount,
+        public readonly bool $muted = false,
     ) {}
 
     /**
@@ -48,6 +49,7 @@ class OrderMessageSent implements ShouldBroadcastNow
             'order_id' => $this->orderId,
             'order_code' => $this->orderCode,
             'recipient_unread_count' => $this->recipientUnreadCount,
+            'muted' => $this->muted,
             'message' => [
                 'id' => $this->message->id,
                 'conversation_id' => $this->message->conversation_id,

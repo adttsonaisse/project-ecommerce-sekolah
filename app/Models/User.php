@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\PausesSales;
 use App\Support\SystemActor;
 use App\Support\UploadedMedia;
 use Database\Factories\UserFactory;
@@ -45,7 +46,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable, PausesSales, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.

@@ -24,6 +24,7 @@ use App\Http\Controllers\BuyerReviewController;
 use App\Http\Controllers\BuyerSearchController;
 use App\Http\Controllers\BuyerSearchInputController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatModerationController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
@@ -41,6 +42,8 @@ use App\Http\Controllers\SellerOrderController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerProductImportController;
 use App\Http\Controllers\SellerReportController;
+use App\Http\Controllers\SellerStockReceiptController;
+use App\Http\Controllers\SellerStorePauseController;
 use App\Http\Controllers\ShoppingModeController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -113,6 +116,12 @@ Route::middleware('auth')->group(function () {
         ->scopeBindings()
         ->name('chats.messages.photo');
     Route::post('chats/{conversation}/read', [OrderChatController::class, 'markRead'])->name('chats.read');
+    Route::post('chats/{conversation}/mute', [ChatModerationController::class, 'mute'])->name('chats.mute');
+    Route::post('chats/{conversation}/resolve', [ChatModerationController::class, 'resolve'])->name('chats.resolve');
+    Route::post('chats/{conversation}/block', [ChatModerationController::class, 'block'])->name('chats.block');
+    Route::post('chats/{conversation}/report', [ChatModerationController::class, 'report'])
+        ->middleware('throttle:10,1')
+        ->name('chats.report');
     Route::post('orders/{order}/chat/{seller}', [OrderChatController::class, 'open'])->name('orders.chat.open');
 });
 
@@ -161,6 +170,9 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/users/members/template/{position}', [AdminUserController::class, 'downloadTemplate'])
         ->whereIn('position', ['student', 'teacher'])
         ->name('admin.users.members.template');
+    Route::post('admin/users/members/import/preview', [AdminUserController::class, 'previewImport'])
+        ->middleware('throttle:20,1')
+        ->name('admin.users.members.import.preview');
     Route::post('admin/users/members/import', [AdminUserController::class, 'importMembers'])->name('admin.users.members.import');
     Route::post('admin/users/members/graduate-bulk', [AdminUserController::class, 'graduateBulk'])->name('admin.users.members.graduate-bulk');
     Route::post('admin/users/members/{schoolMember}/graduate', [AdminUserController::class, 'graduateMember'])->name('admin.users.members.graduate');
@@ -178,6 +190,7 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/sanctions', [AdminSanctionController::class, 'index'])->name('admin.sanctions.index');
     Route::post('admin/sanctions', [AdminSanctionController::class, 'store'])->name('admin.sanctions.store');
     Route::post('admin/sanctions/{sanction}/lift', [AdminSanctionController::class, 'lift'])->name('admin.sanctions.lift');
+    Route::post('admin/user-reports/{report}/close', [AdminSanctionController::class, 'closeReport'])->name('admin.user-reports.close');
     Route::put('admin/sanctions/settings', [AdminSanctionController::class, 'updateSettings'])->name('admin.sanctions.settings');
     Route::put('admin/sanctions/seller-settings', [AdminSanctionController::class, 'updateSellerSettings'])->name('admin.sanctions.seller-settings');
 });
@@ -195,6 +208,9 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::get('products/import/template', [SellerProductImportController::class, 'downloadTemplate'])
             ->middleware('seller.not-banned:listing')
             ->name('products.import.template');
+        Route::post('products/import/preview', [SellerProductImportController::class, 'preview'])
+            ->middleware(['seller.not-banned:listing', 'throttle:20,1'])
+            ->name('products.import.preview');
         Route::post('products/import', [SellerProductImportController::class, 'store'])
             ->middleware('seller.not-banned:listing')
             ->name('products.import.store');
@@ -213,6 +229,9 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
             ->middleware('seller.not-banned:listing');
 
         Route::get('inventory', [SellerInventoryController::class, 'index'])->name('inventory.index');
+        Route::post('inventory/receipts', [SellerStockReceiptController::class, 'store'])->name('inventory.receipts.store')
+            ->middleware('seller.not-banned:listing');
+        Route::get('inventory/receipts/{receipt}/photo', [SellerStockReceiptController::class, 'photo'])->name('inventory.receipts.photo');
         Route::patch('inventory/{product}', [SellerInventoryController::class, 'update'])->name('inventory.update')
             ->middleware('seller.not-banned:listing');
         Route::patch('inventory/{product}/variants/{variant}', [SellerInventoryController::class, 'updateVariant'])->name('inventory.variants.update')
@@ -227,6 +246,9 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
         Route::post('orders/{orderItem}/payment/reject', [SellerOrderController::class, 'rejectPayment'])->name('orders.payment.reject');
         Route::put('orders/{orderItem}/status', [SellerOrderController::class, 'updateStatus'])->name('orders.update-status');
         Route::post('orders/{orderItem}/cancel', [SellerOrderController::class, 'cancel'])->name('orders.cancel');
+
+        Route::post('store/pause', [SellerStorePauseController::class, 'store'])->name('store.pause');
+        Route::delete('store/pause', [SellerStorePauseController::class, 'destroy'])->name('store.resume');
 
         Route::get('consignments', [SellerConsignmentController::class, 'index'])->name('consignments.index');
 

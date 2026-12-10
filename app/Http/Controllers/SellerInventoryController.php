@@ -9,6 +9,8 @@ use App\Http\Requests\Seller\UpdateInventoryRequest;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\StockReceipt;
+use App\Models\StockReceiptItem;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -153,6 +155,17 @@ class SellerInventoryController extends Controller
                 ];
             })->all(),
             'movements' => $this->movementsToday($seller),
+            // Only loaded when the "receive stock" drawer opens.
+            'receiving' => Inertia::optional(fn (): array => [
+                'products' => SellerStockReceiptController::receivable($seller),
+                'suppliers' => StockReceipt::query()
+                    ->where('seller_id', $seller->id)
+                    ->whereNotNull('supplier')
+                    ->distinct()
+                    ->orderBy('supplier')
+                    ->pluck('supplier')
+                    ->all(),
+            ]),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'stock' => $validated['stock'] ?? '',
@@ -335,8 +348,25 @@ class SellerInventoryController extends Controller
                 'quantity' => $movement->type === 'in' ? $movement->quantity : -$movement->quantity,
             ]);
 
+        $received = StockReceiptItem::query()
+            ->with('receipt')
+            ->whereHas('receipt', fn ($q) => $q->where('seller_id', $seller->id)->where('created_at', '>=', $start))
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (StockReceiptItem $item): array => [
+                'id' => 'receipt-'.$item->id,
+                'label' => $item->product_name.' · masuk'.($item->receipt->supplier ? " dari {$item->receipt->supplier}" : ''),
+                'at' => $item->receipt->created_at,
+                'quantity' => $item->quantity,
+                'photo' => $item->receipt->photo_path === null
+                    ? null
+                    : route('seller.inventory.receipts.photo', $item->receipt, absolute: false),
+            ]);
+
         return collect($online->all())
             ->merge($consignment->all())
+            ->merge($received->all())
             ->sortByDesc('at')
             ->take(6)
             ->map(fn (array $row): array => [
@@ -344,6 +374,7 @@ class SellerInventoryController extends Controller
                 'label' => $row['label'],
                 'time' => $row['at']?->format('H:i') ?? '',
                 'quantity' => (int) $row['quantity'],
+                'photo' => $row['photo'] ?? null,
             ])
             ->values()
             ->all();

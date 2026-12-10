@@ -465,6 +465,7 @@ export function ModalStepper({
     max = 1000,
     disabled,
     label = 'Jumlah',
+    editable = false,
     className,
 }: {
     value: number;
@@ -473,6 +474,8 @@ export function ModalStepper({
     max?: number;
     disabled?: boolean;
     label?: string;
+    /** Lets people type the number, for large quantities. */
+    editable?: boolean;
     className?: string;
 }) {
     const button =
@@ -496,12 +499,29 @@ export function ModalStepper({
             >
                 <MinusIcon className="size-3.5" />
             </button>
-            <span
-                aria-live="polite"
-                className="min-w-7 text-center text-[13px] font-extrabold text-ink tabular-nums"
-            >
-                {value}
-            </span>
+            {editable ? (
+                <input
+                    inputMode="numeric"
+                    aria-label={label}
+                    value={value}
+                    disabled={disabled}
+                    onChange={(event) => {
+                        const next = Number(
+                            event.target.value.replace(/\D/g, ''),
+                        );
+
+                        onChange(Math.min(max, Math.max(min, next)));
+                    }}
+                    className="w-11 bg-transparent text-center text-[13px] font-extrabold text-ink tabular-nums outline-none"
+                />
+            ) : (
+                <span
+                    aria-live="polite"
+                    className="min-w-7 text-center text-[13px] font-extrabold text-ink tabular-nums"
+                >
+                    {value}
+                </span>
+            )}
             <button
                 type="button"
                 aria-label={`Tambah ${label.toLowerCase()}`}

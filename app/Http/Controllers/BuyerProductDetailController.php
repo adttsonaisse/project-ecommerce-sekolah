@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\User;
 use App\Support\CatalogProductPayload;
 use App\Support\ProductVariantSelection;
+use App\Support\SalesAvailability;
 use App\Support\SellerSanctionService;
 use App\Traits\OwnerPayloadHelper;
 use Illuminate\Database\Eloquent\Builder;
@@ -156,6 +157,7 @@ class BuyerProductDetailController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
+                'closed_reason' => SalesAvailability::reasonFor($product),
                 'description' => $product->description,
                 'price' => $product->price,
                 'original_price' => $showOriginal ? $product->original_price : null,

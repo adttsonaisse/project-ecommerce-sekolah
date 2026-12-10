@@ -11,6 +11,7 @@ use App\Models\BuyerViolation;
 use App\Models\Sanction;
 use App\Models\SellerViolation;
 use App\Models\User;
+use App\Models\UserReport;
 use App\Support\BuyerSanctionService;
 use App\Support\SanctionSettings;
 use App\Support\SellerSanctionService;
@@ -24,6 +25,13 @@ use Inertia\Response;
 
 class AdminSanctionController extends Controller
 {
+    public function closeReport(Request $request, UserReport $report): RedirectResponse
+    {
+        $report->update(['closed_at' => now(), 'closed_by' => $request->user()?->id]);
+
+        return back()->with('success', 'Laporan ditutup.');
+    }
+
     public function index(): Response
     {
         $sanctions = Sanction::query()
@@ -44,7 +52,26 @@ class AdminSanctionController extends Controller
             ->paginate(15, ['*'], 'seller_violations_page')
             ->withQueryString();
 
+        $reports = UserReport::query()
+            ->with(['reporter:id,name', 'reported:id,name,role', 'conversation.order:id,code'])
+            ->whereNull('closed_at')
+            ->latest()
+            ->limit(20)
+            ->get();
+
         return Inertia::render('admin/sanctions/index', [
+            'reports' => $reports->map(fn (UserReport $report): array => [
+                'id' => $report->id,
+                'reporter' => $report->reporter->name,
+                'reported' => [
+                    'id' => $report->reported->id,
+                    'name' => $report->reported->name,
+                    'role' => $report->reported->role->value,
+                ],
+                'order_code' => $report->conversation?->order->code,
+                'reason' => $report->reason,
+                'created_at' => $report->created_at?->toIso8601String(),
+            ])->all(),
             'sanctions' => $sanctions->through(fn (Sanction $sanction): array => [
                 'id' => $sanction->id,
                 'type' => [

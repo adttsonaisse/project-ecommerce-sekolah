@@ -38,6 +38,28 @@ class ProductImportService
     }
 
     /**
+     * What importing this file would do, without saving anything.
+     *
+     * @return array{created: int, updated: int, errors: list<array{row: int, name: string, message: string}>}
+     */
+    public function previewForSeller(UploadedFile $file, User $seller): array
+    {
+        DB::beginTransaction();
+
+        try {
+            $result = $this->importForSeller($file, $seller);
+        } finally {
+            DB::rollBack();
+        }
+
+        return [
+            'created' => $result['created'],
+            'updated' => 0,
+            'errors' => ImportRowNames::attach($file, $result['errors'], ['nama_produk', 'nama']),
+        ];
+    }
+
+    /**
      * @return array{created: int, skipped: int, errors: array<int, array{row: int, message: string}>, product_ids: array<int, int>, image_hints: array<int, string>}
      */
     private function import(UploadedFile $file, string $mode, ?User $seller, ?UpJurusan $upJurusan): array

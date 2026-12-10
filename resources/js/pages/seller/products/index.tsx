@@ -15,6 +15,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ImportDialog } from '@/components/import-dialog';
 import { VariantStockChips } from '@/components/product/variant-stock-chips';
 import { Button } from '@/components/ui/button';
 import {
@@ -52,7 +53,12 @@ import {
     exportMethod as sellerProductsExport,
     index as sellerProductsIndex,
 } from '@/routes/seller/products';
-import { index as sellerProductsImport } from '@/routes/seller/products/import';
+import {
+    index as sellerProductsImport,
+    preview as previewImport,
+    store as storeImport,
+    template as importTemplate,
+} from '@/routes/seller/products/import';
 
 type ProductStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 type SortKey = 'newest' | 'best' | 'price_asc' | 'price_desc' | 'stock_asc';
@@ -200,6 +206,7 @@ export default function SellerProductsIndex({
     const [q, setQ] = useState(filters.q);
     const [searchOpen, setSearchOpen] = useState(Boolean(filters.q));
     const [isFiltering, setIsFiltering] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [selected, setSelected] = useState<SellerProduct | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
@@ -346,7 +353,10 @@ export default function SellerProductsIndex({
                                 Cari produk
                             </HeaderPill>
                         )}
-                        <HeaderPill href={sellerProductsImport()} icon={Upload}>
+                        <HeaderPill
+                            onClick={() => setImportOpen(true)}
+                            icon={Upload}
+                        >
                             Import Excel
                         </HeaderPill>
                         <a
@@ -370,6 +380,31 @@ export default function SellerProductsIndex({
             />
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
+            <ImportDialog
+                open={importOpen}
+                onOpenChange={setImportOpen}
+                title="Import produk"
+                description="Tambah banyak produk sekaligus dari file Excel atau CSV"
+                unit="Produk"
+                nameLabel="Produk"
+                previewUrl={previewImport().url}
+                submitUrl={storeImport().url}
+                templateUrl={() => importTemplate().url}
+                columns={() => 'nama_produk, kategori, harga, stok, deskripsi'}
+                notice={
+                    <>
+                        Produk masuk sebagai draft. Setelah fotonya dilengkapi
+                        di{' '}
+                        <Link
+                            href={sellerProductsImport()}
+                            className="underline"
+                        >
+                            halaman import
+                        </Link>
+                        , produk dimoderasi dulu sebelum tampil ke pembeli.
+                    </>
+                }
+            />
 
             <div className="flex flex-wrap items-center gap-2">
                 <CategoryPill

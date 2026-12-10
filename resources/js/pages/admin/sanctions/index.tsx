@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Ban,
@@ -38,7 +38,18 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 
+import { close as closeReport } from '@/routes/admin/user-reports';
+
 type CodeLabel = { code: string; label: string };
+
+type UserReportRow = {
+    id: number;
+    reporter: string;
+    reported: { id: number; name: string; role: string };
+    order_code: string | null;
+    reason: string;
+    created_at: string | null;
+};
 
 type SanctionRow = {
     id: number;
@@ -104,6 +115,7 @@ type Paginated<T> = {
 };
 
 type Props = {
+    reports?: UserReportRow[];
     sanctions: Paginated<SanctionRow>;
     violations: Paginated<ViolationRow>;
     seller_violations: Paginated<SellerViolationRow>;
@@ -141,6 +153,7 @@ const sanctionTypeTone = (
 };
 
 export default function AdminSanctions({
+    reports = [],
     sanctions,
     violations,
     seller_violations,
@@ -254,6 +267,53 @@ export default function AdminSanctions({
                     tone={sellerViolationsTotal > 0 ? 'warning' : 'default'}
                 />
             </WorkspaceStatGrid>
+
+            {reports.length > 0 && (
+                <div id="laporan" className="scroll-mt-5">
+                    <WorkspaceSection
+                        title="Laporan Pengguna"
+                        description="Laporan dari chat yang belum diperiksa"
+                    >
+                        <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
+                            {reports.map((report) => (
+                                <li
+                                    key={report.id}
+                                    className="flex flex-wrap items-center gap-3 py-3.5"
+                                >
+                                    <div className="min-w-0 flex-1 basis-64">
+                                        <p className="text-sm font-bold text-ink">
+                                            {report.reported.name}
+                                            <span className="font-medium text-subtle">
+                                                {' '}
+                                                dilaporkan {report.reporter}
+                                                {report.order_code &&
+                                                    ` · ${report.order_code}`}
+                                            </span>
+                                        </p>
+                                        <p className="text-xs leading-5 font-medium break-words text-subtle">
+                                            {report.reason}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            router.post(
+                                                closeReport(report.id).url,
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Tandai selesai
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </WorkspaceSection>
+                </div>
+            )}
 
             <WorkspaceSection
                 title="Daftar Sanksi"

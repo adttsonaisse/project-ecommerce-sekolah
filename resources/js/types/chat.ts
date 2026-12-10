@@ -23,9 +23,14 @@ export type ChatConversation = {
     counterpart: {
         id: number;
         name: string;
+        avatar?: string | null;
         role: string;
         class?: string | null;
     };
+    muted?: boolean;
+    resolved?: boolean;
+    /** Only known for the open conversation. */
+    blocked?: boolean;
     items_summary: string;
     items_count?: number;
     items?: { name: string; quantity: number }[];
@@ -58,6 +63,7 @@ export type OrderMessageSentEvent = {
     order_id: number;
     order_code: string;
     recipient_unread_count: number;
+    muted?: boolean;
     message: ChatMessage;
 };
 

@@ -21,6 +21,7 @@ import {
     downloadFile,
 } from '@/components/export-dialog';
 import type { ExportSection, ExportValues } from '@/components/export-dialog';
+import { ImportDialog } from '@/components/import-dialog';
 import InputError from '@/components/input-error';
 import {
     AlertDialog,
@@ -75,6 +76,11 @@ import {
 import type { PaginationLinkItem, StatusTone } from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import { exportMethod as exportUsers } from '@/routes/admin/users';
+import {
+    importMethod as importMembers,
+    template as memberTemplate,
+} from '@/routes/admin/users/members';
+import { preview as previewMembers } from '@/routes/admin/users/members/import';
 
 type TabKey = 'student' | 'teacher' | 'staff';
 
@@ -237,14 +243,6 @@ export default function AdminUsersIndex({
         expires_at: '',
     });
 
-    const importForm = useForm<{
-        position_code: string;
-        file: File | null;
-    }>({
-        position_code: tab === 'teacher' ? 'teacher' : 'student',
-        file: null,
-    });
-
     const bulkGraduateForm = useForm<{
         scope: 'grade_12' | 'class';
         class_id: string;
@@ -349,28 +347,7 @@ export default function AdminUsersIndex({
         });
     };
 
-    const openImportDialog = () => {
-        importForm.reset();
-        importForm.clearErrors();
-        importForm.setData({
-            position_code: isTeacherTab ? 'teacher' : 'student',
-            file: null,
-        });
-        setImportOpen(true);
-    };
-
-    const submitImport = (event: React.FormEvent) => {
-        event.preventDefault();
-        importForm.post('/admin/users/members/import', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                setImportOpen(false);
-                importForm.reset();
-                setSummaryDismissed(false);
-            },
-        });
-    };
+    const openImportDialog = () => setImportOpen(true);
 
     const deleteMember = (memberId: number) => {
         setDeletingId(memberId);
@@ -1619,84 +1596,33 @@ export default function AdminUsersIndex({
             </Dialog>
 
             {/* Import Excel Dialog */}
-            <Dialog open={importOpen} onOpenChange={setImportOpen}>
-                <DialogContent className="sm:max-w-[560px]">
-                    <ModalHead icon={FileSpreadsheet}>
-                        <DialogTitle>
-                            Import Data {isStudentTab ? 'Siswa' : 'Guru'} dari
-                            Excel
-                        </DialogTitle>
-                        <DialogDescription>
-                            Unggah file Excel (.xlsx atau .xls) sesuai template
-                            SmeCart. Data dengan {identityLabel} yang sama akan
-                            diperbarui otomatis.
-                        </DialogDescription>
-                    </ModalHead>
-                    <form onSubmit={submitImport} className="space-y-4">
-                        <div className="rounded-[16px] bg-brand-soft p-3.5 text-xs text-subtle">
-                            <p className="font-semibold text-ink">
-                                Kolom wajib pada sheet pertama:
-                            </p>
-                            <p className="mt-1 font-mono text-[11px] text-ink">
-                                {isStudentTab
-                                    ? 'nis, nama_lengkap, kelas, jurusan (opsional: tanggal_expired)'
-                                    : 'nip, nama_lengkap'}
-                            </p>
-                            <a
-                                href={`/admin/users/members/template/${tab}`}
-                                download
-                                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
-                            >
-                                <Download
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                />
-                                Download template{' '}
-                                {isStudentTab ? 'siswa' : 'guru'}
-                            </a>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label htmlFor="import-excel-file">
-                                File Excel (.xlsx / .xls)
-                            </Label>
-                            <Input
-                                id="import-excel-file"
-                                type="file"
-                                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-                                onChange={(event) => {
-                                    const picked =
-                                        event.target.files?.[0] ?? null;
-                                    importForm.setData('file', picked);
-                                }}
-                                required
-                            />
-                            <InputError message={importForm.errors.file} />
-                        </div>
-
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setImportOpen(false)}
-                                disabled={importForm.processing}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    importForm.processing ||
-                                    !importForm.data.file
-                                }
-                            >
-                                {importForm.processing && <Spinner />}
-                                Mulai Import
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <ImportDialog
+                open={importOpen}
+                onOpenChange={setImportOpen}
+                title="Import pengguna"
+                description="Tambah atau perbarui banyak akun sekaligus dari Excel"
+                unit="Akun"
+                nameLabel="Nama"
+                updates
+                kinds={{
+                    field: 'position_code',
+                    options: [
+                        { value: 'student', label: 'Siswa' },
+                        { value: 'teacher', label: 'Guru' },
+                    ],
+                }}
+                initialKind={isTeacherTab ? 'teacher' : 'student'}
+                previewUrl={previewMembers().url}
+                submitUrl={importMembers().url}
+                templateUrl={(kind) => memberTemplate(kind).url}
+                columns={(kind) =>
+                    kind === 'student'
+                        ? 'nis, nama_lengkap, kelas, jurusan'
+                        : 'nip, nama_lengkap'
+                }
+                notice="Data dengan NIS atau NIP yang sama akan diperbarui."
+                onImported={() => setSummaryDismissed(false)}
+            />
 
             {/* Bulk Graduation Dialog */}
             <Dialog open={bulkGraduateOpen} onOpenChange={setBulkGraduateOpen}>

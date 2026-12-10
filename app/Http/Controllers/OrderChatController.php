@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ChatBlock;
 use App\Models\Order;
 use App\Models\OrderConversation;
 use App\Models\OrderMessage;
@@ -46,7 +47,10 @@ class OrderChatController extends Controller
 
         return Inertia::render('chats/index', [
             'conversations' => $this->conversationList($user, $chatService),
-            'activeConversation' => $chatService->serializeConversation($conversation, $user, unreadCount: 0),
+            'activeConversation' => [
+                ...$chatService->serializeConversation($conversation, $user, unreadCount: 0),
+                'blocked' => ChatBlock::isBlocking($user->id, $conversation->otherParticipantId($user->id)),
+            ],
             'messages' => $this->conversationMessages($conversation, $chatService),
             'profile' => $chatService->counterpartProfile($conversation),
         ]);
@@ -104,6 +108,12 @@ class OrderChatController extends Controller
         $user = $request->user();
 
         abort_unless($conversation->involves($user), 403);
+
+        if (ChatBlock::between($conversation->buyer_id, $conversation->seller_id)) {
+            return response()->json([
+                'message' => 'Pesan tidak bisa dikirim karena salah satu pihak memblokir chat ini.',
+            ], 403);
+        }
 
         $validator = Validator::make($request->all(), [
             'body' => ['required', 'string', 'max:2000'],
@@ -192,9 +202,9 @@ class OrderChatController extends Controller
                 'order:id,code,status,payment_method,payment_status,pickup_method',
                 'order.items:id,order_id,product_id,product_name,variant_name,quantity,subtotal,status',
                 'order.items.product:id,seller_id',
-                'buyer:id,name,class_id',
+                'buyer:id,name,class_id,avatar_path',
                 'buyer.schoolClass:id,name',
-                'seller:id,name',
+                'seller:id,name,avatar_path',
                 'latestMessage.sender:id,name',
             ])
             ->withCount([

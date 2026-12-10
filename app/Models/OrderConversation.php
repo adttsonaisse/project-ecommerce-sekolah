@@ -17,6 +17,9 @@ use Illuminate\Support\Carbon;
  * @property int $buyer_id
  * @property int $seller_id
  * @property Carbon|null $last_message_at
+ * @property Carbon|null $buyer_muted_at
+ * @property Carbon|null $seller_muted_at
+ * @property Carbon|null $resolved_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Order $order
@@ -37,6 +40,9 @@ class OrderConversation extends Model
     {
         return [
             'last_message_at' => 'datetime',
+            'buyer_muted_at' => 'datetime',
+            'seller_muted_at' => 'datetime',
+            'resolved_at' => 'datetime',
         ];
     }
 
@@ -83,6 +89,16 @@ class OrderConversation extends Model
     public function involves(User $user): bool
     {
         return $this->buyer_id === $user->id || $this->seller_id === $user->id;
+    }
+
+    public function mutedColumnFor(User $user): string
+    {
+        return $this->buyer_id === $user->id ? 'buyer_muted_at' : 'seller_muted_at';
+    }
+
+    public function isMutedFor(User $user): bool
+    {
+        return $this->getAttribute($this->mutedColumnFor($user)) !== null;
     }
 
     public function otherParticipantId(int $userId): int

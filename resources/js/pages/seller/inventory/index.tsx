@@ -6,6 +6,7 @@ import {
     Boxes,
     Info,
     Minus,
+    PackagePlus,
     PackageX,
     Plus,
     Search,
@@ -17,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { ReceiveStockDrawer } from '@/components/seller/receive-stock-drawer';
+import type { Receivable } from '@/components/seller/receive-stock-drawer';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -94,6 +97,7 @@ type Movement = {
     label: string;
     time: string;
     quantity: number;
+    photo?: string | null;
 };
 
 type InventoryProps = {
@@ -117,6 +121,7 @@ type InventoryProps = {
     };
     restock: RestockItem[];
     movements: Movement[];
+    receiving?: { products: Receivable[]; suppliers: string[] };
     filters: { q: string; stock: string };
 };
 
@@ -173,6 +178,7 @@ export default function SellerInventoryIndex({
     summary,
     restock,
     movements,
+    receiving,
     filters,
 }: InventoryProps) {
     const { flash } = usePage().props as {
@@ -192,6 +198,12 @@ export default function SellerInventoryIndex({
                   ?.stock) ?? 0;
     const [processing, setProcessing] = useState(false);
     const [isFiltering, setIsFiltering] = useState(false);
+    const [receivingOpen, setReceivingOpen] = useState(false);
+
+    const openReceiving = () => {
+        setReceivingOpen(true);
+        router.reload({ only: ['receiving'] });
+    };
     const stockFilter = (filters.stock ?? '') as StockFilter;
 
     useEffect(() => {
@@ -345,6 +357,17 @@ export default function SellerInventoryIndex({
                                 Cari produk
                             </button>
                         )}
+                        <button
+                            type="button"
+                            onClick={openReceiving}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <PackagePlus
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            Terima stok
+                        </button>
                         <Link
                             href={sellerProductsCreate()}
                             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
@@ -357,6 +380,11 @@ export default function SellerInventoryIndex({
             />
 
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
+            <ReceiveStockDrawer
+                open={receivingOpen}
+                onOpenChange={setReceivingOpen}
+                data={receiving}
+            />
 
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <KpiCapsule
@@ -562,6 +590,21 @@ export default function SellerInventoryIndex({
                                                 </p>
                                                 <p className="text-[11px] font-medium text-subtle">
                                                     {movement.time}
+                                                    {movement.photo && (
+                                                        <>
+                                                            {' · '}
+                                                            <a
+                                                                href={
+                                                                    movement.photo
+                                                                }
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="font-bold text-brand hover:underline"
+                                                            >
+                                                                Lihat nota
+                                                            </a>
+                                                        </>
+                                                    )}
                                                 </p>
                                             </div>
                                             <span

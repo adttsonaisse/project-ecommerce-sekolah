@@ -53,7 +53,7 @@ class ProfileController extends Controller
      * Read-only context for the SmeCart settings frame: the store a seller
      * was approved with, their class and how buyers pick up and pay.
      *
-     * @return array{class: string|null, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>, notifications: array<string, bool>, up_jurusan: array{id: int, name: string, assigned_since: string|null}|null, position: string|null, identity_number: string|null}
+     * @return array{class: string|null, sales_pause: array{until: string|null, message: string|null}|null, open_orders: int, store: array{name: string, description: string|null}|null, slots: list<array{key: string, label: string, share: int}>|null, payment_methods: list<string>, notifications: array<string, bool>, up_jurusan: array{id: int, name: string, assigned_since: string|null}|null, position: string|null, identity_number: string|null}
      */
     private function profileContext(User $user): array
     {
@@ -81,6 +81,8 @@ class ProfileController extends Controller
 
         return [
             'class' => $user->schoolClass?->name,
+            'sales_pause' => $isSeller ? $user->salesPausePayload() : null,
+            'open_orders' => $isSeller ? $this->openOrderCount($user) : 0,
             'store' => $application ? [
                 'name' => $application->store_name,
                 'description' => $application->product_plan,
@@ -111,6 +113,15 @@ class ProfileController extends Controller
             'position' => $isPicket ? $user->position?->name : null,
             'identity_number' => $isPicket ? $user->schoolMember?->identity_number : null,
         ];
+    }
+
+    private function openOrderCount(User $seller): int
+    {
+        return OrderItem::query()
+            ->whereHas('product', fn ($query) => $query->where('seller_id', $seller->id))
+            ->whereNotIn('status', [OrderItemStatus::Completed->value, OrderItemStatus::Cancelled->value])
+            ->distinct('order_id')
+            ->count('order_id');
     }
 
     /**

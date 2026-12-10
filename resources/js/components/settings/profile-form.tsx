@@ -1,9 +1,11 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     Camera,
     CheckCircle2,
     Lock,
+    Pause,
+    Play,
     Store,
     UserRound,
 } from 'lucide-react';
@@ -13,11 +15,18 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import InputError from '@/components/input-error';
 import { NotificationPreferenceList } from '@/components/notifications/notification-preference-list';
+import { PauseSalesDialog, pauseStatus } from '@/components/pause-sales-dialog';
 import { PROFILE_FORM_ID } from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
+import {
+    pause as pauseStore,
+    resume as resumeStore,
+} from '@/routes/seller/store';
 
 export type ProfileContext = {
     class: string | null;
+    sales_pause?: { until: string | null; message: string | null } | null;
+    open_orders?: number;
     store: { name: string; description: string | null } | null;
     slots: { key: string; label: string; share: number }[] | null;
     payment_methods: string[];
@@ -1042,6 +1051,63 @@ export default function ProfileForm() {
                 </Form>
             </section>
 
+            {isSeller && (
+                <section className="flex flex-col gap-4 rounded-[32px] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <CardHead
+                        title={
+                            profileContext?.sales_pause
+                                ? 'Toko sedang dijeda'
+                                : 'Toko sedang buka'
+                        }
+                        subtitle={
+                            profileContext?.sales_pause
+                                ? pauseStatus(profileContext.sales_pause)
+                                : 'Jeda sementara saat ujian, libur, atau stok belum siap'
+                        }
+                    />
+                    {profileContext?.sales_pause ? (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.delete(resumeStore().url, {
+                                    preserveScroll: true,
+                                })
+                            }
+                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                        >
+                            <Play className="size-4" aria-hidden="true" />
+                            Buka toko lagi
+                        </button>
+                    ) : (
+                        <PauseSalesDialog
+                            title={`Jeda ${store?.name ?? 'toko'}?`}
+                            description="Pembeli tidak bisa memesan selama toko dijeda"
+                            durations={[
+                                { value: 'today', label: 'Hari ini saja' },
+                                { value: 'date', label: 'Sampai tanggal' },
+                                { value: 'manual', label: 'Sampai saya buka' },
+                            ]}
+                            messageLabel="Pesan untuk pembeli"
+                            messagePlaceholder="Contoh: Libur ujian, buka lagi Senin!"
+                            notice={
+                                profileContext?.open_orders
+                                    ? `${profileContext.open_orders} pesanan yang sedang berjalan tetap diselesaikan seperti biasa.`
+                                    : undefined
+                            }
+                            submitLabel="Jeda toko"
+                            url={pauseStore().url}
+                        >
+                            <button
+                                type="button"
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-canvas px-4 text-xs font-bold text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                            >
+                                <Pause className="size-4" aria-hidden="true" />
+                                Jeda toko
+                            </button>
+                        </PauseSalesDialog>
+                    )}
+                </section>
+            )}
             {isSeller && (
                 <div className="grid gap-[18px] md:grid-cols-2">
                     <section

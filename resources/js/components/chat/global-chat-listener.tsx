@@ -41,6 +41,7 @@ export function GlobalChatListener() {
                 );
 
                 if (
+                    !payload.muted &&
                     payload.message.sender_id !== userId &&
                     getActiveChatConversationId() !== payload.conversation_id
                 ) {

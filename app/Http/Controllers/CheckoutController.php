@@ -26,6 +26,7 @@ use App\Support\MoneyCalculationService;
 use App\Support\OrderItemCancellation;
 use App\Support\PreOrderRules;
 use App\Support\ProductVariantSelection;
+use App\Support\SalesAvailability;
 use App\Support\SellerSanctionService;
 use App\Support\TransactionCode;
 use App\Traits\OwnerPayloadHelper;
@@ -51,13 +52,15 @@ class CheckoutController extends Controller
         /** @var User $user */
         $user = $request->user();
         $selectedIds = $this->selectedCartItemIds($request);
+        /** @var array<int, string> $closed */
+        $closed = [];
         $items = $request->query('product')
             ? collect([$this->buyNowItemPayload($request)])
             : CartItem::query()
                 ->with([
                     'product.category:id,name,slug',
-                    'product.seller:id,name',
-                    'product.upJurusan:id,name',
+                    'product.seller:id,name,sales_paused_at,sales_paused_until,sales_pause_message',
+                    'product.upJurusan',
                     'product.upJurusanConsignments.upJurusan:id,name',
                     'product.variants:id,product_id',
                     'variant.upJurusanConsignments',
@@ -66,10 +69,14 @@ class CheckoutController extends Controller
                 ->when($selectedIds !== [], fn ($query) => $query->whereIn('id', $selectedIds))
                 ->latest()
                 ->get()
-                ->map(function (CartItem $cartItem) {
+                ->tap(function ($lines) use (&$closed): void {
+                    $closed = SalesAvailability::reasons($lines->pluck('product'));
+                })
+                ->map(function (CartItem $cartItem) use (&$closed) {
                     $invalidReasons = [
                         ...ProductVariantSelection::invalidReasons($cartItem->product, $cartItem->variant),
                         ...PreOrderRules::invalidReasons($cartItem->product, $cartItem->quantity),
+                        ...array_filter([$closed[$cartItem->product_id] ?? null]),
                     ];
 
                     return [
@@ -377,6 +384,7 @@ class CheckoutController extends Controller
         $invalidReasons = [
             ...ProductVariantSelection::invalidReasons($product, $variant),
             ...PreOrderRules::invalidReasons($product, $quantity),
+            ...array_filter([SalesAvailability::reasonFor($product)]),
         ];
 
         return [
@@ -456,6 +464,8 @@ class CheckoutController extends Controller
                 'cart' => "Produk {$product->name} tidak tersedia karena penjual sedang disuspend.",
             ]);
         }
+
+        SalesAvailability::assertOpen($product);
 
         if ($quantity < 1 || $quantity > 1000) {
             throw ValidationException::withMessages([

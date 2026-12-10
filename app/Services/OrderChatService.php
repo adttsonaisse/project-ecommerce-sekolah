@@ -22,8 +22,8 @@ class OrderChatService
             ->whereNull('read_at')
             ->where('sender_id', '!=', $user->id)
             ->whereHas('conversation', fn ($query) => $query
-                ->where('buyer_id', $user->id)
-                ->orWhere('seller_id', $user->id))
+                ->where(fn ($mine) => $mine->where('buyer_id', $user->id)->whereNull('buyer_muted_at'))
+                ->orWhere(fn ($mine) => $mine->where('seller_id', $user->id)->whereNull('seller_muted_at')))
             ->count();
     }
 
@@ -59,7 +59,8 @@ class OrderChatService
             'photo_path' => $photoPath,
         ]);
 
-        $conversation->forceFill(['last_message_at' => $now])->save();
+        // Writing again reopens a chat that was marked as done.
+        $conversation->forceFill(['last_message_at' => $now, 'resolved_at' => null])->save();
 
         $message->load('sender:id,name');
         $conversation->loadMissing('order:id,code');
@@ -74,6 +75,7 @@ class OrderChatService
             orderId: $conversation->order_id,
             orderCode: $conversation->order->code ?? "TRX-{$conversation->order_id}",
             recipientUnreadCount: $recipientUnreadCount,
+            muted: $recipient !== null && $conversation->isMutedFor($recipient),
         ));
 
         return $message;
@@ -112,9 +114,9 @@ class OrderChatService
             'order:id,code,status,payment_method,payment_status,pickup_method,pickup_location',
             'order.items:id,order_id,product_id,product_name,variant_name,quantity,subtotal,status',
             'order.items.product:id,seller_id,image',
-            'buyer:id,name,class_id',
+            'buyer:id,name,class_id,avatar_path',
             'buyer.schoolClass:id,name',
-            'seller:id,name',
+            'seller:id,name,avatar_path',
             'latestMessage.sender:id,name',
         ]);
 
@@ -152,9 +154,12 @@ class OrderChatService
             'counterpart' => [
                 'id' => $counterpart->id,
                 'name' => $counterpart->name,
+                'avatar' => $counterpart->avatarUrl(),
                 'role' => $counterpartRole,
                 'class' => $isBuyerViewer ? null : $conversation->buyer->schoolClass?->name,
             ],
+            'muted' => $conversation->isMutedFor($viewer),
+            'resolved' => $conversation->resolved_at !== null,
             'items_summary' => $itemsSummary,
             'items_count' => $sellerOrderItems->count(),
             'items' => array_values($sellerOrderItems

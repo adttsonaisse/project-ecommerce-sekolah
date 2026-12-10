@@ -19,6 +19,28 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class SchoolMemberImportService
 {
     /**
+     * What importing this file would do, without saving anything.
+     *
+     * @return array{created: int, updated: int, errors: list<array{row: int, name: string, message: string}>}
+     */
+    public function preview(UploadedFile $file, Position $position): array
+    {
+        DB::beginTransaction();
+
+        try {
+            $result = $this->import($file, $position);
+        } finally {
+            DB::rollBack();
+        }
+
+        return [
+            'created' => $result['created'],
+            'updated' => $result['updated'],
+            'errors' => ImportRowNames::attach($file, $result['errors'], ['nama_lengkap', 'nama']),
+        ];
+    }
+
+    /**
      * @return array{created: int, updated: int, skipped: int, errors: array<int, array{row: int, message: string}>}
      */
     public function import(UploadedFile $file, Position $position): array

@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\PreOrderRules;
 use App\Support\ProductVariantSelection;
+use App\Support\SalesAvailability;
 use App\Support\SellerSanctionService;
 use App\Support\UniqueViolationRetry;
 use App\Traits\OwnerPayloadHelper;
@@ -31,21 +32,24 @@ class CartController extends Controller
         $items = CartItem::query()
             ->with([
                 'product.category:id,name,slug',
-                'product.seller:id,name',
-                'product.upJurusan:id,name',
-                'product.upJurusanConsignments:id,product_id,status,received_quantity,sold_quantity',
+                'product.seller:id,name,sales_paused_at,sales_paused_until,sales_pause_message',
+                'product.upJurusan',
+                'product.upJurusanConsignments:id,product_id,up_jurusan_id,status,received_quantity,sold_quantity',
                 'product.variants:id,product_id',
                 'variant.upJurusanConsignments:id,product_variant_id,status,received_quantity,sold_quantity',
             ])
             ->where('user_id', $user->id)
             ->latest()
-            ->get()
-            ->map(function (CartItem $cartItem) {
+            ->get();
+        $closed = SalesAvailability::reasons($items->pluck('product'));
+        $items = $items
+            ->map(function (CartItem $cartItem) use ($closed) {
                 $product = $cartItem->product;
                 $variant = $cartItem->variant;
                 $invalidReasons = [
                     ...ProductVariantSelection::invalidReasons($product, $variant),
                     ...PreOrderRules::invalidReasons($product, $cartItem->quantity),
+                    ...array_filter([$closed[$product->id] ?? null]),
                 ];
 
                 return [
@@ -56,6 +60,7 @@ class CartController extends Controller
                     'invalid_reasons' => $invalidReasons,
                     'note' => $cartItem->note,
                     'variant' => ProductVariantSelection::linePayload($product, $variant),
+                    'closed_reason' => $closed[$product->id] ?? null,
                     'needs_variant' => ProductVariantSelection::invalidReasons($product, $variant) !== [],
                     'product' => [
                         'id' => $cartItem->product->id,
@@ -110,6 +115,8 @@ class CartController extends Controller
                 ]);
             }
         }
+
+        SalesAvailability::assertOpen($product);
 
         /** @var User $user */
         $user = $request->user();

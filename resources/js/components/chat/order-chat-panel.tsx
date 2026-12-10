@@ -1,7 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Ban,
+    Bell,
+    BellOff,
     Check,
     CheckCheck,
     EllipsisVertical,
@@ -9,18 +12,33 @@ import {
     MessageCircle,
     Package,
     Receipt,
+    Send,
     SendHorizontal,
     ShoppingCart,
     Store,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { ReportProblemDrawer } from '@/components/buyer/report-problem-drawer';
 import { StatusPill } from '@/components/buyer/status-pill';
 import { PhotoStrip } from '@/components/photo-picker';
+import { ReasonFormDialog } from '@/components/reason-form-dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
@@ -32,11 +50,18 @@ import { avatarTone, initialsOf } from '@/lib/avatar-tone';
 import { getCsrfHeaders } from '@/lib/csrf';
 import { getEcho } from '@/lib/echo';
 import { formatRupiah } from '@/lib/format';
+import { shortOrderCode } from '@/lib/order-code';
 import { stageFromItemStatuses } from '@/lib/order-stage';
 import type { OrderStage } from '@/lib/order-stage';
 import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
-import { read as markChatRead } from '@/routes/chats';
+import {
+    block as blockChat,
+    mute as muteChat,
+    read as markChatRead,
+    report as reportChat,
+    resolve as resolveChat,
+} from '@/routes/chats';
 import { store as storeChatMessage } from '@/routes/chats/messages';
 import { index as sellerOrdersIndex } from '@/routes/seller/orders';
 import type {
@@ -299,6 +324,29 @@ export function OrderChatPanel({
     const suggestedReplies =
         quickReplies ??
         (isBuyerView ? DEFAULT_BUYER_REPLIES : DEFAULT_SELLER_REPLIES);
+
+    const [flags, setFlags] = useState({
+        muted: conversation.muted ?? false,
+        resolved: conversation.resolved ?? false,
+        blocked: conversation.blocked ?? false,
+    });
+    const [reportUserOpen, setReportUserOpen] = useState(false);
+    const [blockOpen, setBlockOpen] = useState(false);
+
+    const moderate = (
+        url: string,
+        change: Partial<typeof flags>,
+        message: string,
+    ) =>
+        router.post(url, change, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                setFlags((last) => ({ ...last, ...change }));
+                toast.success(message);
+            },
+            onError: () => toast.error('Gagal. Coba lagi.'),
+        });
 
     const submitMessage = async (
         text?: string,
@@ -733,14 +781,22 @@ export function OrderChatPanel({
                     </Link>
                 )}
                 <div
-                    className="grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-extrabold"
+                    className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-[15px] font-extrabold"
                     style={{
                         backgroundColor: tone.background,
                         color: tone.color,
                     }}
                     aria-hidden="true"
                 >
-                    {initialsOf(conversation.counterpart.name)}
+                    {conversation.counterpart.avatar ? (
+                        <img
+                            src={conversation.counterpart.avatar}
+                            alt=""
+                            className="size-full object-cover"
+                        />
+                    ) : (
+                        initialsOf(conversation.counterpart.name)
+                    )}
                 </div>
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-extrabold text-ink">
@@ -798,9 +854,133 @@ export function OrderChatPanel({
                                 Semua pesanan pembeli ini
                             </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                moderate(
+                                    muteChat(conversation.id).url,
+                                    { muted: !flags.muted },
+                                    flags.muted
+                                        ? 'Notifikasi chat dinyalakan lagi.'
+                                        : 'Chat dibisukan.',
+                                )
+                            }
+                        >
+                            {flags.muted ? (
+                                <Bell aria-hidden="true" />
+                            ) : (
+                                <BellOff aria-hidden="true" />
+                            )}
+                            {flags.muted
+                                ? 'Nyalakan notifikasi'
+                                : 'Bisukan chat'}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                moderate(
+                                    resolveChat(conversation.id).url,
+                                    { resolved: !flags.resolved },
+                                    flags.resolved
+                                        ? 'Chat dibuka lagi.'
+                                        : 'Chat ditandai selesai.',
+                                )
+                            }
+                        >
+                            <CheckCheck aria-hidden="true" />
+                            {flags.resolved
+                                ? 'Buka chat lagi'
+                                : 'Tandai selesai'}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            onSelect={() => setReportUserOpen(true)}
+                            className="text-[#B45309] focus:text-[#B45309]"
+                        >
+                            <Flag aria-hidden="true" className="text-current" />
+                            Laporkan pembeli
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                flags.blocked
+                                    ? moderate(
+                                          blockChat(conversation.id).url,
+                                          { blocked: false },
+                                          'Blokir dibuka.',
+                                      )
+                                    : setBlockOpen(true)
+                            }
+                            className="text-danger focus:text-danger"
+                        >
+                            <Ban aria-hidden="true" className="text-current" />
+                            {flags.blocked ? 'Buka blokir' : 'Blokir pembeli'}
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+            <ReasonFormDialog
+                open={reportUserOpen}
+                onOpenChange={setReportUserOpen}
+                form={reportChat.form(conversation.id)}
+                field="reason"
+                icon={Flag}
+                tone="warning"
+                title={`Laporkan ${conversation.counterpart.name}?`}
+                description={`Pesanan ${shortOrderCode(conversation.order_code)}`}
+                reasons={[
+                    'Kata-kata kasar atau ancaman',
+                    'Penipuan atau pesanan palsu',
+                    'Spam',
+                ]}
+                messageLabel="Ceritakan ke admin"
+                messagePlaceholder="Apa yang terjadi?"
+                notice="Admin SmeCart akan memeriksa laporan ini. Pembeli tidak diberi tahu."
+                submitIcon={Send}
+                submitLabel="Kirim laporan"
+            />
+            <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Blokir {conversation.counterpart.name}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Kalian tidak bisa saling mengirim pesan. Pesanan
+                            yang sedang berjalan tetap harus diselesaikan.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel asChild>
+                            <Button type="button" variant="outline">
+                                Batal
+                            </Button>
+                        </AlertDialogCancel>
+                        <AlertDialogAction asChild>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={() =>
+                                    moderate(
+                                        blockChat(conversation.id).url,
+                                        { blocked: true },
+                                        'Pembeli diblokir.',
+                                    )
+                                }
+                            >
+                                <Ban aria-hidden="true" />
+                                Blokir
+                            </Button>
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            {(flags.blocked || flags.resolved || flags.muted) && (
+                <p className="mx-5 mb-3 rounded-full bg-canvas px-4 py-2 text-center text-xs font-semibold text-subtle">
+                    {flags.blocked
+                        ? 'Pembeli ini kamu blokir. Buka blokir untuk mengirim pesan.'
+                        : flags.resolved
+                          ? 'Chat ini sudah ditandai selesai.'
+                          : 'Notifikasi chat ini dibisukan.'}
+                </p>
+            )}
 
             {/* Seller Messages List */}
             <div

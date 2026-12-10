@@ -86,6 +86,7 @@ type CatalogProduct = {
         id: number;
         name: string;
     } | null;
+    closed_reason?: string | null;
     owner: {
         id: number;
         name: string;
@@ -168,7 +169,14 @@ export default function CatalogShow({
     const preOrderMeta =
         preOrderStatus !== null ? preOrderStatusMeta(preOrderStatus) : null;
     const isPreOrderClosed = preOrderStatus === 'closed';
-    const notPurchasable = isOutOfStock || isPreOrderClosed;
+    const closedReason = product.closed_reason ?? null;
+    const notPurchasable =
+        isOutOfStock || isPreOrderClosed || closedReason !== null;
+    const blockedLabel = closedReason
+        ? 'Toko sedang tutup'
+        : isOutOfStock
+          ? 'Stok habis'
+          : 'Pre-order ditutup';
     const deadlineSummary = product.pre_order_deadline
         ? preOrderDeadlineSummary(product.pre_order_deadline)
         : null;
@@ -604,6 +612,14 @@ export default function CatalogShow({
                                     </div>
                                 )}
 
+                            {closedReason && (
+                                <p
+                                    role="status"
+                                    className="rounded-[18px] bg-[#FEF3C7] px-3.5 py-3 text-xs leading-5 font-semibold text-[#92400E]"
+                                >
+                                    {closedReason}
+                                </p>
+                            )}
                             {isBuyer ? (
                                 notPurchasable ? (
                                     <Button
@@ -611,9 +627,7 @@ export default function CatalogShow({
                                         disabled
                                         className="h-[50px] w-full"
                                     >
-                                        {isOutOfStock
-                                            ? 'Stok habis'
-                                            : 'Pre-order ditutup'}
+                                        {blockedLabel}
                                     </Button>
                                 ) : (
                                     <>
@@ -663,9 +677,7 @@ export default function CatalogShow({
                                     disabled
                                     className="h-[50px] w-full"
                                 >
-                                    {isOutOfStock
-                                        ? 'Stok habis'
-                                        : 'Pre-order ditutup'}
+                                    {blockedLabel}
                                 </Button>
                             ) : (
                                 <Button asChild className="h-[50px] w-full">
@@ -900,9 +912,7 @@ export default function CatalogShow({
                                 disabled
                                 className="h-[50px] flex-1"
                             >
-                                {isOutOfStock
-                                    ? 'Stok habis'
-                                    : 'Pre-order ditutup'}
+                                {blockedLabel}
                             </Button>
                         ) : (
                             <>

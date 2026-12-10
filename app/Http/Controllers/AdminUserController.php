@@ -13,6 +13,7 @@ use App\Services\StudentExpirationService;
 use App\Support\TableDownload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -514,11 +515,24 @@ class AdminUserController extends Controller
         return $templateService->streamResponse($position);
     }
 
-    public function importMembers(Request $request, SchoolMemberImportService $importService): RedirectResponse
+    /**
+     * Check a file before importing it.
+     */
+    public function previewImport(Request $request, SchoolMemberImportService $importService): JsonResponse
+    {
+        [$file, $position] = $this->importRequest($request);
+
+        return response()->json($importService->preview($file, $position));
+    }
+
+    /**
+     * @return array{UploadedFile, Position}
+     */
+    private function importRequest(Request $request): array
     {
         $validated = $request->validate([
             'position_code' => ['required', Rule::in([Position::STUDENT, Position::TEACHER])],
-            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
         ]);
 
         /** @var Position $position */
@@ -528,6 +542,13 @@ class AdminUserController extends Controller
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
+
+        return [$file, $position];
+    }
+
+    public function importMembers(Request $request, SchoolMemberImportService $importService): RedirectResponse
+    {
+        [$file, $position] = $this->importRequest($request);
         $summary = $importService->import($file, $position);
 
         return to_route('admin.users.index', ['tab' => $position->code])

@@ -9,6 +9,8 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { DeliveryZonesSection } from '@/components/admin/delivery-zones-section';
+import type { DeliveryZone } from '@/components/admin/delivery-zones-section';
 import { PublishFeesDialog } from '@/components/admin/publish-fees-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -40,6 +42,7 @@ type DeliveryFeeTier = {
 
 type Props = {
     delivery_fee_tiers: DeliveryFeeTier[];
+    delivery_zones: DeliveryZone[];
 };
 
 const DEFAULT_SIMULATION_SUBTOTAL = 50000;
@@ -69,6 +72,7 @@ const matchTier = (
 
 export default function AdminDeliveryFeeSettings({
     delivery_fee_tiers,
+    delivery_zones,
 }: Props) {
     const { flash, errors } = usePage().props;
     const updateRoute = deliveryFeeUpdate.form();
@@ -165,6 +169,8 @@ export default function AdminDeliveryFeeSettings({
                     success={flash.success}
                     error={flash.error}
                 />
+
+                <DeliveryZonesSection zones={delivery_zones} />
 
                 <WorkspaceSection
                     title="Aturan Biaya Antar"
@@ -440,7 +446,7 @@ export default function AdminDeliveryFeeSettings({
 
                 <WorkspaceSection
                     title="Simulasi Biaya Antar"
-                    description="Uji aturan yang aktif berdasarkan contoh subtotal belanja pembeli."
+                    description={`Uji aturan yang aktif berdasarkan contoh subtotal belanja pembeli.${delivery_zones.some((zone) => zone.active) ? ' Biaya zona tidak ikut dihitung.' : ''}`}
                     headerAction={
                         <BadgePercent
                             className="size-5 text-brand"

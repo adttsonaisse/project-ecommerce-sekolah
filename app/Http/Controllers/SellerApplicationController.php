@@ -41,6 +41,8 @@ class SellerApplicationController extends Controller
                 'reason' => $application->reason,
                 'status' => $application->status,
                 'rejection_reason' => $application->rejection_reason,
+                'document_request' => $application->document_request,
+                'documents' => $application->documentLinks(),
                 'created_at' => $application->created_at?->toIso8601String(),
                 'reviewed_at' => $application->reviewed_at?->toIso8601String(),
             ] : null,

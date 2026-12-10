@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\RejectReviewRequest;
 use App\Models\Review;
 use App\Support\BuyerSanctionService;
 use App\Support\DomainEventService;
+use App\Support\SanctionSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,14 @@ class AdminReviewModerationController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $points = BuyerSanctionService::pointsInWindow($reviews->pluck('user_id')->all());
+        $perReview = BuyerViolationType::ReviewRejected->defaultPoints();
+
         return Inertia::render('admin/reviews/index', [
+            'warningRule' => [
+                'points' => SanctionSettings::warningPoints(),
+                'days' => SanctionSettings::windowDays(),
+            ],
             'reviews' => $reviews->through(fn (Review $review): array => [
                 'id' => $review->id,
                 'rating' => (int) $review->rating,
@@ -42,6 +50,7 @@ class AdminReviewModerationController extends Controller
                     'id' => $review->user->id,
                     'name' => $review->user->name,
                     'email' => $review->user->email,
+                    'points_after_reject' => ($points[$review->user_id] ?? 0) + $perReview,
                 ],
                 'product' => [
                     'name' => $review->product->name,

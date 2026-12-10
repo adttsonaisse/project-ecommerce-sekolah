@@ -89,12 +89,23 @@ type DeliveryFeeTier = {
     fee: number;
 };
 
+type DeliveryZone = {
+    id: string;
+    name: string;
+    covers: string | null;
+    fee: number;
+    eta: string | null;
+    breaks_only: boolean;
+    tiered: boolean;
+};
+
 type Props = {
     items: CheckoutItem[];
     summary: {
         total_items: number;
         total_price: number;
         delivery_fee_tiers: DeliveryFeeTier[];
+        delivery_zones: DeliveryZone[];
     };
 };
 
@@ -117,7 +128,25 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                   .filter((tier) => summary.total_price >= tier.min_spend)
                   .at(-1) ?? null)
             : null;
-    const deliveryFee = matchedTier?.fee ?? 0;
+    const zones = summary.delivery_zones;
+    const [zoneId, setZoneId] = useState(zones.length === 1 ? zones[0].id : '');
+    const zone =
+        pickupMethod === 'delivery'
+            ? (zones.find((option) => option.id === zoneId) ?? null)
+            : null;
+    // Mirrors DeliveryZones::fee(): spending more only makes a zone cheaper.
+    const zoneFee = (option: DeliveryZone) =>
+        option.tiered && matchedTier && matchedTier.min_spend > 0
+            ? Math.min(option.fee, matchedTier.fee)
+            : option.fee;
+    const deliveryFee =
+        zones.length > 0 ? (zone ? zoneFee(zone) : 0) : (matchedTier?.fee ?? 0);
+    const feeLabel =
+        deliveryFee > 0
+            ? formatRupiah(deliveryFee)
+            : zones.length > 0 && !zone
+              ? 'Pilih zona'
+              : 'Gratis';
     const grandTotal = summary.total_price + deliveryFee;
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
@@ -453,9 +482,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                 <div className="flex justify-between text-brand">
                                     <dt>Biaya antar sekolah</dt>
                                     <dd className="font-semibold tabular-nums">
-                                        {deliveryFee > 0
-                                            ? formatRupiah(deliveryFee)
-                                            : 'Gratis'}
+                                        {feeLabel}
                                     </dd>
                                 </div>
                             )}
@@ -595,6 +622,81 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                             message={errors.pickup_method}
                                         />
 
+                                        {pickupMethod === 'delivery' &&
+                                            zones.length > 0 && (
+                                                <div
+                                                    role="radiogroup"
+                                                    aria-label="Zona pengantaran"
+                                                    className="space-y-2 pt-1"
+                                                >
+                                                    <p className="text-sm font-semibold text-ink">
+                                                        Zona pengantaran
+                                                    </p>
+                                                    {zones.map((option) => (
+                                                        <Label
+                                                            key={option.id}
+                                                            className="flex cursor-pointer items-start gap-3 rounded-[16px] border border-line/60 bg-canvas p-3.5 transition-colors focus-within:ring-2 focus-within:ring-brand has-checked:border-brand has-checked:ring-1 has-checked:ring-brand"
+                                                        >
+                                                            <input
+                                                                type="radio"
+                                                                name="delivery_zone_id"
+                                                                value={
+                                                                    option.id
+                                                                }
+                                                                checked={
+                                                                    zoneId ===
+                                                                    option.id
+                                                                }
+                                                                onChange={() =>
+                                                                    setZoneId(
+                                                                        option.id,
+                                                                    )
+                                                                }
+                                                                required
+                                                                className="mt-0.5 size-4 accent-brand"
+                                                            />
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className="block text-sm font-semibold text-ink">
+                                                                    {
+                                                                        option.name
+                                                                    }
+                                                                </span>
+                                                                <span className="block text-xs leading-5 font-normal text-subtle">
+                                                                    {[
+                                                                        option.covers,
+                                                                        option.eta,
+                                                                        option.breaks_only &&
+                                                                            'Diantar saat istirahat',
+                                                                    ]
+                                                                        .filter(
+                                                                            Boolean,
+                                                                        )
+                                                                        .join(
+                                                                            ' · ',
+                                                                        )}
+                                                                </span>
+                                                            </span>
+                                                            <span className="text-sm font-bold text-ink tabular-nums">
+                                                                {zoneFee(
+                                                                    option,
+                                                                ) > 0
+                                                                    ? formatRupiah(
+                                                                          zoneFee(
+                                                                              option,
+                                                                          ),
+                                                                      )
+                                                                    : 'Gratis'}
+                                                            </span>
+                                                        </Label>
+                                                    ))}
+                                                    <InputError
+                                                        message={
+                                                            errors.delivery_zone_id
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
+
                                         {pickupMethod === 'delivery' && (
                                             <div className="space-y-2 pt-1">
                                                 <Label htmlFor="pickup_location">
@@ -604,6 +706,11 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                     id="pickup_location"
                                                     name="pickup_location"
                                                     value={pickupLocation}
+                                                    maxLength={
+                                                        zones.length > 0
+                                                            ? 160
+                                                            : 255
+                                                    }
                                                     onChange={(event) =>
                                                         setPickupLocation(
                                                             event.target.value,
@@ -754,7 +861,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </p>
                                     <p className="truncate text-xs font-medium text-subtle">
                                         {pickupMethod === 'delivery'
-                                            ? `Diantar ke ${pickupLocation}`
+                                            ? `Diantar ke ${zone ? `${zone.name} · ` : ''}${pickupLocation}`
                                             : `Ambil di counter ${outlet.place}`}
                                     </p>
                                 </div>
@@ -777,10 +884,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                 ? [
                                       {
                                           label: 'Biaya antar',
-                                          value:
-                                              deliveryFee > 0
-                                                  ? formatRupiah(deliveryFee)
-                                                  : 'Gratis',
+                                          value: feeLabel,
                                       },
                                   ]
                                 : []),

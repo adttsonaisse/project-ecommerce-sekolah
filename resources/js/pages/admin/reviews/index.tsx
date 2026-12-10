@@ -32,6 +32,7 @@ type PendingReview = {
         id: number;
         name: string;
         email: string;
+        points_after_reject: number;
     };
     product: {
         name: string;
@@ -40,6 +41,7 @@ type PendingReview = {
 };
 
 type AdminReviewModerationProps = {
+    warningRule: { points: number; days: number };
     reviews: {
         data: PendingReview[];
         links?: PaginationLinkItem[];
@@ -55,6 +57,7 @@ type AdminReviewModerationProps = {
 
 export default function AdminReviewModeration({
     reviews,
+    warningRule,
 }: AdminReviewModerationProps) {
     return (
         <>
@@ -224,12 +227,12 @@ export default function AdminReviewModeration({
                                             reasonLabel="Alasan"
                                             reasons={[
                                                 'Kata-kata kasar atau menyinggung',
-                                                'Tidak berhubungan dengan produk',
+                                                'Data pribadi atau kontak',
                                                 'Spam atau promosi',
                                             ]}
                                             messageLabel="Pesan untuk pemberi ulasan"
                                             messagePlaceholder="Jelaskan kenapa ulasannya ditolak"
-                                            notice="Ulasan tidak tampil di halaman produk, dan pembeli mendapat notifikasi beserta alasan ini."
+                                            notice={`Poin pelanggaran ${review.buyer.name} jadi ${review.buyer.points_after_reject} dari ${warningRule.points} dalam ${warningRule.days} hari.${review.buyer.points_after_reject >= warningRule.points ? ' Sistem mengirim peringatan resmi kalau belum ada di periode ini.' : ''} Alasan ini dikirim ke pembeli.`}
                                             submitIcon={Trash2}
                                             submitLabel="Tolak ulasan"
                                         />

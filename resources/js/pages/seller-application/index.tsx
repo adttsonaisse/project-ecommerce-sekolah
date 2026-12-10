@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
+import { RequestedDocuments } from '@/components/seller-application/requested-documents';
+import type { DocumentRequest } from '@/components/seller-application/requested-documents';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +35,8 @@ type SellerApplication = {
     reason: string | null;
     status: 'pending' | 'approved' | 'rejected';
     rejection_reason: string | null;
+    document_request: DocumentRequest | null;
+    documents: { label: string; url: string }[];
     created_at: string | null;
     reviewed_at: string | null;
 };
@@ -264,6 +268,15 @@ export default function SellerApplicationIndex({ application }: Props) {
                     success={flash?.success}
                     error={flash?.error}
                 />
+
+                {application?.status === 'pending' &&
+                    application.document_request && (
+                        <RequestedDocuments
+                            key={application.document_request.asked_at}
+                            applicationId={application.id}
+                            request={application.document_request}
+                        />
+                    )}
 
                 <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
                     {/* Info & Status Column */}
@@ -718,6 +731,33 @@ export default function SellerApplicationIndex({ application }: Props) {
                                                 )}
                                             </dd>
                                         </div>
+                                        {(application?.documents.length ?? 0) >
+                                            0 && (
+                                            <div className="flex justify-between gap-4">
+                                                <dt className="text-subtle">
+                                                    Dokumen
+                                                </dt>
+                                                <dd className="text-right">
+                                                    {application?.documents.map(
+                                                        (document) => (
+                                                            <a
+                                                                key={
+                                                                    document.url
+                                                                }
+                                                                href={
+                                                                    document.url
+                                                                }
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="block font-semibold text-brand hover:underline"
+                                                            >
+                                                                {document.label}
+                                                            </a>
+                                                        ),
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        )}
                                     </dl>
                                     <Button
                                         asChild

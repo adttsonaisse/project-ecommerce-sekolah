@@ -287,6 +287,25 @@ class BuyerSanctionService
         });
     }
 
+    /**
+     * Violation points each buyer collected inside the warning window.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, int>
+     */
+    public static function pointsInWindow(array $userIds): array
+    {
+        return BuyerViolation::query()
+            ->whereIn('user_id', $userIds)
+            ->where('occurred_at', '>=', SanctionSettings::windowStart(null))
+            ->toBase()
+            ->selectRaw('user_id, sum(points) as points')
+            ->groupBy('user_id')
+            ->pluck('points', 'user_id')
+            ->map(fn (mixed $points): int => (int) $points)
+            ->all();
+    }
+
     private static function windowPoints(int $userId, ?CarbonInterface $now = null): int
     {
         return (int) BuyerViolation::query()

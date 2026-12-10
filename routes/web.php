@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\AdminAcademicYearController;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminDeliveryFeeSettingsController;
+use App\Http\Controllers\AdminDeliveryZoneController;
 use App\Http\Controllers\AdminJurusanActivityLogController;
 use App\Http\Controllers\AdminJurusanConsignmentController;
 use App\Http\Controllers\AdminJurusanDashboardController;
@@ -40,6 +42,7 @@ use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\RegistrationLookupController;
 use App\Http\Controllers\SearchSuggestionController;
 use App\Http\Controllers\SellerApplicationController;
+use App\Http\Controllers\SellerApplicationDocumentController;
 use App\Http\Controllers\SellerConsignmentController;
 use App\Http\Controllers\SellerDashboardController;
 use App\Http\Controllers\SellerInventoryController;
@@ -111,6 +114,10 @@ Route::middleware('auth')->group(function () {
     Route::post('shopping-mode/seller', [ShoppingModeController::class, 'leave'])->name('shopping-mode.leave');
 
     // Real-time Buyer <-> Seller order chat
+    Route::get('seller-application/{application}/documents/{document}', [SellerApplicationDocumentController::class, 'show'])
+        ->whereNumber('document')
+        ->name('seller-application.documents.show');
+
     Route::get('chats', [OrderChatController::class, 'index'])->name('chats.index');
     Route::get('chats/{conversation}', [OrderChatController::class, 'show'])->name('chats.show');
     Route::get('chats/{conversation}/messages', [OrderChatController::class, 'messages'])->name('chats.messages.index');
@@ -153,6 +160,7 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::get('seller-application', [SellerApplicationController::class, 'index'])->name('seller-application.index');
+    Route::post('seller-application/{application}/documents', [SellerApplicationDocumentController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.documents.store');
     Route::post('seller-application', [SellerApplicationController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.store');
 });
 
@@ -187,6 +195,7 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::post('admin/users/members/{schoolMember}/graduate', [AdminUserController::class, 'graduateMember'])->name('admin.users.members.graduate');
     Route::patch('admin/users/members/{schoolMember}/expiration', [AdminUserController::class, 'updateMemberExpiration'])->name('admin.users.members.expiration.update');
     Route::get('admin/seller-applications', [AdminSellerApplicationController::class, 'index'])->name('admin.seller-applications.index');
+    Route::post('admin/seller-applications/{application}/documents', [SellerApplicationDocumentController::class, 'request'])->name('admin.seller-applications.documents.request');
     Route::post('admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
     Route::post('admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');
     Route::get('admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
@@ -195,6 +204,13 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::post('admin/orders/{order}/force-complete', [AdminOrderController::class, 'forceComplete'])->name('admin.orders.force-complete');
     Route::post('admin/orders/{order}/mark-review', [AdminOrderController::class, 'markReview'])->name('admin.orders.mark-review');
     Route::get('admin/settings/delivery-fee', [AdminDeliveryFeeSettingsController::class, 'edit'])->name('admin.settings.delivery-fee.edit');
+    Route::post('admin/settings/delivery-zones', [AdminDeliveryZoneController::class, 'store'])->name('admin.settings.delivery-zones.store');
+    Route::put('admin/settings/delivery-zones/{zone}', [AdminDeliveryZoneController::class, 'update'])->name('admin.settings.delivery-zones.update');
+    Route::patch('admin/settings/delivery-zones/{zone}', [AdminDeliveryZoneController::class, 'toggle'])->name('admin.settings.delivery-zones.toggle');
+    Route::delete('admin/settings/delivery-zones/{zone}', [AdminDeliveryZoneController::class, 'destroy'])->name('admin.settings.delivery-zones.destroy');
+    Route::get('admin/academic-year', [AdminAcademicYearController::class, 'show'])->name('admin.academic-year.show');
+    Route::get('admin/academic-year/backup', [AdminAcademicYearController::class, 'backup'])->name('admin.academic-year.backup');
+    Route::post('admin/academic-year/reset', [AdminAcademicYearController::class, 'reset'])->name('admin.academic-year.reset');
     Route::put('admin/settings/delivery-fee', [AdminDeliveryFeeSettingsController::class, 'update'])->name('admin.settings.delivery-fee.update');
     Route::get('admin/sanctions', [AdminSanctionController::class, 'index'])->name('admin.sanctions.index');
     Route::post('admin/sanctions', [AdminSanctionController::class, 'store'])->name('admin.sanctions.store');

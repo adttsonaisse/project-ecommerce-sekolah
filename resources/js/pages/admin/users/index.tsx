@@ -13,8 +13,10 @@ import {
     UserPlus,
     Users,
     X,
+    RotateCcw,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ResetYearDialog } from '@/components/admin/reset-year-dialog';
 import {
     EXCEL_OR_CSV,
     ExportDialog,
@@ -1415,6 +1417,32 @@ export default function AdminUsersIndex({
                                   : 'pengelola'
                         }
                     />
+                )}
+                {isStudentTab && (
+                    <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white p-5">
+                        <div className="min-w-0 flex-1 basis-64">
+                            <h2 className="font-heading text-base font-extrabold text-ink">
+                                Reset tahun ajaran
+                            </h2>
+                            <p className="mt-1 text-xs leading-5 text-subtle">
+                                Menaikkan kelas, meluluskan siswa kelas XII, dan
+                                menutup toko mereka.
+                            </p>
+                        </div>
+                        <ResetYearDialog>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="rounded-full border-danger/35 text-[#B91C1C] hover:bg-danger/10"
+                            >
+                                <RotateCcw
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Jalankan reset
+                            </Button>
+                        </ResetYearDialog>
+                    </section>
                 )}
             </WorkspacePage>
 

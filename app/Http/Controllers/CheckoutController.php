@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Support\ConsignmentTransitionService;
 use App\Support\DeliveryFeeService;
 use App\Support\DeliveryFeeSettings;
+use App\Support\DeliveryZones;
 use App\Support\MoneyCalculationService;
 use App\Support\OrderItemCancellation;
 use App\Support\PreOrderRules;
@@ -101,6 +102,7 @@ class CheckoutController extends Controller
                 'total_price' => $items->sum('subtotal'),
                 'has_invalid_items' => $items->contains(fn (array $item) => $item['is_valid'] === false),
                 'delivery_fee_tiers' => DeliveryFeeSettings::tiers(),
+                'delivery_zones' => DeliveryZones::active(),
             ],
         ]);
     }
@@ -117,6 +119,7 @@ class CheckoutController extends Controller
         $validated = $request->validate([
             'pickup_method' => ['required', 'string', 'in:pickup,delivery'],
             'pickup_location' => ['required_if:pickup_method,delivery', 'nullable', 'string', 'max:255'],
+            'delivery_zone_id' => ['nullable', 'string', 'max:40'],
             'payment_method' => ['required', 'string', 'in:cash'],
             'pickup_up_jurusan_id' => ['nullable', 'integer', 'exists:up_jurusans,id'],
             'selected_cart_item_ids' => ['nullable', 'array', 'max:50'],
@@ -131,6 +134,8 @@ class CheckoutController extends Controller
                 'selected_cart_item_ids' => 'Maksimal 50 item keranjang per checkout.',
             ]);
         }
+
+        $validated['delivery_zone'] = $this->deliveryZone($validated);
 
         $order = $this->createOrderWithRetry($user, $validated, $selectedIds);
 
@@ -176,7 +181,7 @@ class CheckoutController extends Controller
                         'total_price' => 0,
                         'pickup_method' => $validated['pickup_method'],
                         'pickup_location' => $validated['pickup_method'] === 'delivery'
-                            ? $validated['pickup_location'] ?? null
+                            ? $this->deliveryLocation($validated)
                             : null,
                         'expires_at' => now()->addHours(OrderItemCancellation::UNPAID_EXPIRY_HOURS),
                     ]);
@@ -199,7 +204,7 @@ class CheckoutController extends Controller
 
                         $totalPrice = $this->createOrderItem($order, $product, $variant, $quantity, $user, $pendingBySeller, $pendingUpItems, $this->pickupUpJurusanId($validated));
 
-                        $this->applyTotals($order, $totalPrice, $validated['pickup_method']);
+                        $this->applyTotals($order, $totalPrice, $validated);
 
                         return $order;
                     }
@@ -234,7 +239,7 @@ class CheckoutController extends Controller
                         $processedIds[] = $cartItem->id;
                     }
 
-                    $this->applyTotals($order, $totalPrice, $validated['pickup_method']);
+                    $this->applyTotals($order, $totalPrice, $validated);
 
                     CartItem::query()
                         ->where('user_id', $user->id)
@@ -311,20 +316,72 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Finalize order totals: delivery orders carry the fee of the highest
-     * tier rule whose min_spend the item subtotal reaches, snapshotted at
-     * checkout.
+     * The zone the buyer picked. Required for deliveries as soon as the
+     * school has zones.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{id: string, name: string, covers: string|null, fee: int, eta: string|null, breaks_only: bool, tiered: bool, active: bool}|null
      */
-    private function applyTotals(Order $order, int $itemsTotal, string $pickupMethod): void
+    private function deliveryZone(array $validated): ?array
     {
-        $isDelivery = $pickupMethod === 'delivery';
-        $tier = $isDelivery ? DeliveryFeeService::matchingTier($itemsTotal) : null;
+        if ($validated['pickup_method'] !== 'delivery') {
+            return null;
+        }
+
+        $zones = DeliveryZones::active();
+
+        if ($zones === []) {
+            return null;
+        }
+
+        if (mb_strlen((string) $validated['pickup_location']) > DeliveryZones::MAX_LOCATION) {
+            throw ValidationException::withMessages([
+                'pickup_location' => 'Lokasi pengantaran maksimal '.DeliveryZones::MAX_LOCATION.' karakter.',
+            ]);
+        }
+
+        foreach ($zones as $zone) {
+            if ($zone['id'] === ($validated['delivery_zone_id'] ?? null)) {
+                return $zone;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'delivery_zone_id' => 'Pilih zona pengantaran.',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function deliveryLocation(array $validated): ?string
+    {
+        $place = $validated['pickup_location'] ?? null;
+        $zone = $validated['delivery_zone'];
+
+        return $zone !== null && $place !== null ? DeliveryZones::location($zone, $place) : $place;
+    }
+
+    /**
+     * Finalize order totals: delivery orders carry their zone's fee, or else
+     * the fee of the highest tier rule whose min_spend the item subtotal
+     * reaches, snapshotted at checkout.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function applyTotals(Order $order, int $itemsTotal, array $validated): void
+    {
+        $tier = match (true) {
+            $validated['pickup_method'] !== 'delivery' => null,
+            $validated['delivery_zone'] !== null => DeliveryZones::fee($validated['delivery_zone'], $itemsTotal),
+            default => DeliveryFeeService::matchingTier($itemsTotal),
+        };
         $deliveryFee = (int) ($tier['fee'] ?? 0);
 
         $order->update([
             'total_price' => $itemsTotal + $deliveryFee,
             'delivery_fee' => $deliveryFee,
-            'delivery_fee_min_spend' => $tier !== null ? (int) $tier['min_spend'] : null,
+            'delivery_fee_min_spend' => isset($tier['min_spend']) ? (int) $tier['min_spend'] : null,
         ]);
     }
 

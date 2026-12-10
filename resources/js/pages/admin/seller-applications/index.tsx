@@ -1,5 +1,13 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Store, XCircle } from 'lucide-react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    FileText,
+    FileUp,
+    Store,
+    XCircle,
+} from 'lucide-react';
+import { RequestDocumentsDialog } from '@/components/admin/request-documents-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,7 +29,11 @@ import {
     WorkspaceStatusBadge,
 } from '@/components/workspace';
 import type { PaginationLinkItem } from '@/components/workspace';
-import { reject as rejectApplication } from '@/routes/admin/seller-applications';
+import { cn } from '@/lib/utils';
+import {
+    index as applicationsIndex,
+    reject as rejectApplication,
+} from '@/routes/admin/seller-applications';
 
 type SellerApplication = {
     id: number;
@@ -30,11 +42,21 @@ type SellerApplication = {
     product_plan: string;
     reason: string | null;
     approval_blocker: string | null;
+    document_request: {
+        items: string[];
+        message: string | null;
+        deadline: string | null;
+    } | null;
+    documents: { label: string; url: string }[];
     user: { name: string; email: string };
     created_at: string | null;
 };
 
+type Tab = 'new' | 'documents';
+
 type Props = {
+    tab: Tab;
+    counts: Record<Tab, number>;
     sellerApplications: {
         data: SellerApplication[];
         links?: PaginationLinkItem[];
@@ -56,6 +78,8 @@ const formatDate = (value: string | null) =>
         : '-';
 
 export default function AdminSellerApplicationsIndex({
+    tab,
+    counts,
     sellerApplications,
 }: Props) {
     const { flash, errors } = usePage().props as {
@@ -71,12 +95,8 @@ export default function AdminSellerApplicationsIndex({
                     title="Pengajuan Penjual"
                     badge={
                         <WorkspaceStatusBadge
-                            tone={
-                                sellerApplications.total > 0
-                                    ? 'warning'
-                                    : 'success'
-                            }
-                            label={`${sellerApplications.total} pengajuan`}
+                            tone={counts.new > 0 ? 'warning' : 'success'}
+                            label={`${counts.new} menunggu`}
                         />
                     }
                     description="Tinjau pendaftaran pembeli yang ingin membuka toko di SmeCart."
@@ -87,6 +107,40 @@ export default function AdminSellerApplicationsIndex({
                     error={flash.error ?? errors.application}
                 />
 
+                <nav
+                    aria-label="Status pengajuan"
+                    className="flex flex-wrap gap-2"
+                >
+                    {(
+                        [
+                            ['new', 'Baru'],
+                            ['documents', 'Perlu dokumen'],
+                        ] as const
+                    ).map(([value, label]) => (
+                        <Link
+                            key={value}
+                            href={applicationsIndex({
+                                query: {
+                                    tab: value === 'new' ? null : value,
+                                },
+                            })}
+                            preserveScroll
+                            aria-current={tab === value ? 'page' : undefined}
+                            className={cn(
+                                'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors',
+                                tab === value
+                                    ? 'bg-ink text-white'
+                                    : 'bg-white text-ink hover:bg-line',
+                            )}
+                        >
+                            {label}
+                            <span className="text-xs tabular-nums opacity-70">
+                                {counts[value]}
+                            </span>
+                        </Link>
+                    ))}
+                </nav>
+
                 <WorkspaceSection
                     title="Daftar Pengajuan"
                     description="Setujui pemohon dengan rencana produk yang jelas, atau tolak beserta alasannya."
@@ -96,14 +150,22 @@ export default function AdminSellerApplicationsIndex({
                         <div className="p-4 sm:p-5">
                             <WorkspaceEmptyState
                                 icon={Store}
-                                title="Tidak ada pengajuan penjual"
-                                description="Semua pengajuan pembukaan toko sudah selesai ditinjau."
+                                title={
+                                    tab === 'documents'
+                                        ? 'Tidak ada yang ditunggu'
+                                        : 'Tidak ada pengajuan penjual'
+                                }
+                                description={
+                                    tab === 'documents'
+                                        ? 'Semua dokumen yang diminta sudah dikirim pemohon.'
+                                        : 'Semua pengajuan pembukaan toko sudah selesai ditinjau.'
+                                }
                             />
                         </div>
                     ) : (
                         <>
                             {/* Mobile & Tablet Cards */}
-                            <div className="divide-y divide-line/60 bg-canvas lg:hidden">
+                            <div className="divide-y divide-line/60 bg-canvas xl:hidden">
                                 {sellerApplications.data.map((application) => (
                                     <div
                                         key={application.id}
@@ -136,6 +198,10 @@ export default function AdminSellerApplicationsIndex({
                                             )}
                                         </div>
 
+                                        <ApplicationDocuments
+                                            application={application}
+                                        />
+
                                         {application.approval_blocker && (
                                             <div className="flex items-start gap-2 rounded-[16px] bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
                                                 <AlertTriangle
@@ -150,12 +216,16 @@ export default function AdminSellerApplicationsIndex({
                                             </div>
                                         )}
 
-                                        <div className="grid grid-cols-2 gap-2">
+                                        <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2">
                                             <ApproveButton
                                                 applicationId={application.id}
                                                 blocker={
                                                     application.approval_blocker
                                                 }
+                                                fullWidth
+                                            />
+                                            <RequestDocumentsButton
+                                                application={application}
                                                 fullWidth
                                             />
                                             <RejectApplicationDialog
@@ -168,7 +238,7 @@ export default function AdminSellerApplicationsIndex({
                             </div>
 
                             {/* Desktop Table */}
-                            <div className="hidden bg-canvas lg:block">
+                            <div className="hidden bg-canvas xl:block">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -223,6 +293,11 @@ export default function AdminSellerApplicationsIndex({
                                                                 }
                                                             </p>
                                                         )}
+                                                        <ApplicationDocuments
+                                                            application={
+                                                                application
+                                                            }
+                                                        />
                                                         {application.approval_blocker && (
                                                             <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[16px] bg-[#FEF3C7] px-2.5 py-1 text-xs font-medium text-[#92400E]">
                                                                 <AlertTriangle
@@ -250,6 +325,11 @@ export default function AdminSellerApplicationsIndex({
                                                                 }
                                                                 blocker={
                                                                     application.approval_blocker
+                                                                }
+                                                            />
+                                                            <RequestDocumentsButton
+                                                                application={
+                                                                    application
                                                                 }
                                                             />
                                                             <RejectApplicationDialog
@@ -319,6 +399,73 @@ function ApproveButton({
                 </Button>
             )}
         </Form>
+    );
+}
+
+function RequestDocumentsButton({
+    application,
+    fullWidth = false,
+}: {
+    application: SellerApplication;
+    fullWidth?: boolean;
+}) {
+    return (
+        <RequestDocumentsDialog application={application}>
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={cn('rounded-full bg-canvas', fullWidth && 'w-full')}
+            >
+                <FileUp className="size-4" aria-hidden="true" />
+                Minta dokumen
+            </Button>
+        </RequestDocumentsDialog>
+    );
+}
+
+/** What the applicant still owes, and what they already sent. */
+function ApplicationDocuments({
+    application,
+}: {
+    application: SellerApplication;
+}) {
+    const { document_request: request, documents } = application;
+
+    if (!request && documents.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="mt-1.5 space-y-1.5 text-xs">
+            {request && (
+                <p className="rounded-[16px] bg-[#FEF3C7] px-2.5 py-1.5 font-medium text-[#92400E]">
+                    Menunggu: {request.items.join(', ')}
+                    {request.deadline &&
+                        ` · sampai ${formatDate(request.deadline)}`}
+                </p>
+            )}
+            {documents.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5">
+                    {documents.map((document) => (
+                        <li key={document.url}>
+                            <a
+                                href={document.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 font-semibold text-brand hover:underline"
+                            >
+                                <FileText
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                {document.label}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 }
 

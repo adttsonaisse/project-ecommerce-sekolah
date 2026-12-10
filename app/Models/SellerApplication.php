@@ -20,10 +20,12 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property string|null $rejection_reason
+ * @property array{items: list<string>, message: string|null, deadline: string|null, asked_at: string}|null $document_request
+ * @property list<array{label: string, path: string}>|null $documents
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'store_name', 'phone', 'product_plan', 'reason', 'status', 'reviewed_by', 'reviewed_at', 'rejection_reason'])]
+#[Fillable(['user_id', 'store_name', 'phone', 'product_plan', 'reason', 'status', 'reviewed_by', 'reviewed_at', 'rejection_reason', 'document_request', 'documents'])]
 class SellerApplication extends Model
 {
     /** @use HasFactory<SellerApplicationFactory> */
@@ -39,7 +41,20 @@ class SellerApplication extends Model
     {
         return [
             'reviewed_at' => 'datetime',
+            'document_request' => 'array',
+            'documents' => 'array',
         ];
+    }
+
+    /**
+     * @return list<array{label: string, url: string}>
+     */
+    public function documentLinks(): array
+    {
+        return array_map(fn (array $document, int $index): array => [
+            'label' => $document['label'],
+            'url' => route('seller-application.documents.show', [$this->id, $index], false),
+        ], $this->documents ?? [], array_keys($this->documents ?? []));
     }
 
     /**

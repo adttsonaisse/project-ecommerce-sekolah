@@ -16,10 +16,12 @@ class AdminSellerApplicationController extends Controller
 {
     public function index(Request $request): Response
     {
-        $request->validate([
+        $validated = $request->validate([
+            'tab' => ['nullable', 'in:new,documents'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $tab = $validated['tab'] ?? 'new';
         $activeOrderStatuses = ActorLifecycle::activeOrderStatuses();
         $activeOrderItemStatuses = ActorLifecycle::activeOrderItemStatuses();
         $checkoutBlockingSanctions = [
@@ -44,11 +46,25 @@ class AdminSellerApplicationController extends Controller
                     ]),
             ])
             ->where('status', SellerApplication::PENDING)
+            ->when(
+                $tab === 'documents',
+                fn ($query) => $query->whereNotNull('document_request'),
+                fn ($query) => $query->whereNull('document_request'),
+            )
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
+        $pending = SellerApplication::query()
+            ->where('status', SellerApplication::PENDING)
+            ->toBase()
+            ->selectRaw('count(*) as total, count(document_request) as documents')
+            ->first();
+        $waiting = (int) ($pending->documents ?? 0);
+
         return Inertia::render('admin/seller-applications/index', [
+            'tab' => $tab,
+            'counts' => ['new' => (int) ($pending->total ?? 0) - $waiting, 'documents' => $waiting],
             'sellerApplications' => $applications->through(function (SellerApplication $application): array {
                 /** @var User $applicant */
                 $applicant = $application->user;
@@ -59,6 +75,8 @@ class AdminSellerApplicationController extends Controller
                     'phone' => $application->phone,
                     'product_plan' => $application->product_plan,
                     'reason' => $application->reason,
+                    'document_request' => $application->document_request,
+                    'documents' => $application->documentLinks(),
                     'approval_blocker' => $this->resolveApprovalBlocker($applicant),
                     'user' => [
                         'name' => $applicant->name,

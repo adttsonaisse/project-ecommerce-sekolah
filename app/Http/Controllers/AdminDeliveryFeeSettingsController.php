@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\DeliveryFeeSettings;
+use App\Support\DeliveryZones;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ class AdminDeliveryFeeSettingsController extends Controller
     {
         return Inertia::render('admin/settings/delivery-fee', [
             'delivery_fee_tiers' => DeliveryFeeSettings::tiers(),
+            'delivery_zones' => DeliveryZones::all(),
         ]);
     }
 

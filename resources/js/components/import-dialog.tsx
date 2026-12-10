@@ -70,6 +70,29 @@ export function ImportDialog({
     );
 }
 
+/** Saves the rows to fix as a CSV file that Excel opens. */
+function downloadErrors(rows: Preview['errors'], nameLabel: string) {
+    const cell = (value: string | number) => {
+        const text = String(value);
+
+        // A leading quote keeps spreadsheets from running the cell as a formula.
+        return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+    };
+    const lines = [
+        ['Baris', nameLabel, 'Masalah'],
+        ...rows.map((row) => [row.row, row.name, row.message]),
+    ].map((line) => line.map(cell).join(','));
+    const url = URL.createObjectURL(
+        new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv' }),
+    );
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'laporan-error-import.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
 function ImportBody({
     title,
     description,
@@ -342,6 +365,19 @@ function ImportBody({
                                     </div>
                                 ))}
                             </div>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    downloadErrors(preview.errors, nameLabel)
+                                }
+                                className="inline-flex items-center gap-1.5 self-start rounded-full text-[13px] font-bold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/35"
+                            >
+                                <Download
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                Unduh laporan error
+                            </button>
                         </ModalGroup>
                     )}
                 </>

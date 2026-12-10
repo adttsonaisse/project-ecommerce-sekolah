@@ -16,6 +16,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
+import {
+    EXCEL_OR_CSV,
+    ExportDialog,
+    downloadFile,
+} from '@/components/export-dialog';
+import type { ExportSection } from '@/components/export-dialog';
+import { PrintSlipsDialog } from '@/components/seller/print-slips-dialog';
+import type { PickupSlip } from '@/components/seller/print-slips-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -43,6 +51,7 @@ import { shortOrderCode } from '@/lib/order-code';
 import { cn } from '@/lib/utils';
 import {
     cancel as ordersCancel,
+    exportMethod as ordersExport,
     index as ordersIndex,
     show as ordersShow,
     updateStatus,
@@ -115,6 +124,7 @@ type SellerOrdersProps = {
     statusCounts: Record<'all' | OrderStatus, number>;
     today: { orders: number; revenue: number };
     filters: { q: string; status: string };
+    slips?: SellerOrderItem[];
 };
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -197,6 +207,30 @@ const clock = (value: string | null) =>
           }).format(new Date(value))
         : '—';
 
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'period',
+        label: 'Periode',
+        type: 'pill',
+        initial: 'week',
+        options: [
+            { value: 'today', label: 'Hari ini' },
+            { value: 'week', label: 'Minggu ini' },
+            { value: 'month', label: 'Bulan ini' },
+        ],
+    },
+    {
+        key: 'detail',
+        label: 'Tingkat detail',
+        type: 'choice',
+        options: [
+            { value: 'order', label: 'Satu baris per pesanan' },
+            { value: 'item', label: 'Satu baris per barang' },
+        ],
+    },
+    EXCEL_OR_CSV,
+];
+
 const SELLER_CANCEL_REASONS = [
     'Stok habis',
     'Toko tutup lebih awal',
@@ -233,59 +267,19 @@ function detailHref(item: SellerOrderItem) {
         : (item.detail_url ?? '#');
 }
 
-function printSlip(item: SellerOrderItem) {
-    const slip = window.open('', '_blank', 'width=420,height=600');
-
-    if (!slip) {
-        return;
-    }
-
-    const escape = (value: string) =>
-        value.replace(
-            /[&<>"']/g,
-            (char) =>
-                ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;',
-                })[char] ?? char,
-        );
-    const rows = [
-        [
-            'Pembeli',
+function toSlip(item: SellerOrderItem): PickupSlip {
+    return {
+        code: shortCode(item),
+        buyer:
             item.buyer.name +
-                (item.buyer.class ? ` · ${item.buyer.class}` : ''),
-        ],
-        [
-            'Pengambilan',
+            (item.buyer.class ? ` · ${item.buyer.class}` : ''),
+        items: [`${itemName(item)} ×${item.quantity}`],
+        pickup:
             pickupLabel(item) +
-                (item.pickup.location ? ` · ${item.pickup.location}` : ''),
-        ],
-        [
-            'Pembayaran',
-            `${item.payment.status.label} · ${item.payment.method.label}`,
-        ],
-        ['Status', item.status.label],
-    ]
-        .map(
-            ([label, value]) =>
-                `<tr><td>${escape(label)}</td><td>${escape(value)}</td></tr>`,
-        )
-        .join('');
-
-    slip.document
-        .write(`<!doctype html><html><head><title>Slip ${escape(orderCode(item))}</title>
-<style>body{font-family:system-ui,sans-serif;color:#0F172A;padding:24px}h1{font-size:20px;margin:0 0 4px}
-p{color:#64748B;margin:0 0 16px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:13px}
-td{padding:6px 0;border-bottom:1px solid #E2E8F0;vertical-align:top}td:last-child{text-align:right;font-weight:600}
-.total{font-size:16px;font-weight:800}</style></head><body>
-<h1>${escape(orderCode(item))}</h1><p>SmeCart · ${escape(new Date(item.created_at).toLocaleString('id-ID'))}</p>
-<table><tr><td>${escape(itemName(item))} ×${item.quantity}</td><td>${escape(rupiah(item.subtotal))}</td></tr>${rows}
-<tr><td class="total">Total</td><td class="total">${escape(rupiah(item.subtotal))}</td></tr></table>
-<script>window.onload=function(){window.print()}</script></body></html>`);
-    slip.document.close();
+            (item.pickup.location ? ` · ${item.pickup.location}` : ''),
+        note: item.pre_order_note,
+        total: `${rupiah(item.subtotal)} · ${item.payment.status.label}`,
+    };
 }
 
 function itemName(item: SellerOrderItem): string {
@@ -294,49 +288,12 @@ function itemName(item: SellerOrderItem): string {
         : item.product_name;
 }
 
-function exportCsv(items: SellerOrderItem[]) {
-    const header = [
-        'Kode',
-        'Pembeli',
-        'Kelas',
-        'Produk',
-        'Jumlah',
-        'Total',
-        'Pembayaran',
-        'Status',
-        'Waktu',
-    ];
-    const lines = items.map((item) =>
-        [
-            orderCode(item),
-            item.buyer.name,
-            item.buyer.class ?? '',
-            itemName(item),
-            item.quantity,
-            item.subtotal,
-            item.payment.status.label,
-            item.status.label,
-            new Date(item.created_at).toLocaleString('id-ID'),
-        ]
-            .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-            .join(','),
-    );
-    const blob = new Blob([[header.join(','), ...lines].join('\n')], {
-        type: 'text/csv;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'pesanan-smecart.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-}
-
 export default function SellerOrdersIndex({
     orderItems,
     statusCounts,
     today,
     filters,
+    slips,
 }: SellerOrdersProps) {
     const { flash, auth } = usePage().props as unknown as {
         flash: { success?: string; error?: string };
@@ -352,6 +309,8 @@ export default function SellerOrdersIndex({
     const [isFiltering, setIsFiltering] = useState(false);
     const [chatOpen, setChatOpen] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);
+    const [slipsOpen, setSlipsOpen] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const [cancelReason, setCancelReason] = useState(SELLER_CANCEL_REASONS[0]);
     const [cancelMessage, setCancelMessage] = useState('');
     const activeStatus = (filters.status ?? '') as '' | OrderStatus;
@@ -518,15 +477,13 @@ export default function SellerOrdersIndex({
                         )}
                         <HeaderPill
                             icon={Download}
-                            onClick={() => exportCsv(orderItems.data)}
-                            disabled={orderItems.data.length === 0}
+                            onClick={() => setExportOpen(true)}
                         >
                             Export
                         </HeaderPill>
                         <button
                             type="button"
-                            onClick={() => selected && printSlip(selected)}
-                            disabled={!selected}
+                            onClick={() => setSlipsOpen(true)}
                             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
                         >
                             <Printer className="size-4" aria-hidden="true" />
@@ -681,6 +638,33 @@ export default function SellerOrdersIndex({
                     }}
                 />
             )}
+
+            <PrintSlipsDialog
+                open={slipsOpen}
+                onOpenChange={setSlipsOpen}
+                selected={selected ? toSlip(selected) : null}
+                pending={slips?.map(toSlip)}
+            />
+
+            <ExportDialog
+                open={exportOpen}
+                onOpenChange={setExportOpen}
+                title="Ekspor pesanan"
+                description="Data pesanan untuk pembukuan"
+                sections={EXPORT_SECTIONS}
+                submitLabel="Ekspor pesanan"
+                onExport={(values) =>
+                    downloadFile(
+                        ordersExport.url({
+                            query: {
+                                period: values.period[0],
+                                detail: values.detail[0],
+                                format: values.format[0],
+                            },
+                        }),
+                    )
+                }
+            />
 
             <Dialog
                 open={cancelOpen}

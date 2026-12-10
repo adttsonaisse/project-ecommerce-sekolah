@@ -17,6 +17,7 @@ use App\Support\OrderItemCancellation;
 use App\Support\OrderItemFulfillment;
 use App\Support\OrderSettlementService;
 use App\Support\PaymentTransitionService;
+use App\Support\TableDownload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -26,6 +27,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SellerOrderController extends Controller
 {
@@ -151,11 +153,116 @@ class SellerOrderController extends Controller
             'orderItems' => $orderItems,
             'statusCounts' => $this->statusCounts($seller),
             'today' => $this->todaySummary($seller),
+            'slips' => Inertia::optional(fn (): array => $this->slips($seller)),
             'filters' => [
                 'q' => $validated['q'] ?? '',
                 'status' => $validated['status'] ?? '',
             ],
         ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        /** @var User $seller */
+        $seller = $request->user();
+
+        $validated = $request->validate([
+            'period' => ['nullable', Rule::in(['today', 'week', 'month'])],
+            'detail' => ['nullable', Rule::in(['order', 'item'])],
+            'format' => ['nullable', Rule::in(['xlsx', 'csv'])],
+        ]);
+
+        $since = match ($validated['period'] ?? 'month') {
+            'today' => now()->startOfDay(),
+            'week' => now()->startOfWeek(),
+            default => now()->startOfMonth(),
+        };
+
+        $online = OrderItem::query()
+            ->with(['order:id,code,user_id,pickup_method', 'order.user:id,name,class_id', 'order.user.schoolClass:id,name'])
+            ->whereHas('product', fn ($query) => $query->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $since)
+            ->get()
+            ->map(fn (OrderItem $item): array => [
+                'code' => $item->order->code ?? "TRX-{$item->order_id}",
+                'time' => $item->created_at?->format('Y-m-d H:i') ?? '',
+                'buyer' => $item->order->user->name,
+                'class' => $item->order->user->schoolClass->name ?? '',
+                'product' => $item->displayName(),
+                'quantity' => $item->quantity,
+                'total' => $item->subtotal,
+                'payment' => $item->payment_status->label(),
+                'status' => $item->status->label(),
+                'pickup' => $item->order->pickup_method === 'delivery' ? 'Diantar' : 'Ambil sendiri',
+            ]);
+
+        $offline = UpJurusanStockMovement::query()
+            ->with(['posSale:id,code', 'consignment.product:id,name', 'consignment.variant:id,name'])
+            ->where('type', 'out')
+            ->where('source', StockMovementSource::PosSale)
+            ->whereHas('consignment', fn ($query) => $query->where('seller_id', $seller->id))
+            ->where('created_at', '>=', $since)
+            ->get()
+            ->map(fn (UpJurusanStockMovement $movement): array => [
+                'code' => $movement->posSale->code ?? "TRX-OFF-{$movement->id}",
+                'time' => $movement->created_at?->format('Y-m-d H:i') ?? '',
+                'buyer' => 'Pembeli offline',
+                'class' => '',
+                'product' => $movement->consignment->displayName(),
+                'quantity' => $movement->quantity,
+                'total' => $movement->seller_amount,
+                'payment' => PaymentStatus::Paid->label(),
+                'status' => 'Terjual offline',
+                'pickup' => 'Kasir POS',
+            ]);
+
+        $items = $online->concat($offline)->sortByDesc('time')->values();
+
+        if (($validated['detail'] ?? 'item') === 'order') {
+            $items = $items->groupBy('code')->map(fn ($group): array => [
+                ...$group->first(),
+                'product' => $group->map(fn (array $item): string => "{$item['quantity']}x {$item['product']}")->implode('; '),
+                'quantity' => (int) $group->sum('quantity'),
+                'total' => (int) $group->sum('total'),
+                'payment' => $group->pluck('payment')->unique()->implode(', '),
+                'status' => $group->pluck('status')->unique()->implode(', '),
+            ])->values();
+        }
+
+        return TableDownload::make(
+            'pesanan-smecart',
+            $validated['format'] ?? 'xlsx',
+            ['Kode', 'Waktu', 'Pembeli', 'Kelas', 'Produk', 'Jumlah', 'Total', 'Pembayaran', 'Status', 'Pengambilan'],
+            array_values($items->map(fn (array $item): array => array_values($item))->all()),
+        );
+    }
+
+    /**
+     * Every order the seller still has to hand over, for the pickup slips.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function slips(User $seller): array
+    {
+        return array_values(OrderItem::query()
+            ->with([
+                'order:id,code,user_id,created_at,pickup_method,pickup_location',
+                'order.user:id,name,class_id',
+                'order.user.schoolClass:id,name',
+                'product:id,name,slug,seller_id,sales_method,stock,up_jurusan_id',
+            ])
+            ->whereHas('product', fn ($query) => $query->where('seller_id', $seller->id))
+            ->whereIn('status', [
+                OrderItemStatus::Pending,
+                OrderItemStatus::InProduction,
+                OrderItemStatus::Ready,
+                OrderItemStatus::Packed,
+            ])
+            ->oldest()
+            ->get()
+            ->reject(fn (OrderItem $item): bool => $item->product->usesConsignmentStock())
+            ->map(fn (OrderItem $item): array => $this->onlineOrderPayload($item))
+            ->all());
     }
 
     public function show(Request $request, OrderItem $orderItem): Response

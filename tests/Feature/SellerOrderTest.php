@@ -847,3 +847,59 @@ test('seller order list exposes status counts, today summary and buyer context',
             ->has('orderItems.links'),
         );
 });
+
+test('seller exports only their own orders, one row per order or per item', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $buyer = User::factory()->create(['name' => '=Budi']);
+    $order = Order::factory()->create(['user_id' => $buyer->id, 'code' => 'TRX-EXPORT-1']);
+
+    foreach (['Pulpen' => 5000, 'Buku' => 7000] as $name => $price) {
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'product_id' => Product::factory()->for($seller, 'seller')->for($this->category)->approved()->create()->id,
+            'product_name' => $name,
+            'price' => $price,
+            'quantity' => 1,
+            'subtotal' => $price,
+        ]);
+    }
+
+    $foreign = OrderItem::factory()->create(['product_name' => 'Milik orang lain']);
+
+    $this->actingAs($seller);
+
+    $items = $this->get(route('seller.orders.export', ['period' => 'today', 'detail' => 'item', 'format' => 'csv']))
+        ->assertOk()
+        ->streamedContent();
+
+    expect(substr_count(trim($items), "\n"))->toBe(2)
+        ->and($items)->toContain('Pulpen', 'Buku', "'=Budi")
+        ->and($items)->not->toContain($foreign->product_name);
+
+    $orders = $this->get(route('seller.orders.export', ['period' => 'today', 'detail' => 'order', 'format' => 'csv']))
+        ->streamedContent();
+
+    expect(substr_count(trim($orders), "\n"))->toBe(1)
+        ->and($orders)->toContain('12000');
+
+    $this->get(route('seller.orders.export', ['period' => 'selamanya']))->assertSessionHasErrors('period');
+});
+
+test('seller slips list only orders that still have to be handed over', function () {
+    $seller = User::factory()->create(['role' => UserRole::Seller]);
+    $product = Product::factory()->for($seller, 'seller')->for($this->category)->approved()->create();
+
+    foreach ([OrderItemStatus::Pending, OrderItemStatus::Packed, OrderItemStatus::Completed, OrderItemStatus::Cancelled] as $status) {
+        OrderItem::factory()->create([
+            'order_id' => Order::factory()->create()->id,
+            'product_id' => $product->id,
+            'status' => $status,
+        ]);
+    }
+
+    $this->actingAs($seller)
+        ->get(route('seller.orders.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('slips')
+            ->reloadOnly('slips', fn (Assert $reload) => $reload->has('slips', 2)));
+});

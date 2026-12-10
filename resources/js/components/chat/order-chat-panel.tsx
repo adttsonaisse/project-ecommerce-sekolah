@@ -4,16 +4,24 @@ import {
     ArrowLeft,
     Check,
     CheckCheck,
+    EllipsisVertical,
     Flag,
     MessageCircle,
     Package,
     Receipt,
     SendHorizontal,
+    ShoppingCart,
     Store,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ReportProblemDrawer } from '@/components/buyer/report-problem-drawer';
 import { StatusPill } from '@/components/buyer/status-pill';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import {
     setActiveChatConversationId,
@@ -29,6 +37,7 @@ import { productImageUrl } from '@/lib/product-image';
 import { cn } from '@/lib/utils';
 import { read as markChatRead } from '@/routes/chats';
 import { store as storeChatMessage } from '@/routes/chats/messages';
+import { index as sellerOrdersIndex } from '@/routes/seller/orders';
 import type {
     ChatConversation,
     ChatMessage,
@@ -736,14 +745,40 @@ export function OrderChatPanel({
                         <span className="truncate">{sellerSubtitle}</span>
                     </p>
                 </div>
-                <Link
-                    href={conversation.order_url}
-                    aria-label="Lihat pesanan"
-                    title="Lihat pesanan"
-                    className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                >
-                    <Receipt className="size-4" aria-hidden="true" />
-                </Link>
+                {/* SmeCart "Seller Chat · More Menu" */}
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        aria-label="Menu percakapan"
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                    >
+                        <EllipsisVertical
+                            className="size-4"
+                            aria-hidden="true"
+                        />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[250px]">
+                        <DropdownMenuItem asChild>
+                            <Link
+                                href={conversation.order_url}
+                                className="cursor-pointer"
+                            >
+                                <Receipt aria-hidden="true" />
+                                Lihat pesanan ini
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link
+                                href={sellerOrdersIndex({
+                                    query: { q: conversation.counterpart.name },
+                                })}
+                                className="cursor-pointer"
+                            >
+                                <ShoppingCart aria-hidden="true" />
+                                Semua pesanan pembeli ini
+                            </Link>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
 
             {/* Seller Messages List */}

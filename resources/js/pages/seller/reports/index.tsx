@@ -4,12 +4,15 @@ import {
     Coins,
     FileDown,
     FileSpreadsheet,
+    FileText,
     GitCompare,
     Package,
     Receipt,
     Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ExportDialog } from '@/components/export-dialog';
+import type { ExportSection } from '@/components/export-dialog';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { cn } from '@/lib/utils';
 import { index as sellerOrdersIndex } from '@/routes/seller/orders';
@@ -107,41 +110,83 @@ function escapeHtml(value: string) {
     );
 }
 
-function exportCsv(report: Report) {
-    const rows: (string | number)[][] = [
-        ['Laporan SmeCart', report.label],
-        [],
-        ['Ringkasan', 'Nilai', 'Perubahan'],
-        ...report.kpis.map((kpi) => [
-            kpi.label,
-            kpi.value,
-            deltaLabel(kpi.delta),
-        ]),
-        [],
-        [
-            'Periode',
-            'Online toko',
-            'Titipan online',
-            'Kasir UP Jurusan',
-            'Total',
+type CsvRow = (string | number)[];
+
+const summaryRows = (report: Report): CsvRow[] => [
+    [],
+    ['Ringkasan', 'Nilai', 'Perubahan'],
+    ...report.kpis.map((kpi) => [kpi.label, kpi.value, deltaLabel(kpi.delta)]),
+];
+
+const bucketRows = (report: Report): CsvRow[] => [
+    [],
+    ['Periode', 'Online toko', 'Titipan online', 'Kasir UP Jurusan', 'Total'],
+    ...report.buckets.map((bucket) => [
+        bucket.label,
+        bucket.online,
+        bucket.consigned,
+        bucket.pos,
+        bucket.total,
+    ]),
+];
+
+const classRows = (report: Report): CsvRow[] => [
+    [],
+    ['Kelas', 'Pesanan', 'Pendapatan'],
+    ...report.classes.map((item) => [item.name, item.orders, item.revenue]),
+];
+
+const paymentRows = (report: Report): CsvRow[] => [
+    [],
+    ['Metode bayar', 'Nilai', 'Porsi (%)'],
+    ...report.payments.items.map((item) => [
+        item.label,
+        item.value,
+        item.share,
+    ]),
+];
+
+const EXPORT_SECTIONS: ExportSection[] = [
+    {
+        key: 'include',
+        label: 'Yang disertakan',
+        type: 'check',
+        options: [
+            { value: 'summary', label: 'Ringkasan penjualan' },
+            { value: 'buckets', label: 'Pendapatan per periode' },
+            { value: 'classes', label: 'Kelas pembeli teratas' },
+            { value: 'payments', label: 'Metode pembayaran' },
         ],
-        ...report.buckets.map((bucket) => [
-            bucket.label,
-            bucket.online,
-            bucket.consigned,
-            bucket.pos,
-            bucket.total,
-        ]),
-        [],
-        ['Kelas', 'Pesanan', 'Pendapatan'],
-        ...report.classes.map((item) => [item.name, item.orders, item.revenue]),
-        [],
-        ['Metode bayar', 'Nilai', 'Porsi (%)'],
-        ...report.payments.items.map((item) => [
-            item.label,
-            item.value,
-            item.share,
-        ]),
+    },
+    {
+        key: 'format',
+        label: 'Format',
+        type: 'choice',
+        options: [
+            {
+                value: 'pdf',
+                label: 'PDF',
+                description: 'Untuk guru / sekolah',
+                icon: FileText,
+            },
+            {
+                value: 'csv',
+                label: 'Excel',
+                description: 'Angka mentah (.csv)',
+                icon: FileSpreadsheet,
+            },
+        ],
+    },
+];
+
+function exportCsv(report: Report, include: string[]) {
+    const has = (part: string) => include.includes(part);
+    const rows: CsvRow[] = [
+        ['Laporan SmeCart', report.label],
+        ...(has('summary') ? summaryRows(report) : []),
+        ...(has('buckets') ? bucketRows(report) : []),
+        ...(has('classes') ? classRows(report) : []),
+        ...(has('payments') ? paymentRows(report) : []),
     ];
     const csv = rows
         .map((row) =>
@@ -160,7 +205,8 @@ function exportCsv(report: Report) {
     URL.revokeObjectURL(url);
 }
 
-function printReport(report: Report) {
+function printReport(report: Report, include: string[]) {
+    const has = (part: string) => include.includes(part);
     const sheet = window.open('', '_blank', 'width=820,height=900');
 
     if (!sheet) {
@@ -182,48 +228,65 @@ p{color:#64748B;margin:4px 0 24px}h2{font-size:15px;margin:24px 0 8px}table{widt
 th{text-align:left;color:#64748B;font-weight:700;border-bottom:1px solid #E2E8F0;padding:6px 4px}
 td{padding:6px 4px;border-bottom:1px solid #F1F5F9}</style></head><body>
 <h1>Laporan penjualan</h1><p>${escapeHtml(report.label)} · dibanding ${escapeHtml(report.compare_label)}</p>
-<h2>Ringkasan</h2>${table(
-        ['Metrik', 'Nilai', 'Perubahan'],
-        report.kpis.map((kpi) => [
-            kpi.label,
-            kpi.key === 'revenue' || kpi.key === 'cancelled'
-                ? rupiah(kpi.value)
-                : kpi.value.toLocaleString('id-ID'),
-            deltaLabel(kpi.delta),
-        ]),
-    )}
-<h2>Pendapatan per periode</h2>${table(
-        ['Periode', 'Online toko', 'Titipan online', 'Kasir UP', 'Total'],
-        report.buckets.map((bucket) => [
-            bucket.label,
-            rupiah(bucket.online),
-            rupiah(bucket.consigned),
-            rupiah(bucket.pos),
-            rupiah(bucket.total),
-        ]),
-    )}
-<h2>Kelas pembeli teratas</h2>${table(
-        ['Kelas', 'Pesanan', 'Pendapatan'],
-        report.classes.map((item) => [
-            item.name,
-            item.orders,
-            rupiah(item.revenue),
-        ]),
-    )}
-<h2>Metode pembayaran</h2>${table(
-        ['Metode', 'Nilai', 'Porsi'],
-        report.payments.items.map((item) => [
-            item.label,
-            rupiah(item.value),
-            `${item.share}%`,
-        ]),
-    )}
+${
+    !has('summary')
+        ? ''
+        : `<h2>Ringkasan</h2>${table(
+              ['Metrik', 'Nilai', 'Perubahan'],
+              report.kpis.map((kpi) => [
+                  kpi.label,
+                  kpi.key === 'revenue' || kpi.key === 'cancelled'
+                      ? rupiah(kpi.value)
+                      : kpi.value.toLocaleString('id-ID'),
+                  deltaLabel(kpi.delta),
+              ]),
+          )}`
+}
+${
+    !has('buckets')
+        ? ''
+        : `<h2>Pendapatan per periode</h2>${table(
+              ['Periode', 'Online toko', 'Titipan online', 'Kasir UP', 'Total'],
+              report.buckets.map((bucket) => [
+                  bucket.label,
+                  rupiah(bucket.online),
+                  rupiah(bucket.consigned),
+                  rupiah(bucket.pos),
+                  rupiah(bucket.total),
+              ]),
+          )}`
+}
+${
+    !has('classes')
+        ? ''
+        : `<h2>Kelas pembeli teratas</h2>${table(
+              ['Kelas', 'Pesanan', 'Pendapatan'],
+              report.classes.map((item) => [
+                  item.name,
+                  item.orders,
+                  rupiah(item.revenue),
+              ]),
+          )}`
+}
+${
+    !has('payments')
+        ? ''
+        : `<h2>Metode pembayaran</h2>${table(
+              ['Metode', 'Nilai', 'Porsi'],
+              report.payments.items.map((item) => [
+                  item.label,
+                  rupiah(item.value),
+                  `${item.share}%`,
+              ]),
+          )}`
+}
 <script>window.onload=function(){window.print()}</script></body></html>`);
     sheet.document.close();
 }
 
 export default function SellerReportsIndex({ report }: { report: Report }) {
     const [loading, setLoading] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
 
     const switchPeriod = (period: Period) => {
         if (period === report.period) {
@@ -247,6 +310,22 @@ export default function SellerReportsIndex({ report }: { report: Report }) {
         <WorkspacePage className="space-y-[18px]">
             <Head title="Laporan" />
 
+            <ExportDialog
+                open={exportOpen}
+                onOpenChange={setExportOpen}
+                title="Ekspor laporan"
+                description={`${report.label} · dibanding ${report.compare_label}`}
+                sections={EXPORT_SECTIONS}
+                submitLabel={(values) =>
+                    values.format[0] === 'pdf' ? 'Ekspor PDF' : 'Ekspor Excel'
+                }
+                onExport={(values) =>
+                    values.format[0] === 'pdf'
+                        ? printReport(report, values.include)
+                        : exportCsv(report, values.include)
+                }
+            />
+
             <WorkspaceHeader
                 title="Laporan"
                 description={`${report.label} · penjualan online & kasir UP Jurusan`}
@@ -254,22 +333,11 @@ export default function SellerReportsIndex({ report }: { report: Report }) {
                     <>
                         <button
                             type="button"
-                            onClick={() => exportCsv(report)}
-                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-                        >
-                            <FileSpreadsheet
-                                className="size-4"
-                                aria-hidden="true"
-                            />
-                            Excel
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => printReport(report)}
+                            onClick={() => setExportOpen(true)}
                             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
                         >
                             <FileDown className="size-4" aria-hidden="true" />
-                            Export PDF
+                            Ekspor laporan
                         </button>
                     </>
                 }
@@ -366,7 +434,7 @@ export default function SellerReportsIndex({ report }: { report: Report }) {
                     <PaymentsCard report={report} />
                     <DownloadsCard
                         report={report}
-                        onExport={() => exportCsv(report)}
+                        onExport={() => setExportOpen(true)}
                     />
                 </div>
             </div>

@@ -1,6 +1,6 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { Check, FileText } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import {
     AffixInput,
@@ -18,6 +18,7 @@ import {
     useCharacterCount,
 } from '@/components/product/product-form-kit';
 import { ProductVariantsEditor } from '@/components/product/product-variants-editor';
+import { PublishProductDialogs } from '@/components/seller/publish-product-dialogs';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -66,6 +67,18 @@ export default function SellerProductCreate({
     const [originalPrice, setOriginalPrice] = useState('');
     const description = useCharacterCount();
 
+    const [popup, setPopup] = useState<'publish' | 'discard' | null>(null);
+    const touched = useRef(false);
+    const askDiscard = () =>
+        touched.current
+            ? setPopup('discard')
+            : router.visit(sellerProductsIndex());
+    const askPublish = (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (event.currentTarget.form?.reportValidity()) {
+            setPopup('publish');
+        }
+    };
+
     const discount =
         !hasVariants &&
         Number(price) > 0 &&
@@ -80,6 +93,9 @@ export default function SellerProductCreate({
             <Form
                 {...sellerProductsStore.form()}
                 disableWhileProcessing
+                onChange={() => {
+                    touched.current = true;
+                }}
                 className="space-y-[18px]"
             >
                 {({ processing, errors }) => (
@@ -90,15 +106,16 @@ export default function SellerProductCreate({
                             subtitle="Produk  /  Produk baru · kolom bertanda * wajib diisi"
                             actions={
                                 <>
-                                    <Link
-                                        href={sellerProductsIndex()}
+                                    <button
+                                        type="button"
+                                        onClick={askDiscard}
                                         className={cn(
                                             headerActionClass,
                                             'bg-white text-ink',
                                         )}
                                     >
                                         Batal
-                                    </Link>
+                                    </button>
                                     {!isConsignment && (
                                         <button
                                             type="submit"
@@ -118,9 +135,8 @@ export default function SellerProductCreate({
                                         </button>
                                     )}
                                     <button
-                                        type="submit"
-                                        name="status"
-                                        value="pending"
+                                        type="button"
+                                        onClick={askPublish}
                                         disabled={processing}
                                         aria-busy={processing}
                                         className={cn(
@@ -521,6 +537,13 @@ export default function SellerProductCreate({
                                 </ProductFormCard>
                             </div>
                         </div>
+
+                        <PublishProductDialogs
+                            open={popup}
+                            onOpenChange={setPopup}
+                            canSaveDraft={!isConsignment}
+                            consignment={isConsignment}
+                        />
                     </>
                 )}
             </Form>

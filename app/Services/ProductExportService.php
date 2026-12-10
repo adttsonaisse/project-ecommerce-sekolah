@@ -162,6 +162,18 @@ class ProductExportService
         return $spreadsheet;
     }
 
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<int|float|string|null>>  $rows
+     */
+    public function buildTable(string $title, array $headers, array $rows): Spreadsheet
+    {
+        $spreadsheet = new Spreadsheet;
+        $this->writeSheet($spreadsheet, $title, $headers, $rows);
+
+        return $spreadsheet;
+    }
+
     public function streamResponse(Spreadsheet $spreadsheet, string $filename): StreamedResponse
     {
         return new StreamedResponse(function () use ($spreadsheet): void {
@@ -202,7 +214,7 @@ class ProductExportService
                 if (is_int($value) || is_float($value)) {
                     $sheet->setCellValue($coordinate, $value);
                 } elseif (is_string($value)) {
-                    $sheet->setCellValueExplicit($coordinate, $this->sanitizeCellString($value), DataType::TYPE_STRING);
+                    $sheet->setCellValueExplicit($coordinate, self::sanitizeCellString($value), DataType::TYPE_STRING);
                 } else {
                     $sheet->setCellValueExplicit($coordinate, '', DataType::TYPE_STRING);
                 }
@@ -210,7 +222,7 @@ class ProductExportService
         }
     }
 
-    private function sanitizeCellString(string $value): string
+    public static function sanitizeCellString(string $value): string
     {
         if ($value === '') {
             return '';

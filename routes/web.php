@@ -210,6 +210,7 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
             ->scopeBindings();
 
         Route::get('orders', [SellerOrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/export', [SellerOrderController::class, 'export'])->name('orders.export');
         Route::get('orders/offline/{movement}', [SellerOrderController::class, 'showOffline'])->name('orders.offline.show');
         Route::get('orders/{orderItem}', [SellerOrderController::class, 'show'])->name('orders.show');
         Route::post('orders/{orderItem}/payment/approve', [SellerOrderController::class, 'approvePayment'])->name('orders.payment.approve');

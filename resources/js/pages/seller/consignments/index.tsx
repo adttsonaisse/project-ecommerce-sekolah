@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    BookOpen,
     Building2,
     Clock,
     HandCoins,
@@ -11,6 +12,17 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { ModalHead, ModalRuleSection } from '@/components/ui/modal-kit';
 import {
     WorkspaceEmptyState,
     WorkspaceHeader,
@@ -228,6 +240,7 @@ export default function SellerConsignments({
                                 Cari titipan
                             </button>
                         )}
+                        <ConsignmentRules />
                         <Link
                             href={sellerProductsCreate()}
                             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-[13px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
@@ -659,3 +672,58 @@ function SettlementPanel({
 SellerConsignments.layout = {
     breadcrumbs: [{ title: 'Titip Barang', href: sellerConsignmentsIndex() }],
 };
+
+/** SmeCart "Seller Consignment · Agreement Template". */
+function ConsignmentRules() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <button
+                    type="button"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-[13px] font-bold text-ink transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                >
+                    <BookOpen className="size-4" aria-hidden="true" />
+                    Aturan titip
+                </button>
+            </DialogTrigger>
+            <DialogContent variant="drawer">
+                <ModalHead icon={BookOpen}>
+                    <DialogTitle>Aturan titip barang</DialogTitle>
+                    <DialogDescription>
+                        Berlaku setiap kali kamu menitip ke UP Jurusan
+                    </DialogDescription>
+                </ModalHead>
+                <ModalRuleSection
+                    title="Yang perlu kamu lakukan"
+                    rules={[
+                        'Ajukan produk beserta jumlah titip, lalu tunggu persetujuan admin jurusan',
+                        'Serahkan barang ke counter UP Jurusan setelah disetujui',
+                        'Pastikan jumlah yang diserahkan sama dengan yang diajukan',
+                    ]}
+                />
+                <ModalRuleSection
+                    title="Belum bisa dijual"
+                    tone="blocked"
+                    rules={[
+                        'Barang yang belum diperiksa dan diterima petugas piket',
+                        'Titipan yang masih menunggu persetujuan',
+                    ]}
+                />
+                <ModalRuleSection
+                    title="Pencairan"
+                    rules={[
+                        'Komisi UP ditetapkan admin jurusan saat titipan disetujui',
+                        'Bagian kamu dihitung dari penjualan lunas dan dicairkan admin jurusan',
+                    ]}
+                />
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                            Tutup
+                        </Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

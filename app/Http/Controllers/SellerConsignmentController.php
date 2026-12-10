@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UpJurusanConsignmentStatus;
+use App\Models\StoreConsignment;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanStockMovement;
 use App\Models\User;
 use App\Support\MoneyCalculationService;
 use App\Support\NotificationDispatch;
+use App\Support\StoreConsignments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -60,6 +62,11 @@ class SellerConsignmentController extends Controller
                     ];
                 })
                 ->all(),
+            'consignors' => StoreConsignments::payload(StoreConsignment::query()
+                ->with(['seller:id,name', 'consignor:id,class_id', 'consignor.schoolClass:id,name', 'product:id,status,stock'])
+                ->where('seller_id', $seller->id)
+                ->latest('id')
+                ->get()),
             'commissionThisMonth' => $this->commissionThisMonth($consignments->modelKeys()),
         ]);
     }

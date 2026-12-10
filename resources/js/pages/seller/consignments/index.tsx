@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
@@ -12,6 +12,12 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    Kpi,
+    rupiah,
+    shortRupiah,
+} from '@/components/seller/consignment-parts';
+import { ConsignorsTab } from '@/components/seller/consignors-tab';
 import { ResubmitConsignmentDialog } from '@/components/seller/resubmit-consignment-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +36,7 @@ import {
     WorkspacePage,
 } from '@/components/workspace';
 import { avatarTone, initialsOf } from '@/lib/avatar-tone';
+import type { StoreConsignment } from '@/lib/store-consignment';
 import { cn } from '@/lib/utils';
 import { index as sellerConsignmentsIndex } from '@/routes/seller/consignments';
 import {
@@ -67,6 +74,7 @@ type Consignment = {
 
 type Props = {
     consignments: Consignment[];
+    consignors: StoreConsignment[];
     commissionThisMonth: number;
 };
 
@@ -78,20 +86,6 @@ const STATUS_TAG: Record<ConsignmentStatus, string> = {
     rejected: 'bg-[#FEE2E2] text-[#B91C1C]',
     cancelled: 'bg-line text-[#475569]',
 };
-
-const rupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
-
-function shortRupiah(value: number): string {
-    if (value >= 1_000_000) {
-        return `Rp ${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt`;
-    }
-
-    if (value >= 1_000) {
-        return `Rp ${(value / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
-    }
-
-    return rupiah(value);
-}
 
 const onShelf = (item: Consignment) =>
     item.status.code === 'received'
@@ -125,10 +119,69 @@ function sinceLabel(value: string | null) {
     }).format(new Date(value));
 }
 
-export default function SellerConsignments({
+export default function SellerConsignments({ consignors, ...props }: Props) {
+    const atStore = usePage().url.includes('tab=consignors');
+    const waiting = consignors.filter(
+        (item) => item.status.code === 'applied',
+    ).length;
+    const tabs = (
+        <nav aria-label="Jenis titipan" className="flex flex-wrap gap-2">
+            {[
+                { label: 'Titip ke UP Jurusan', active: !atStore },
+                {
+                    label: 'Penitip di tokomu',
+                    active: atStore,
+                    tab: 'consignors',
+                    count: waiting,
+                },
+            ].map(({ label, active, tab, count = 0 }) => (
+                <Link
+                    key={label}
+                    href={sellerConsignmentsIndex({ query: { tab } })}
+                    preserveScroll
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                        'inline-flex h-10 items-center gap-2 rounded-full px-[18px] text-[13px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                        active
+                            ? 'bg-brand text-white'
+                            : 'bg-white text-ink hover:bg-white/70',
+                    )}
+                >
+                    {label}
+                    {count > 0 && (
+                        <span
+                            className={cn(
+                                'rounded-full px-2 py-0.5 text-[11px] tabular-nums',
+                                active
+                                    ? 'bg-white/20'
+                                    : 'bg-[#FEF3C7] text-[#B45309]',
+                            )}
+                        >
+                            {count}
+                        </span>
+                    )}
+                </Link>
+            ))}
+        </nav>
+    );
+
+    return (
+        <WorkspacePage className="space-y-[18px]">
+            <Head title="Titip Barang" />
+            {atStore ? (
+                <ConsignorsTab consignors={consignors} tabs={tabs} />
+            ) : (
+                <UpConsignments {...props} tabs={tabs} />
+            )}
+        </WorkspacePage>
+    );
+}
+
+function UpConsignments({
     consignments,
     commissionThisMonth = 0,
-}: Props) {
+    tabs,
+}: Omit<Props, 'consignors'> & { tabs: React.ReactNode }) {
     const [q, setQ] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
@@ -192,9 +245,7 @@ export default function SellerConsignments({
     };
 
     return (
-        <WorkspacePage className="space-y-[18px]">
-            <Head title="Titip Barang" />
-
+        <>
             <WorkspaceHeader
                 title="Titip Barang"
                 description={`Titip jual lewat UP Jurusan · ${active} titipan aktif · dicairkan oleh admin UP`}
@@ -253,6 +304,8 @@ export default function SellerConsignments({
                     </>
                 }
             />
+
+            {tabs}
 
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <Kpi
@@ -368,50 +421,7 @@ export default function SellerConsignments({
 
                 {selected && <SettlementPanel ref={panelRef} item={selected} />}
             </div>
-        </WorkspacePage>
-    );
-}
-
-function Kpi({
-    icon: Icon,
-    label,
-    value,
-    highlight = false,
-}: {
-    icon: typeof Package;
-    label: string;
-    value: string;
-    highlight?: boolean;
-}) {
-    return (
-        <div
-            className={cn(
-                'flex min-w-0 items-center gap-2.5 rounded-full py-2.5 pr-4 pl-2.5 sm:gap-3 sm:py-3.5 sm:pr-[22px] sm:pl-3.5',
-                highlight ? 'bg-brand text-white' : 'bg-white text-ink',
-            )}
-        >
-            <span
-                className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full',
-                    highlight ? 'bg-white/15 text-white' : 'bg-canvas text-ink',
-                )}
-            >
-                <Icon className="size-[18px]" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-                <span
-                    className={cn(
-                        'block truncate text-xs font-semibold',
-                        highlight ? 'text-brand-soft' : 'text-subtle',
-                    )}
-                >
-                    {label}
-                </span>
-                <span className="block truncate text-[15px] font-extrabold tabular-nums sm:text-lg">
-                    {value}
-                </span>
-            </span>
-        </div>
+        </>
     );
 }
 

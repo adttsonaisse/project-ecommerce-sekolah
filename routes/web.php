@@ -44,6 +44,7 @@ use App\Http\Controllers\SearchSuggestionController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\SellerApplicationDocumentController;
 use App\Http\Controllers\SellerConsignmentController;
+use App\Http\Controllers\SellerConsignorController;
 use App\Http\Controllers\SellerDashboardController;
 use App\Http\Controllers\SellerInventoryController;
 use App\Http\Controllers\SellerOrderController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\SellerReportController;
 use App\Http\Controllers\SellerStockReceiptController;
 use App\Http\Controllers\SellerStorePauseController;
 use App\Http\Controllers\ShoppingModeController;
+use App\Http\Controllers\StoreConsignmentController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsAdminJurusan;
@@ -159,6 +161,10 @@ Route::middleware(['auth', EnsureUserIsBuyer::class])->group(function () {
     Route::post('orders/{order}/reorder', [BuyerOrderController::class, 'reorder'])->name('orders.reorder');
     Route::post('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'store'])->name('catalog.reviews.store')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
     Route::put('catalog/{product:slug}/reviews', [BuyerReviewController::class, 'update'])->name('catalog.reviews.update')->middleware(['throttle:reviews', 'buyer.not-banned:review']);
+    Route::get('consignments', [StoreConsignmentController::class, 'index'])->name('consignments.index');
+    Route::post('consignments', [StoreConsignmentController::class, 'store'])->middleware('throttle:10,1')->name('consignments.store');
+    Route::post('consignments/{consignment}/agree', [StoreConsignmentController::class, 'agree'])->name('consignments.agree');
+    Route::post('consignments/{consignment}/refuse', [StoreConsignmentController::class, 'refuse'])->name('consignments.refuse');
     Route::get('seller-application', [SellerApplicationController::class, 'index'])->name('seller-application.index');
     Route::post('seller-application/{application}/documents', [SellerApplicationDocumentController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.documents.store');
     Route::post('seller-application', [SellerApplicationController::class, 'store'])->middleware('throttle:seller-application')->name('seller-application.store');
@@ -274,6 +280,13 @@ Route::middleware(['auth', EnsureUserIsSeller::class])
 
         Route::post('store/pause', [SellerStorePauseController::class, 'store'])->name('store.pause');
         Route::delete('store/pause', [SellerStorePauseController::class, 'destroy'])->name('store.resume');
+
+        Route::get('consignors/accounts', [SellerConsignorController::class, 'accounts'])->middleware('throttle:60,1')->name('consignors.accounts');
+        Route::post('consignors', [SellerConsignorController::class, 'store'])->middleware('seller.not-banned:listing')->name('consignors.store');
+        Route::post('consignors/{consignment}/offer', [SellerConsignorController::class, 'offer'])->middleware('seller.not-banned:listing')->name('consignors.offer');
+        Route::post('consignors/{consignment}/decline', [SellerConsignorController::class, 'decline'])->name('consignors.decline');
+        Route::post('consignors/{consignment}/end', [SellerConsignorController::class, 'end'])->name('consignors.end');
+        Route::post('consignors/{consignment}/pay', [SellerConsignorController::class, 'pay'])->name('consignors.pay');
 
         Route::get('consignments', [SellerConsignmentController::class, 'index'])->name('consignments.index');
         Route::post('consignments/{consignment}/resubmit', [SellerConsignmentController::class, 'resubmit'])->name('consignments.resubmit');

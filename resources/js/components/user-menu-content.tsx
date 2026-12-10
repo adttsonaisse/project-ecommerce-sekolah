@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Handshake,
     Heart,
     LayoutDashboard,
     LogOut,
@@ -21,6 +22,7 @@ import { useChatUnreadCount } from '@/hooks/use-chat-unread';
 import { useInitials } from '@/hooks/use-initials';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { index as chatsIndex } from '@/routes/chats';
+import { index as consignmentsIndex } from '@/routes/consignments';
 import { index as ordersIndex } from '@/routes/orders';
 import { edit } from '@/routes/profile';
 import { index as sellerApplicationIndex } from '@/routes/seller-application';
@@ -114,6 +116,7 @@ function ShopperMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
     const links = [
         { label: 'Pesanan saya', icon: Receipt, href: ordersIndex() },
         { label: 'Wishlist', icon: Heart, href: wishlistIndex() },
+        { label: 'Titip jual', icon: Handshake, href: consignmentsIndex() },
         {
             label: 'Chat',
             icon: MessageCircle,

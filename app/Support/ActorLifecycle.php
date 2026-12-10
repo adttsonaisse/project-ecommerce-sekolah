@@ -4,10 +4,12 @@ namespace App\Support;
 
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
+use App\Enums\StoreConsignmentStatus;
 use App\Enums\UpJurusanConsignmentStatus;
 use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\StoreConsignment;
 use App\Models\UpJurusan;
 use App\Models\UpJurusanConsignment;
 use App\Models\UpJurusanDailyReport;
@@ -188,6 +190,15 @@ class ActorLifecycle
         if (self::userHasOpenConsignments($user)) {
             throw ValidationException::withMessages([
                 'password' => 'Akun tidak dapat dihapus selama masih ada titipan barang yang aktif.',
+            ]);
+        }
+
+        $storeConsignments = StoreConsignment::query()
+            ->where(fn ($query) => $query->where('seller_id', $user->id)->orWhere('consignor_id', $user->id));
+
+        if ($storeConsignments->where(fn ($query) => $query->where('status', StoreConsignmentStatus::Active)->orWhereHas('payouts'))->exists()) {
+            throw ValidationException::withMessages([
+                'password' => 'Akun tidak dapat dihapus karena punya titipan di toko yang aktif atau pernah dibayar.',
             ]);
         }
 

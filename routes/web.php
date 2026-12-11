@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminDeliveryFeeSettingsController;
 use App\Http\Controllers\AdminDeliveryZoneController;
+use App\Http\Controllers\AdminFeedbackController;
 use App\Http\Controllers\AdminJurusanActivityLogController;
 use App\Http\Controllers\AdminJurusanConsignmentController;
 use App\Http\Controllers\AdminJurusanDashboardController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\BuyerSearchInputController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatModerationController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferencesController;
@@ -112,6 +114,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/notifications/{key}/restore', [NotificationController::class, 'restore'])
         ->middleware('throttle:notifications-write')
         ->name('notifications.restore');
+
+    // Feedback about the app itself
+    Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:feedback')->name('feedback.store');
+    Route::post('feedback/mute', [FeedbackController::class, 'mute'])->name('feedback.mute');
 
     // Seller shopping-mode toggle (UI only - the role never changes)
     Route::post('shopping-mode/buyer', [ShoppingModeController::class, 'enter'])->name('shopping-mode.enter');
@@ -232,6 +238,10 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('admin/academic-year/backup', [AdminAcademicYearController::class, 'backup'])->name('admin.academic-year.backup');
     Route::post('admin/academic-year/reset', [AdminAcademicYearController::class, 'reset'])->name('admin.academic-year.reset');
     Route::put('admin/settings/delivery-fee', [AdminDeliveryFeeSettingsController::class, 'update'])->name('admin.settings.delivery-fee.update');
+    Route::get('admin/feedback', [AdminFeedbackController::class, 'index'])->name('admin.feedback.index');
+    Route::get('admin/feedback/export', [AdminFeedbackController::class, 'export'])->name('admin.feedback.export');
+    Route::get('admin/feedback/{feedback}/photo', [AdminFeedbackController::class, 'photo'])->whereNumber('feedback')->name('admin.feedback.photo');
+    Route::put('admin/feedback/prompts', [AdminFeedbackController::class, 'prompts'])->name('admin.feedback.prompts');
     Route::get('admin/sanctions', [AdminSanctionController::class, 'index'])->name('admin.sanctions.index');
     Route::post('admin/sanctions', [AdminSanctionController::class, 'store'])->name('admin.sanctions.store');
     Route::post('admin/sanctions/{sanction}/lift', [AdminSanctionController::class, 'lift'])->name('admin.sanctions.lift');

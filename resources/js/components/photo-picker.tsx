@@ -2,7 +2,6 @@ import { ImagePlus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_BYTES = 2 * 1024 * 1024;
 
 /** Row of 72px photo tiles with an add tile, as in the SmeCart popups. */
 export function PhotoPicker({
@@ -11,6 +10,7 @@ export function PhotoPicker({
     files,
     onFiles,
     max = 1,
+    maxMegabytes = 2,
 }: {
     /** Photos already saved on the server. */
     kept?: { id: string; url: string }[];
@@ -18,6 +18,7 @@ export function PhotoPicker({
     files: File[];
     onFiles: (files: File[]) => void;
     max?: number;
+    maxMegabytes?: number;
 }) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
@@ -36,12 +37,14 @@ export function PhotoPicker({
     const add = (list: FileList | null) => {
         const picked = [...(list ?? [])];
         const valid = picked.filter(
-            (file) => TYPES.includes(file.type) && file.size <= MAX_BYTES,
+            (file) =>
+                TYPES.includes(file.type) &&
+                file.size <= maxMegabytes * 1024 * 1024,
         );
 
         setError(
             valid.length < picked.length
-                ? 'Foto harus JPG, PNG, atau WebP dan maksimal 2 MB.'
+                ? `Foto harus JPG, PNG, atau WebP dan maksimal ${maxMegabytes} MB.`
                 : null,
         );
         onFiles([...files, ...valid.slice(0, room)]);

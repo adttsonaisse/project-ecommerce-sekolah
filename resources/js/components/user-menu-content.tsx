@@ -5,6 +5,7 @@ import {
     LayoutDashboard,
     LogOut,
     MessageCircle,
+    MessageSquareHeart,
     Receipt,
     Settings,
     ShoppingBag,
@@ -21,6 +22,7 @@ import { UserInfo } from '@/components/user-info';
 import { useChatUnreadCount } from '@/hooks/use-chat-unread';
 import { useInitials } from '@/hooks/use-initials';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { requestFeedback } from '@/lib/feedback';
 import { index as chatsIndex } from '@/routes/chats';
 import { index as consignmentsIndex } from '@/routes/consignments';
 import { index as ordersIndex } from '@/routes/orders';
@@ -90,6 +92,22 @@ export function UserMenuContent({ user }: Props) {
                         <span>Pengaturan</span>
                     </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <button
+                        type="button"
+                        className="flex min-h-10 w-full cursor-pointer items-center"
+                        onClick={() => {
+                            cleanup();
+                            requestFeedback();
+                        }}
+                    >
+                        <MessageSquareHeart
+                            className="mr-2 size-4"
+                            aria-hidden="true"
+                        />
+                        <span>Kritik & saran</span>
+                    </button>
+                </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -155,6 +173,13 @@ function ShopperMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
                         </Link>
                     </DropdownMenuItem>
                 ))}
+                <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={requestFeedback}
+                >
+                    <MessageSquareHeart aria-hidden="true" />
+                    Kritik & saran
+                </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             {isSeller ? (

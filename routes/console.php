@@ -11,6 +11,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('orders:expire-unpaid')->hourly()->withoutOverlapping();
 Schedule::command('orders:detect-stuck')->hourly()->withoutOverlapping();
+Schedule::command('feedback:telegram --resend')->hourly()->withoutOverlapping();
 Schedule::command('students:expire-graduated')->dailyAt('00:05')->withoutOverlapping();
 
 // Unsold consigned goods, Monday to Saturday in the school's time.

@@ -206,6 +206,10 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by('payout|'.$this->rateLimitSubject($request));
         });
 
+        RateLimiter::for('feedback', function (Request $request) {
+            return Limit::perMinutes(10, 10)->by('feedback|'.$this->rateLimitSubject($request));
+        });
+
         RateLimiter::for('checkout', function (Request $request) {
             return Limit::perMinute(10)->by('checkout|'.$this->rateLimitSubject($request));
         });

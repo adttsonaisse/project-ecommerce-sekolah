@@ -17,7 +17,7 @@ class UploadedMedia
     public const PUBLIC_FOLDERS = ['avatars', 'reviews', 'units'];
 
     /** Folders that are only served through a controller that checks access. */
-    public const PRIVATE_FOLDERS = ['chat', 'documents', 'receipts'];
+    public const PRIVATE_FOLDERS = ['chat', 'documents', 'feedback', 'receipts'];
 
     /** @var list<string> */
     public const IMAGE_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];

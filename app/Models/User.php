@@ -40,6 +40,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $expires_at
  * @property list<string>|null $picket_access
  * @property bool $must_change_password
+ * @property Carbon|null $feedback_asked_at
+ * @property bool $feedback_muted
  * @property string|null $phone
  * @property string|null $remember_token
  * @property Carbon|null $created_at
@@ -66,6 +68,8 @@ class User extends Authenticatable
             'expires_at' => 'datetime',
             'picket_access' => 'array',
             'must_change_password' => 'boolean',
+            'feedback_asked_at' => 'datetime',
+            'feedback_muted' => 'boolean',
         ];
     }
 

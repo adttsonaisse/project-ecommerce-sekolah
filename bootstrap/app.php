@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AskForFeedback;
 use App\Http\Middleware\EnsureAccountNotExpired;
 use App\Http\Middleware\EnsureBuyerNotBanned;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -38,12 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountNotExpired::class,
             EnsurePasswordChanged::class,
             HandleInertiaRequests::class,
+            AskForFeedback::class,
             AddLinkHeadersForPreloadedAssets::class,
             SecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*', 'feedback', 'feedback/*'),
         );
     })->create();

@@ -9,6 +9,7 @@ import {
     History,
     LayoutDashboard,
     MessageCircle,
+    MessageSquareHeart,
     MessageSquareWarning,
     Package,
     Receipt,
@@ -560,6 +561,12 @@ function getMainNavItems(
                 title: 'Sanksi',
                 href: '/admin/sanctions',
                 icon: ShieldAlert,
+            },
+            {
+                group: 'Tata Kelola',
+                title: 'Kritik & Saran',
+                href: '/admin/feedback',
+                icon: MessageSquareHeart,
             },
             {
                 group: 'Tata Kelola',

@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureSellerNotBanned;
 use App\Http\Middleware\EnsureUserNotPermanentlyBanned;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\AuthRedirect;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
+
+        // The default is the admin dashboard, which is forbidden for everyone else.
+        $middleware->redirectUsersTo(fn (Request $request) => AuthRedirect::path($request->user()));
 
         $middleware->alias([
             'buyer.not-banned' => EnsureBuyerNotBanned::class,

@@ -151,6 +151,20 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('signed-in users who open a guest page go to their own home', function (UserRole $role, string $home) {
+    $this->actingAs(User::factory()->create(['role' => $role]));
+
+    foreach (['login', 'register', 'password.request'] as $page) {
+        $this->get(route($page))->assertRedirect(route($home, absolute: false));
+    }
+})->with([
+    'admin' => [UserRole::Admin, 'dashboard'],
+    'admin jurusan' => [UserRole::AdminJurusan, 'admin-jurusan.dashboard'],
+    'seller' => [UserRole::Seller, 'seller.dashboard'],
+    'picket officer' => [UserRole::PicketOfficer, 'picket.dashboard'],
+    'buyer' => [UserRole::Buyer, 'home'],
+]);
+
 test('users can logout', function () {
     $user = User::factory()->create();
 

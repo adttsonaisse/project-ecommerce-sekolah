@@ -13,6 +13,13 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import {
     WorkspaceFlashBanner,
@@ -52,7 +59,11 @@ const getInitials = (value: string) =>
         .map((word) => word[0]?.toUpperCase() ?? '')
         .join('');
 
-export default function CreateAdminJurusan() {
+export default function CreateAdminJurusan({
+    departments,
+}: {
+    departments: { id: number; name: string }[];
+}) {
     const { flash } = usePage().props;
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -160,6 +171,47 @@ export default function CreateAdminJurusan() {
                                                     message={errors.email}
                                                 />
                                             </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="admin-jurusan-department">
+                                                Jurusan
+                                            </Label>
+                                            <Select
+                                                name="major_group_id"
+                                                required
+                                            >
+                                                <SelectTrigger
+                                                    id="admin-jurusan-department"
+                                                    className="w-full"
+                                                    aria-invalid={Boolean(
+                                                        errors.major_group_id,
+                                                    )}
+                                                >
+                                                    <SelectValue placeholder="Pilih jurusan" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {departments.map(
+                                                        ({ id, name }) => (
+                                                            <SelectItem
+                                                                key={id}
+                                                                value={String(
+                                                                    id,
+                                                                )}
+                                                            >
+                                                                {name}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                            <p className="text-xs text-subtle">
+                                                Admin jurusan hanya melihat
+                                                aktivitas siswa jurusan ini.
+                                            </p>
+                                            <InputError
+                                                message={errors.major_group_id}
+                                            />
                                         </div>
                                     </fieldset>
 

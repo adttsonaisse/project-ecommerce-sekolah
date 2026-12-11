@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\MajorGroup;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -128,6 +129,8 @@ test('admin can list and filter users', function () {
 test('admin can create admin jurusan account', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 
+    $department = MajorGroup::query()->create(['code' => 'software-engineering', 'name' => 'RPL']);
+
     $this->actingAs($admin)
         ->get(route('admin.users.create-admin-jurusan'))
         ->assertOk()
@@ -140,6 +143,7 @@ test('admin can create admin jurusan account', function () {
             'name' => 'Admin RPL',
             'email' => 'admin-rpl@example.com',
             'role' => UserRole::AdminJurusan->value,
+            'major_group_id' => $department->id,
             'password' => 'password',
             'password_confirmation' => 'password',
         ])
@@ -149,6 +153,7 @@ test('admin can create admin jurusan account', function () {
         'name' => 'Admin RPL',
         'email' => 'admin-rpl@example.com',
         'role' => UserRole::AdminJurusan->value,
+        'major_group_id' => $department->id,
     ]);
 });
 

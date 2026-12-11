@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\MajorGroup;
 use App\Models\Position;
 use App\Models\SchoolClass;
 use App\Models\SchoolMember;
@@ -139,6 +140,7 @@ class AdminUserController extends Controller
                     'code' => $user->role->value,
                     'label' => $user->role->label(),
                 ],
+                'major_group_id' => $user->major_group_id,
                 'products_count' => (int) ($user->products_count ?? 0),
                 'orders_count' => (int) ($user->orders_count ?? 0),
                 'created_at' => $user->created_at?->toIso8601String(),
@@ -189,6 +191,7 @@ class AdminUserController extends Controller
             'members' => $members,
             'users' => $staffUsers,
             'classes' => $classes,
+            'departments' => MajorGroup::options(),
             'staffRoles' => array_map(
                 fn (UserRole $item) => ['code' => $item->value, 'name' => $item->label()],
                 $staffRoles,
@@ -305,6 +308,23 @@ class AdminUserController extends Controller
         abort_if($user->role === UserRole::Admin, 403);
 
         return AccountPassword::reset($request, $user);
+    }
+
+    /**
+     * Decides which department's students an admin jurusan may see.
+     */
+    public function updateDepartment(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->role === UserRole::AdminJurusan, 404);
+
+        $validated = $request->validate([
+            'major_group_id' => ['required', 'integer', 'exists:major_groups,id'],
+        ]);
+
+        $user->major_group_id = (int) $validated['major_group_id'];
+        $user->save();
+
+        return back()->with('success', "Jurusan {$user->name} diperbarui.");
     }
 
     public function export(Request $request): StreamedResponse
@@ -571,7 +591,9 @@ class AdminUserController extends Controller
 
     public function createAdminJurusan(): Response
     {
-        return Inertia::render('admin/users/create-admin-jurusan');
+        return Inertia::render('admin/users/create-admin-jurusan', [
+            'departments' => MajorGroup::options(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -581,6 +603,7 @@ class AdminUserController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', Rule::enum(UserRole::class), 'in:'.UserRole::AdminJurusan->value],
+            'major_group_id' => ['required', 'integer', 'exists:major_groups,id'],
         ]);
 
         try {
@@ -593,6 +616,7 @@ class AdminUserController extends Controller
             $user->role = $validated['role'] instanceof UserRole
                 ? $validated['role']
                 : UserRole::from($validated['role']);
+            $user->major_group_id = (int) $validated['major_group_id'];
             $user->save();
         } catch (UniqueConstraintViolationException) {
             Validator::make($validated, [

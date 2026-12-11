@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Activity,
     ChartColumn,
     ChevronsUpDown,
     ClipboardCheck,
@@ -454,6 +455,12 @@ function getMainNavItems(
                 href: '/admin-jurusan/activity-log',
                 icon: History,
             },
+            {
+                group: 'Pelaporan & Tim',
+                title: 'Aktivitas Siswa',
+                href: '/admin-jurusan/student-activity',
+                icon: Activity,
+            },
         ];
     }
 
@@ -541,6 +548,12 @@ function getMainNavItems(
                 title: 'Pengguna',
                 href: '/admin/users',
                 icon: Users,
+            },
+            {
+                group: 'Tata Kelola',
+                title: 'Aktivitas Siswa',
+                href: '/admin/student-activity',
+                icon: Activity,
             },
             {
                 group: 'Tata Kelola',

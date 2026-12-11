@@ -17,6 +17,7 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { DepartmentSelect } from '@/components/admin/department-select';
 import { ResetYearDialog } from '@/components/admin/reset-year-dialog';
 import {
     EXCEL_OR_CSV,
@@ -127,6 +128,7 @@ type StaffUser = {
     name: string;
     email: string;
     role: { code: string; label: string };
+    major_group_id: number | null;
     products_count: number;
     orders_count: number;
     created_at: string | null;
@@ -158,6 +160,7 @@ type Props = {
     members: Paginated<MemberRow> | null;
     users: Paginated<StaffUser> | null;
     classes: SchoolClassOption[];
+    departments: { id: number; name: string }[];
     staffRoles: { code: string; name: string }[];
     memberRoles: { code: string; name: string }[];
     filters: {
@@ -221,6 +224,7 @@ export default function AdminUsersIndex({
     members,
     users,
     classes,
+    departments,
     staffRoles,
     filters,
 }: Props) {
@@ -920,6 +924,13 @@ export default function AdminUsersIndex({
                                                     label={user.role.label}
                                                 />
                                             </div>
+                                            {user.role.code ===
+                                                'admin_jurusan' && (
+                                                <DepartmentSelect
+                                                    user={user}
+                                                    departments={departments}
+                                                />
+                                            )}
                                             <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-white p-3 text-xs">
                                                 <div>
                                                     <p className="text-subtle">
@@ -968,6 +979,7 @@ export default function AdminUsersIndex({
                                             <TableRow>
                                                 <TableHead>Pengguna</TableHead>
                                                 <TableHead>Peran</TableHead>
+                                                <TableHead>Jurusan</TableHead>
                                                 <TableHead>Produk</TableHead>
                                                 <TableHead>Pesanan</TableHead>
                                                 <TableHead>Terdaftar</TableHead>
@@ -999,6 +1011,19 @@ export default function AdminUsersIndex({
                                                                 user.role.label
                                                             }
                                                         />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {user.role.code ===
+                                                        'admin_jurusan' ? (
+                                                            <DepartmentSelect
+                                                                user={user}
+                                                                departments={
+                                                                    departments
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            '-'
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="tabular-nums">
                                                         {user.products_count}

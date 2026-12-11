@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
- * Role and up_jurusan_id are intentionally NOT mass-assignable: every flow sets
+ * Role, up_jurusan_id and major_group_id are intentionally NOT mass-assignable: every flow sets
  * them explicitly (see CreateNewUser, AdminUserController::store,
  * AdminJurusanUpJurusanController) so crafted requests cannot escalate privilege
  * or reassign UP Jurusan ownership via fill().
@@ -36,6 +36,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $position_id
  * @property int|null $class_id
  * @property int|null $up_jurusan_id
+ * @property int|null $major_group_id
  * @property Carbon|null $expires_at
  * @property list<string>|null $picket_access
  * @property bool $must_change_password
@@ -119,6 +120,16 @@ class User extends Authenticatable
     public function upJurusan(): BelongsTo
     {
         return $this->belongsTo(UpJurusan::class);
+    }
+
+    /**
+     * The department an admin jurusan answers for.
+     *
+     * @return BelongsTo<MajorGroup, $this>
+     */
+    public function majorGroup(): BelongsTo
+    {
+        return $this->belongsTo(MajorGroup::class);
     }
 
     /**

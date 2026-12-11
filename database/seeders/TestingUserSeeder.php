@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRole;
+use App\Models\MajorGroup;
 use App\Models\Position;
 use App\Models\SchoolClass;
 use App\Models\SchoolMember;
@@ -46,6 +47,8 @@ class TestingUserSeeder extends Seeder
         $adminJurusan = User::query()
             ->where('email', 'admin.jurusan@educart.test')
             ->firstOrFail();
+        $adminJurusan->major_group_id = MajorGroup::query()->where('code', 'software-engineering')->value('id');
+        $adminJurusan->save();
         $picket = User::query()
             ->where('email', 'picket@educart.test')
             ->firstOrFail();

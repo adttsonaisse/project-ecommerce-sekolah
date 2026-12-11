@@ -6,7 +6,6 @@ import {
     Loader2,
     MousePointerClick,
     Plus,
-    ReceiptText,
     RefreshCw,
     Search,
     ShoppingCart,
@@ -18,6 +17,7 @@ import InputError from '@/components/input-error';
 import { AttachBuyerDialog } from '@/components/picket/attach-buyer-dialog';
 import type { Buyer } from '@/components/picket/attach-buyer-dialog';
 import { EndShiftDialog } from '@/components/picket/end-shift-dialog';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -233,21 +233,24 @@ export default function PicketPos({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {flash.success && flash.receipt_url && (
-                <div className="flex flex-wrap items-center gap-3 rounded-[24px] bg-[#DCFCE7] py-2.5 pr-2.5 pl-5 text-sm font-semibold text-[#15803D]">
-                    <ReceiptText className="size-4 shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                        Penjualan tercatat · nota siap disimpan sebagai bukti.
-                    </span>
-                    <Link
-                        href={safeInternalHref(
-                            flash.receipt_url,
-                            picketPos().url,
-                        )}
-                        className="inline-flex h-9 items-center rounded-full bg-[#15803D] px-4 text-xs font-bold text-white"
-                    >
-                        Lihat nota
-                    </Link>
-                </div>
+                <Alert
+                    variant="banner"
+                    tone="success"
+                    actions={
+                        <AlertAction asChild>
+                            <Link
+                                href={safeInternalHref(
+                                    flash.receipt_url,
+                                    picketPos().url,
+                                )}
+                            >
+                                Lihat nota
+                            </Link>
+                        </AlertAction>
+                    }
+                >
+                    Penjualan tercatat. Nota siap disimpan sebagai bukti.
+                </Alert>
             )}
 
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">

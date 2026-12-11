@@ -1,7 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import {
     Gavel,
-    Info,
     MessageSquareOff,
     PackageX,
     Search,
@@ -405,9 +404,7 @@ function NewSanctionBody({
                 <InputError message={errors.reason} />
             </ModalGroup>
 
-            <ModalNotice icon={Info} className="mt-auto">
-                {sanction.impact}
-            </ModalNotice>
+            <ModalNotice className="mt-auto">{sanction.impact}</ModalNotice>
 
             <DialogFooter className="mt-0">
                 <DialogClose asChild>

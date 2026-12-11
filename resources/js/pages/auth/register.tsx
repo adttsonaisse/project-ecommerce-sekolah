@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { authErrorClassName } from '@/components/auth-ui';
 import InputError from '@/components/input-error';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -853,26 +854,20 @@ export default function Register({ passwordRules, positions }: Props) {
                                     </div>
 
                                     {alreadyRegisteredMessage && (
-                                        <div
+                                        <Alert
+                                            tone="warning"
                                             role="alert"
-                                            className="flex items-start gap-2.5 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                                            title="Akun sudah terdaftar"
+                                            actions={
+                                                <AlertAction asChild>
+                                                    <Link href={login()}>
+                                                        Masuk sekarang
+                                                    </Link>
+                                                </AlertAction>
+                                            }
                                         >
-                                            <AlertCircle
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <div className="space-y-1">
-                                                <p>
-                                                    {alreadyRegisteredMessage}
-                                                </p>
-                                                <Link
-                                                    href={login()}
-                                                    className="inline-block font-bold text-brand hover:underline"
-                                                >
-                                                    Masuk ke akun sekarang →
-                                                </Link>
-                                            </div>
-                                        </div>
+                                            {alreadyRegisteredMessage}
+                                        </Alert>
                                     )}
 
                                     <button

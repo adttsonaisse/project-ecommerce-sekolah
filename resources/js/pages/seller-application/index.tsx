@@ -7,7 +7,6 @@ import {
     FileText,
     Info,
     LayoutDashboard,
-    MessageSquare,
     Phone,
     ShieldCheck,
     Store,
@@ -18,6 +17,7 @@ import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { RequestedDocuments } from '@/components/seller-application/requested-documents';
 import type { DocumentRequest } from '@/components/seller-application/requested-documents';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -402,18 +402,14 @@ export default function SellerApplicationIndex({ application }: Props) {
 
                                 {application.status === 'rejected' &&
                                     application.rejection_reason && (
-                                        <div className="mt-3 rounded-[16px] bg-[#FEE2E2] p-3.5">
-                                            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
-                                                <MessageSquare
-                                                    className="size-3.5"
-                                                    aria-hidden="true"
-                                                />
-                                                Alasan Penolakan
-                                            </p>
-                                            <p className="mt-1 text-sm text-[#B91C1C]">
-                                                {application.rejection_reason}
-                                            </p>
-                                        </div>
+                                        <Alert
+                                            tone="danger"
+                                            role="status"
+                                            className="mt-3"
+                                            title="Alasan penolakan"
+                                        >
+                                            {application.rejection_reason}
+                                        </Alert>
                                     )}
                             </section>
                         )}
@@ -686,23 +682,14 @@ export default function SellerApplicationIndex({ application }: Props) {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex gap-3 rounded-[16px] bg-[#FEF3C7] p-4">
-                                        <Clock3
-                                            className="mt-0.5 size-5 shrink-0 text-[#92400E]"
-                                            aria-hidden="true"
-                                        />
-                                        <div className="text-sm text-ink">
-                                            <p className="font-semibold text-[#92400E]">
-                                                Pengajuan sedang diverifikasi
-                                            </p>
-                                            <p className="mt-1 leading-6 text-subtle">
-                                                Admin akan meninjau data tokomu
-                                                dalam 1 sampai 2 hari kerja.
-                                                Kamu akan menerima notifikasi
-                                                saat hasilnya keluar.
-                                            </p>
-                                        </div>
-                                    </div>
+                                    <Alert
+                                        tone="warning"
+                                        title="Pengajuan sedang diverifikasi"
+                                    >
+                                        Admin akan meninjau data tokomu dalam 1
+                                        sampai 2 hari kerja. Kamu akan menerima
+                                        notifikasi saat hasilnya keluar.
+                                    </Alert>
                                     <dl className="space-y-2.5 rounded-[16px] bg-canvas p-4 text-sm">
                                         <div className="flex justify-between gap-4">
                                             <dt className="text-subtle">

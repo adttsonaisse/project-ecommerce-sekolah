@@ -8,9 +8,9 @@ import {
     authLabelClassName,
     authMutedLinkClassName,
     authPrimaryButtonClassName,
-    authStatusSuccessClassName,
 } from '@/components/auth-ui';
 import InputError from '@/components/input-error';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,12 +28,13 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {({ processing, errors }) => (
                         <>
                             {status && (
-                                <div
+                                <Alert
+                                    variant="compact"
+                                    tone="success"
                                     role="status"
-                                    className={authStatusSuccessClassName}
                                 >
                                     {status}
-                                </div>
+                                </Alert>
                             )}
 
                             <div className={authFieldClassName}>

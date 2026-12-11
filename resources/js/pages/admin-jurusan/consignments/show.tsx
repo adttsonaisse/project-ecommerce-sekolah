@@ -2,7 +2,6 @@ import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Check,
-    Clock,
     Info,
     Loader2,
     ShoppingBag,
@@ -13,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { ApprovePayoutDialog } from '@/components/admin-jurusan/approve-payout-dialog';
 import { AskChangesDialog } from '@/components/admin-jurusan/ask-changes-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,11 +84,10 @@ function stepperIndex(code: string) {
 
 function ChangesAsked({ request }: { request: ChangeRequest }) {
     return (
-        <div className="rounded-[16px] bg-[#FEF3C7] px-4 py-3 text-xs leading-5 text-[#92400E]">
-            <p className="font-bold">Menunggu perubahan dari penjual</p>
+        <Alert tone="warning" title="Menunggu perubahan dari penjual">
             <p>{request.items.join(', ')}</p>
             {request.message && <p>“{request.message}”</p>}
-        </div>
+        </Alert>
     );
 }
 
@@ -216,14 +214,13 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
                 </div>
                 {(consignment.status.code === 'rejected' ||
                     consignment.status.code === 'cancelled') && (
-                    <Alert variant="destructive" className="mt-4">
-                        <AlertTitle>
-                            Status: {consignment.status.label}
-                        </AlertTitle>
-                        <AlertDescription>
-                            Permintaan dihentikan dan tidak akan masuk ke stok
-                            UP.
-                        </AlertDescription>
+                    <Alert
+                        tone="danger"
+                        role="status"
+                        className="mt-4"
+                        title={`Status: ${consignment.status.label}`}
+                    >
+                        Permintaan dihentikan dan tidak akan masuk ke stok UP.
                     </Alert>
                 )}
             </WorkspaceSection>
@@ -508,15 +505,12 @@ export default function AdminJurusanConsignmentShow({ consignment }: Props) {
 
                             {(consignment.status.code === 'approved' ||
                                 consignment.status.code === 'received') && (
-                                <Alert className="bg-canvas">
-                                    <Clock className="size-4" />
-                                    <AlertTitle>
-                                        Menunggu Penerimaan Piket
-                                    </AlertTitle>
-                                    <AlertDescription>
-                                        Barang fisik diterima oleh petugas piket
-                                        lewat halaman Receiving.
-                                    </AlertDescription>
+                                <Alert
+                                    tone="info"
+                                    title="Menunggu penerimaan piket"
+                                >
+                                    Barang fisik diterima oleh petugas piket
+                                    lewat halaman Terima Barang.
                                 </Alert>
                             )}
                         </div>

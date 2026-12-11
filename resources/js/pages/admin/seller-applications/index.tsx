@@ -1,14 +1,8 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    CheckCircle2,
-    FileText,
-    FileUp,
-    Store,
-    XCircle,
-} from 'lucide-react';
+import { CheckCircle2, FileText, FileUp, Store, XCircle } from 'lucide-react';
 import { RequestDocumentsDialog } from '@/components/admin/request-documents-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -203,17 +197,12 @@ export default function AdminSellerApplicationsIndex({
                                         />
 
                                         {application.approval_blocker && (
-                                            <div className="flex items-start gap-2 rounded-[16px] bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
-                                                <AlertTriangle
-                                                    className="mt-0.5 size-3.5 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                                <span>
-                                                    {
-                                                        application.approval_blocker
-                                                    }
-                                                </span>
-                                            </div>
+                                            <Alert
+                                                variant="compact"
+                                                tone="warning"
+                                            >
+                                                {application.approval_blocker}
+                                            </Alert>
                                         )}
 
                                         <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2">
@@ -299,17 +288,15 @@ export default function AdminSellerApplicationsIndex({
                                                             }
                                                         />
                                                         {application.approval_blocker && (
-                                                            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-[16px] bg-[#FEF3C7] px-2.5 py-1 text-xs font-medium text-[#92400E]">
-                                                                <AlertTriangle
-                                                                    className="mt-0.5 size-3.5 shrink-0"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <span>
-                                                                    {
-                                                                        application.approval_blocker
-                                                                    }
-                                                                </span>
-                                                            </p>
+                                                            <Alert
+                                                                variant="compact"
+                                                                tone="warning"
+                                                                className="mt-1.5"
+                                                            >
+                                                                {
+                                                                    application.approval_blocker
+                                                                }
+                                                            </Alert>
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-subtle">
@@ -439,11 +426,11 @@ function ApplicationDocuments({
     return (
         <div className="mt-1.5 space-y-1.5 text-xs">
             {request && (
-                <p className="rounded-[16px] bg-[#FEF3C7] px-2.5 py-1.5 font-medium text-[#92400E]">
+                <Alert variant="compact" tone="warning">
                     Menunggu: {request.items.join(', ')}
                     {request.deadline &&
                         ` · sampai ${formatDate(request.deadline)}`}
-                </p>
+                </Alert>
             )}
             {documents.length > 0 && (
                 <ul className="flex flex-wrap gap-1.5">

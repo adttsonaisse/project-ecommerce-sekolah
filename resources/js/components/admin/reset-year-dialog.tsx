@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import {
     Archive,
-    CircleAlert,
     Download,
     GraduationCap,
     History,
@@ -146,7 +145,7 @@ export function ResetYearDialog({ children }: { children: ReactNode }) {
                 </ModalHead>
 
                 {failed ? (
-                    <ModalNotice icon={CircleAlert} tone="danger">
+                    <ModalNotice tone="danger">
                         Ringkasan gagal dimuat. Tutup lalu coba lagi.
                     </ModalNotice>
                 ) : plan === null ? (
@@ -254,7 +253,7 @@ export function ResetYearDialog({ children }: { children: ReactNode }) {
                     <InputError message={error} />
                 </ModalField>
 
-                <ModalNotice icon={OctagonAlert} tone="danger">
+                <ModalNotice tone="danger">
                     {plan?.blocked ??
                         'Tidak bisa dibatalkan. Unduh backup dulu.'}
                 </ModalNotice>

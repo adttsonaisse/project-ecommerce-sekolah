@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Info, PencilLine, Send } from 'lucide-react';
+import { PencilLine, Send } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -109,7 +109,7 @@ export function AskChangesDialog({
                     <InputError message={errors.message} />
                 </ModalField>
 
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     Pengajuan kembali ke penjual dan tampil sebagai “Perubahan
                     diminta”.
                 </ModalNotice>

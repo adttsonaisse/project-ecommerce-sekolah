@@ -1,11 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import {
-    Camera,
-    Download,
-    MessageSquareHeart,
-    Search,
-    TriangleAlert,
-} from 'lucide-react';
+import { Camera, Download, MessageSquareHeart, Search } from 'lucide-react';
 import { useState } from 'react';
 import {
     ActivityPager,
@@ -14,6 +8,7 @@ import {
 import type { Page } from '@/components/student-activity/activity-controls';
 import { ActivityKpi } from '@/components/student-activity/activity-kpi';
 import { ExportActivity } from '@/components/student-activity/export-activity';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ModalSwitch } from '@/components/ui/modal-kit';
 import {
@@ -157,14 +152,10 @@ export default function AdminFeedbackIndex({
             />
 
             {!telegramConnected && (
-                <p className="flex items-start gap-2.5 rounded-[20px] bg-[#FEF3C7] px-4 py-3 text-[13px] leading-5 font-semibold text-[#92400E]">
-                    <TriangleAlert
-                        className="mt-0.5 size-4 shrink-0"
-                        aria-hidden="true"
-                    />
+                <Alert variant="banner" tone="warning">
                     Telegram belum tersambung. Masukan tetap tersimpan di sini
                     dan dikirim ke Telegram setelah tersambung.
-                </p>
+                </Alert>
             )}
 
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

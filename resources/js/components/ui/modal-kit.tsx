@@ -2,13 +2,23 @@ import { CheckIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
+import { Alert, alertBadgeClass, alertIcon } from '@/components/ui/alert';
+import type { AlertTone } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
 /*
  * Shared look for every popup in SmeCart (SmeCart.pen "Action Views"):
  * a 480px card on desktop, a floating 520px drawer for longer forms,
- * and a bottom sheet with a grabber on phones.
+ * and a bottom sheet with a grabber on phones. Short yes/no questions use the
+ * "alert" variant instead (SmeCart.pen "Alert / dialog").
  */
+
+export type ModalVariant = 'modal' | 'drawer' | 'alert';
+
+/** Lets the title, head and footer follow the popup they sit in. */
+export const ModalVariantContext = React.createContext<ModalVariant>('modal');
+
+export const useModalVariant = () => React.useContext(ModalVariantContext);
 
 export const modalOverlayClass =
     'fixed inset-0 isolate z-50 bg-ink/50 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0';
@@ -16,7 +26,14 @@ export const modalOverlayClass =
 const modalFieldSkin =
     '[&_[data-slot=input]]:rounded-full [&_[data-slot=input]]:border-line [&_[data-slot=input]]:bg-white [&_[data-slot=input]]:text-[13px] [&_[data-slot=textarea]]:rounded-[20px] [&_[data-slot=textarea]]:border-line [&_[data-slot=textarea]]:bg-white [&_[data-slot=textarea]]:text-[13px] [&_[data-slot=select-trigger]]:rounded-full [&_[data-slot=select-trigger]]:border-line [&_[data-slot=select-trigger]]:bg-white [&_[data-slot=select-trigger]]:text-[13px] [&_[data-slot=label]]:text-xs [&_[data-slot=label]]:font-bold [&_[data-slot=label]]:text-subtle';
 
-export function modalPanelClass(variant: 'modal' | 'drawer' = 'modal') {
+export function modalPanelClass(variant: ModalVariant = 'modal') {
+    if (variant === 'alert') {
+        return cn(
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-[28px] bg-white p-6 text-sm text-ink shadow-[0_8px_24px_rgba(15,23,42,0.1)] outline-none duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            modalFieldSkin,
+        );
+    }
+
     return cn(
         // Desktop look first (pages can override it with plain classes such as `p-0`)…
         'fixed z-50 flex flex-col gap-5 overflow-y-auto overscroll-contain rounded-[32px] bg-white p-7 text-sm text-ink outline-none duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
@@ -40,6 +57,19 @@ export const modalActionsClass = cn(
     'max-sm:[&>a]:h-11 max-sm:[&>button]:h-11 max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1',
     // Primary actions in popups are ink, not brand (SmeCart.pen "View Actions").
     '[&>[data-variant=default]]:bg-ink [&>[data-variant=default]]:hover:bg-ink/90',
+);
+
+export const alertTitleClass =
+    'font-heading text-xl leading-[1.45] font-extrabold tracking-normal text-ink';
+
+export const alertDescriptionClass =
+    'text-sm leading-[1.45] font-medium text-subtle';
+
+export const alertActionsClass = cn(
+    'mt-auto flex flex-row gap-2.5',
+    '[&>a]:h-auto [&>a]:min-h-11 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:basis-0 [&>a]:px-3 [&>a]:text-[13px] [&>a]:whitespace-normal sm:[&>a]:px-4',
+    '[&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:basis-0 [&>button]:px-3 [&>button]:text-[13px] [&>button]:whitespace-normal sm:[&>button]:px-4',
+    '[&>[data-variant=outline]]:border-transparent [&>[data-variant=outline]]:bg-canvas [&>[data-variant=outline]]:hover:bg-line',
 );
 
 export function ModalGrabber() {
@@ -72,13 +102,14 @@ export const ModalCloseButton = React.forwardRef<
     );
 });
 
-export type ModalTone = 'brand' | 'danger' | 'warning' | 'success';
+export type ModalTone = 'brand' | 'danger' | 'warning' | 'success' | 'neutral';
 
 const headTone: Record<ModalTone, string> = {
     brand: 'bg-brand-soft text-brand',
     danger: 'bg-[#FEE2E2] text-[#991B1B]',
     warning: 'bg-[#FEF3C7] text-[#92400E]',
     success: 'bg-[#DCFCE7] text-[#166534]',
+    neutral: 'bg-canvas text-ink',
 };
 
 /** Icon bubble + title/subtitle row at the top of every popup. Put DialogTitle/DialogDescription inside. */
@@ -89,12 +120,37 @@ export function ModalHead({
     className,
     children,
 }: {
-    icon: LucideIcon;
+    icon?: LucideIcon;
     tone?: ModalTone;
     aside?: React.ReactNode;
     className?: string;
     children: React.ReactNode;
 }) {
+    const variant = useModalVariant();
+
+    // In a yes/no popup the tone picks the icon, and it sits above the question.
+    if (variant === 'alert') {
+        const alertTone: AlertTone = tone === 'brand' ? 'info' : tone;
+        const AlertIcon = alertIcon[alertTone];
+
+        return (
+            <div
+                data-slot="modal-head"
+                className={cn('flex flex-col gap-5', className)}
+            >
+                <span
+                    className={cn(
+                        'flex size-14 shrink-0 items-center justify-center rounded-full',
+                        alertBadgeClass[alertTone],
+                    )}
+                >
+                    <AlertIcon className="size-[26px]" aria-hidden="true" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-1.5">{children}</div>
+            </div>
+        );
+    }
+
     return (
         <div
             data-slot="modal-head"
@@ -106,7 +162,7 @@ export function ModalHead({
                     headTone[tone],
                 )}
             >
-                <Icon className="size-[18px] sm:size-5" />
+                {Icon && <Icon className="size-[18px] sm:size-5" />}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 {children}
@@ -254,38 +310,20 @@ export function ModalChoice({
     );
 }
 
-const noticeTone: Record<
-    'warning' | 'info' | 'danger' | 'success',
-    string
-> = {
-    warning: 'bg-[#FEF3C7] text-[#92400E]',
-    info: 'bg-brand-soft text-brand',
-    danger: 'bg-[#FEE2E2] text-[#991B1B]',
-    success: 'bg-[#DCFCE7] text-[#166534]',
-};
-
+/** One-line note inside a popup. */
 export function ModalNotice({
     tone = 'warning',
-    icon: Icon,
     className,
     children,
 }: {
-    tone?: keyof typeof noticeTone;
-    icon: LucideIcon;
+    tone?: AlertTone;
     className?: string;
     children: React.ReactNode;
 }) {
     return (
-        <div
-            className={cn(
-                'flex items-start gap-2.5 rounded-[18px] px-3.5 py-3 text-xs leading-5 font-semibold',
-                noticeTone[tone],
-                className,
-            )}
-        >
-            <Icon className="mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0 flex-1">{children}</div>
-        </div>
+        <Alert variant="compact" tone={tone} className={className}>
+            {children}
+        </Alert>
     );
 }
 

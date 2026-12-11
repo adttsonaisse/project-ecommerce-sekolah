@@ -19,6 +19,7 @@ import {
 } from '@/components/seller/consignment-parts';
 import { ConsignorsTab } from '@/components/seller/consignors-tab';
 import { ResubmitConsignmentDialog } from '@/components/seller/resubmit-consignment-dialog';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -559,14 +560,14 @@ function PendingCard({ item }: { item: Consignment }) {
                     : 'Menunggu persetujuan admin UP'}
             </p>
             {item.change_request && (
-                <div className="rounded-[16px] bg-[#FEF3C7] px-3 py-2 text-[11px] leading-4 text-[#92400E]">
+                <Alert variant="compact" tone="warning">
                     <p className="font-bold">
                         {item.change_request.items.join(', ')}
                     </p>
                     {item.change_request.message && (
                         <p>{item.change_request.message}</p>
                     )}
-                </div>
+                </Alert>
             )}
             {item.note && (
                 <p className="line-clamp-2 text-[11px] font-medium text-subtle">

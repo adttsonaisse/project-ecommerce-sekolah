@@ -1,9 +1,10 @@
 import { Form } from '@inertiajs/react';
-import { Info, OctagonAlert, TriangleAlert } from 'lucide-react';
+
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -21,7 +22,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { ModalField, ModalHead, ModalNotice } from '@/components/ui/modal-kit';
+import { ModalField, ModalHead } from '@/components/ui/modal-kit';
 import {} from '@/components/ui/label';
 
 export default function DeleteUser({ compact = false }: { compact?: boolean }) {
@@ -48,11 +49,12 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
     const dialog = (
         <Dialog>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
-            <DialogContent className="sm:max-w-[520px]">
-                <ModalHead icon={OctagonAlert} tone="danger">
+            <DialogContent variant="alert">
+                <ModalHead tone="danger">
                     <DialogTitle>Hapus akun ini?</DialogTitle>
                     <DialogDescription>
-                        Permanen · tidak bisa dibatalkan
+                        Profil, riwayat pesanan, dan data tokomu ikut terhapus
+                        dan tidak bisa dipulihkan.
                     </DialogDescription>
                 </ModalHead>
 
@@ -82,11 +84,6 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
 
                                 <InputError message={errors.password} />
                             </ModalField>
-
-                            <ModalNotice tone="danger" icon={Info}>
-                                Profil, riwayat pesanan, dan data tokomu ikut
-                                terhapus dan tidak bisa dipulihkan.
-                            </ModalNotice>
 
                             <DialogFooter>
                                 <DialogClose asChild>
@@ -146,19 +143,11 @@ export default function DeleteUser({ compact = false }: { compact?: boolean }) {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-3 rounded-[16px] bg-[#FEE2E2] p-4">
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" />
-                    <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#B91C1C]">
-                            Peringatan
-                        </p>
-                        <p className="text-sm leading-5 text-subtle">
-                            Akun, pesanan, dan data terkait akan dihapus
-                            permanen. Anda harus mendaftar ulang jika ingin
-                            menggunakan aplikasi kembali.
-                        </p>
-                    </div>
-                </div>
+                <Alert tone="danger" role="note" title="Peringatan">
+                    Akun, pesanan, dan data terkait akan dihapus permanen. Kamu
+                    harus mendaftar ulang jika ingin menggunakan aplikasi
+                    kembali.
+                </Alert>
 
                 {dialog}
                 <p className="text-xs leading-4 text-subtle">

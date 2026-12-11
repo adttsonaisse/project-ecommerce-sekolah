@@ -1,14 +1,5 @@
 import { Form, Link, router, usePage } from '@inertiajs/react';
-import {
-    AlertCircle,
-    Camera,
-    CheckCircle2,
-    Pause,
-    Play,
-    Store,
-    UserRound,
-    Lock,
-} from 'lucide-react';
+import { Camera, Pause, Play, Store, UserRound, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
@@ -17,6 +8,7 @@ import { ChangePhotoDialog } from '@/components/change-photo-dialog';
 import InputError from '@/components/input-error';
 import { NotificationPreferenceList } from '@/components/notifications/notification-preference-list';
 import { PauseSalesDialog, pauseStatus } from '@/components/pause-sales-dialog';
+import { WorkspaceFlashBanner } from '@/components/workspace';
 import { PROFILE_FORM_ID } from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
 import {
@@ -286,27 +278,11 @@ export default function ProfileForm() {
 
         return (
             <>
-                {(flash?.success || flash?.error) && (
-                    <div
-                        className={cn(
-                            'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
-                            flash.error
-                                ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                : 'bg-[#DCFCE7] text-[#15803D]',
-                        )}
-                        role="status"
-                        aria-live="polite"
-                    >
-                        {flash.error ? (
-                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                        ) : (
-                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-                        )}
-                        <p className="leading-5">
-                            {flash.error ?? flash.success}
-                        </p>
-                    </div>
-                )}
+                <WorkspaceFlashBanner
+                    success={flash?.success}
+                    error={flash?.error}
+                    dismissible={false}
+                />
 
                 {/* Profil Jurusan (matches Dept Settings in SmeCart.pen) */}
                 <section className="space-y-4 rounded-[32px] bg-white p-6">
@@ -561,27 +537,11 @@ export default function ProfileForm() {
     if (isPicket) {
         return (
             <>
-                {(flash?.success || flash?.error) && (
-                    <div
-                        className={cn(
-                            'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
-                            flash.error
-                                ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                : 'bg-[#DCFCE7] text-[#15803D]',
-                        )}
-                        role="status"
-                        aria-live="polite"
-                    >
-                        {flash.error ? (
-                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                        ) : (
-                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-                        )}
-                        <p className="leading-5">
-                            {flash.error ?? flash.success}
-                        </p>
-                    </div>
-                )}
+                <WorkspaceFlashBanner
+                    success={flash?.success}
+                    error={flash?.error}
+                    dismissible={false}
+                />
 
                 {/* Kartu Profil Petugas Piket */}
                 <section className="space-y-4 rounded-[32px] bg-white p-6">
@@ -915,25 +875,11 @@ export default function ProfileForm() {
 
     return (
         <>
-            {(flash?.success || flash?.error) && (
-                <div
-                    className={cn(
-                        'flex items-start gap-3 rounded-[24px] px-4 py-3 text-sm font-semibold',
-                        flash.error
-                            ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                            : 'bg-[#DCFCE7] text-[#15803D]',
-                    )}
-                    role="status"
-                    aria-live="polite"
-                >
-                    {flash.error ? (
-                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                    ) : (
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-                    )}
-                    <p className="leading-5">{flash.error ?? flash.success}</p>
-                </div>
-            )}
+            <WorkspaceFlashBanner
+                success={flash?.success}
+                error={flash?.error}
+                dismissible={false}
+            />
 
             <section className="space-y-3.5 rounded-[32px] bg-white p-[22px]">
                 <div className="flex items-center gap-4">

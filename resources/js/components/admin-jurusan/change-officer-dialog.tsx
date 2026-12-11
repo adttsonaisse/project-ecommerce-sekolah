@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Info, Search, UserRoundCog } from 'lucide-react';
+import { Search, UserRoundCog } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -201,7 +201,7 @@ function ChangeOfficerBody({
             </div>
 
             {changed && current && (
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     {selected.name} langsung mendapat akses POS, dan akses{' '}
                     {current.name} dicabut.
                 </ModalNotice>

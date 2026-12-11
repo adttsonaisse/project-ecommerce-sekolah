@@ -16,6 +16,7 @@ import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
 import InputError from '@/components/input-error';
 import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -462,7 +463,10 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                     stockIssue ||
                                                     poIssue ||
                                                     item.needs_variant) && (
-                                                    <p className="rounded-[12px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                                    <Alert
+                                                        variant="compact"
+                                                        tone="danger"
+                                                    >
                                                         {item.needs_variant
                                                             ? (item
                                                                   .invalid_reasons?.[0] ??
@@ -473,7 +477,7 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                                                   .stock <= 0
                                                                   ? 'Stok produk sedang habis. Hapus item ini untuk lanjut checkout.'
                                                                   : `Stok tersisa ${item.product.stock} item. Kurangi jumlah pesanan.`))}
-                                                    </p>
+                                                    </Alert>
                                                 )}
                                             </div>
                                         );
@@ -562,21 +566,21 @@ export default function CartIndex({ items, summary }: CartIndexProps) {
                                 </p>
                             )}
                             {selectedIds.length === 0 && (
-                                <p className="rounded-[18px] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-medium text-[#92400E]">
+                                <Alert variant="compact" tone="warning">
                                     Pilih minimal satu item untuk checkout.
-                                </p>
+                                </Alert>
                             )}
                             {hasInvalidStock && (
-                                <p className="rounded-[18px] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]">
+                                <Alert variant="compact" tone="danger">
                                     Ada item dengan stok tidak cukup. Perbarui
                                     jumlah atau hapus item tersebut.
-                                </p>
+                                </Alert>
                             )}
                             {hasInvalidPreOrder && (
-                                <p className="rounded-[18px] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]">
+                                <Alert variant="compact" tone="danger">
                                     Ada item pre-order yang melewati batas waktu
                                     atau di bawah jumlah minimal.
-                                </p>
+                                </Alert>
                             )}
 
                             {checkoutButton('hidden w-full lg:inline-flex')}

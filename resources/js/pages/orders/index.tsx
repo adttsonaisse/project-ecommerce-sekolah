@@ -1,6 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    AlertTriangle,
     Check,
     ChevronRight,
     History,
@@ -16,6 +15,7 @@ import { BuyerCancelOrderDialog } from '@/components/buyer/cancel-order-dialog';
 import { StatusPill } from '@/components/buyer/status-pill';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
+import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import {
     WorkspaceEmptyState,
@@ -470,33 +470,27 @@ export default function BuyerOrdersIndex({
                 </header>
 
                 {active_sanction && (
-                    <div
+                    <Alert
+                        tone="warning"
                         role="alert"
-                        className="flex items-start gap-3 rounded-[22px] bg-[#FEF3C7] p-4"
-                    >
-                        <AlertTriangle
-                            className="mt-0.5 size-5 shrink-0 text-[#D97706]"
-                            aria-hidden="true"
-                        />
-                        <div className="min-w-0 space-y-1 text-sm text-[#92400E]">
-                            <p className="font-bold">
+                        title={
+                            <>
                                 Sanksi aktif: {active_sanction.type.label}
                                 {active_sanction.ends_at &&
                                     ` (berlaku sampai ${formatDate(active_sanction.ends_at)})`}
+                            </>
+                        }
+                    >
+                        {active_sanction.reason && (
+                            <p>{active_sanction.reason}</p>
+                        )}
+                        {active_sanction.type.code !== 'warning' && (
+                            <p>
+                                Checkout dan pengiriman ulasan dibatasi selama
+                                masa sanksi berlangsung.
                             </p>
-                            {active_sanction.reason && (
-                                <p className="font-medium">
-                                    {active_sanction.reason}
-                                </p>
-                            )}
-                            {active_sanction.type.code !== 'warning' && (
-                                <p className="font-medium">
-                                    Checkout dan pengiriman ulasan dibatasi
-                                    selama masa sanksi berlangsung.
-                                </p>
-                            )}
-                        </div>
-                    </div>
+                        )}
+                    </Alert>
                 )}
 
                 {orders.data.length === 0 ? (

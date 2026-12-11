@@ -28,6 +28,7 @@ import type { ExportSection, ExportValues } from '@/components/export-dialog';
 import { ImportDialog } from '@/components/import-dialog';
 import InputError from '@/components/input-error';
 import { ResetPasswordDialog } from '@/components/reset-password-dialog';
+import { Alert } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -1860,11 +1861,11 @@ export default function AdminUsersIndex({
                             </div>
                         )}
 
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                        <Alert variant="compact" tone="info">
                             Jika diperlukan nanti, admin tetap dapat
                             mengaktifkan kembali akun siswa lewat tombol{' '}
                             <span className="font-semibold">Perpanjang</span>.
-                        </div>
+                        </Alert>
 
                         <DialogFooter>
                             <Button
@@ -2038,7 +2039,7 @@ function GraduateMemberButton({
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-                <ModalHead icon={GraduationCap} tone="warning">
+                <ModalHead tone="warning">
                     <AlertDialogTitle>Tandai siswa lulus?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Akun siswa{' '}
@@ -2049,12 +2050,15 @@ function GraduateMemberButton({
                     </AlertDialogDescription>
                 </ModalHead>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction
-                        onClick={onConfirm}
-                        className="bg-amber-600 text-white hover:bg-amber-700"
-                    >
-                        Ya, Luluskan
+                    <AlertDialogCancel asChild>
+                        <Button type="button" variant="outline">
+                            Batal
+                        </Button>
+                    </AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                        <Button type="button" onClick={onConfirm}>
+                            Ya, luluskan
+                        </Button>
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -2088,7 +2092,7 @@ function DeleteMemberButton({
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-                <ModalHead icon={Trash2} tone="danger">
+                <ModalHead tone="danger">
                     <AlertDialogTitle>Hapus data sekolah?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Data{' '}
@@ -2098,12 +2102,19 @@ function DeleteMemberButton({
                     </AlertDialogDescription>
                 </ModalHead>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction
-                        onClick={onConfirm}
-                        className="bg-danger text-white hover:bg-danger/90"
-                    >
-                        Ya, Hapus
+                    <AlertDialogCancel asChild>
+                        <Button type="button" variant="outline">
+                            Batal
+                        </Button>
+                    </AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={onConfirm}
+                        >
+                            Ya, hapus
+                        </Button>
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -1,10 +1,8 @@
 import { router } from '@inertiajs/react';
 import {
     Check,
-    CircleAlert,
     LogOut,
     Monitor,
-    OctagonAlert,
     Phone,
     Smartphone,
     Store,
@@ -152,7 +150,7 @@ function EditAccountBody({
                         Akun dilepas dari {unitName} dan tidak bisa masuk lagi
                     </DialogDescription>
                 </ModalHead>
-                <ModalNotice icon={OctagonAlert} tone="danger">
+                <ModalNotice tone="danger">
                     POS {unitName} berhenti sampai kamu menugaskan petugas lain.
                     Hanya super admin yang bisa mengaktifkan akun ini lagi.
                 </ModalNotice>
@@ -406,7 +404,7 @@ export function SignOutEverywhereDialog({
                 </ModalHead>
 
                 {failed ? (
-                    <ModalNotice icon={CircleAlert} tone="danger">
+                    <ModalNotice tone="danger">
                         Daftar sesi gagal dimuat. Kamu tetap bisa mengeluarkan
                         akun ini.
                     </ModalNotice>
@@ -463,7 +461,7 @@ export function SignOutEverywhereDialog({
                     </ul>
                 )}
 
-                <ModalNotice icon={OctagonAlert} tone="danger">
+                <ModalNotice tone="danger">
                     Kalau sedang bertugas, penjualan di POS berhenti sampai{' '}
                     {officer.name} masuk lagi.
                 </ModalNotice>

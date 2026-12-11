@@ -1,11 +1,5 @@
 import { router } from '@inertiajs/react';
-import {
-    CheckCircle2,
-    CircleAlert,
-    Info,
-    LogOut,
-    TriangleAlert,
-} from 'lucide-react';
+import { CheckCircle2, LogOut, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -115,7 +109,7 @@ export function EndShiftDialog({
                 </ModalHead>
 
                 {failed ? (
-                    <ModalNotice icon={CircleAlert} tone="danger">
+                    <ModalNotice tone="danger">
                         Data shift gagal dimuat. Tutup lalu coba lagi.
                     </ModalNotice>
                 ) : shift === null ? (
@@ -213,12 +207,12 @@ export function EndShiftDialog({
                 )}
 
                 {reportOpen && (
-                    <ModalNotice icon={TriangleAlert} tone="warning">
+                    <ModalNotice tone="warning">
                         Laporan hari ini belum dikirim.
                     </ModalNotice>
                 )}
                 {ready > 0 && (
-                    <ModalNotice icon={Info}>
+                    <ModalNotice>
                         {ready} pesanan online yang siap diambil diteruskan ke
                         petugas berikutnya.
                     </ModalNotice>

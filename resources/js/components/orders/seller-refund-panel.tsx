@@ -140,7 +140,6 @@ export function SellerRefundPanel({
                         />
                     ) : (
                         <ConfirmDialog
-                            icon={HandCoins}
                             title="Kembalikan uang?"
                             description={handOver}
                             url={payForm.action}

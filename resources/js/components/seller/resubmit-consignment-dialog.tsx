@@ -71,7 +71,7 @@ export function ResubmitConsignmentDialog({
                     </DialogDescription>
                 </ModalHead>
 
-                <ModalNotice icon={PencilLine} tone="warning">
+                <ModalNotice tone="warning">
                     <p>{request.items.join(', ')}</p>
                     {request.message && (
                         <p className="font-medium">“{request.message}”</p>

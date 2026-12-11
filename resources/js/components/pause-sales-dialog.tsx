@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Info, Pause } from 'lucide-react';
+import { Pause } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -149,11 +149,7 @@ export function PauseSalesDialog({
                     <InputError message={errors.message} />
                 </ModalField>
 
-                {notice && (
-                    <ModalNotice icon={Info} tone="info">
-                        {notice}
-                    </ModalNotice>
-                )}
+                {notice && <ModalNotice tone="info">{notice}</ModalNotice>}
 
                 <DialogFooter>
                     <DialogClose asChild>

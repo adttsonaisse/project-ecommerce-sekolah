@@ -4,7 +4,6 @@ import {
     CircleAlert,
     Download,
     FileSpreadsheet,
-    Info,
     Upload,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -301,11 +300,7 @@ function ImportBody({
                     Memeriksa isi file…
                 </p>
             )}
-            {error && (
-                <ModalNotice icon={CircleAlert} tone="danger">
-                    {error}
-                </ModalNotice>
-            )}
+            {error && <ModalNotice tone="danger">{error}</ModalNotice>}
 
             {preview && (
                 <>
@@ -383,11 +378,7 @@ function ImportBody({
                 </>
             )}
 
-            {notice && (
-                <ModalNotice icon={Info} tone="info">
-                    {notice}
-                </ModalNotice>
-            )}
+            {notice && <ModalNotice tone="info">{notice}</ModalNotice>}
 
             <DialogFooter>
                 <a

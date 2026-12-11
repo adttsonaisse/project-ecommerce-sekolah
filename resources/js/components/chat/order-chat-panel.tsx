@@ -23,6 +23,7 @@ import { ReportProblemDrawer } from '@/components/buyer/report-problem-drawer';
 import { StatusPill } from '@/components/buyer/status-pill';
 import { PhotoStrip } from '@/components/photo-picker';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
+import { Alert } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -30,7 +31,6 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import {
     setActiveChatConversationId,
@@ -684,12 +685,14 @@ export function OrderChatPanel({
                     className="flex flex-col gap-2.5 bg-white pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:gap-3.5 lg:pt-0 lg:pb-5"
                 >
                     {sendError && (
-                        <p
+                        <Alert
+                            variant="compact"
+                            tone="danger"
                             role="alert"
-                            className="mx-4 rounded-full bg-[#FEE2E2] px-4 py-2 text-xs font-semibold text-[#B91C1C] lg:mx-6"
+                            className="mx-4 lg:mx-6"
                         >
                             {sendError}
-                        </p>
+                        </Alert>
                     )}
 
                     <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:flex-wrap lg:px-6">
@@ -938,7 +941,7 @@ export function OrderChatPanel({
             />
             <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
                 <AlertDialogContent>
-                    <AlertDialogHeader>
+                    <ModalHead tone="danger">
                         <AlertDialogTitle>
                             Blokir {conversation.counterpart.name}?
                         </AlertDialogTitle>
@@ -946,7 +949,7 @@ export function OrderChatPanel({
                             Kalian tidak bisa saling mengirim pesan. Pesanan
                             yang sedang berjalan tetap harus diselesaikan.
                         </AlertDialogDescription>
-                    </AlertDialogHeader>
+                    </ModalHead>
                     <AlertDialogFooter>
                         <AlertDialogCancel asChild>
                             <Button type="button" variant="outline">
@@ -965,7 +968,6 @@ export function OrderChatPanel({
                                     )
                                 }
                             >
-                                <Ban aria-hidden="true" />
                                 Blokir
                             </Button>
                         </AlertDialogAction>
@@ -1096,12 +1098,9 @@ export function OrderChatPanel({
                 className="flex flex-col gap-3 bg-white px-4 pt-3.5 pb-4 sm:px-5 sm:pb-5"
             >
                 {sendError && (
-                    <p
-                        role="alert"
-                        className="rounded-full bg-[#FEE2E2] px-4 py-2 text-xs font-semibold text-[#B91C1C]"
-                    >
+                    <Alert variant="compact" tone="danger" role="alert">
                         {sendError}
-                    </p>
+                    </Alert>
                 )}
 
                 <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">

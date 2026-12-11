@@ -4,7 +4,6 @@ import {
     ArrowDownLeft,
     ArrowUpRight,
     Boxes,
-    Info,
     Minus,
     PackagePlus,
     PackageX,
@@ -744,7 +743,7 @@ export default function SellerInventoryIndex({
                             </div>
                             <InputError message={stockError} id="stock-error" />
                         </ModalField>
-                        <ModalNotice tone="info" icon={Info}>
+                        <ModalNotice tone="info">
                             Status moderasi produk tidak berubah saat stok
                             disesuaikan.
                         </ModalNotice>

@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { Info, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -111,9 +111,7 @@ export function ReasonFormDialog({
                                     errors[field] ?? Object.values(errors)[0]
                                 }
                             />
-                            {notice && (
-                                <ModalNotice icon={Info}>{notice}</ModalNotice>
-                            )}
+                            {notice && <ModalNotice>{notice}</ModalNotice>}
                             <DialogFooter>
                                 <DialogClose asChild>
                                     <Button

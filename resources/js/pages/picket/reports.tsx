@@ -3,7 +3,6 @@ import {
     AlertTriangle,
     Calendar,
     CheckCircle2,
-    Info,
     Loader2,
     ReceiptText,
     Search,
@@ -12,7 +11,7 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -258,9 +257,8 @@ export default function PicketReports({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {errors?.report && (
-                <Alert variant="destructive">
-                    <AlertTitle>Gagal membuat laporan</AlertTitle>
-                    <AlertDescription>{errors.report}</AlertDescription>
+                <Alert tone="danger" title="Gagal membuat laporan">
+                    {errors.report}
                 </Alert>
             )}
 
@@ -677,7 +675,7 @@ export default function PicketReports({
                                     Kirim laporan ke admin
                                 </button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent>
+                            <AlertDialogContent variant="modal">
                                 <ModalHead icon={Send}>
                                     <AlertDialogTitle>
                                         Kirim laporan hari ini?
@@ -719,7 +717,7 @@ export default function PicketReports({
                                         Catatan: “{adminNote.trim()}”
                                     </p>
                                 )}
-                                <ModalNotice tone="info" icon={Info}>
+                                <ModalNotice tone="info">
                                     Laporan tidak bisa diubah setelah dikirim,
                                     dan kasir POS berhenti mencatat penjualan
                                     hari ini.

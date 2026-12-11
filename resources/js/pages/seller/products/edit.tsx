@@ -20,6 +20,7 @@ import {
 import { ProductVariantsEditor } from '@/components/product/product-variants-editor';
 import type { EditableVariant } from '@/components/product/product-variants-editor';
 import { PublishProductDialogs } from '@/components/seller/publish-product-dialogs';
+import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -216,12 +217,13 @@ export default function SellerProductEdit({
 
                         {product.status.code === 'rejected' &&
                             product.rejection_reason && (
-                                <p className="rounded-[20px] bg-[#FEE2E2] px-4 py-3 text-[13px] leading-5 font-medium break-words text-[#991B1B]">
-                                    <span className="font-bold">
-                                        Alasan ditolak:
-                                    </span>{' '}
+                                <Alert
+                                    tone="danger"
+                                    role="status"
+                                    title="Produk ditolak"
+                                >
                                     {product.rejection_reason}
-                                </p>
+                                </Alert>
                             )}
 
                         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">

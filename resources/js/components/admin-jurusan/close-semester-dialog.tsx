@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import {
     Archive,
-    CircleAlert,
     Download,
     FileText,
     Handshake,
@@ -111,7 +110,7 @@ export function CloseSemesterDialog({ children }: { children: ReactNode }) {
                 </ModalHead>
 
                 {failed ? (
-                    <ModalNotice icon={CircleAlert} tone="danger">
+                    <ModalNotice tone="danger">
                         Ringkasan semester gagal dimuat. Tutup lalu coba lagi.
                     </ModalNotice>
                 ) : semester === null ? (
@@ -172,7 +171,7 @@ export function CloseSemesterDialog({ children }: { children: ReactNode }) {
                 </ModalField>
 
                 {semester !== null && semester.pending_reports > 0 && (
-                    <ModalNotice icon={OctagonAlert} tone="danger">
+                    <ModalNotice tone="danger">
                         {semester.pending_reports} laporan hari ini belum
                         dikirim. Minta petugas mengirimnya dulu.
                     </ModalNotice>

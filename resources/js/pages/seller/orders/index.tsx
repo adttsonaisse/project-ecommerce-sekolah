@@ -5,13 +5,11 @@ import {
     CircleX,
     Download,
     ExternalLink,
-    Info,
     MessageCircle,
     PackageCheck,
     Printer,
     Search,
     ShoppingCart,
-    TriangleAlert,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +23,7 @@ import type { ExportSection } from '@/components/export-dialog';
 import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
 import { PrintSlipsDialog } from '@/components/seller/print-slips-dialog';
 import type { PickupSlip } from '@/components/seller/print-slips-dialog';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -702,7 +701,7 @@ export default function SellerOrdersIndex({
                         messageLabel="Pesan untuk pembeli"
                         messagePlaceholder="Contoh: Maaf, stok habis. Mau diganti varian lain?"
                     />
-                    <ModalNotice icon={Info}>
+                    <ModalNotice>
                         Pembatalan mengembalikan stok, tapi terlalu sering
                         membatalkan bisa menurunkan kepercayaan pembeli ke
                         tokomu.
@@ -1067,22 +1066,18 @@ function OrderDetailPanel({
             </div>
 
             {lowStock && (
-                <p className="flex items-center gap-2 rounded-full bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
-                    <TriangleAlert
-                        className="size-3.5 shrink-0 text-[#B45309]"
-                        aria-hidden="true"
-                    />
+                <Alert variant="compact" tone="warning">
                     {item.product.name}: sisa {item.product.stock} stok
-                </p>
+                </Alert>
             )}
 
             {item.is_pre_order && (
-                <p className="rounded-[20px] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                <Alert variant="compact" tone="warning">
                     Pre-order {item.pre_order_estimate_days} hari
                     {item.pre_order_deadline &&
                         ` · deadline ${item.pre_order_deadline}`}
                     {item.pre_order_note && ` · ${item.pre_order_note}`}
-                </p>
+                </Alert>
             )}
 
             <p className="text-[11px] font-bold tracking-[0.5px] text-subtle uppercase">

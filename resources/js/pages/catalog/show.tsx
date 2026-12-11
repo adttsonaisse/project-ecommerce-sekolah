@@ -20,6 +20,7 @@ import { BuyerPage } from '@/components/buyer/buyer-page';
 import { ReviewDialog } from '@/components/buyer/review-dialog';
 import InputError from '@/components/input-error';
 import { PhotoStrip } from '@/components/photo-picker';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -613,12 +614,13 @@ export default function CatalogShow({
                                 )}
 
                             {closedReason && (
-                                <p
+                                <Alert
+                                    variant="compact"
+                                    tone="warning"
                                     role="status"
-                                    className="rounded-[18px] bg-[#FEF3C7] px-3.5 py-3 text-xs leading-5 font-semibold text-[#92400E]"
                                 >
                                     {closedReason}
-                                </p>
+                                </Alert>
                             )}
                             {isBuyer ? (
                                 notPurchasable ? (
@@ -785,10 +787,14 @@ export default function CatalogShow({
                                 {product.my_review?.status.code ===
                                     'rejected' &&
                                     product.my_review.rejection_reason && (
-                                        <p className="mt-2 rounded-[12px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                        <Alert
+                                            variant="compact"
+                                            tone="danger"
+                                            className="mt-2"
+                                        >
                                             Alasan penolakan:{' '}
                                             {product.my_review.rejection_reason}
-                                        </p>
+                                        </Alert>
                                     )}
 
                                 {product.my_review && (

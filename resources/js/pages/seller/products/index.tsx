@@ -1,6 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Info,
     ChevronDown,
     Download,
     ImageOff,
@@ -570,22 +569,20 @@ export default function SellerProductsIndex({
                 open={Boolean(selected)}
                 onOpenChange={(open) => !open && !deleting && setSelected(null)}
             >
-                <DialogContent showCloseButton={!deleting}>
-                    <ModalHead icon={Trash2} tone="danger">
+                <DialogContent variant="alert">
+                    <ModalHead tone="danger">
                         <DialogTitle>Hapus produk?</DialogTitle>
                         <DialogDescription>
-                            {selected?.name} · dihapus permanen
+                            {selected?.name} beserta foto, varian, dan stoknya
+                            dihapus permanen. Produk dengan riwayat pesanan
+                            tidak bisa dihapus.
                         </DialogDescription>
                     </ModalHead>
-                    <ModalNotice
-                        tone={deleteError ? 'danger' : 'warning'}
-                        icon={Info}
-                    >
-                        <span role={deleteError ? 'alert' : undefined}>
-                            {deleteError ??
-                                'Foto, varian, dan stoknya ikut terhapus. Produk dengan riwayat pesanan tidak bisa dihapus.'}
-                        </span>
-                    </ModalNotice>
+                    {deleteError && (
+                        <ModalNotice tone="danger">
+                            <span role="alert">{deleteError}</span>
+                        </ModalNotice>
+                    )}
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button variant="outline" disabled={deleting}>

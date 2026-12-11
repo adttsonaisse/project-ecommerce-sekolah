@@ -1,8 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
-    AlertTriangle,
     Inbox,
-    Info,
     Loader2,
     Minus,
     Package,
@@ -14,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -654,17 +653,10 @@ export default function PicketReceiving({ up_jurusan, consignments }: Props) {
                                     )}
 
                                     {shortage > 0 && (
-                                        <div className="flex items-center gap-2 rounded-[16px] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
-                                            <AlertTriangle
-                                                className="size-3.5 shrink-0 text-[#B45309]"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Kurang {shortage} dari jumlah
-                                                kirim — sisa tetap menunggu
-                                                penerimaan.
-                                            </span>
-                                        </div>
+                                        <Alert variant="compact" tone="warning">
+                                            Kurang {shortage} dari jumlah kirim
+                                            — sisa tetap menunggu penerimaan.
+                                        </Alert>
                                     )}
 
                                     <dl className="flex flex-col gap-2.5 text-[13px]">
@@ -921,7 +913,7 @@ function ReceiveShortDialog({
                     reason={reason}
                     onReason={setReason}
                 />
-                <ModalNotice icon={Info}>
+                <ModalNotice>
                     Alasan ditambahkan ke catatan untuk penitip. Sisa {missing}{' '}
                     pcs tetap menunggu diterima.
                 </ModalNotice>

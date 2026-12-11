@@ -13,6 +13,7 @@ import { DeliveryZonesSection } from '@/components/admin/delivery-zones-section'
 import type { DeliveryZone } from '@/components/admin/delivery-zones-section';
 import { PublishFeesDialog } from '@/components/admin/publish-fees-dialog';
 import InputError from '@/components/input-error';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     InputGroup,
@@ -192,22 +193,24 @@ export default function AdminDeliveryFeeSettings({
                         {({ processing, errors: formErrors }) => (
                             <>
                                 {(formErrors.tiers ?? errors.tiers) && (
-                                    <div
+                                    <Alert
+                                        variant="compact"
+                                        tone="danger"
                                         role="alert"
-                                        className="rounded-[16px] bg-[#FEE2E2] px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
                                     >
                                         {errors.tiers ?? formErrors.tiers}
-                                    </div>
+                                    </Alert>
                                 )}
 
                                 {duplicateWarning && (
-                                    <div
+                                    <Alert
+                                        variant="compact"
+                                        tone="warning"
                                         role="alert"
-                                        className="rounded-[16px] bg-[#FEF3C7] px-3.5 py-2.5 text-sm font-medium text-[#92400E]"
                                     >
                                         Nominal minimal belanja tidak boleh sama
                                         pada dua aturan.
-                                    </div>
+                                    </Alert>
                                 )}
 
                                 <div className="space-y-3">

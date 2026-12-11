@@ -4,11 +4,8 @@ import {
     HandCoins,
     Handshake,
     Info,
-    OctagonAlert,
     Package,
-    PackageOpen,
     Percent,
-    Tag,
     UserPlus,
     Users,
     X,
@@ -499,7 +496,6 @@ function Settlement({
                     <div className="flex flex-wrap gap-2">
                         {discounted ? (
                             <ConfirmDialog
-                                icon={Tag}
                                 title="Kembalikan harga normal?"
                                 description={item.product_name}
                                 url={discount(item.id).url}
@@ -524,7 +520,6 @@ function Settlement({
                         ) : (
                             item.unsold === 'discount' && (
                                 <ConfirmDialog
-                                    icon={Tag}
                                     title="Beri diskon?"
                                     description={`${item.product_name} · sampai akhir hari ini`}
                                     url={discount(item.id).url}
@@ -567,10 +562,7 @@ function Settlement({
                                                 )}
                                             </ModalChoices>
                                             {!item.can_discount && (
-                                                <ModalNotice
-                                                    icon={Info}
-                                                    tone="warning"
-                                                >
+                                                <ModalNotice tone="warning">
                                                     Penitip setuju diskon mulai
                                                     jam 13.00.
                                                 </ModalNotice>
@@ -588,13 +580,12 @@ function Settlement({
                             )
                         )}
                         <ConfirmDialog
-                            icon={PackageOpen}
                             title="Kembalikan sisa barang?"
                             description={`${item.product_name} · ${item.stock} pcs`}
                             url={leftovers(item.id).url}
                             submitLabel="Kembalikan barang"
                             body={
-                                <ModalNotice icon={Info} tone="info">
+                                <ModalNotice tone="info">
                                     Stoknya jadi 0 dan{' '}
                                     {item.consignor.id === null
                                         ? `kabari ${item.consignor.name} untuk mengambil barangnya.`
@@ -611,7 +602,7 @@ function Settlement({
             )}
 
             {item.product_status === 'draft' && active && (
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     Produknya masih draf. Lengkapi lalu ajukan supaya bisa
                     dijual.
                 </ModalNotice>
@@ -646,7 +637,6 @@ function Settlement({
                 )}
                 {item.unpaid > 0 && (
                     <ConfirmDialog
-                        icon={Banknote}
                         title={`Bayar ${item.consignor.name}?`}
                         description={`${item.product_name} · ${PAY_LABEL[method].toLowerCase()}`}
                         url={pay(item.id).url}
@@ -663,7 +653,7 @@ function Settlement({
                                         },
                                     ]}
                                 />
-                                <ModalNotice icon={Info} tone="info">
+                                <ModalNotice tone="info">
                                     {method === 'cash'
                                         ? 'Serahkan uangnya dulu, baru catat di sini.'
                                         : 'Transfer dulu ke rekening penitip, baru catat di sini.'}
@@ -693,7 +683,6 @@ function Settlement({
                 )}
                 {item.status.code !== 'ended' && (
                     <ConfirmDialog
-                        icon={OctagonAlert}
                         tone="danger"
                         title={
                             item.status.code === 'offered'
@@ -709,7 +698,7 @@ function Settlement({
                         }
                         body={
                             item.status.code === 'active' && (
-                                <ModalNotice icon={OctagonAlert} tone="danger">
+                                <ModalNotice tone="danger">
                                     Stok produknya jadi 0. Yang belum dibayar
                                     tetap tercatat.
                                 </ModalNotice>

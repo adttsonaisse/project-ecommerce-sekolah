@@ -404,7 +404,7 @@ function DeleteCategoryDialog({
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-                <ModalHead icon={Trash2} tone="danger">
+                <ModalHead tone="danger">
                     <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Kategori "{category.name}" akan dihapus permanen jika

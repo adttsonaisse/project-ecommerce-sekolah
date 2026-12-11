@@ -22,11 +22,5 @@ export const authGhostButtonClassName =
 
 export const authCardClassName = 'rounded-[24px] border-0 bg-white p-6 sm:p-8';
 
-export const authStatusSuccessClassName =
-    'rounded-[20px] bg-[#DCFCE7] px-3.5 py-2.5 text-center text-sm font-semibold text-[#166534]';
-
-export const authStatusErrorClassName =
-    'rounded-[20px] bg-[#FEE2E2] px-3.5 py-2.5 text-center text-sm font-semibold text-[#B91C1C]';
-
 export const authMutedLinkClassName =
     'font-medium text-brand-strong transition-colors hover:text-brand hover:underline hover:underline-offset-4';

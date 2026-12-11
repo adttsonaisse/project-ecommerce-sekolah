@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Info, Send } from 'lucide-react';
+import { ArrowRight, Check, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -87,7 +87,7 @@ export function PublishFeesDialog({
                     ))}
                 </ul>
 
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     Pesanan yang sudah dibuat tetap memakai biaya antar lama.
                 </ModalNotice>
 

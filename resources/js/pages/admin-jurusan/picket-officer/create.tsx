@@ -22,6 +22,7 @@ import type {
 } from '@/components/admin-jurusan/officer-account-dialogs';
 import InputError from '@/components/input-error';
 import { ResetPasswordDialog } from '@/components/reset-password-dialog';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -572,20 +573,20 @@ export default function CreatePicketOfficer({
             <WorkspaceFlashBanner success={flash.success} error={flash.error} />
 
             {!upJurusan ? (
-                <section className="rounded-[32px] bg-[#FEF3C7] p-6">
-                    <p className="text-base font-bold text-[#92400E]">
-                        UP Jurusan belum tersedia
-                    </p>
-                    <p className="mt-1 text-sm text-[#92400E]/80">
-                        Buat UP Jurusan terlebih dahulu sebelum membuat akun
-                        petugas piket.
-                    </p>
-                    <Button asChild size="sm" className="mt-4 rounded-full">
-                        <Link href="/admin-jurusan/up-jurusan">
-                            Buat UP Jurusan
-                        </Link>
-                    </Button>
-                </section>
+                <Alert
+                    tone="warning"
+                    title="UP Jurusan belum tersedia"
+                    actions={
+                        <AlertAction asChild>
+                            <Link href="/admin-jurusan/up-jurusan">
+                                Buat UP Jurusan
+                            </Link>
+                        </AlertAction>
+                    }
+                >
+                    Buat UP Jurusan terlebih dahulu sebelum membuat akun petugas
+                    piket.
+                </Alert>
             ) : (
                 <WorkspaceSection
                     title={`Akun Petugas Piket · ${upJurusan.name}`}

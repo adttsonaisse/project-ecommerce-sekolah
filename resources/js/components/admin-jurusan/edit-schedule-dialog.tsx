@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { CalendarDays, Check, Info } from 'lucide-react';
+import { CalendarDays, Check } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -263,7 +263,7 @@ function ScheduleBody({
             </ModalChoices>
 
             {off.length > 0 && (
-                <ModalNotice icon={Info} tone="warning">
+                <ModalNotice tone="warning">
                     {off.map((day) => day.day).join(', ')} belum ada petugas
                     yang bertugas di {unitName}.
                 </ModalNotice>

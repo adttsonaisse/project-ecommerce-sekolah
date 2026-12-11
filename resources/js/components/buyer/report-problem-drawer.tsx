@@ -3,7 +3,6 @@ import {
     Banknote,
     Clock4,
     Flag,
-    Info,
     PackageX,
     Send,
     TriangleAlert,
@@ -177,7 +176,7 @@ export function ReportProblemDrawer({
                     ))}
                 </ModalChoices>
 
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     Laporan dikirim sebagai pesan ke{' '}
                     {conversation.counterpart.name} di chat ini.
                     {wanted === 'Uang kembali' && (

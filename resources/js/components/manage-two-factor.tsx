@@ -3,6 +3,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -89,17 +90,11 @@ export default function ManageTwoFactor(props: Props) {
                 <CardContent className="space-y-4">
                     {twoFactorEnabled ? (
                         <>
-                            <div className="rounded-[16px] bg-[#DCFCE7] p-3">
-                                <p className="flex items-center gap-2 text-sm font-medium text-[#15803D]">
-                                    <CheckCircle2 className="size-4" />
-                                    2FA sudah aktif
-                                </p>
-                                <p className="mt-1 text-sm leading-5 text-subtle">
-                                    Kamu akan diminta kode dari aplikasi
-                                    autentikator di HP setiap kali login. Simpan
-                                    kode pemulihan di tempat aman.
-                                </p>
-                            </div>
+                            <Alert tone="success" title="2FA sudah aktif">
+                                Kamu akan diminta kode dari aplikasi
+                                autentikator di HP setiap kali login. Simpan
+                                kode pemulihan di tempat aman.
+                            </Alert>
 
                             <div className="flex flex-wrap gap-3">
                                 <Form {...disable.form()}>

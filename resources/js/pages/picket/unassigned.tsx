@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ClipboardList, LogOut, RefreshCw } from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     WorkspaceHeader,
@@ -28,13 +29,9 @@ export default function PicketUnassigned() {
                 description="Admin jurusan perlu menghubungkan akun petugas piket ini ke UP Jurusan yang dikelola. Setelah terhubung, akses terbuka otomatis."
             >
                 <div className="space-y-4 text-sm leading-6 text-subtle">
-                    <div className="flex flex-wrap items-center gap-2 rounded-[16px] bg-[#FEF3C7] px-4 py-3">
-                        <ClipboardList className="size-4 shrink-0 text-[#92400E]" />
-                        <span>Status akun:</span>
-                        <span className="font-semibold text-ink">
-                            Menunggu penugasan UP Jurusan
-                        </span>
-                    </div>
+                    <Alert variant="compact" tone="warning">
+                        Status akun: menunggu penugasan UP Jurusan
+                    </Alert>
                     <p>
                         Jika penugasan baru saja dilakukan, muat ulang halaman
                         ini atau keluar lalu masuk kembali untuk memperbarui hak

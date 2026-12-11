@@ -3,12 +3,18 @@ import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import {
     ModalCloseButton,
     ModalGrabber,
+    ModalVariantContext,
+    alertActionsClass,
+    alertDescriptionClass,
+    alertTitleClass,
     modalActionsClass,
     modalDescriptionClass,
     modalOverlayClass,
     modalPanelClass,
     modalTitleClass,
+    useModalVariant,
 } from '@/components/ui/modal-kit';
+import type { ModalVariant } from '@/components/ui/modal-kit';
 import { cn } from '@/lib/utils';
 
 function AlertDialog({
@@ -58,24 +64,27 @@ function AlertDialogOverlay({
 function AlertDialogContent({
     className,
     children,
-    showCloseButton = true,
+    variant = 'alert',
+    showCloseButton = variant !== 'alert',
     ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
     showCloseButton?: boolean;
+    /** "alert" is a short yes/no question; use "modal" when it holds a form or a summary. */
+    variant?: ModalVariant;
 }) {
     return (
         <AlertDialogPortal>
             <AlertDialogOverlay />
             <AlertDialogPrimitive.Content
                 data-slot="alert-dialog-content"
-                className={cn(
-                    modalPanelClass('modal'),
-                    className,
-                )}
+                data-variant={variant}
+                className={cn(modalPanelClass(variant), className)}
                 {...props}
             >
-                <ModalGrabber />
-                {children}
+                {variant !== 'alert' && <ModalGrabber />}
+                <ModalVariantContext.Provider value={variant}>
+                    {children}
+                </ModalVariantContext.Provider>
                 {showCloseButton && (
                     <AlertDialogPrimitive.Cancel asChild>
                         <ModalCloseButton />
@@ -86,28 +95,17 @@ function AlertDialogContent({
     );
 }
 
-function AlertDialogHeader({
-    className,
-    ...props
-}: React.ComponentProps<'div'>) {
-    return (
-        <div
-            data-slot="alert-dialog-header"
-            className={cn('flex flex-col gap-0.5', className)}
-            {...props}
-        />
-    );
-}
-
 function AlertDialogFooter({
     className,
     ...props
 }: React.ComponentProps<'div'>) {
+    const variant = useModalVariant();
+
     return (
         <div
             data-slot="alert-dialog-footer"
             className={cn(
-                modalActionsClass,
+                variant === 'alert' ? alertActionsClass : modalActionsClass,
                 className,
             )}
             {...props}
@@ -119,10 +117,15 @@ function AlertDialogTitle({
     className,
     ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+    const variant = useModalVariant();
+
     return (
         <AlertDialogPrimitive.Title
             data-slot="alert-dialog-title"
-            className={cn(modalTitleClass, className)}
+            className={cn(
+                variant === 'alert' ? alertTitleClass : modalTitleClass,
+                className,
+            )}
             {...props}
         />
     );
@@ -132,10 +135,17 @@ function AlertDialogDescription({
     className,
     ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+    const variant = useModalVariant();
+
     return (
         <AlertDialogPrimitive.Description
             data-slot="alert-dialog-description"
-            className={cn(modalDescriptionClass, className)}
+            className={cn(
+                variant === 'alert'
+                    ? alertDescriptionClass
+                    : modalDescriptionClass,
+                className,
+            )}
             {...props}
         />
     );
@@ -170,7 +180,6 @@ export {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
-    AlertDialogHeader,
     AlertDialogOverlay,
     AlertDialogPortal,
     AlertDialogTitle,

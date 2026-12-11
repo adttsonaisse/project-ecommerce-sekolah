@@ -15,6 +15,7 @@ import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import type { OrderChatDialogTarget } from '@/components/chat/order-chat-dialog';
 import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -243,9 +244,13 @@ export default function BuyerOrdersShow({ order }: Props) {
                                 </a>
                             )}
                             {order.payment.rejection_reason && (
-                                <p className="mt-2 rounded-[16px] bg-[#FEE2E2] px-2.5 py-1.5 text-xs text-[#B91C1C]">
+                                <Alert
+                                    variant="compact"
+                                    tone="danger"
+                                    className="mt-2"
+                                >
                                     {order.payment.rejection_reason}
-                                </p>
+                                </Alert>
                             )}
                         </div>
 
@@ -576,27 +581,19 @@ export default function BuyerOrdersShow({ order }: Props) {
 
                     {order.cancelled_at && (
                         <div className="border-t border-line/60 p-5 sm:p-6">
-                            <div className="flex items-start gap-3 rounded-[16px] bg-[#FEE2E2] p-4">
-                                <XCircle
-                                    className="mt-0.5 size-5 shrink-0 text-[#B91C1C]"
-                                    aria-hidden="true"
-                                />
-                                <div className="text-sm text-[#B91C1C]">
-                                    <p className="font-semibold">
-                                        Pesanan Dibatalkan
-                                    </p>
-                                    <p className="mt-1">
-                                        Dibatalkan pada{' '}
-                                        {formatDate(order.cancelled_at)}.
-                                        {order.cancel_reason && (
-                                            <span className="mt-1 block">
-                                                <strong>Alasan:</strong>{' '}
-                                                {order.cancel_reason}
-                                            </span>
-                                        )}
-                                    </p>
-                                </div>
-                            </div>
+                            <Alert
+                                tone="danger"
+                                role="status"
+                                title="Pesanan dibatalkan"
+                            >
+                                <p>
+                                    Dibatalkan pada{' '}
+                                    {formatDate(order.cancelled_at)}.
+                                </p>
+                                {order.cancel_reason && (
+                                    <p>Alasan: {order.cancel_reason}</p>
+                                )}
+                            </Alert>
                         </div>
                     )}
                 </section>

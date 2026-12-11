@@ -29,6 +29,22 @@
     --color-brand-soft: #e0e7ff;
     --color-danger: #dc2626;
 
+    /* Alert tones (SmeCart.pen "Alert"): solid, soft background, text on soft */
+    --color-tone-info: #4338ca;
+    --color-tone-info-soft: #e0e7ff;
+    --color-tone-info-ink: #3730a3;
+    --color-tone-success: #15803d;
+    --color-tone-success-soft: #dcfce7;
+    --color-tone-success-ink: #166534;
+    --color-tone-warning: #b45309;
+    --color-tone-warning-soft: #fef3c7;
+    --color-tone-warning-ink: #92400e;
+    --color-tone-danger: #b91c1c;
+    --color-tone-danger-soft: #fee2e2;
+    --color-tone-danger-ink: #991b1b;
+    --color-tone-neutral: #334155;
+    --color-tone-neutral-soft: #f1f5f9;
+
     --color-primary-50: #eef2ff;
     --color-primary-100: #e0e7ff;
     --color-primary-200: #c7d2fe;
@@ -207,26 +223,72 @@
         font-family: var(--font-heading);
     }
 
+    /* SmeCart.pen "Alert / toast". Sonner keeps its own positioning and motion. */
     .cn-toast {
-        @apply w-[calc(100%-2rem)] rounded-[20px] border-0 border-l-4 border-l-brand bg-white p-4 pr-6 text-ink shadow-[0_8px_24px_rgba(15,23,42,0.1)] transition-all duration-200;
-        min-width: 300px;
-        max-width: 420px;
+        --toast-tone: var(--color-tone-neutral);
+        --toast-soft: var(--color-tone-neutral-soft);
+        font-family: var(--font-sans);
+        @apply flex w-full items-center gap-3 rounded-[20px] bg-white py-4 pr-3 pl-4 text-ink shadow-[0_8px_24px_rgba(15,23,42,0.1)];
     }
 
     .cn-toast[data-type='success'] {
-        @apply border-l-[#16A34A];
+        --toast-tone: var(--color-tone-success);
+        --toast-soft: var(--color-tone-success-soft);
     }
 
     .cn-toast[data-type='error'] {
-        @apply border-l-danger;
+        --toast-tone: var(--color-tone-danger);
+        --toast-soft: var(--color-tone-danger-soft);
     }
 
     .cn-toast[data-type='warning'] {
-        @apply border-l-[#D97706];
+        --toast-tone: var(--color-tone-warning);
+        --toast-soft: var(--color-tone-warning-soft);
     }
 
     .cn-toast[data-type='info'] {
-        @apply border-l-brand-strong;
+        --toast-tone: var(--color-tone-info);
+        --toast-soft: var(--color-tone-info-soft);
+    }
+
+    /* Toasts waiting behind the front one only show their edge. */
+    .cn-toast[data-expanded='false'][data-front='false'] > * {
+        opacity: 0;
+    }
+
+    .cn-toast [data-icon] {
+        @apply order-1 flex size-10 shrink-0 items-center justify-center rounded-full;
+        background: var(--toast-soft);
+        color: var(--toast-tone);
+    }
+
+    .cn-toast [data-icon] svg {
+        @apply size-5;
+    }
+
+    .cn-toast [data-content] {
+        @apply order-2 flex min-w-0 flex-1 flex-col gap-0.5;
+    }
+
+    .cn-toast [data-title] {
+        @apply text-sm leading-[1.45] font-bold;
+    }
+
+    .cn-toast [data-description] {
+        @apply text-xs leading-[1.45] font-medium text-subtle;
+    }
+
+    .cn-toast [data-button] {
+        @apply order-3 h-9 shrink-0 rounded-full px-1 text-[13px] font-bold whitespace-nowrap outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/35;
+        color: var(--toast-tone);
+    }
+
+    .cn-toast [data-close-button] {
+        @apply order-4 flex size-9 shrink-0 items-center justify-center rounded-full text-subtle transition-colors outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand/35;
+    }
+
+    .cn-toast [data-close-button] svg {
+        @apply size-[18px];
     }
 
     @keyframes register-step-in {

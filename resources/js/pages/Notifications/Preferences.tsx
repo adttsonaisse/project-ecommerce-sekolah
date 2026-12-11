@@ -17,7 +17,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { NotificationEmptyState } from '@/components/notifications/NotificationEmptyState';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { index as notificationsIndex } from '@/routes/notifications';
@@ -204,44 +204,36 @@ export default function NotificationPreferencesPage() {
                         onSubmit={handleSubmit}
                         className="space-y-4"
                     >
-                        <Alert>
-                            <Info
-                                className="size-4 text-brand"
-                                aria-hidden="true"
-                            />
-                            <AlertTitle>
-                                Notifikasi di dalam aplikasi (in-app)
-                            </AlertTitle>
-                            <AlertDescription>
-                                Pengaturan ini mengatur pemberitahuan yang
-                                tampil di lonceng notifikasi SmeCart.
-                            </AlertDescription>
+                        <Alert
+                            tone="info"
+                            role="note"
+                            title="Notifikasi di dalam aplikasi"
+                        >
+                            Pengaturan ini mengatur pemberitahuan yang tampil di
+                            lonceng notifikasi SmeCart.
                         </Alert>
 
                         {submitFailed && (
-                            <Alert variant="destructive">
-                                <Info className="size-4" aria-hidden="true" />
-                                <AlertTitle>
-                                    Gagal menyimpan perubahan
-                                </AlertTitle>
-                                <AlertDescription>
-                                    Periksa koneksi internetmu lalu tekan Coba
-                                    Lagi.
-                                </AlertDescription>
-                                <div className="col-start-2 mt-2">
-                                    <Button
+                            <Alert
+                                tone="danger"
+                                title="Gagal menyimpan perubahan"
+                                actions={
+                                    <AlertAction
                                         type="submit"
-                                        size="sm"
-                                        variant="outline"
                                         disabled={form.processing}
-                                        className="border-danger/30 bg-canvas text-[#B91C1C]"
                                     >
-                                        {form.processing ? (
-                                            <Loader2 className="size-4 animate-spin" />
-                                        ) : null}
-                                        Coba Lagi
-                                    </Button>
-                                </div>
+                                        {form.processing && (
+                                            <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        Coba lagi
+                                    </AlertAction>
+                                }
+                            >
+                                Periksa koneksi internetmu, lalu tekan Coba
+                                lagi.
                             </Alert>
                         )}
 

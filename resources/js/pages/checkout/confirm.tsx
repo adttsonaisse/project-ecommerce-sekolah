@@ -4,13 +4,11 @@ import {
     ArrowLeft,
     Check,
     CreditCard,
-    Info,
     MapPin,
     Package,
     ShoppingBag,
     ShoppingCart,
     Store,
-    TriangleAlert,
     Truck,
     User,
 } from 'lucide-react';
@@ -18,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { BuyerNote } from '@/components/product/buyer-note';
 import { VariantTag } from '@/components/product/variant-tag';
+import { Alert } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -444,12 +443,16 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                                 {item.is_valid === false &&
                                                     !!item.invalid_reasons
                                                         ?.length && (
-                                                        <p className="mt-2 rounded-[16px] bg-[#FEE2E2] px-2.5 py-1.5 text-xs font-medium text-[#B91C1C]">
+                                                        <Alert
+                                                            variant="compact"
+                                                            tone="danger"
+                                                            className="mt-2"
+                                                        >
                                                             {
                                                                 item
                                                                     .invalid_reasons[0]
                                                             }
-                                                        </p>
+                                                        </Alert>
                                                     )}
                                             </div>
                                         </div>
@@ -762,19 +765,19 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                                     </div>
 
                                     {hasInvalidStock && (
-                                        <p className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                        <Alert variant="compact" tone="danger">
                                             Ada item dengan stok tidak cukup.
                                             Perbarui jumlah di keranjang
                                             terlebih dahulu.
-                                        </p>
+                                        </Alert>
                                     )}
                                     {hasInvalidPreOrder && (
-                                        <p className="rounded-[16px] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                                        <Alert variant="compact" tone="danger">
                                             Ada item pre-order yang melewati
                                             batas waktu atau di bawah minimal.
                                             Perbarui item di keranjang terlebih
                                             dahulu.
-                                        </p>
+                                        </Alert>
                                     )}
                                     <InputError message={errors.cart} />
 
@@ -825,7 +828,10 @@ export default function CheckoutConfirm({ items, summary }: Props) {
 
             {/* SmeCart "Buyer Cart · Confirm Order" */}
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <AlertDialogContent className="sm:max-w-[560px]">
+                <AlertDialogContent
+                    variant="modal"
+                    className="sm:max-w-[560px]"
+                >
                     <ModalHead icon={ShoppingBag}>
                         <AlertDialogTitle>Buat pesanan?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -897,7 +903,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                         ]}
                     />
 
-                    <ModalNotice icon={Info} tone="info">
+                    <ModalNotice tone="info">
                         Bayar tunai saat pesanan{' '}
                         {pickupMethod === 'delivery' ? 'diantar' : 'diambil'}.
                     </ModalNotice>
@@ -927,7 +933,7 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                 }}
             >
                 <AlertDialogContent>
-                    <ModalHead icon={TriangleAlert} tone="warning">
+                    <ModalHead tone="warning">
                         <AlertDialogTitle>
                             Tinggalkan halaman konfirmasi?
                         </AlertDialogTitle>
@@ -938,20 +944,18 @@ export default function CheckoutConfirm({ items, summary }: Props) {
                         </AlertDialogDescription>
                     </ModalHead>
                     <AlertDialogFooter>
-                        <AlertDialogCancel asChild>
-                            <Button type="button" variant="outline">
-                                Tetap di Halaman
-                            </Button>
-                        </AlertDialogCancel>
                         <AlertDialogAction asChild>
                             <Button
                                 type="button"
-                                variant="destructive"
+                                variant="outline"
                                 onClick={continuePendingNavigation}
                             >
                                 Tinggalkan
                             </Button>
                         </AlertDialogAction>
+                        <AlertDialogCancel asChild>
+                            <Button type="button">Tetap di sini</Button>
+                        </AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

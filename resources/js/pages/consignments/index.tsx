@@ -1,9 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { Check, Handshake, PackageOpen, Plus, Send, Store } from 'lucide-react';
+import { Check, Handshake, Plus, Send, Store } from 'lucide-react';
 import { useState } from 'react';
 import { BuyerPage, BuyerPageTitle } from '@/components/buyer/buyer-page';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -173,16 +174,15 @@ function ConsignmentCard({ item }: { item: StoreConsignment }) {
             </dl>
 
             {item.status.code === 'declined' && item.response && (
-                <p className="rounded-[20px] bg-[#FEE2E2] px-4 py-3 text-xs leading-5 font-medium break-words text-[#991B1B]">
+                <Alert variant="compact" tone="danger">
                     {item.response}
-                </p>
+                </Alert>
             )}
 
             <InputError message={error} />
 
             {item.status.code === 'active' && (
                 <ConfirmDialog
-                    icon={PackageOpen}
                     tone="danger"
                     title="Akhiri titipan ini?"
                     description={`${item.product_name} berhenti dijual di toko ini. Ambil sisa barangmu, dan penjual tetap harus membayar yang sudah laku.`}

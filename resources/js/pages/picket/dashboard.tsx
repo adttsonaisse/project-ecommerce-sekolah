@@ -1,7 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
-    CheckCircle2,
-    Clock,
     PackageOpen,
     Receipt,
     ShoppingBasket,
@@ -9,6 +7,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import { EndShiftDialog } from '@/components/picket/end-shift-dialog';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import {
     WorkspaceFlashBanner,
     WorkspaceHeader,
@@ -202,46 +201,32 @@ export default function PicketDashboard({
 
             {/* Banner status laporan harian */}
             {isSubmitted && daily_report.submitted_at ? (
-                <div
-                    role="status"
-                    className="flex flex-wrap items-center gap-3 rounded-[24px] bg-[#DCFCE7] py-2.5 pr-2.5 pl-5 text-sm font-semibold text-[#15803D] sm:rounded-full"
+                <Alert
+                    variant="banner"
+                    tone="success"
+                    actions={
+                        <AlertAction asChild>
+                            <Link href="/picket/reports">Lihat laporan</Link>
+                        </AlertAction>
+                    }
                 >
-                    <CheckCircle2
-                        className="size-[18px] shrink-0"
-                        aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1">
-                        Laporan harian sudah dikirim pukul{' '}
-                        {formatTime(daily_report.submitted_at)}. Transaksi POS
-                        baru hari ini sudah ditutup.
-                    </span>
-                    <Link
-                        href="/picket/reports"
-                        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#15803D] px-3.5 text-xs font-bold text-white transition hover:opacity-90"
-                    >
-                        Lihat laporan
-                    </Link>
-                </div>
+                    Laporan harian sudah dikirim pukul{' '}
+                    {formatTime(daily_report.submitted_at)}. Transaksi POS baru
+                    hari ini sudah ditutup.
+                </Alert>
             ) : (
-                <div
-                    role="status"
-                    className="flex flex-wrap items-center gap-3 rounded-[24px] bg-[#FEF3C7] py-2.5 pr-2.5 pl-5 text-[13px] font-semibold text-[#92400E] sm:rounded-full"
+                <Alert
+                    variant="banner"
+                    tone="warning"
+                    actions={
+                        <AlertAction asChild>
+                            <Link href="/picket/reports">Buka laporan</Link>
+                        </AlertAction>
+                    }
                 >
-                    <Clock
-                        className="size-[18px] shrink-0 text-[#B45309]"
-                        aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1">
-                        Laporan hari ini belum dikirim. Kirim sebelum shift
-                        piket berakhir.
-                    </span>
-                    <Link
-                        href="/picket/reports"
-                        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#92400E] px-3.5 text-xs font-bold text-white transition hover:opacity-90"
-                    >
-                        Buka laporan
-                    </Link>
-                </div>
+                    Laporan hari ini belum dikirim. Kirim sebelum shift piket
+                    berakhir.
+                </Alert>
             )}
 
             {/* 4 KPI Pill Cards */}

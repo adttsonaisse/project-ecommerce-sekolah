@@ -12,11 +12,9 @@ import {
     Utensils,
 } from 'lucide-react';
 import { useState } from 'react';
-import {
-    authErrorClassName,
-    authStatusSuccessClassName,
-} from '@/components/auth-ui';
+import { authErrorClassName } from '@/components/auth-ui';
 import InputError from '@/components/input-error';
+import { Alert } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -116,12 +114,13 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         {status && (
-                            <div
+                            <Alert
+                                variant="compact"
+                                tone="success"
                                 role="status"
-                                className={authStatusSuccessClassName}
                             >
                                 {status}
-                            </div>
+                            </Alert>
                         )}
 
                         <div

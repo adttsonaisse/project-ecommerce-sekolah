@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Check, ExternalLink, Package, Pencil, Star, X } from 'lucide-react';
+import { Check, ExternalLink, Package, Pencil, Star } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -194,7 +194,7 @@ function QuickViewBody({ product }: { product: AdminProduct }) {
             </p>
 
             {product.status.code === 'rejected' && product.rejection_reason && (
-                <ModalNotice icon={X} tone="danger">
+                <ModalNotice tone="danger">
                     Ditolak: {product.rejection_reason}
                 </ModalNotice>
             )}

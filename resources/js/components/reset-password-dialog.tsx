@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Copy, Info, KeyRound } from 'lucide-react';
+import { Copy, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -105,7 +105,7 @@ export function ResetPasswordDialog({
                                 Salin
                             </Button>
                         </div>
-                        <ModalNotice icon={Info}>
+                        <ModalNotice>
                             Kata sandi ini hanya ditampilkan sekali. Saat masuk,{' '}
                             {name} wajib menggantinya.
                         </ModalNotice>
@@ -142,9 +142,7 @@ export function ResetPasswordDialog({
                             />
                         </ModalChoices>
                         <InputError message={error} />
-                        <ModalNotice icon={Info} tone="warning">
-                            {notice}
-                        </ModalNotice>
+                        <ModalNotice tone="warning">{notice}</ModalNotice>
                         <DialogFooter>
                             <DialogClose asChild>
                                 <Button type="button" variant="outline">

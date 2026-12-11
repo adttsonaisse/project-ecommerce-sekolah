@@ -1,5 +1,4 @@
 import { router } from '@inertiajs/react';
-import { Info, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,28 +9,20 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { ModalHead, ModalNotice } from '@/components/ui/modal-kit';
+import { ModalHead } from '@/components/ui/modal-kit';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import type { User } from '@/types';
 
 const EVENT = 'smecart:logout-request';
 
-const ROLE_LABEL: Record<User['role'], string> = {
-    admin: 'Super Admin',
-    admin_jurusan: 'Admin Jurusan',
-    buyer: 'Pembeli',
-    seller: 'Penjual',
-    picket_officer: 'Petugas Piket',
-};
-
-type LogoutRequest = { name: string; role: User['role'] };
+type LogoutRequest = Pick<User, 'role'>;
 
 /** Opens the shared "Keluar dari SmeCart?" confirmation (works from inside dropdowns that unmount). */
-export function requestLogout(user: Pick<User, 'name' | 'role'>) {
+export function requestLogout(user: LogoutRequest) {
     window.dispatchEvent(
         new CustomEvent<LogoutRequest>(EVENT, {
-            detail: { name: user.name, role: user.role },
+            detail: { role: user.role },
         }),
     );
 }
@@ -97,24 +88,21 @@ export function LogoutDialogHost() {
             onOpenChange={(open) => !open && !processing && setRequest(null)}
         >
             <DialogContent
-                className="sm:max-w-[440px]"
-                showCloseButton={!processing}
+                variant="alert"
+                showCloseButton={isPicket && !processing}
             >
                 {request && (
                     <>
-                        <ModalHead icon={LogOut} tone="danger">
+                        <ModalHead tone="neutral">
                             <DialogTitle>
                                 {isPicket ? 'Keluar?' : 'Keluar dari SmeCart?'}
                             </DialogTitle>
                             <DialogDescription>
-                                {request.name} · {ROLE_LABEL[request.role]}
+                                {isPicket
+                                    ? 'Kirim laporan harian dulu sebelum keluar supaya penjualan hari ini tercatat ke admin jurusan.'
+                                    : 'Keranjang dan pesananmu tetap tersimpan. Kamu perlu masuk lagi untuk melanjutkan.'}
                             </DialogDescription>
                         </ModalHead>
-                        <ModalNotice icon={Info}>
-                            {isPicket
-                                ? 'Kirim laporan harian dulu sebelum keluar supaya penjualan hari ini tercatat ke admin jurusan.'
-                                : 'Keranjang dan pesananmu tetap tersimpan. Kamu perlu masuk lagi untuk melanjutkan.'}
-                        </ModalNotice>
                         <DialogFooter>
                             {isPicket ? (
                                 <Button
@@ -141,16 +129,12 @@ export function LogoutDialogHost() {
                             )}
                             <Button
                                 type="button"
-                                variant="destructive"
+                                variant="secondary"
                                 disabled={processing}
                                 onClick={confirm}
                                 data-test="confirm-logout-button"
                             >
-                                {processing ? (
-                                    <Spinner className="size-4" />
-                                ) : (
-                                    <LogOut className="size-4" aria-hidden />
-                                )}
+                                {processing && <Spinner className="size-4" />}
                                 Keluar
                             </Button>
                         </DialogFooter>

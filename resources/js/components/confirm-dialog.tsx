@@ -1,6 +1,4 @@
 import { router } from '@inertiajs/react';
-import { OctagonAlert } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +17,6 @@ import { Spinner } from '@/components/ui/spinner';
 
 /** A button that asks first, then posts. */
 export function ConfirmDialog({
-    icon,
     tone = 'brand',
     title,
     description,
@@ -30,7 +27,6 @@ export function ConfirmDialog({
     disabled = false,
     children,
 }: {
-    icon: LucideIcon;
     tone?: ModalTone;
     title: string;
     description: string;
@@ -63,17 +59,13 @@ export function ConfirmDialog({
             }}
         >
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent>
-                <ModalHead icon={icon} tone={tone}>
+            <DialogContent variant="alert">
+                <ModalHead tone={tone}>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </ModalHead>
                 {body}
-                {error && (
-                    <ModalNotice icon={OctagonAlert} tone="danger">
-                        {error}
-                    </ModalNotice>
-                )}
+                {error && <ModalNotice tone="danger">{error}</ModalNotice>}
                 <DialogFooter>
                     <DialogClose asChild>
                         <Button type="button" variant="outline">

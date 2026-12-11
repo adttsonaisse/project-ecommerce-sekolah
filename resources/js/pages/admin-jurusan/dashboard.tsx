@@ -9,6 +9,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import { RemindReportDialog } from '@/components/admin-jurusan/remind-report-dialog';
+import { Alert, AlertAction } from '@/components/ui/alert';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -172,28 +173,21 @@ export default function AdminJurusanDashboard({ dashboard }: Props) {
             />
 
             {dashboard.pending_requests > 0 && (
-                <div
-                    role="status"
-                    className="flex flex-col gap-3 rounded-[28px] bg-[#FEF3C7] px-5 py-3 sm:flex-row sm:items-center sm:rounded-full sm:py-2.5 sm:pr-2.5"
+                <Alert
+                    variant="banner"
+                    tone="warning"
+                    actions={
+                        <AlertAction asChild>
+                            <Link href="/admin-jurusan/consignments">
+                                Tinjau
+                            </Link>
+                        </AlertAction>
+                    }
                 >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <Inbox
-                            className="size-[18px] shrink-0 text-[#92400E]"
-                            aria-hidden="true"
-                        />
-                        <p className="text-[13px] font-semibold text-[#92400E]">
-                            {dashboard.pending_requests} seller mengajukan titip
-                            barang di {up?.name ?? 'UP Jurusan'} — setujui agar
-                            petugas piket dapat memverifikasi barangnya.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin-jurusan/consignments"
-                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#92400E] px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
-                    >
-                        Tinjau sekarang
-                    </Link>
-                </div>
+                    {dashboard.pending_requests} seller mengajukan titip barang
+                    di {up?.name ?? 'UP Jurusan'}. Setujui agar petugas piket
+                    bisa memverifikasi barangnya.
+                </Alert>
             )}
 
             {/* 4 Pill KPI Row (matches Dept Dashboard in SmeCart.pen) */}

@@ -1,14 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import {
-    AlertCircle,
-    CheckCircle2,
-    MessageCircle,
-    PackageCheck,
-    XCircle,
-} from 'lucide-react';
+import { CheckCircle2, MessageCircle, PackageCheck } from 'lucide-react';
 import { useState } from 'react';
 import { OrderChatDialog } from '@/components/chat/order-chat-dialog';
 import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -388,14 +383,14 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                             Seller menerima hak penjualan setelah komisi UP.
                         </p>
                     ) : orderItem.cancelled_at ? (
-                        <div className="rounded-[16px] bg-[#FEE2E2] p-4 text-ink">
-                            <p className="flex items-center gap-2 text-sm font-semibold text-[#B91C1C]">
-                                <XCircle className="size-4 shrink-0 text-[#B91C1C]" />
-                                Pesanan telah dibatalkan
-                            </p>
+                        <Alert
+                            tone="danger"
+                            role="status"
+                            title="Pesanan dibatalkan"
+                        >
                             <time
                                 dateTime={orderItem.cancelled_at}
-                                className="mt-1 block text-xs text-subtle"
+                                className="block"
                             >
                                 {new Intl.DateTimeFormat('id-ID', {
                                     dateStyle: 'medium',
@@ -403,17 +398,9 @@ export default function SellerOrdersShow({ orderItem }: OrderDetailProps) {
                                 }).format(new Date(orderItem.cancelled_at))}
                             </time>
                             {orderItem.cancel_reason && (
-                                <p className="mt-2 flex gap-2 text-sm text-ink">
-                                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" />
-                                    <span>
-                                        <span className="font-semibold">
-                                            Alasan:
-                                        </span>{' '}
-                                        {orderItem.cancel_reason}
-                                    </span>
-                                </p>
+                                <p>Alasan: {orderItem.cancel_reason}</p>
                             )}
-                        </div>
+                        </Alert>
                     ) : orderItem.managed_by_up_jurusan ? (
                         <p className="text-sm font-medium text-ink">
                             Status pengiriman dikelola oleh petugas piket UP

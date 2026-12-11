@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Info, Send, Star } from 'lucide-react';
+import { Send, Star } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { PhotoPicker } from '@/components/photo-picker';
@@ -226,7 +226,7 @@ function ReviewBody({
                         Kirim sebagai anonim
                     </ModalCheck>
 
-                    <ModalNotice icon={Info} tone="info">
+                    <ModalNotice tone="info">
                         Ulasan dimoderasi dulu sebelum tampil ke pembeli lain.
                     </ModalNotice>
 

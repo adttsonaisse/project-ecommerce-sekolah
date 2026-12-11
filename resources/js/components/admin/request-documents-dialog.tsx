@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { FileUp, Info, Send } from 'lucide-react';
+import { FileUp, Send } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -143,7 +143,7 @@ export function RequestDocumentsDialog({
 
                 <InputError message={errors.application} />
 
-                <ModalNotice icon={Info} tone="info">
+                <ModalNotice tone="info">
                     Pengajuan pindah ke “Perlu dokumen” sampai semua file
                     diunggah.
                 </ModalNotice>

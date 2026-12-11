@@ -2,7 +2,6 @@ import {
     Ban,
     CheckCircle2,
     HandCoins,
-    Info,
     Package,
     Receipt,
     ScanEye,
@@ -374,7 +373,7 @@ function OrderDetailBody({
                 </ModalGroup>
             )}
 
-            {notice && <ModalNotice icon={Info}>{notice}</ModalNotice>}
+            {notice && <ModalNotice>{notice}</ModalNotice>}
 
             {(order.can.cancel || order.can.complete || order.can.review) && (
                 <DialogFooter>

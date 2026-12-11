@@ -1,5 +1,6 @@
-import { Banknote, Check, HandHelping, TriangleAlert } from 'lucide-react';
+import { Banknote, Check, HandHelping } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -116,14 +117,13 @@ function HandOverBody({
                     </div>
                     <div aria-live="polite">
                         {complete && matches && (
-                            <p className="flex items-center gap-2 rounded-[16px] bg-[#DCFCE7] px-4 py-3 text-xs font-semibold text-[#166534]">
-                                <Check className="size-4" aria-hidden="true" />
+                            <Alert variant="compact" tone="success">
                                 Kode cocok · {order.quantity} ×{' '}
                                 {order.product_name}
-                            </p>
+                            </Alert>
                         )}
                         {complete && !matches && (
-                            <ModalNotice icon={TriangleAlert} tone="danger">
+                            <ModalNotice tone="danger">
                                 Kode tidak cocok dengan pesanan ini. Cek lagi
                                 kode di HP pembeli.
                             </ModalNotice>

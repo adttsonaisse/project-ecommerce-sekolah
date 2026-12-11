@@ -1,4 +1,4 @@
-import { HandCoins, ShieldQuestion, Undo2 } from 'lucide-react';
+import { HandCoins, Undo2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ReasonFormDialog } from '@/components/reason-form-dialog';
 import { Button } from '@/components/ui/button';
@@ -111,7 +111,6 @@ function RefundRow({ refund }: { refund: BuyerRefund }) {
                 )}
                 {refund.can.withdraw && (
                     <ConfirmDialog
-                        icon={Undo2}
                         tone="danger"
                         title="Batalkan permintaan?"
                         description={summary}
@@ -130,7 +129,6 @@ function RefundRow({ refund }: { refund: BuyerRefund }) {
                 )}
                 {refund.can.escalate && (
                     <ConfirmDialog
-                        icon={ShieldQuestion}
                         tone="warning"
                         title="Minta bantuan admin?"
                         description="Admin akan membaca alasanmu dan jawaban penjual, lalu memutuskan. Keputusan admin tidak bisa diubah."

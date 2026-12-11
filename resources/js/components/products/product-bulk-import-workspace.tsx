@@ -1,6 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import {
-    AlertCircle,
     ArrowLeft,
     Check,
     CheckCircle2,
@@ -16,6 +15,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { VariantStockChips } from '@/components/product/variant-stock-chips';
+import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -795,25 +795,21 @@ export function ProductBulkImportWorkspace({
                                 </div>
 
                                 {(fileAlerts.length > 0 || photoError) && (
-                                    <div
+                                    <Alert
+                                        variant="compact"
+                                        tone="danger"
                                         role="alert"
-                                        className="mt-4 rounded-[16px] bg-[#FEE2E2] p-3.5 text-xs text-[#B91C1C]"
+                                        className="mt-4"
                                     >
-                                        <div className="flex items-start gap-2">
-                                            <AlertCircle
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <ul className="space-y-1">
-                                                {photoError && (
-                                                    <li>{photoError}</li>
-                                                )}
-                                                {fileAlerts.map((msg, i) => (
-                                                    <li key={i}>{msg}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </div>
+                                        <ul className="space-y-1">
+                                            {photoError && (
+                                                <li>{photoError}</li>
+                                            )}
+                                            {fileAlerts.map((msg, i) => (
+                                                <li key={i}>{msg}</li>
+                                            ))}
+                                        </ul>
+                                    </Alert>
                                 )}
 
                                 {/* Unmatched Photos Tray */}

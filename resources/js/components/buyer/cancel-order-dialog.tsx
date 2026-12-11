@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { CircleX, Info, X } from 'lucide-react';
+import { CircleX, X } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -107,7 +107,7 @@ export function BuyerCancelOrderDialog({
                                 />
                                 <InputError message={errors.cancel_reason} />
 
-                                <ModalNotice icon={Info}>
+                                <ModalNotice>
                                     {preparing
                                         ? 'Penjual sudah mulai menyiapkan pesananmu. '
                                         : ''}

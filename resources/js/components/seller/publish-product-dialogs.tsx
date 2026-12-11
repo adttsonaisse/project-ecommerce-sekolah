@@ -1,13 +1,5 @@
 import { router } from '@inertiajs/react';
-import {
-    Check,
-    FileText,
-    Info,
-    Minus,
-    Send,
-    Trash2,
-    TriangleAlert,
-} from 'lucide-react';
+import { Check, Minus, Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -117,44 +109,35 @@ export function PublishProductDialogs({
             </Dialog>
 
             <Dialog open={open === 'discard'} onOpenChange={close}>
-                <DialogContent className="sm:max-w-[440px]">
-                    <ModalHead icon={TriangleAlert} tone="warning">
+                <DialogContent variant="alert" showCloseButton={canSaveDraft}>
+                    <ModalHead tone="warning">
                         <DialogTitle>Buang perubahan ini?</DialogTitle>
-                        <DialogDescription>Belum disimpan</DialogDescription>
+                        <DialogDescription>
+                            {canSaveDraft
+                                ? 'Isian yang sudah kamu buat akan hilang. Simpan sebagai draft untuk menyelesaikannya nanti.'
+                                : 'Isian yang sudah kamu ubah akan hilang dan tidak bisa dikembalikan.'}
+                        </DialogDescription>
                     </ModalHead>
-                    <p className="text-[13px] leading-5 font-medium text-subtle">
-                        {canSaveDraft
-                            ? 'Isian yang sudah kamu buat akan hilang. Simpan sebagai draft untuk menyelesaikannya nanti.'
-                            : 'Isian yang sudah kamu ubah akan hilang dan tidak bisa dikembalikan.'}
-                    </p>
                     <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.visit(sellerProductsIndex())}
+                        >
+                            Buang
+                        </Button>
                         {canSaveDraft ? (
                             <Button
                                 type="button"
-                                variant="outline"
                                 onClick={() => submitWith(draftButton.current)}
                             >
-                                <FileText
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
                                 Simpan draft
                             </Button>
                         ) : (
                             <DialogClose asChild>
-                                <Button type="button" variant="outline">
-                                    Lanjut edit
-                                </Button>
+                                <Button type="button">Lanjut edit</Button>
                             </DialogClose>
                         )}
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={() => router.visit(sellerProductsIndex())}
-                        >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                            Buang
-                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -221,7 +204,7 @@ function PublishBody({
                     );
                 })}
             </ul>
-            <ModalNotice icon={Info} tone="info">
+            <ModalNotice tone="info">
                 Kamu dapat notifikasi begitu{' '}
                 {consignment ? 'titipan' : 'produk'} disetujui.
             </ModalNotice>

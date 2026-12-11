@@ -4,11 +4,9 @@ import {
     Check,
     CheckCircle2,
     CircleX,
-    Info,
     ClipboardList,
     Loader2,
     Search,
-    StickyNote,
     Store,
     X,
 } from 'lucide-react';
@@ -17,6 +15,7 @@ import { SellerRefundPanel } from '@/components/orders/seller-refund-panel';
 import { PauseUnitButton } from '@/components/pause-unit-button';
 import type { SalesPause } from '@/components/pause-unit-button';
 import { HandOverDialog } from '@/components/picket/hand-over-dialog';
+import { Alert } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -789,19 +788,15 @@ function OrderDetailPanel({
             </div>
 
             {noteText && (
-                <div className="flex items-center gap-2 rounded-[16px] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
-                    <StickyNote
-                        className="size-3.5 shrink-0 text-[#B45309]"
-                        aria-hidden="true"
-                    />
-                    <span>{noteText}</span>
-                </div>
+                <Alert variant="compact" tone="warning">
+                    {noteText}
+                </Alert>
             )}
 
             {item.status.code === 'cancelled' && item.cancel_reason && (
-                <div className="rounded-[16px] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-semibold text-[#B91C1C]">
+                <Alert variant="compact" tone="danger">
                     Alasan pembatalan: {item.cancel_reason}
-                </div>
+                </Alert>
             )}
 
             <div className="flex flex-col gap-3">
@@ -888,7 +883,7 @@ function OrderDetailPanel({
                                     Batalkan
                                 </button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent>
+                            <AlertDialogContent variant="modal">
                                 <ModalHead icon={CircleX} tone="danger">
                                     <AlertDialogTitle>
                                         Batalkan pesanan{' '}
@@ -932,7 +927,7 @@ function OrderDetailPanel({
                                     messageLabel="Catatan untuk pembeli"
                                     messagePlaceholder="Contoh: barang rusak saat diterima"
                                 />
-                                <ModalNotice icon={Info}>
+                                <ModalNotice>
                                     {item.product_name} dibatalkan dan stoknya
                                     kembali ke etalase UP.
                                 </ModalNotice>

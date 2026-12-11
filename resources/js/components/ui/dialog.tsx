@@ -7,12 +7,18 @@ import { cn } from "@/lib/utils"
 import {
   ModalCloseButton,
   ModalGrabber,
+  ModalVariantContext,
+  alertActionsClass,
+  alertDescriptionClass,
+  alertTitleClass,
   modalActionsClass,
   modalDescriptionClass,
   modalOverlayClass,
   modalPanelClass,
   modalTitleClass,
+  useModalVariant,
 } from "@/components/ui/modal-kit"
+import type { ModalVariant } from "@/components/ui/modal-kit"
 import { Button } from "@/components/ui/button"
 
 function Dialog({
@@ -58,13 +64,13 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
-  showCloseButton = true,
   variant = "modal",
+  showCloseButton = variant !== "alert",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** "drawer" floats on the right edge from `sm` up; both become a bottom sheet on phones. */
-  variant?: "modal" | "drawer"
+  /** "drawer" floats on the right edge from `sm` up; "alert" is a short yes/no question. */
+  variant?: ModalVariant
 }) {
   const {
     onInteractOutside: userOnInteractOutside,
@@ -100,6 +106,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-variant={variant}
+        role={variant === "alert" ? "alertdialog" : undefined}
         className={cn(modalPanelClass(variant), className)}
         onPointerDownCapture={(e: any) => {
           if (typeof document !== 'undefined') {
@@ -169,11 +176,15 @@ function DialogContent({
         }}
         {...rest}
       >
-        <ModalGrabber />
-        {children}
+        {variant !== "alert" && <ModalGrabber />}
+        <ModalVariantContext.Provider value={variant}>
+          {children}
+        </ModalVariantContext.Provider>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <ModalCloseButton />
+            <ModalCloseButton
+              className={variant === "alert" ? "top-6 right-6 sm:top-6 sm:right-6" : undefined}
+            />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -199,10 +210,15 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const variant = useModalVariant()
+
   return (
     <div
       data-slot="dialog-footer"
-      className={cn(modalActionsClass, className)}
+      className={cn(
+        variant === "alert" ? alertActionsClass : modalActionsClass,
+        className
+      )}
       {...props}
     >
       {children}
@@ -219,11 +235,13 @@ function DialogTitle({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
+  const variant = useModalVariant()
+
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        modalTitleClass,
+        variant === "alert" ? alertTitleClass : modalTitleClass,
         className
       )}
       {...props}
@@ -235,11 +253,13 @@ function DialogDescription({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
+  const variant = useModalVariant()
+
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        modalDescriptionClass,
+        variant === "alert" ? alertDescriptionClass : modalDescriptionClass,
         "*:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-ink",
         className
       )}

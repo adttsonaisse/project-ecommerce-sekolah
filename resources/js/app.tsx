@@ -1,8 +1,8 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { GlobalFlashToast } from '@/components/global-flash-toast';
 import { LogoutDialogHost } from '@/components/logout-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useFlashToast } from '@/hooks/use-flash-toast';
 import AppHeaderLayout from '@/layouts/app/app-header-layout';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
@@ -10,14 +10,9 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'SmeCart';
 
-// Dipanggil sekali secara global agar semua halaman (wishlist, checkout,
-// orders, dll.) mendapat flash toast dari redirect backend.
-function GlobalFlashToast() {
-    useFlashToast();
-
-    return null;
-}
-
+// Jangan definisikan komponen React di file ini. React Fast Refresh akan
+// mengimpor ulang file yang berisi komponen, sehingga setelah hot update
+// aplikasi berjalan dua kali dan setiap popup serta toast muncul dobel.
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {

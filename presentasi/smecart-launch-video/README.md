@@ -10,8 +10,8 @@ npm i
 ```
 
 Musik latar tidak ikut di-commit (lisensi Pixabay melarang redistribusi file apa adanya).
-Download **"Advertising Promo Upbeat (Oh No)" oleh BombinSound** dari
-https://pixabay.com/music/future-bass-advertising-promo-upbeat-oh-no-642743/
+Download **"City Stroll (Chill Boom Bap)" oleh 9JackJack8** dari
+https://pixabay.com/music/old-school-hip-hop-city-stroll-chill-boom-bap-642466/
 dan simpan sebagai `public/music.mp3`.
 Tanpa file itu, ubah `music` di `src/Root.tsx` menjadi `""` untuk render tanpa musik.
 
@@ -29,7 +29,7 @@ Render butuh internet: sound effect diambil dari `https://remotion.media/`.
 | Apa | Di mana |
 |---|---|
 | Nama sekolah di outro | `defaultProps.school` di `src/Root.tsx` |
-| Bagian lagu yang dipakai | `defaultProps.musicStart` (detik). Sekarang 60.27 supaya drop di 64.2 detik jatuh tepat saat logo muncul (detik 3,9 video) |
+| Bagian lagu yang dipakai | `defaultProps.musicStart` (detik). Sekarang 0.44: jeda sepi lagu (3,5–4,4 dtk) jatuh di akhir hook, dan beat masuk lagi di 4,37 dtk tepat saat logo muncul (detik 3,9 video) |
 | Teks dan animasi per adegan | `src/scenes/*.tsx` |
 | Tempo semua animasi | `SLOW` di `src/theme.ts` (1.35 = 35% lebih pelan dari angka di file adegan) |
 | Durasi dan transisi adegan | `src/SmeCartLaunch.tsx` (jadwal SFX ikut frame global di file yang sama) |

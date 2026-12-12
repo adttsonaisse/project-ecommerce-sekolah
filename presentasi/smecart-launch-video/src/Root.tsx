@@ -21,7 +21,7 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{
           school: "SMK Negeri 01 Dukuhturi",
           music: "music.mp3",
-          musicStart: 60.27,
+          musicStart: 0.44,
         }}
       />
       <Folder name="Scenes">

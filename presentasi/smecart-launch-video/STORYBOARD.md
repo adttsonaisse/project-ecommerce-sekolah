@@ -15,4 +15,4 @@ ink `#0F172A`, bg `#EEF0F3`, font Plus Jakarta Sans.
 | 6 | 24.2–29.1 | Chip Kantin · Koperasi · UP Jurusan terbang dengan kedalaman; sekilas dashboard seller (grafik penjualan naik). | "Semua outlet sekolah, satu aplikasi." |
 | 7 | 29.1–34.1 | Logo besar di tengah, CTA kapsul indigo. | "Segera hadir di SMK Negeri 01 Dukuhturi" |
 
-Audio: musik latar bebas royalti (Pixabay) + SFX sintetis (whoosh, pop, klik) yang aku buat sendiri pakai ffmpeg.
+Audio: musik latar santai "City Stroll (Chill Boom Bap)" (Pixabay, ±91 BPM) + SFX (whoosh, klik, ding) dari https://remotion.media/ yang diambil saat render.

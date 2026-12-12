@@ -18,7 +18,7 @@ export type SmeCartLaunchProps = {
   school: string;
   /** Background music file in public/, or "" for none. */
   music: string;
-  /** Seconds to skip into the music file so the drop lands on the brand reveal. */
+  /** Seconds to skip into the music file so the beat re-enters on the brand reveal. */
   musicStart: number;
 };
 
@@ -95,16 +95,16 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
       ) : null}
 
       <Sequence name="SFX" layout="none">
-        <Audio name="Strike" src={`${SFX}whip.wav`} from={74} volume={0.45} />
-        <Audio name="To brand" src={`${SFX}whoosh.wav`} from={112} volume={0.4} />
-        <Audio name="To order" src={`${SFX}whoosh.wav`} from={214} volume={0.35} />
-        <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={323} volume={0.8} />
-        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={391} volume={0.35} />
-        <Audio name="Place order" src={`${SFX}mouse-click.wav`} from={427} volume={0.8} />
-        <Audio name="Split" src={`${SFX}whoosh.wav`} from={497} volume={0.35} />
-        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={641} volume={0.5} />
-        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={720} volume={0.35} />
-        <Audio name="School pill" src={`${SFX}switch.wav`} from={912} volume={0.5} />
+        <Audio name="Strike" src={`${SFX}whip.wav`} from={74} volume={0.35} />
+        <Audio name="To brand" src={`${SFX}whoosh.wav`} from={112} volume={0.25} />
+        <Audio name="To order" src={`${SFX}whoosh.wav`} from={214} volume={0.25} />
+        <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={323} volume={0.6} />
+        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={391} volume={0.25} />
+        <Audio name="Place order" src={`${SFX}mouse-click.wav`} from={427} volume={0.6} />
+        <Audio name="Split" src={`${SFX}whoosh.wav`} from={497} volume={0.25} />
+        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={641} volume={0.4} />
+        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={720} volume={0.25} />
+        <Audio name="School pill" src={`${SFX}switch.wav`} from={912} volume={0.4} />
       </Sequence>
     </AbsoluteFill>
   );

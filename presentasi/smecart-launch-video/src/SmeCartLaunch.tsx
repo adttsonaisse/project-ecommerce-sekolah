@@ -89,7 +89,7 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
             src={staticFile(music)}
             trimBefore={Math.round(musicStart * 30)}
             durationInFrames={1022}
-            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.45}
+            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.25}
           />
         </Track>
       ) : null}

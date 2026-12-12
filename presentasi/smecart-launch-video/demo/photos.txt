@@ -1,0 +1,8 @@
+# slug icon tint color  -> storage/app/public/products/demo-video-<slug>.png
+es-kopi-susu coffee #FDE68A #92400E
+es-teh-manis soda #FEF3C7 #B45309
+risol-mayo sandwich #FED7AA #C2410C
+mie-ayam noodles #FECACA #B91C1C
+pulpen-gel-hitam pen #DBEAFE #1D4ED8
+buku-tulis book #E0E7FF #4338CA
+kaos-rpl shirt #FBCFE8 #BE185D

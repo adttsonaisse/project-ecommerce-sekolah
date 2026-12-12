@@ -6,6 +6,7 @@ import { iris } from "@remotion/transitions/iris";
 import { slide } from "@remotion/transitions/slide";
 import { wipe } from "@remotion/transitions/wipe";
 import { AbsoluteFill, Sequence, staticFile, Track } from "remotion";
+import { CHECKOUT_CLIP, ORDER_CLIP } from "./app-clips";
 import { Brand } from "./scenes/Brand";
 import { Checkout } from "./scenes/Checkout";
 import { Hook } from "./scenes/Hook";
@@ -25,8 +26,10 @@ export type SmeCartLaunchProps = {
 const SFX = "https://remotion.media/";
 
 // Scene starts (global frames) follow from the durations below minus 18-frame transitions:
-// Hook 0 · Brand 117 · Order 219 · Checkout 396 · Pickup 563 · Outlets 725 · Outro 872 · end 1022
+// Hook 0 · Brand 117 · Order 219 · Checkout 466 · Pickup 728 · Outlets 890 · Outro 1037 · end 1187
 // SFX frames = scene start + (moment inside the scene × SLOW from theme.ts).
+// Tap clicks follow the taps logged while recording the real app (demo/record.mjs):
+// a tap is logged ~8 frames before the click lands.
 export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
   school,
   music,
@@ -49,14 +52,14 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
           presentation={slide({ direction: "from-bottom" })}
           timing={springTiming({ durationInFrames: 18, config: { damping: 200 } })}
         />
-        <TransitionSeries.Sequence name="3 Order" durationInFrames={195}>
+        <TransitionSeries.Sequence name="3 Order" durationInFrames={265}>
           <Order />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={slide({ direction: "from-right" })}
           timing={springTiming({ durationInFrames: 18, config: { damping: 200 } })}
         />
-        <TransitionSeries.Sequence name="4 Checkout" durationInFrames={185}>
+        <TransitionSeries.Sequence name="4 Checkout" durationInFrames={280}>
           <Checkout />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
@@ -88,8 +91,8 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
             name="Background music"
             src={staticFile(music)}
             trimBefore={Math.round(musicStart * 30)}
-            durationInFrames={1022}
-            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.25}
+            durationInFrames={1187}
+            volume={(f) => Math.min(1, f / 10, (1187 - f) / 45) * 0.25}
           />
         </Track>
       ) : null}
@@ -98,13 +101,19 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
         <Audio name="Break bell" src={`${SFX}ding.wav`} from={4} volume={0.3} />
         <Audio name="To brand" src={`${SFX}whoosh.wav`} from={112} volume={0.25} />
         <Audio name="To order" src={`${SFX}whoosh.wav`} from={214} volume={0.25} />
-        <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={323} volume={0.6} />
-        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={391} volume={0.25} />
-        <Audio name="Place order" src={`${SFX}mouse-click.wav`} from={427} volume={0.6} />
-        <Audio name="Split" src={`${SFX}whoosh.wav`} from={497} volume={0.25} />
-        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={641} volume={0.4} />
-        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={720} volume={0.25} />
-        <Audio name="School pill" src={`${SFX}switch.wav`} from={912} volume={0.4} />
+        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={461} volume={0.25} />
+        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={817} volume={0.4} />
+        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={885} volume={0.25} />
+        <Audio name="School pill" src={`${SFX}switch.wav`} from={1077} volume={0.4} />
+      </Sequence>
+      {/* Generated from the recorded taps, so not editable one by one in Studio. */}
+      <Sequence name="Tap clicks" layout="none">
+        {ORDER_CLIP.taps.map((t, i) => (
+          <Audio key={`o${i}`} src={`${SFX}mouse-click.wav`} from={219 + 28 + t.frame + 8} volume={0.45} />
+        ))}
+        {CHECKOUT_CLIP.taps.map((t, i) => (
+          <Audio key={`c${i}`} src={`${SFX}mouse-click.wav`} from={Math.round(466 + 30 + (t.frame + 8) / 1.2)} volume={0.45} />
+        ))}
       </Sequence>
     </AbsoluteFill>
   );

@@ -1,30 +1,87 @@
 import React from "react";
-import { Banknote, ShoppingBag, Store } from "lucide-react";
+import { Store, Truck } from "lucide-react";
 import {
   AbsoluteFill,
   Easing,
   Interactive,
   interpolate,
+  useCurrentFrame,
 } from "remotion";
+import { CHECKOUT_CLIP } from "../app-clips";
 import { C, easeInOut, fontFamily, mix, pop, prog, useSlowFrame } from "../theme";
-import { StatusPill } from "../ui/Kit";
+import { AppScreen, APP_H, APP_W } from "../ui/AppScreen";
+import { PhoneFrame } from "../ui/Kit";
 
-const CX = 540;
-const CY = 1150;
+// The recording runs 1.2× so the scene doesn't drag; it ends just after the final tap.
+const START = 30;
+const RATE = 1.2;
+const TRIM_END = 296;
+const at = (clipFrame: number) => START + clipFrame / RATE;
+const DELIVERY_TAP = at(CHECKOUT_CLIP.taps[1].frame);
+const SHEET_SHOWN = at(CHECKOUT_CLIP.taps[3].frame) + 16;
 
-/** Scene 4: the "Place order" pill grows into the checkout, then splits into one order per outlet. */
+/** A callout pill that pops beside the phone at a moment in the recording. */
+const Callout: React.FC<{
+  showAt: number;
+  top: number;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ showAt, top, icon, children }) => {
+  const raw = useCurrentFrame();
+  const t = prog(raw, showAt, showAt + 14, pop);
+  const fade = prog(raw, showAt, showAt + 6);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 50,
+        top,
+        width: 390,
+        display: "flex",
+        alignItems: "center",
+        gap: 18,
+        padding: "24px 28px 24px 22px",
+        borderRadius: 40,
+        backgroundColor: C.ink,
+        color: "#fff",
+        fontSize: 38,
+        fontWeight: 700,
+        lineHeight: 1.15,
+        boxShadow: "0 30px 60px rgba(15,23,42,0.3)",
+        opacity: fade,
+        scale: String(mix(0.4, 1, t)),
+        translate: `${mix(-80, 0, fade)}px 0px`,
+        rotate: "-3deg",
+        transformOrigin: "left center",
+      }}
+    >
+      <div
+        style={{
+          width: 64,
+          height: 64,
+          flexShrink: 0,
+          borderRadius: 999,
+          backgroundColor: C.accent,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {icon}
+      </div>
+      {children}
+    </div>
+  );
+};
+
+/** Scene 4: real checkout — cart from 2 outlets, delivery to class, one confirm. */
 export const Checkout: React.FC = () => {
   const f = useSlowFrame();
-  const pillIn = prog(f, 4, 22, pop);
-  const press = f >= 24 && f <= 32 ? 1 - Math.sin(((f - 24) / 8) * Math.PI) * 0.07 : 1;
-  const morph = prog(f, 30, 56, easeInOut);
-  const content = prog(f, 48, 60);
-  const split = prog(f, 76, 100, easeInOut);
-  const splitPop = prog(f, 76, 102, Easing.spring({ damping: 14 }));
-  const chip = prog(f, 92, 106, pop);
+  const enter = prog(f, 0, 30);
+  const drift = prog(f, 20, 200, easeInOut);
 
-  const w = mix(640, 880, morph);
-  const h = mix(132, 820, morph);
+  const phoneW = 560;
+  const screenScale = (phoneW * (1 - 0.07)) / APP_W;
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, fontFamily, color: C.ink }}>
@@ -55,299 +112,53 @@ export const Checkout: React.FC = () => {
         <span style={{ color: C.accent }}>langsung ke tiap outlet.</span>
       </Interactive.Div>
 
-      {/* Pill → checkout card */}
-      <div
-        style={{
-          position: "absolute",
-          left: CX - w / 2,
-          top: CY - h / 2,
-          width: w,
-          height: h,
-          borderRadius: mix(66, 48, morph),
-          backgroundColor: morph < 0.5 ? C.accent : C.card,
-          boxShadow: `0 ${mix(20, 50, morph)}px ${mix(40, 100, morph)}px rgba(15,23,42,${mix(0.25, 0.14, morph)})`,
-          overflow: "hidden",
-          opacity: 1 - split,
-          scale: String(mix(0.3, 1, pillIn) * press * mix(1, 0.9, split)),
-        }}
-      >
-        {/* Colour cross-fade so the fill doesn't snap */}
+      <AbsoluteFill style={{ perspective: 2600, perspectiveOrigin: "50% 40%" }}>
         <div
           style={{
             position: "absolute",
-            inset: 0,
-            backgroundColor: morph < 0.5 ? C.card : C.accent,
-            opacity: morph < 0.5 ? morph * 2 : 1 - (morph - 0.5) * 2,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 20,
-            color: "#fff",
-            fontSize: 46,
-            fontWeight: 700,
-            opacity: 1 - prog(f, 30, 38),
+            left: 1080 - phoneW - 40,
+            top: 560,
+            transformStyle: "preserve-3d",
+            transform: [
+              `translateY(${mix(1300, 0, enter)}px)`,
+              `rotateX(${mix(30, 10, enter) - drift * 5}deg)`,
+              `rotateY(${mix(28, 12, enter) - drift * 8}deg)`,
+              `rotateZ(${mix(-7, -2.5, enter) + drift * 2}deg)`,
+              `scale(${1 + drift * 0.03})`,
+            ].join(" "),
           }}
         >
-          <ShoppingBag size={46} color="#fff" strokeWidth={2.4} />
-          Place order · Rp23.500
+          <PhoneFrame width={phoneW} height={Math.round(APP_H * screenScale + phoneW * 0.07)}>
+            <div style={{ width: APP_W, transformOrigin: "top left", scale: String(screenScale) }}>
+              <AppScreen
+                src={CHECKOUT_CLIP.src}
+                first={CHECKOUT_CLIP.first}
+                last={CHECKOUT_CLIP.last}
+                frames={CHECKOUT_CLIP.frames}
+                taps={CHECKOUT_CLIP.taps}
+                startAt={START}
+                rate={RATE}
+                trimEnd={TRIM_END}
+              />
+            </div>
+          </PhoneFrame>
         </div>
-        <CheckoutBody opacity={content} />
-      </div>
+      </AbsoluteFill>
 
-      {/* Two orders, one per outlet */}
-      <OrderCard
-        outlet="Kantin Bu Sri"
-        where="Counter kantin · Gedung A"
-        items="Es Kopi Susu ×2 · Risol Mayo ×1"
-        code="K7·42"
-        tint={C.tints.amber}
-        style={{
-          opacity: split,
-          translate: `0px ${mix(0, -250, splitPop)}px`,
-          rotate: `${mix(0, -2.5, splitPop)}deg`,
-          scale: String(mix(0.85, 1, splitPop)),
-        }}
-      />
-      <OrderCard
-        outlet="Koperasi"
-        where="Counter koperasi · Lobi"
-        items="Pulpen Gel Hitam ×1"
-        code="KP·18"
-        tint={C.tints.blue}
-        style={{
-          opacity: split,
-          translate: `0px ${mix(0, 250, splitPop)}px`,
-          rotate: `${mix(0, 2.5, splitPop)}deg`,
-          scale: String(mix(0.85, 1, splitPop)),
-        }}
-      />
-
-      <div
-        style={{
-          position: "absolute",
-          left: CX,
-          top: CY,
-          translate: "-50% -50%",
-          padding: "20px 36px",
-          borderRadius: 999,
-          backgroundColor: C.ink,
-          color: "#fff",
-          fontSize: 40,
-          fontWeight: 700,
-          whiteSpace: "nowrap",
-          opacity: chip,
-          scale: String(mix(0.4, 1, chip)),
-          boxShadow: "0 20px 40px rgba(15,23,42,0.25)",
-        }}
+      <Callout
+        showAt={DELIVERY_TAP + 6}
+        top={980}
+        icon={<Truck size={36} color="#fff" strokeWidth={2.4} />}
       >
-        Jadi 2 pesanan
-      </div>
+        Bisa dianterin ke kelas
+      </Callout>
+      <Callout
+        showAt={SHEET_SHOWN}
+        top={1240}
+        icon={<Store size={36} color="#fff" strokeWidth={2.4} />}
+      >
+        Langsung ke 2 outlet
+      </Callout>
     </AbsoluteFill>
   );
 };
-
-const Row: React.FC<{ name: string; qty: string; price: string }> = ({
-  name,
-  qty,
-  price,
-}) => (
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "space-between",
-      fontSize: 34,
-      fontWeight: 600,
-      padding: "10px 0",
-    }}
-  >
-    <span>
-      {name} <span style={{ color: C.muted }}>{qty}</span>
-    </span>
-    <span style={{ fontWeight: 700 }}>{price}</span>
-  </div>
-);
-
-const Group: React.FC<{ name: string; tint: string; children: React.ReactNode }> = ({
-  name,
-  tint,
-  children,
-}) => (
-  <div
-    style={{
-      backgroundColor: C.bg,
-      borderRadius: 28,
-      padding: "22px 28px",
-    }}
-  >
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 16,
-        fontSize: 32,
-        fontWeight: 800,
-        marginBottom: 6,
-      }}
-    >
-      <div
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: 999,
-          backgroundColor: tint,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Store size={28} color={C.ink} />
-      </div>
-      {name}
-    </div>
-    {children}
-  </div>
-);
-
-const CheckoutBody: React.FC<{ opacity: number }> = ({ opacity }) => (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      padding: 48,
-      display: "flex",
-      flexDirection: "column",
-      gap: 22,
-      opacity,
-      translate: `0px ${mix(30, 0, opacity)}px`,
-      color: C.ink,
-    }}
-  >
-    <div style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-0.03em" }}>
-      Checkout
-    </div>
-    <Group name="Kantin Bu Sri" tint={C.tints.amber}>
-      <Row name="Es Kopi Susu" qty="×2" price="Rp16.000" />
-      <Row name="Risol Mayo" qty="×1" price="Rp3.000" />
-    </Group>
-    <Group name="Koperasi" tint={C.tints.blue}>
-      <Row name="Pulpen Gel Hitam" qty="×1" price="Rp4.500" />
-    </Group>
-    <div
-      style={{
-        marginTop: "auto",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          fontSize: 30,
-          fontWeight: 700,
-          color: "#B45309",
-          backgroundColor: "#FEF3C7",
-          borderRadius: 999,
-          padding: "14px 24px",
-        }}
-      >
-        <Banknote size={34} color="#D97706" />
-        Bayar tunai
-      </div>
-      <div style={{ fontSize: 48, fontWeight: 800 }}>Rp23.500</div>
-    </div>
-  </div>
-);
-
-const OrderCard: React.FC<{
-  outlet: string;
-  where: string;
-  items: string;
-  code: string;
-  tint: string;
-  style: React.CSSProperties;
-}> = ({ outlet, where, items, code, tint, style }) => (
-  <div
-    style={{
-      position: "absolute",
-      left: CX - 440,
-      top: CY - 195,
-      width: 880,
-      height: 390,
-      borderRadius: 48,
-      backgroundColor: C.card,
-      padding: 44,
-      boxShadow: "0 40px 80px rgba(15,23,42,0.14)",
-      display: "flex",
-      flexDirection: "column",
-      justifyContent: "space-between",
-      ...style,
-    }}
-  >
-    <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-      <div
-        style={{
-          width: 84,
-          height: 84,
-          borderRadius: 999,
-          backgroundColor: tint,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Store size={42} color={C.ink} />
-      </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 42, fontWeight: 800 }}>{outlet}</div>
-        <div style={{ fontSize: 28, fontWeight: 500, color: C.muted }}>{where}</div>
-      </div>
-      <StatusPill status="Preparing" size={28} />
-    </div>
-    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-      <div>
-        <div
-          style={{
-            fontSize: 24,
-            fontWeight: 700,
-            letterSpacing: 2,
-            color: C.muted,
-          }}
-        >
-          PICKUP CODE
-        </div>
-        <div
-          style={{
-            fontSize: 96,
-            fontWeight: 800,
-            letterSpacing: 6,
-            color: C.accent,
-            lineHeight: 1.05,
-          }}
-        >
-          {code}
-        </div>
-      </div>
-      <div
-        style={{
-          fontSize: 26,
-          fontWeight: 600,
-          color: C.muted,
-          textAlign: "right",
-          maxWidth: 440,
-          paddingBottom: 14,
-        }}
-      >
-        {items}
-      </div>
-    </div>
-  </div>
-);

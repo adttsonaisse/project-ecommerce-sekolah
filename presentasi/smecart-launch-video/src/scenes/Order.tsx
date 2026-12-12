@@ -1,27 +1,23 @@
 import React from "react";
-import { Check } from "lucide-react";
 import {
   AbsoluteFill,
   Easing,
   Interactive,
   interpolate,
 } from "remotion";
-import { C, easeInOut, fontFamily, mix, pop, prog, useSlowFrame } from "../theme";
+import { ORDER_CLIP } from "../app-clips";
+import { C, easeInOut, fontFamily, mix, prog, useSlowFrame } from "../theme";
+import { AppScreen, APP_W } from "../ui/AppScreen";
 import { PhoneFrame } from "../ui/Kit";
-import { MobileHome } from "../ui/MobileHome";
 
-const TAP_AT = 78;
-
-/** Scene 3: order from the classroom on your phone. */
+/** Scene 3: order from the classroom, recorded from the real app (quick-add with a note). */
 export const Order: React.FC = () => {
   const f = useSlowFrame();
   const enter = prog(f, 0, 34);
-  const drift = prog(f, 20, 140, easeInOut);
-  const toast = prog(f, TAP_AT + 4, TAP_AT + 20, pop);
-  const toastIn = prog(f, TAP_AT + 4, TAP_AT + 12);
+  const drift = prog(f, 20, 190, easeInOut);
 
   const phoneW = 620;
-  const screenScale = (phoneW * (1 - 0.07)) / 390;
+  const screenScale = (phoneW * (1 - 0.07)) / APP_W;
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, fontFamily }}>
@@ -59,68 +55,31 @@ export const Order: React.FC = () => {
           style={{
             position: "absolute",
             left: 540 - phoneW / 2 + 40,
-            top: 560,
+            top: 520,
             transformStyle: "preserve-3d",
             transform: [
               `translateY(${mix(1300, 0, enter)}px)`,
-              `rotateX(${mix(34, 12, enter) - drift * 6}deg)`,
-              `rotateY(${mix(-30, -14, enter) + drift * 10}deg)`,
-              `rotateZ(${mix(8, 3, enter) - drift * 2}deg)`,
-              `scale(${1 + drift * 0.04})`,
+              `rotateX(${mix(34, 10, enter) - drift * 6}deg)`,
+              `rotateY(${mix(-30, -12, enter) + drift * 8}deg)`,
+              `rotateZ(${mix(8, 2.5, enter) - drift * 2}deg)`,
+              `scale(${1 + drift * 0.03})`,
             ].join(" "),
           }}
         >
-          <PhoneFrame width={phoneW} height={1260}>
-            <div
-              style={{
-                width: 390,
-                transformOrigin: "top left",
-                scale: String(screenScale),
-              }}
-            >
-              <MobileHome f={f - 10} tapAt={TAP_AT - 10} />
+          <PhoneFrame width={phoneW} height={1258}>
+            <div style={{ width: APP_W, transformOrigin: "top left", scale: String(screenScale) }}>
+              <AppScreen
+                src={ORDER_CLIP.src}
+                first={ORDER_CLIP.first}
+                last={ORDER_CLIP.last}
+                frames={ORDER_CLIP.frames}
+                taps={ORDER_CLIP.taps}
+                startAt={28}
+              />
             </div>
           </PhoneFrame>
         </div>
       </AbsoluteFill>
-
-      {/* "Added to cart" pill pops out of the screen toward the viewer */}
-      <div
-        style={{
-          position: "absolute",
-          left: 120,
-          top: 1010,
-          display: "flex",
-          alignItems: "center",
-          gap: 22,
-          padding: "26px 40px 26px 26px",
-          borderRadius: 999,
-          backgroundColor: C.ink,
-          color: "#fff",
-          fontSize: 42,
-          fontWeight: 700,
-          boxShadow: "0 30px 60px rgba(15,23,42,0.3)",
-          opacity: toastIn,
-          scale: String(mix(0.4, 1, toast)),
-          translate: `${mix(220, 0, toastIn)}px ${mix(80, 0, toastIn)}px`,
-          rotate: `${mix(-8, -3, toast)}deg`,
-        }}
-      >
-        <div
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 999,
-            backgroundColor: C.accent,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Check size={36} color="#fff" strokeWidth={3} />
-        </div>
-        Es Kopi Susu masuk keranjang
-      </div>
     </AbsoluteFill>
   );
 };

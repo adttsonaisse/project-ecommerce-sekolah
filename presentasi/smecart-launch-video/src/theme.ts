@@ -1,5 +1,5 @@
 import { loadFont } from "@remotion/google-fonts/PlusJakartaSans";
-import { Easing, interpolate } from "remotion";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
 
 export const { fontFamily } = loadFont("normal", {
   weights: ["500", "600", "700", "800"],
@@ -49,3 +49,12 @@ export const prog = (
 
 /** Linear mix between a and b by t. */
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Scene pacing. Every scene reads time through this slowed clock, so all
+ * entrance/exit timings written in the scenes play SLOW× slower than written.
+ * Raise it for a calmer video, lower it for a snappier one (then retune the
+ * scene durations and SFX frames in SmeCartLaunch.tsx).
+ */
+export const SLOW = 1.35;
+export const useSlowFrame = () => useCurrentFrame() / SLOW;

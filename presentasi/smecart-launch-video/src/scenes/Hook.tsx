@@ -5,9 +5,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
 } from "remotion";
-import { C, fontFamily, mix, prog } from "../theme";
+import { C, fontFamily, mix, prog, useSlowFrame } from "../theme";
 
 /** Kinetic word: rises out of a blur. */
 const Word: React.FC<{ children: string; at: number; color?: string }> = ({
@@ -15,7 +14,7 @@ const Word: React.FC<{ children: string; at: number; color?: string }> = ({
   at,
   color,
 }) => {
-  const f = useCurrentFrame();
+  const f = useSlowFrame();
   const t = prog(f, at, at + 14);
   return (
     <span
@@ -35,7 +34,7 @@ const Word: React.FC<{ children: string; at: number; color?: string }> = ({
 
 /** Scene 1: the problem. Short break, long queue. */
 export const Hook: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useSlowFrame();
   // Break clock ticks down fast from 15:00.
   const secondsLeft = Math.max(0, 15 * 60 - Math.floor(frame * 9));
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");

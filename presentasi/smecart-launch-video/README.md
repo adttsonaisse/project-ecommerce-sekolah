@@ -1,6 +1,6 @@
 # SmeCart launch video
 
-Video launching SmeCart (9:16, 1080×1920, 30 fps, ±22 detik) dibuat dengan [Remotion](https://www.remotion.dev).
+Video launching SmeCart (9:16, 1080×1920, 30 fps, ±34 detik) dibuat dengan [Remotion](https://www.remotion.dev).
 Alur adegan ada di [STORYBOARD.md](STORYBOARD.md); warna, font dan logo mengikuti `DESIGN.md` di root repo.
 
 ## Setup
@@ -29,7 +29,8 @@ Render butuh internet: sound effect diambil dari `https://remotion.media/`.
 | Apa | Di mana |
 |---|---|
 | Nama sekolah di outro | `defaultProps.school` di `src/Root.tsx` |
-| Bagian lagu yang dipakai | `defaultProps.musicStart` (detik). Sekarang 61.67 supaya drop di 64.2 detik jatuh tepat saat logo muncul |
+| Bagian lagu yang dipakai | `defaultProps.musicStart` (detik). Sekarang 60.27 supaya drop di 64.2 detik jatuh tepat saat logo muncul (detik 3,9 video) |
 | Teks dan animasi per adegan | `src/scenes/*.tsx` |
+| Tempo semua animasi | `SLOW` di `src/theme.ts` (1.35 = 35% lebih pelan dari angka di file adegan) |
 | Durasi dan transisi adegan | `src/SmeCartLaunch.tsx` (jadwal SFX ikut frame global di file yang sama) |
 | Layar HP (Mobile Buyer Home) | `src/ui/MobileHome.tsx` |

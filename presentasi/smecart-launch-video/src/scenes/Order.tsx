@@ -5,10 +5,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
-  useVideoConfig,
 } from "remotion";
-import { C, easeInOut, fontFamily, mix, pop, prog } from "../theme";
+import { C, easeInOut, fontFamily, mix, pop, prog, useSlowFrame } from "../theme";
 import { PhoneFrame } from "../ui/Kit";
 import { MobileHome } from "../ui/MobileHome";
 
@@ -16,10 +14,9 @@ const TAP_AT = 78;
 
 /** Scene 3: order from the classroom on your phone. */
 export const Order: React.FC = () => {
-  const f = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const f = useSlowFrame();
   const enter = prog(f, 0, 34);
-  const drift = prog(f, 20, durationInFrames, easeInOut);
+  const drift = prog(f, 20, 140, easeInOut);
   const toast = prog(f, TAP_AT + 4, TAP_AT + 20, pop);
   const toastIn = prog(f, TAP_AT + 4, TAP_AT + 12);
 

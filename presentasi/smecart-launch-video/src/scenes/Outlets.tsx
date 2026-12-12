@@ -11,9 +11,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
 } from "remotion";
-import { C, fontFamily, mix, prog } from "../theme";
+import { C, fontFamily, mix, prog, useSlowFrame } from "../theme";
 
 const OUTLETS: { name: string; sub: string; icon: LucideIcon; tint: string; color: string }[] = [
   { name: "Kantin", sub: "Makan & minum, siap diambil", icon: UtensilsCrossed, tint: C.tints.amber, color: "#92400E" },
@@ -25,7 +24,7 @@ const BARS = [0.38, 0.52, 0.45, 0.66, 0.58, 0.8, 1];
 
 /** Scene 6: every school outlet in one app, plus a glimpse of the seller dashboard. */
 export const Outlets: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useSlowFrame();
   const dash = prog(f, 40, 66);
   return (
     <AbsoluteFill style={{ backgroundColor: C.ink, fontFamily, color: "#fff" }}>

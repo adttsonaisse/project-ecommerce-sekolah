@@ -24,8 +24,9 @@ export type SmeCartLaunchProps = {
 
 const SFX = "https://remotion.media/";
 
-// Scene starts (global frames) follow from the durations below minus 12-frame transitions:
-// Hook 0 · Brand 75 · Order 150 · Checkout 270 · Pickup 375 · Outlets 480 · Outro 570 · end 666
+// Scene starts (global frames) follow from the durations below minus 18-frame transitions:
+// Hook 0 · Brand 117 · Order 219 · Checkout 396 · Pickup 563 · Outlets 725 · Outro 872 · end 1022
+// SFX frames = scene start + (moment inside the scene × SLOW from theme.ts).
 export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
   school,
   music,
@@ -34,49 +35,49 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
   return (
     <AbsoluteFill style={{ backgroundColor: "#0F172A" }}>
       <TransitionSeries>
-        <TransitionSeries.Sequence name="1 Hook" durationInFrames={87}>
+        <TransitionSeries.Sequence name="1 Hook" durationInFrames={135}>
           <Hook />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={iris({ width: 1080, height: 1920 })}
-          timing={linearTiming({ durationInFrames: 12 })}
+          timing={linearTiming({ durationInFrames: 18 })}
         />
-        <TransitionSeries.Sequence name="2 Brand" durationInFrames={87}>
+        <TransitionSeries.Sequence name="2 Brand" durationInFrames={120}>
           <Brand />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={slide({ direction: "from-bottom" })}
-          timing={springTiming({ durationInFrames: 12, config: { damping: 200 } })}
+          timing={springTiming({ durationInFrames: 18, config: { damping: 200 } })}
         />
-        <TransitionSeries.Sequence name="3 Order" durationInFrames={132}>
+        <TransitionSeries.Sequence name="3 Order" durationInFrames={195}>
           <Order />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={slide({ direction: "from-right" })}
-          timing={springTiming({ durationInFrames: 12, config: { damping: 200 } })}
+          timing={springTiming({ durationInFrames: 18, config: { damping: 200 } })}
         />
-        <TransitionSeries.Sequence name="4 Checkout" durationInFrames={117}>
+        <TransitionSeries.Sequence name="4 Checkout" durationInFrames={185}>
           <Checkout />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={wipe({ direction: "from-bottom" })}
-          timing={linearTiming({ durationInFrames: 12 })}
+          timing={linearTiming({ durationInFrames: 18 })}
         />
-        <TransitionSeries.Sequence name="5 Pickup" durationInFrames={117}>
+        <TransitionSeries.Sequence name="5 Pickup" durationInFrames={180}>
           <Pickup />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={slide({ direction: "from-bottom" })}
-          timing={springTiming({ durationInFrames: 12, config: { damping: 200 } })}
+          timing={springTiming({ durationInFrames: 18, config: { damping: 200 } })}
         />
-        <TransitionSeries.Sequence name="6 Outlets" durationInFrames={102}>
+        <TransitionSeries.Sequence name="6 Outlets" durationInFrames={165}>
           <Outlets />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
-          timing={linearTiming({ durationInFrames: 12 })}
+          timing={linearTiming({ durationInFrames: 18 })}
         />
-        <TransitionSeries.Sequence name="7 Outro" durationInFrames={96}>
+        <TransitionSeries.Sequence name="7 Outro" durationInFrames={150}>
           <Outro school={school} />
         </TransitionSeries.Sequence>
       </TransitionSeries>
@@ -87,23 +88,23 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
             name="Background music"
             src={staticFile(music)}
             trimBefore={Math.round(musicStart * 30)}
-            durationInFrames={666}
-            volume={(f) => Math.min(1, f / 10, (666 - f) / 30) * 0.8}
+            durationInFrames={1022}
+            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.8}
           />
         </Track>
       ) : null}
 
       <Sequence name="SFX" layout="none">
-        <Audio name="Strike" src={`${SFX}whip.wav`} from={54} volume={0.45} />
-        <Audio name="To brand" src={`${SFX}whoosh.wav`} from={70} volume={0.4} />
-        <Audio name="To order" src={`${SFX}whoosh.wav`} from={146} volume={0.35} />
-        <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={227} volume={0.8} />
-        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={266} volume={0.35} />
-        <Audio name="Place order" src={`${SFX}mouse-click.wav`} from={293} volume={0.8} />
-        <Audio name="Split" src={`${SFX}whoosh.wav`} from={346} volume={0.35} />
-        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={433} volume={0.5} />
-        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={476} volume={0.35} />
-        <Audio name="School pill" src={`${SFX}switch.wav`} from={600} volume={0.5} />
+        <Audio name="Strike" src={`${SFX}whip.wav`} from={74} volume={0.45} />
+        <Audio name="To brand" src={`${SFX}whoosh.wav`} from={112} volume={0.4} />
+        <Audio name="To order" src={`${SFX}whoosh.wav`} from={214} volume={0.35} />
+        <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={323} volume={0.8} />
+        <Audio name="To checkout" src={`${SFX}whoosh.wav`} from={391} volume={0.35} />
+        <Audio name="Place order" src={`${SFX}mouse-click.wav`} from={427} volume={0.8} />
+        <Audio name="Split" src={`${SFX}whoosh.wav`} from={497} volume={0.35} />
+        <Audio name="Ready ping" src={`${SFX}ding.wav`} from={641} volume={0.5} />
+        <Audio name="To outlets" src={`${SFX}whoosh.wav`} from={720} volume={0.35} />
+        <Audio name="School pill" src={`${SFX}switch.wav`} from={912} volume={0.5} />
       </Sequence>
     </AbsoluteFill>
   );

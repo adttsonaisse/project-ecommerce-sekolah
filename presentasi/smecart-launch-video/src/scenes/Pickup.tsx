@@ -5,9 +5,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
 } from "remotion";
-import { C, fontFamily, mix, pop, prog } from "../theme";
+import { C, fontFamily, mix, pop, prog, useSlowFrame } from "../theme";
 import { StatusPill, type Status } from "../ui/Kit";
 import { LogoIcon } from "../ui/Logo";
 
@@ -18,7 +17,7 @@ const COLLECTED_AT = 92;
 
 /** Scene 5: pickup code, order goes Preparing → Ready → Collected. */
 export const Pickup: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useSlowFrame();
   const status: Status =
     f >= COLLECTED_AT ? "Collected" : f >= READY_AT ? "Ready" : "Preparing";
   const notif = prog(f, READY_AT, READY_AT + 16, Easing.spring({ damping: 13 }));

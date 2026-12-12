@@ -4,9 +4,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
 } from "remotion";
-import { C, fontFamily } from "../theme";
+import { C, fontFamily, useSlowFrame } from "../theme";
 import { FloatingTiles } from "../ui/FloatingTiles";
 import { LogoIcon } from "../ui/Logo";
 
@@ -14,7 +13,7 @@ export type OutroProps = { school: string };
 
 /** Scene 7: logo lock-up and launch call-out. */
 export const Outro: React.FC<OutroProps> = ({ school }) => {
-  const frame = useCurrentFrame();
+  const frame = useSlowFrame();
   return (
     <AbsoluteFill
       style={{

@@ -5,9 +5,8 @@ import {
   Easing,
   Interactive,
   interpolate,
-  useCurrentFrame,
 } from "remotion";
-import { C, easeInOut, fontFamily, mix, pop, prog } from "../theme";
+import { C, easeInOut, fontFamily, mix, pop, prog, useSlowFrame } from "../theme";
 import { StatusPill } from "../ui/Kit";
 
 const CX = 540;
@@ -15,7 +14,7 @@ const CY = 1150;
 
 /** Scene 4: the "Place order" pill grows into the checkout, then splits into one order per outlet. */
 export const Checkout: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useSlowFrame();
   const pillIn = prog(f, 4, 22, pop);
   const press = f >= 24 && f <= 32 ? 1 - Math.sin(((f - 24) / 8) * Math.PI) * 0.07 : 1;
   const morph = prog(f, 30, 56, easeInOut);

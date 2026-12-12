@@ -1,6 +1,5 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
-import { mix, prog } from "../theme";
+import { mix, prog, useSlowFrame } from "../theme";
 import { PRODUCTS } from "./Kit";
 
 // Background product tiles at different depths: far ones are small and blurred,
@@ -18,7 +17,7 @@ export const FloatingTiles: React.FC<{ enterAt?: number; drift?: number }> = ({
   enterAt = 0,
   drift = 1,
 }) => {
-  const f = useCurrentFrame();
+  const f = useSlowFrame();
   return (
     <>
       {TILES.map((t, i) => {

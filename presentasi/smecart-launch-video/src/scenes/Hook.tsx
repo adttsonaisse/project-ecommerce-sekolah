@@ -98,41 +98,50 @@ export const Hook: React.FC = () => {
       </Interactive.Div>
 
       <Interactive.Div
-        name="Line 2"
+        name="Questions"
         style={{
-          marginTop: 40,
-          fontSize: 104,
+          marginTop: 44,
+          fontSize: 88,
           fontWeight: 800,
-          lineHeight: 1.05,
+          lineHeight: 1.08,
           letterSpacing: "-0.035em",
-          color: "#64748B",
+          color: "#94A3B8",
         }}
       >
-        <Word at={28}>Tapi</Word>
-        <Word at={32}>mager</Word>
-        <Word at={36}>keluar</Word>
-        <Word at={40}>kelas,</Word>
+        <Word at={26}>Mager</Word>
+        <Word at={29}>keluar</Word>
+        <Word at={32}>kelas?</Word>
+        <br />
+        <Word at={38}>Mager</Word>
+        <Word at={41}>antre?</Word>
         <br />
         <Word at={48} color="#F87171">
-          mager
+          Pengen
         </Word>
-        <Word at={52} color="#F87171">
-          antre.
+        <Word at={51} color="#F87171">
+          dianterin
+        </Word>
+        <br />
+        <Word at={54} color="#F87171">
+          ke
+        </Word>
+        <Word at={57} color="#F87171">
+          kelas?
         </Word>
       </Interactive.Div>
 
       <Interactive.Div
         name="Kicker"
         style={{
-          marginTop: 70,
+          marginTop: 64,
           fontSize: 52,
           fontWeight: 700,
           color: "#CBD5E1",
-          opacity: interpolate(frame, [64, 74], [0, 1], {
+          opacity: interpolate(frame, [68, 78], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           }),
-          translate: interpolate(frame, [64, 76], ["0px 30px", "0px 0px"], {
+          translate: interpolate(frame, [68, 80], ["0px 30px", "0px 0px"], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
             easing: Easing.bezier(0.16, 1, 0.3, 1),

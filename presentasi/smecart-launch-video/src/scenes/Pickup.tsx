@@ -259,8 +259,8 @@ export const Pickup: React.FC = () => {
           position: "absolute",
           left: 90,
           right: 90,
-          bottom: 190,
-          fontSize: 116,
+          bottom: 150,
+          fontSize: 100,
           fontWeight: 800,
           lineHeight: 1.04,
           letterSpacing: "-0.04em",
@@ -275,9 +275,24 @@ export const Pickup: React.FC = () => {
           }),
         }}
       >
-        Ambil di counter.
+        Ambil di counter,
         <br />
-        <span style={{ color: "#C7D2FE" }}>Bayar tunai.</span>
+        <span style={{ color: "#C7D2FE" }}>
+          atau dianterin
+          <br />
+          ke kelas.
+        </span>
+        <div
+          style={{
+            marginTop: 28,
+            fontSize: 48,
+            fontWeight: 700,
+            letterSpacing: "-0.01em",
+            color: "#C7D2FE",
+          }}
+        >
+          Bayarnya tunai, langsung di tempat.
+        </div>
       </Interactive.Div>
     </AbsoluteFill>
   );

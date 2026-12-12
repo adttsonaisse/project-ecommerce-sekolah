@@ -11,7 +11,7 @@ ink `#0F172A`, bg `#EEF0F3`, font Plus Jakarta Sans.
 | 2 | 3.9–7.3 | Logo SmeCart pop + mantul, wordmark Sme**Cart** mengetik, latar berubah ke bg terang. | "Belanja di sekolah, tanpa antre." |
 | 3 | 7.3–13.2 | HP naik dari bawah dengan tilt 3D, layar Mobile Buyer Home: kartu produk masuk berurutan, jari menekan tombol "+". | "Pesan dari kelas." |
 | 4 | 13.2–18.8 | Pil "Place order" melebar jadi kartu checkout → kartu membelah jadi 2 pesanan (Kantin + Koperasi). | "Satu checkout, langsung ke tiap outlet." |
-| 5 | 18.8–24.2 | Kartu indigo besar kode pickup `K7·42`, status Preparing → Ready → Collected berjalan. | "Ambil di counter. Bayar tunai." |
+| 5 | 18.8–24.2 | Kartu indigo besar kode pickup `K7·42`, status Preparing → Ready → Collected berjalan. | "Ambil di counter, atau dianterin ke kelas." + "Bayarnya tunai, langsung di tempat." |
 | 6 | 24.2–29.1 | Chip Kantin · Koperasi · UP Jurusan terbang dengan kedalaman; sekilas dashboard seller (grafik penjualan naik). | "Semua outlet sekolah, satu aplikasi." |
 | 7 | 29.1–34.1 | Logo besar di tengah, CTA kapsul indigo. | "Segera hadir di SMK Negeri 01 Dukuhturi" |
 

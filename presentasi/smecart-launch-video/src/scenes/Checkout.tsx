@@ -260,7 +260,7 @@ const CheckoutBody: React.FC<{ opacity: number }> = ({ opacity }) => (
         }}
       >
         <Banknote size={34} color="#D97706" />
-        Bayar tunai saat ambil
+        Bayar tunai
       </div>
       <div style={{ fontSize: 48, fontWeight: 800 }}>Rp23.500</div>
     </div>

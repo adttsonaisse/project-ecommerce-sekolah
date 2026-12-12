@@ -275,7 +275,7 @@ export const Pickup: React.FC = () => {
           }),
         }}
       >
-        Ambil di counter,
+        Ambil di tempat,
         <br />
         <span style={{ color: "#C7D2FE" }}>
           atau dianterin
@@ -291,7 +291,7 @@ export const Pickup: React.FC = () => {
             color: "#C7D2FE",
           }}
         >
-          Bayarnya tunai, langsung di tempat.
+          Bayarnya tunai, pas pesanan diterima.
         </div>
       </Interactive.Div>
     </AbsoluteFill>

@@ -89,13 +89,13 @@ export const SmeCartLaunch: React.FC<SmeCartLaunchProps> = ({
             src={staticFile(music)}
             trimBefore={Math.round(musicStart * 30)}
             durationInFrames={1022}
-            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.8}
+            volume={(f) => Math.min(1, f / 10, (1022 - f) / 45) * 0.45}
           />
         </Track>
       ) : null}
 
       <Sequence name="SFX" layout="none">
-        <Audio name="Strike" src={`${SFX}whip.wav`} from={74} volume={0.35} />
+        <Audio name="Break bell" src={`${SFX}ding.wav`} from={4} volume={0.3} />
         <Audio name="To brand" src={`${SFX}whoosh.wav`} from={112} volume={0.25} />
         <Audio name="To order" src={`${SFX}whoosh.wav`} from={214} volume={0.25} />
         <Audio name="Tap add" src={`${SFX}mouse-click.wav`} from={323} volume={0.6} />

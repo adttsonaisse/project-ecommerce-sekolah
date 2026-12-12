@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock } from "lucide-react";
+import { Bell } from "lucide-react";
 import {
   AbsoluteFill,
   Easing,
@@ -32,13 +32,11 @@ const Word: React.FC<{ children: string; at: number; color?: string }> = ({
   );
 };
 
-/** Scene 1: the problem. Short break, long queue. */
+/** Scene 1: the problem. Break time is long enough; leaving class and queueing is the hassle. */
 export const Hook: React.FC = () => {
   const frame = useSlowFrame();
-  // Break clock ticks down fast from 15:00.
-  const secondsLeft = Math.max(0, 15 * 60 - Math.floor(frame * 9));
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
+  // School bell rings: a damped wiggle right after the pill appears.
+  const ring = Math.sin(frame * 1.6) * 18 * Math.max(0, 1 - frame / 34);
 
   return (
     <AbsoluteFill
@@ -50,7 +48,7 @@ export const Hook: React.FC = () => {
       }}
     >
       <Interactive.Div
-        name="Break timer"
+        name="Break bell"
         style={{
           alignSelf: "flex-start",
           display: "flex",
@@ -76,65 +74,52 @@ export const Hook: React.FC = () => {
           }),
         }}
       >
-        <Clock size={38} color={C.onAccentStrong} strokeWidth={2.4} />
-        JAM ISTIRAHAT · {mm}:{ss}
+        <div style={{ display: "flex", rotate: `${ring}deg`, transformOrigin: "50% 10%" }}>
+          <Bell size={38} color={C.onAccentStrong} strokeWidth={2.4} />
+        </div>
+        BEL ISTIRAHAT
       </Interactive.Div>
 
       <Interactive.Div
         name="Line 1"
         style={{
-          fontSize: 112,
+          fontSize: 104,
           fontWeight: 800,
           lineHeight: 1.05,
           letterSpacing: "-0.035em",
           color: "#FFFFFF",
         }}
       >
-        <Word at={4}>Istirahat</Word>
-        <Word at={9}>cuma</Word>
+        <Word at={4}>Istirahatnya</Word>
+        <Word at={9}>sih</Word>
         <Word at={14} color={C.onAccentStrong}>
-          15 menit.
+          lama.
         </Word>
       </Interactive.Div>
 
-      <div style={{ position: "relative", marginTop: 40, alignSelf: "flex-start" }}>
-        <Interactive.Div
-          name="Line 2"
-          style={{
-            fontSize: 112,
-            fontWeight: 800,
-            lineHeight: 1.05,
-            letterSpacing: "-0.035em",
-            color: "#64748B",
-          }}
-        >
-          <Word at={30}>Antre</Word>
-          <Word at={35}>kantin</Word>
-          <br />
-          <Word at={40} color="#F87171">
-            10 menit?
-          </Word>
-        </Interactive.Div>
-        {/* Strike-through drawn across both lines */}
-        <Interactive.Div
-          name="Strike"
-          style={{
-            position: "absolute",
-            left: -10,
-            top: "52%",
-            height: 16,
-            borderRadius: 999,
-            backgroundColor: "#F87171",
-            transformOrigin: "left center",
-            rotate: "-6deg",
-            width: interpolate(frame, [56, 66], [0, 700], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-              easing: Easing.bezier(0.65, 0, 0.35, 1),
-            }),
-          }}
-        />
-      </div>
+      <Interactive.Div
+        name="Line 2"
+        style={{
+          marginTop: 40,
+          fontSize: 104,
+          fontWeight: 800,
+          lineHeight: 1.05,
+          letterSpacing: "-0.035em",
+          color: "#64748B",
+        }}
+      >
+        <Word at={28}>Tapi</Word>
+        <Word at={32}>mager</Word>
+        <Word at={36}>keluar</Word>
+        <Word at={40}>kelas,</Word>
+        <br />
+        <Word at={48} color="#F87171">
+          mager
+        </Word>
+        <Word at={52} color="#F87171">
+          antre.
+        </Word>
+      </Interactive.Div>
 
       <Interactive.Div
         name="Kicker"
@@ -154,7 +139,7 @@ export const Hook: React.FC = () => {
           }),
         }}
       >
-        Nggak lagi.
+        Santai, ada caranya.
       </Interactive.Div>
     </AbsoluteFill>
   );

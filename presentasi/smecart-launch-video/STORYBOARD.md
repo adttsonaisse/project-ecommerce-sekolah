@@ -7,7 +7,7 @@ ink `#0F172A`, bg `#EEF0F3`, font Plus Jakarta Sans.
 
 | # | Waktu | Visual | Teks di layar |
 |---|---|---|---|
-| 1 | 0.0–3.9 | Latar ink. Teks kinetik muncul kata per kata, jam istirahat berdetak. | "Istirahat cuma 15 menit." → "Antre kantin 10 menit?" (dicoret) |
+| 1 | 0.0–3.9 | Latar ink. Pil "BEL ISTIRAHAT" dengan ikon bel bergoyang, teks kinetik muncul kata per kata. | "Istirahatnya sih lama." → "Tapi mager keluar kelas, mager antre." → "Santai, ada caranya." |
 | 2 | 3.9–7.3 | Logo SmeCart pop + mantul, wordmark Sme**Cart** mengetik, latar berubah ke bg terang. | "Belanja di sekolah, tanpa antre." |
 | 3 | 7.3–13.2 | HP naik dari bawah dengan tilt 3D, layar Mobile Buyer Home: kartu produk masuk berurutan, jari menekan tombol "+". | "Pesan dari kelas." |
 | 4 | 13.2–18.8 | Pil "Place order" melebar jadi kartu checkout → kartu membelah jadi 2 pesanan (Kantin + Koperasi). | "Satu checkout, langsung ke tiap outlet." |

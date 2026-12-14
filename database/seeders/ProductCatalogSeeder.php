@@ -101,13 +101,25 @@ class ProductCatalogSeeder extends Seeder
                     'pre_order_min_quantity' => $product['pre_order_min_quantity'],
                     'pre_order_note' => $product['pre_order_note'],
                     'status' => $product['status'],
-                    'image' => null,
+                    'image' => $this->seedProductImage($product['slug']),
                     'rejection_reason' => null,
                 ],
             );
         }
 
         return $products;
+    }
+
+    /**
+     * Foto demo disajikan statis dari public/images/products sehingga tidak
+     * bergantung pada R2 maupun APP_URL. Sumber dan lisensinya ada di
+     * public/images/products/CREDITS.md.
+     */
+    private function seedProductImage(string $slug): ?string
+    {
+        $path = "/images/products/{$slug}.jpg";
+
+        return is_file(public_path($path)) ? $path : null;
     }
 
     private function seedConsignment(User $seller, UpJurusan $upJurusan, Product $product): UpJurusanConsignment
